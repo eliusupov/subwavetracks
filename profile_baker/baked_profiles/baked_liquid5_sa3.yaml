@@ -1,0 +1,48 @@
+name: baked_liquid5_sa3
+display_name: Baked Liquid5 (SA3)
+_baked_from: profile_baker reference analysis (refs/analysis.json), engine=sa3
+music_prompt: Liquid DnB, ethereal synth leads, warm Rhodes piano, smooth saxophone, rolling amen beat,
+  dark and deep atmosphere, c minor key, 172 BPM
+negative_prompt: harsh, distorted, muddy, off-beat, noisy, clipping, thin weak bass, quiet, shrill piercing
+  high vocals, falsetto, off-key vocals, harsh sibilance
+bpm_range:
+- 170
+- 175
+key_pool:
+- in C minor, deep and emotive
+- in F minor, deep and emotive
+- in E minor, deep and emotive
+- in D major with bright lifts
+- in C# minor, deep and emotive
+lead_pool:
+- led by ethereal wordless vocal-like synth lead
+- led by warm Rhodes electric piano melody
+- led by smooth saxophone lead
+- led by sweeping string section
+- led by soulful grand piano riff
+effects_pool:
+- chopped vocal samples
+mood_pool:
+- dark and moody
+- aggressive and heavy
+- weightless and deep, drifting through space
+- uplifting sunrise warmth
+prompt_variations:
+- liquid drum and bass groove
+- rolling amen breakbeat
+- a key change that lifts the final section
+- stripped-back atmospheric breakdown then the beat rolls back in
+length_range_sec:
+- 120
+- 210
+moods:
+- Soulful
+- Dreamy
+- Uplifting
+- Late Night
+- Emotional
+themes:
+- Rainy City
+- Midnight Drive
+- Ocean Sunrise
+- Neon Reflections

@@ -1,0 +1,22 @@
+# MALE — Chester Bennington / Linkin Park style. Inherits the male gender-lock base.
+name: vocal_male_chester
+base: vocal_male_base
+prompt_add: "in the style of Chester Bennington of Linkin Park, emotional powerful raw male rock vocal, soaring melodic verses building into intense passionate screams, angsty and cathartic, nu-metal energy"
+lyrics: |
+  [verse]
+  Caught inside these walls I built alone
+
+  [chorus]
+  I'm breaking, screaming, letting go
+  Tear it all down, take control
+
+  [inst]
+
+  [verse]
+  Every scar reminds me who I am
+
+  [chorus]
+  I'm breaking, screaming, letting go
+  Tear it all down, take control
+
+  [inst]

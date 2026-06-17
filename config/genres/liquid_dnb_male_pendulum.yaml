@@ -1,0 +1,7 @@
+# Male-vocal liquid DnB — Pendulum / Rob Swire style (ACE-Step 1.5).
+# Ported from the old config/vocals/vocal_male_pendulum persona.
+name: liquid_dnb_male_pendulum
+base: liquid_dnb
+vocal:
+  voice: "powerful emotive male vocals, soaring anthemic tenor anchored in a full-bodied grounded chest voice, slightly raspy and rock-influenced, passionate and driving, in the style of Pendulum and Rob Swire"
+  language: en

@@ -1,0 +1,31 @@
+# Profile Baker tool stack — install into D:\ai-music\.venv-baker (Python 3.11).
+# This venv is ISOLATED from the engine venvs (.venv / .venv-ace15 / .venv-yue);
+# the baker shells out to those for generation. Do NOT cross-install.
+#
+# Install order matters (CUDA torch first, from the pytorch index):
+#
+#   PY=D:/ai-music/.venv-baker/Scripts/python.exe
+#   export PIP_CACHE_DIR=D:/ai-music/pip-cache
+#   $PY -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+#   $PY -m pip install -r profile_baker/requirements-baker.txt
+#
+# Then fetch the CLAP music checkpoint (~2.3 GB) to D:\ai-music\clap-models:
+#   hf_hub_download("lukewys/laion_clap", "music_audioset_epoch_15_esc_90.14.pt",
+#                   local_dir=r"D:\ai-music\clap-models")
+
+# --- audio analysis ---
+librosa==0.11.0
+soundfile==0.14.0
+numpy==1.26.4        # laion_clap/numba pin <2; torch+librosa happy here
+scipy==1.17.1
+
+# --- download ---
+yt-dlp==2026.6.9     # needs ffmpeg on PATH (winget) for wav extraction
+
+# --- CLAP (zero-shot tags + audio/text similarity) ---
+laion_clap==1.1.7
+# pulls: transformers (5.12.1 verified working), huggingface-hub, torchlibrosa,
+# torchvision (install from cu124 index above so it matches torch 2.6.0+cu124).
+
+# torch==2.6.0+cu124 and torchvision==0.21.0+cu124 are installed separately from
+# the pytorch CUDA index (see header) — not listed here so pip doesn't try PyPI.

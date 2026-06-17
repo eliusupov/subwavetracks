@@ -1,0 +1,55 @@
+name: baked_liquid_baked_sa3
+display_name: Baked Liquid Baked (SA3)
+_baked_from: profile_baker reference analysis (refs/analysis.json), engine=sa3
+music_prompt: melodic liquid drum and bass, dark and moody, weightless and deep, drifting through space,
+  aggressive and heavy, liquid drum and bass groove, chopped vocal samples, rolling amen breakbeat, vinyl
+  crackle and warmth, ethereal wordless vocal-like synth lead, sweeping string section, warm Rhodes electric
+  piano melody, warm rounded sub bass, crisp rolling breakbeats, lush jazzy chords, spacious reverb, organic
+  and musical
+negative_prompt: harsh, distorted, muddy, off-beat, noisy, clipping, thin weak bass, quiet
+bpm_range:
+- 172
+- 172
+key_pool:
+- in F minor, deep and emotive
+- in F major with bright lifts
+- in D minor, deep and emotive
+- in G minor, deep and emotive
+- in D# minor, deep and emotive
+lead_pool:
+- led by ethereal wordless vocal-like synth lead
+- led by sweeping string section
+- led by warm Rhodes electric piano melody
+- led by soulful grand piano riff
+- led by smooth saxophone lead
+- led by shimmering bells and mallets
+effects_pool:
+- chopped vocal samples
+- vinyl crackle and warmth
+- reverse reverb swells
+mood_pool:
+- dark and moody
+- weightless and deep, drifting through space
+- aggressive and heavy
+- uplifting sunrise warmth
+- rainy late-night and introspective
+prompt_variations:
+- liquid drum and bass groove
+- rolling amen breakbeat
+- atmospheric dreamy pads
+- a key change that lifts the final section
+- stripped-back atmospheric breakdown then the beat rolls back in
+length_range_sec:
+- 120
+- 210
+moods:
+- Soulful
+- Dreamy
+- Uplifting
+- Late Night
+- Emotional
+themes:
+- Rainy City
+- Midnight Drive
+- Ocean Sunrise
+- Neon Reflections

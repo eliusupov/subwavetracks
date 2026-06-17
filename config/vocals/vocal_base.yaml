@@ -1,0 +1,56 @@
+# VOCAL-ONLY stem profile (for overlay onto an SA3 instrumental).
+# Acapella tags tell ACE-Step to render voice only, no backing music.
+# Voice persona: soft, intimate, breathy — close and warm, girlfriend-like.
+name: vocal_base
+
+prompt: "isolated solo female voice, clearly female feminine woman singing, high soft feminine register, dry acapella, completely unaccompanied, no instruments, no music, no melody, no synth, no bass, no drums, no beat, silent background, raw close-mic studio vocal, soft breathy intimate girlfriend talking softly to you, gentle whispering and tender spoken word, warm sensual ASMR, calm and close"
+
+# Match the instrumental tempo range so phrasing lines up for the overlay.
+bpm_range: [170, 175]
+audio_duration_range: [120, 240]
+# Higher steps = cleaner vocal render (slower). Quality over speed.
+infer_step: 120
+guidance_scale: 14.0
+
+# Lyrics each run come from the local LLM (Gemma via LM Studio), shaped by this
+# guideline plus the instrumental's measured key/BPM. The pools + fixed `lyrics`
+# below are the offline fallbacks (used in order) if the LLM isn't reachable.
+lyric_guideline: "Mood: warm, intimate, nocturnal, tender, a little spacey. Theme: being close to someone late at night, soft reassurance, quiet desire. Keep it understated and breathy."
+
+verse_lines:
+  - "Hey, it's just you and me tonight"
+  - "Feel my voice and hold on tight"
+  - "The world goes quiet when you're near"
+  - "Close your eyes, I'm right here"
+  - "Let me whisper through the dark"
+  - "I've been waiting all day for this"
+  - "Lay your head against my heart"
+  - "Nothing else matters but tonight"
+  - "Breathe me in and slow it down"
+  - "Stay a little, don't let go"
+chorus_lines:
+  - "Stay close to me"
+  - "Let it fade away"
+  - "Hold me through the night"
+  - "Don't let the morning come"
+  - "I'm yours tonight"
+  - "Just stay with me"
+
+lyrics: |
+  [verse]
+  Hey, it's just you and me tonight
+
+  [chorus]
+  Stay close to me
+  Let it fade away
+
+  [inst]
+
+  [verse]
+  Feel my voice and hold on tight
+
+  [chorus]
+  Stay close to me
+  Let it fade away
+
+  [inst]

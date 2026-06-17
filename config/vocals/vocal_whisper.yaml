@@ -1,0 +1,4 @@
+name: vocal_whisper
+base: vocal_base
+prompt_add: "extra soft whispering, breathy ASMR, very intimate spoken-sung, barely-there and delicate"
+guidance_scale: 12.0

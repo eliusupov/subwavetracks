@@ -1,0 +1,27 @@
+# Secrets
+.env
+client_secret*.json
+token.json
+*.pickle
+
+# Generated artifacts
+output/
+*.wav
+*.mp4
+*.png
+
+# Profile baker workspace (junctioned to D:\ai-music\yt-workspace) — downloaded
+# reference mixes + derived candidates/reports, mirrors output/ above
+profile_baker/refs/
+profile_baker/candidates/
+profile_baker/reports/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Runtime cache
+.cache/
+
+# Note: venv, model cache, and pip cache live on D:\ai-music (outside this repo)

@@ -1,0 +1,3 @@
+name: vocal_male_gritty
+base: vocal_male_pendulum
+prompt_add: "grittier raspy edge, raw and aggressive, powerful rock energy, intense and driving"

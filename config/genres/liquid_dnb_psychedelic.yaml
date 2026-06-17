@@ -1,0 +1,20 @@
+# Unpredictable / psychedelic — Infected Mushroom + psytrance influence, tempo switch-ups.
+# Wider BPM range (more variety across runs) and its own trippy variation pool
+# so tracks mutate and surprise rather than rolling the same way through.
+name: liquid_dnb_psychedelic
+base: liquid_dnb
+prompt_add: "unpredictable psychedelic arrangement in the style of Infected Mushroom and psytrance, twisted morphing leads, hypnotic rolling psytrance basslines, squelchy acid 303 arpeggios, layered psytrance FX sweeps and zaps, abrupt switches between half-time and double-time, glitchy neuro bass, trippy evolving sound design, constantly mutating and surprising"
+# Pinned to 174 like the rest; the half-time/double-time feel comes from the
+# arrangement (prompt), not a different global tempo.
+bpm_range: [174, 174]
+prompt_variations:
+  - "twisted infected mushroom psytrance lead, intricate and trippy"
+  - "hypnotic psytrance arpeggio sequence, full-on energy"
+  - "abrupt half-time to double-time tempo switch"
+  - "stripped psychedelic breakdown then a huge neuro drop"
+  - "glitchy stutter edits, granular and morphing"
+  - "acid 303 squelch and warped psytrance arpeggios"
+  - "unexpected key and rhythm change mid-track"
+  - "deep rolling reese with metallic neuro growls"
+  - "spacey cosmic interlude then relentless rollers"
+  - "psytrance-style riser and laser FX sweep into the drop"

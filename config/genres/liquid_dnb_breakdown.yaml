@@ -1,0 +1,7 @@
+# Breakdown-driven — built around big build-ups, half-time breakdowns and drops.
+# Stays at DnB tempo but the half-time sections make it FEEL like the tempo
+# breaks down and slams back in. Leans to the longer end for room to breathe.
+name: liquid_dnb_breakdown
+base: liquid_dnb
+prompt_add: "arranged around dramatic dynamics, extended atmospheric half-time breakdown sections that erupt into emotive double-time drops, big melodic build-ups with cinematic risers and reverse-reverb swells into each drop, constant tension and release, an ever-changing structure that keeps shifting"
+length_range_sec: [180, 210]

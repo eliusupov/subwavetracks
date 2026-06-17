@@ -1,0 +1,166 @@
+"""Engine: ACE-Step 1.5 — full songs with real SUNG vocals (local, GPU).
+
+Runs under `D:\\ai-music\\.venv-ace15`. Uses the pure-PyTorch LM backend
+(`backend="pt"`) so no vllm/nano-vllm is needed on Windows. The same
+`config/genres/*.yaml` profiles that drive SA3 drive this engine: the caption is
+the profile prompt + a sung-vocal descriptor (`profiles.build_caption`), and
+lyrics are written per run by the local LLM (`lyrics_llm`), themed from the
+profile's moods/themes — unless the profile's `vocal.lyrics` is set.
+
+To dodge VRAM contention on the 16 GB card, ALL lyrics are written first (LLM
+loaded, then unloaded) before the ACE models load.
+
+Usage (one or more profiles in a single process = models load once):
+  D:/ai-music/.venv-ace15/Scripts/python.exe src/music_channel/ace15.py \
+      liquid_dnb [more_profiles...] [--seed N] [--out-dir output/<session>]
+Prints `Wrote <path>` per track (same contract as music.py).
+"""
+import argparse
+import os
+import random
+import sys
+from pathlib import Path
+
+# FFmpeg shared DLLs (defensive: only used if any torchaudio fallback fires).
+_FF = r"D:\ai-music\ffmpeg-shared\ex71\ffmpeg-n7.1-latest-win64-gpl-shared-7.1\bin"
+if os.path.isdir(_FF):
+    os.add_dll_directory(_FF)
+    os.environ["PATH"] = _FF + os.pathsep + os.environ.get("PATH", "")
+
+ACE_ROOT = r"D:\ai-music\ACE-Step-1.5"
+CHECKPOINT_DIR = os.path.join(ACE_ROOT, "checkpoints")
+sys.path.insert(0, ACE_ROOT)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from music_channel import cache_env  # noqa: F401  pins HF/torch caches to NVMe (import before model libs)
+from music_channel import lyrics_llm, session
+from music_channel.profiles import (
+    build_caption, is_instrumental, load_genre, pick_bpm, pick_duration,
+    vocal_guideline, vocal_keyscale,
+)
+
+# Turbo is the PROVEN-WORKING render (~34s/track, comprehensible music). Switching to 2B SFT
+# (50 steps + CFG) made the output "incomprehensible as music" — so we stay on turbo and instead
+# address the "too high / autotuned" complaint via the pinned keyscale + warm-low voice
+# (which don't change the render method). See ace-sft-vocal-settings memory for the saga.
+DIT_CONFIG = "acestep-v15-xl-turbo"   # 4B XL turbo — same 8-step/no-CFG render, higher quality;
+                                       # fits 16 GB per the repo's own tier6a calibration (offload
+                                       # VAE/text-encoder, DiT stays on GPU). 2B turbo is the fallback.
+LM_MODEL = "acestep-5Hz-lm-1.7B"      # text/lyric-aware 5Hz LM
+STEPS = 8                             # turbo sweet spot (the original working value)
+GUIDANCE = 1.0                        # turbo ignores CFG; kept explicit
+
+FALLBACK_LYRICS = (
+    "[verse]\nLate night city glow\nWhispers come and go\n\n"
+    "[chorus]\nHold on, don't let go\nFloating on the radio\n\n[verse]\nDrifting soft and slow\n"
+)
+
+
+def init_models():
+    from acestep.handler import AceStepHandler
+    from acestep.llm_inference import LLMHandler
+
+    dit = AceStepHandler()
+    msg, ok = dit.initialize_service(
+        project_root=ACE_ROOT, config_path=DIT_CONFIG,
+        device="auto", offload_to_cpu=True,
+    )
+    if not ok:
+        raise RuntimeError(f"DiT init failed: {msg}")
+
+    llm = LLMHandler()
+    msg, ok = llm.initialize(
+        checkpoint_dir=CHECKPOINT_DIR, lm_model_path=LM_MODEL,
+        backend="pt", device="auto", offload_to_cpu=True, dtype=None,
+    )
+    if not ok:
+        raise RuntimeError(f"LLM init failed: {msg}")
+    return dit, llm
+
+
+def write_lyrics(genres: dict, seeds: dict) -> dict:
+    """Pre-compute lyrics for every profile while the lyric LLM is loaded.
+
+    Instrumental profiles need no sung lyrics (just the ACE [Instrumental] token),
+    so they skip the LLM entirely — and if EVERY profile is instrumental we never
+    load the lyric model at all.
+    """
+    out = {name: "[Instrumental]" for name, g in genres.items() if is_instrumental(g)}
+    vocal_genres = {name: g for name, g in genres.items() if not is_instrumental(g)}
+    if not vocal_genres:
+        return out
+    lyrics_llm.load_model()
+    try:
+        for name, genre in vocal_genres.items():
+            fixed = (genre.get("vocal") or {}).get("lyrics")
+            if fixed:
+                out[name] = fixed
+                continue
+            rng = random.Random(seeds[name])
+            text = lyrics_llm.generate_lyrics(
+                vocal_guideline(genre, rng),
+                bpm=pick_bpm(genre, rng), seed=seeds[name],
+            )
+            out[name] = text or FALLBACK_LYRICS
+    finally:
+        lyrics_llm.unload_model()
+    return out
+
+
+def generate_one(dit, llm, genre: dict, lyrics: str, out_dir: Path, seed: int) -> Path:
+    from acestep.inference import GenerationConfig, GenerationParams, generate_music
+
+    rng = random.Random(seed)
+    caption = build_caption(genre, rng)   # concise + genre-strict (see profiles.py)
+    bpm = pick_bpm(genre, rng)
+    duration = pick_duration(genre, rng)
+    inst = is_instrumental(genre)
+    lang = "" if inst else (genre.get("vocal") or {}).get("language", "en")
+    keyscale = vocal_keyscale(genre)   # pinned (not "") so vocals stop drifting high/atonal
+    print(f"[ace15][seed {seed}] {duration}s {bpm}bpm {keyscale}"
+          f"{' [instrumental]' if inst else ''} :: {caption}")
+
+    params = GenerationParams(
+        task_type="text2music", thinking=True,
+        caption=caption, lyrics=lyrics, instrumental=inst,
+        bpm=bpm, keyscale=keyscale, timesignature="4",
+        vocal_language=lang, duration=duration,
+        inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
+    )
+    config = GenerationConfig(batch_size=1, audio_format="wav")
+    result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
+    if not result.success:
+        raise RuntimeError(f"generate failed: {result.status_message}")
+
+    src = Path(result.audios[0]["path"])           # ACE writes a uuid filename
+    dst = out_dir / f"{genre['name']}_{seed}.wav"  # rename to our convention
+    src.replace(dst)
+    return dst
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("profiles", nargs="+")
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--out-dir", default=None)
+    args = ap.parse_args()
+
+    out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    genres = {p: load_genre(p) for p in args.profiles}
+    seeds = {p: (args.seed if args.seed is not None else random.randint(0, 2**31 - 1))
+             for p in args.profiles}
+
+    lyrics = write_lyrics(genres, seeds)   # LLM loaded then unloaded
+    dit, llm = init_models()               # then ACE models load
+    for p in args.profiles:
+        try:
+            out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seeds[p])
+            print(f"Wrote {out}")
+        except Exception as e:
+            print(f"FAILED {p}: {e}")
+
+
+if __name__ == "__main__":
+    main()

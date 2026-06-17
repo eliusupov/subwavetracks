@@ -1,0 +1,29 @@
+# Shared MALE base — hard gender-lock (over-steered to escape ACE-Step's female
+# default). Pendulum/Chester inherit this and add their style via prompt_add.
+name: vocal_male_base
+
+prompt: "isolated solo male voice, clearly male masculine man singing, deep male chest voice, low male register, baritone to tenor man's voice, definitely a male singer not female, dry acapella, completely unaccompanied, no instruments, no music, no melody, no synth, no bass, no drums, silent background, raw close-mic studio vocal, clear English singing"
+
+bpm_range: [170, 175]
+audio_duration_range: [120, 240]
+infer_step: 60
+guidance_scale: 15.0
+
+lyrics: |
+  [verse]
+  Standing on the edge of everything
+
+  [chorus]
+  Hold on, don't let go tonight
+  We'll make it through the light
+
+  [inst]
+
+  [verse]
+  Chasing every shadow that we know
+
+  [chorus]
+  Hold on, don't let go tonight
+  We'll make it through the light
+
+  [inst]
