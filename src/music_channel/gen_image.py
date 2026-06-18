@@ -132,18 +132,19 @@ def work(params_file: str) -> None:
             else:
                 emit("=== no LLM currently loaded, skipping unload ===")
 
-            for i, job in enumerate(jobs, 1):
-                out = job["out"]
-                emit(f"=== running {engine} generation ({i}/{len(jobs)}) -> {out} ===")
-                cmd = [PYTHON, str(ART_PY), "--prompt", job["prompt"], "--out", out,
-                       "--engine", engine]
-                if job.get("seed") is not None:
-                    cmd += ["--seed", str(job["seed"])]
-                # generation needs real headroom -- flux (model load from disk + 50
-                # steps w/ CFG doubling + upscale) can run well past the 300s default
-                # that's fine for the quick lms unload/load calls.
-                r = run(cmd, timeout=1800)
-                results[out] = r.returncode == 0 and Path(out).exists()
+            # Build ONE art.py call with all images (one model load for all)
+            emit(f"=== running {engine} generation ({len(jobs)} image(s), one model load) ===")
+            cmd = [PYTHON, str(ART_PY), "--engine", engine]
+            for job in jobs:
+                cmd.extend(["--prompt", job["prompt"], "--out", job["out"]])
+            seeds = [job.get("seed") for job in jobs if job.get("seed") is not None]
+            if seeds and len(seeds) == len(jobs):
+                for seed in seeds:
+                    cmd.extend(["--seed", str(seed)])
+
+            r = run(cmd, timeout=1800 * len(jobs))
+            for job in jobs:
+                results[job["out"]] = r.returncode == 0 and Path(job["out"]).exists()
         except Exception:
             import traceback
             emit("=== EXCEPTION during generation ===")
