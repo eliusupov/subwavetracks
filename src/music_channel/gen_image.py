@@ -132,8 +132,8 @@ def work(params_file: str) -> None:
             else:
                 emit("=== no LLM currently loaded, skipping unload ===")
 
-            # Build ONE art.py call with all images (one model load for all)
-            emit(f"=== running {engine} generation ({len(jobs)} image(s), one model load) ===")
+            # Build ONE art.py call with all jobs - keeps model in GPU memory across images
+            emit(f"=== running {engine} generation ({len(jobs)} image(s), MODEL KEPT IN MEMORY) ===")
             cmd = [PYTHON, str(ART_PY), "--engine", engine]
             for job in jobs:
                 cmd.extend(["--prompt", job["prompt"], "--out", job["out"]])

@@ -108,7 +108,8 @@ def _upscale(image, device: str = "cuda"):
     return Image.fromarray(out)
 
 
-def _generate_flux(prompt: str, seed: int, width: int, height: int, negative: str):
+def _load_flux():
+    """Load the FLUX.1-dev pipeline (NF4, GPU-resident). Expensive -- do once per batch."""
     import torch
     from diffusers import BitsAndBytesConfig, FluxPipeline, FluxTransformer2DModel
     from transformers import BitsAndBytesConfig as TFBitsAndBytesConfig, T5EncoderModel
@@ -124,26 +125,26 @@ def _generate_flux(prompt: str, seed: int, width: int, height: int, negative: st
         MODEL_FLUX, subfolder="text_encoder_2",
         quantization_config=TFBitsAndBytesConfig(**nf4_kwargs), torch_dtype=torch.bfloat16,
     )
-    pipe = FluxPipeline.from_pretrained(
+    return FluxPipeline.from_pretrained(
         MODEL_FLUX, transformer=transformer, text_encoder_2=text_encoder_2,
         torch_dtype=torch.bfloat16,
     ).to("cuda")
 
+
+def _run_flux(pipe, prompt: str, seed: int, width: int, height: int, negative: str):
+    """Generate one raw (pre-upscale) image from an already-loaded FLUX pipe."""
+    import torch
     gen = torch.Generator(device="cuda").manual_seed(seed)
-    image = pipe(
+    return pipe(
         prompt=prompt, negative_prompt=negative, true_cfg_scale=FLUX_TRUE_CFG_SCALE,
         width=width, height=height,
         num_inference_steps=FLUX_STEPS, guidance_scale=FLUX_GUIDANCE,
         generator=gen,
     ).images[0]
 
-    del pipe, transformer, text_encoder_2
-    gc.collect()
-    torch.cuda.empty_cache()
-    return image
 
-
-def _generate_sdxl(prompt: str, seed: int, width: int, height: int, negative: str):
+def _load_sdxl():
+    """Load the SDXL base+refiner pipeline. Expensive -- do once per batch."""
     import torch
     from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
 
@@ -157,7 +158,13 @@ def _generate_sdxl(prompt: str, seed: int, width: int, height: int, negative: st
         torch_dtype=torch.float16, variant="fp16", use_safetensors=True,
     ).to("cuda")
     refiner.enable_vae_tiling()
+    return (base, refiner)
 
+
+def _run_sdxl(pipe, prompt: str, seed: int, width: int, height: int, negative: str):
+    """Generate one raw (pre-upscale) image from an already-loaded SDXL base+refiner."""
+    import torch
+    base, refiner = pipe
     gen = torch.Generator(device="cuda").manual_seed(seed)
     latents = base(
         prompt=prompt, negative_prompt=negative,
@@ -166,33 +173,47 @@ def _generate_sdxl(prompt: str, seed: int, width: int, height: int, negative: st
         denoising_end=SDXL_HIGH_NOISE_FRAC, output_type="latent",
         generator=gen,
     ).images
-    image = refiner(
+    return refiner(
         prompt=prompt, negative_prompt=negative,
         num_inference_steps=SDXL_STEPS, denoising_start=SDXL_HIGH_NOISE_FRAC,
         image=latents, generator=gen, guidance_scale=SDXL_GUIDANCE,
     ).images[0]
 
-    del base, refiner
+
+# engine name -> (loader, runner, default_width, default_height)
+ENGINES = {
+    "flux": (_load_flux, _run_flux, FLUX_WIDTH, FLUX_HEIGHT),
+    "sdxl": (_load_sdxl, _run_sdxl, WIDTH, HEIGHT),
+}
+
+
+def _free(pipe) -> None:
+    """Drop a loaded pipe and reclaim its GPU memory."""
+    import torch
+    del pipe
     gc.collect()
     torch.cuda.empty_cache()
-    return image
-
-
-ENGINES = {"flux": _generate_flux, "sdxl": _generate_sdxl}
 
 
 def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, height: int | None = None,
              negative: str = NEGATIVE, engine: str = "flux") -> Path:
+    """Single-image entry point (used by cover_art.py). Loads the model, generates, frees
+    the model BEFORE upscaling (the upscale + a resident generator won't co-fit in 16GB),
+    upscales, saves."""
     if engine not in ENGINES:
         raise ValueError(f"engine must be one of {sorted(ENGINES)}, got {engine!r}")
-    # no explicit override (e.g. cover_art.py's square ART_SIZE) -> each engine's own default
+    load_fn, run_fn, def_w, def_h = ENGINES[engine]
     if width is None:
-        width = FLUX_WIDTH if engine == "flux" else WIDTH
+        width = def_w
     if height is None:
-        height = FLUX_HEIGHT if engine == "flux" else HEIGHT
+        height = def_h
 
     print(f"[art][{engine}][seed {seed}] {width}x{height} :: {prompt}")
-    image = ENGINES[engine](prompt, seed, width, height, negative)
+    pipe = load_fn()
+    try:
+        image = run_fn(pipe, prompt, seed, width, height, negative)
+    finally:
+        _free(pipe)  # free generator before the upscale model loads -- both won't fit at once
     image = _upscale(image)
 
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -202,15 +223,49 @@ def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, hei
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--prompt", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--prompt", action="append", required=True)
+    ap.add_argument("--out", action="append", required=True)
+    ap.add_argument("--seed", type=int, action="append")
     ap.add_argument("--engine", choices=sorted(ENGINES), default="flux")
     args = ap.parse_args()
 
-    seed = args.seed if args.seed is not None else random.randint(0, 2**31 - 1)
-    out = generate(args.prompt, Path(args.out), seed, engine=args.engine)
-    print(f"Wrote {out}")
+    if len(args.prompt) != len(args.out):
+        ap.error("--prompt and --out counts must match")
+    if args.seed and len(args.seed) != len(args.prompt):
+        ap.error("--seed count must match --prompt count")
+
+    if len(args.prompt) == 1:
+        # single image -- reuse generate() (loads, generates, frees, upscales, saves)
+        seed = args.seed[0] if args.seed else random.randint(0, 2**31 - 1)
+        out = generate(args.prompt[0], Path(args.out[0]), seed, engine=args.engine)
+        print(f"Wrote {out}")
+        return
+
+    engine = args.engine
+    seeds = [s if s is not None else random.randint(0, 2**31 - 1)
+             for s in (args.seed or [None] * len(args.prompt))]
+    load_fn, run_fn, width, height = ENGINES[engine]
+
+    # Two phases so the generator model and the Real-ESRGAN upscaler never co-reside on
+    # the GPU (together they exceed 16GB and thrash). Phase 1: load the generator ONCE
+    # and produce every raw image 1-by-1 (the slow, model-resident part the user wants
+    # to pay for only once -- no reload between images). Phase 2: free the generator,
+    # then upscale + save each. Raw PILs (a few MB each) wait in CPU RAM between phases.
+    pipe = load_fn()
+    raws = []
+    try:
+        for prompt, seed in zip(args.prompt, seeds):
+            print(f"[art][{engine}][seed {seed}] {width}x{height} :: {prompt}")
+            raws.append(run_fn(pipe, prompt, seed, width, height, NEGATIVE))
+    finally:
+        _free(pipe)  # generator gone before any upscale model loads
+
+    for image, out_str in zip(raws, args.out):
+        out = Path(out_str)
+        up = _upscale(image)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        up.save(out)
+        print(f"Wrote {out}")
 
 
 if __name__ == "__main__":
