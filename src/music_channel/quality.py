@@ -36,13 +36,14 @@ import json
 from pathlib import Path
 
 import numpy as np
-import torch  # noqa: F401  (torchaudio needs it; also surfaces a clear error if venv is wrong)
-import torchaudio
 
 try:  # pin HF/torch caches to NVMe before the model lib loads (see cache_env.py)
     from music_channel import cache_env  # noqa: F401
 except ImportError:
     import cache_env  # noqa: F401
+
+import torch  # noqa: F401  (torchaudio needs it; also surfaces a clear error if venv is wrong)
+import torchaudio
 
 PQ_MIN = 6.5      # Production Quality floor (noise 4.76 < tone 6.20 < HERE < pro 7.06)
 CE_MIN = 5.0      # Content Enjoyment floor (noise/tone ~2 < HERE < pro 6.68)

@@ -1,8 +1,98 @@
 # PROGRESS — resume-here context
 
-_Last updated: 2026-06-17. Read this + `CLAUDE.md` + `PLAN.md` to continue._
+_Last updated: 2026-06-18. Read this + `CLAUDE.md` + `PLAN.md` to continue._
 
-## NEWEST — Channel brand identity, dropped AI disclaimer, Ko-fi support page (2026-06-17)
+## NEWEST — art.py dual-engine (FLUX.1-dev NF4 + SDXL) + Real-ESRGAN upscale (2026-06-18)
+
+User wanted higher image quality ("clearer, text and logo great quality") — found
+text/logo were already pure-Pillow (never diffusion), so the actual work was a
+post-gen upscale pass + the best locally-runnable model, **and** keeping the existing
+SDXL path freely choosable rather than replaced. End state: `art.py` is dual-engine,
+selectable per call via `--engine` (CLI) / `engine=` (`generate()`), threaded through
+`cover_art.py` and `gen_image.py` (which got its own `--engine` flag, distinct from its
+pre-existing `--model`/auto-detected-LLM flag).
+
+- **`flux`** (default) — FLUX.1-dev, 4-bit NF4 quantized via `bitsandbytes` (both the
+  transformer and the T5 text encoder), fully GPU-resident, `FLUX_STEPS=28`,
+  `true_cfg_scale=4.0`. ~90-100s/image.
+- **`sdxl`** — unchanged DreamShaper+refiner ensemble from 2026-06-17, kept (not
+  replaced) so the user can pick it for speed. ~30-45s/image.
+- Both go through a new **Real-ESRGAN x4 upscale** (`spandrel` + ungated
+  `Comfy-Org/Real-ESRGAN_repackaged` weights) before saving.
+
+**Two real bugs found+fixed while testing end-to-end** (see `image-gen-model-upgrade`
+and `lmstudio-gpu-management` memories for full detail):
+1. The first FLUX implementation used fp8-cast transformer + `enable_model_cpu_offload`
+   — technically correct but a single image ran past 30 minutes without finishing
+   (offload's CPU<->GPU shuttling was the bottleneck, not step count or CFG). Switched
+   to NF4-quantizing both heavy components and going fully GPU-resident instead — same
+   work now takes under 2 minutes.
+2. `gen_image.py`'s `run()` helper shared one flat `timeout=300` between the quick `lms`
+   unload/load calls and the `art.py` generation call; flux's first real run legitimately
+   needed longer. Fixed by giving `run()` a per-call `timeout` (generation now gets 1800s).
+
+Also empirically confirmed `true_cfg_scale=1.0` (single-pass, faster) isn't a safe
+default: a neon-cityscape test prompt rendered garbled pseudo-text on every sign with
+no negative-prompt enforcement. Kept `true_cfg_scale=4.0` since the GPU-resident NF4
+setup makes the 2x cost cheap now anyway (~90-100s total, not the ~30min the old
+fp8+offload version implied 2x would cost).
+
+`bitsandbytes` (0.49.2, native win_amd64 wheels) installed into `D:\ai-music\.venv` —
+checked via `pip install --dry-run` first, no torch/torchvision conflict (unlike the
+earlier `spandrel`→`torchvision` incident, see the memory).
+
+Verified end-to-end via direct foreground runs (no LLM was loaded in this session, so
+no need to go through `gen_image.py`'s detached unload/reload for these particular
+tests) — both a CFG-off and CFG-on FLUX image, visually compared. SDXL path not
+re-tested this session (unchanged code, already validated 2026-06-17).
+
+## NEWEST — Cover-art frame redesign, art model upgrade, first video in progress (2026-06-17)
+
+**Goal in progress: compile all 14 tracks from `output/20260617_172943` (7 sa3 + 7 ace15,
+randomly shuffled play order) into one full-length video — the channel's real "Volume 1" —
+with a `cover_art.py` cover, then upload to YouTube as **Private** for review.** Not finished
+yet; resume here:
+
+- **`cover_art.py` redesigned** — the user didn't like the cream/cyan look reading too close
+  to the PS1-box-art reference it was inspired by, and wanted the art lighter (no purple),
+  with a "retro rusty, slightly scuffed" feel and a 90s-anime influence, plus a Gundam-UI
+  influence on the frame layout. Changes: new `FRAME_CARD/FRAME_INK/FRAME_BLUE/FRAME_RED/
+FRAME_YELLOW` palette (white plating + cobalt blue + red + sparing yellow) — kept separate
+  from the original `CARD/INK/RED/CYAN` constants, which `branding.py` still imports unchanged
+  for the avatar/banner (don't merge these, they're intentionally distinct now). Card is a
+  chamfered octagon, not rounded; added HUD-style corner brackets on the art window, colored
+  data-plate panel labels (`_panel_label`) for the brand wordmark and "VOL. NN", a diagonal
+  yellow/black hazard stripe (`_hazard_strip`), and rivet dots at the chamfer vertices
+  (`_rivets`). Tracklist numbering switched from roman numerals to plain numbers (`_roman()`
+  helper removed, now unused). `RETRO_STYLE`/`RETRO_NEGATIVE_ADD` reworded: dropped "dramatic
+  cinematic lighting"/"muted vintage color grading" (these were producing dark/purple results)
+  in favor of "bright airy lighting, light cream and white tones, warm rust-orange accents,
+  faded weathered texture, slightly scuffed and worn"; negative prompt now explicitly excludes
+  purple/violet/magenta/dark moody lighting. See the `retro-cover-art-frame` memory.
+- **`art.py` upgraded to a two-stage SDXL ensemble** for real quality gains: base swapped from
+  `stabilityai/stable-diffusion-xl-base-1.0` to `Lykon/dreamshaper-xl-1-0` (SDXL finetune,
+  noticeably better detail/coherence), **plus** the official `stabilityai/
+stable-diffusion-xl-refiner-1.0` refiner pass (`HIGH_NOISE_FRAC=0.8`, sharing `text_encoder_2`
+  /`vae` from the base per the documented ensemble-of-expert-denoisers pattern). `generate()`'s
+  public signature (called from `cover_art.py`) is unchanged. First run downloads ~21GB
+  (DreamShaper) + ~6GB (refiner) to the D: HF cache. See the `image-gen-model-upgrade` memory.
+- **Cover-art scene iterated several times** (motorcycle rider → anime girl on a scooter →
+  anime girl standing next to a classic RX-7-style car) chasing the user's visual direction;
+  last fully-rendered version (seed 42, `output/20260617_172943/videos/
+Liquid_DnB_Mix_Vol1_Full_cover.png`) shows her standing next to a (not-yet-red) RX-7-style
+  car. **Still pending:** re-render with the car explicitly red, lock in final art, then
+  rebuild `video.py` (the actual MP4 — `Liquid_DnB_Mix_Vol1_Full.mp4` currently still has the
+  _old_ cream/cyan-frame cover baked in from before the redesign, needs a recompile once art is
+  final) and `metadata.py` for this video, then write a YouTube Data API v3 upload script
+  (OAuth client credentials not yet set up — user needs to create a Google Cloud project +
+  OAuth client; walk them through it) and upload with **Private** visibility for review per
+  the user's explicit instruction.
+- Random shuffle helper note: track order for this video was produced by an ad hoc
+  `random.shuffle()` one-liner (not a reusable script) — if reshuffling again, regenerate
+  rather than hunting for a saved order; the exact order that's currently baked into the
+  rendered cover/tracklist is recorded in the `retro-cover-art-frame` memory for reference.
+
+## Channel brand identity, dropped AI disclaimer, Ko-fi support page (2026-06-17)
 
 - **Brand finalized:** "SUB WAVE TRACKS" (handle `@subwavetracks`, `subwavetracks@gmail.com`)
   — baked into `cover_art.py`'s `BRAND_NAME` and `branding.py`'s `--brand` default.
@@ -26,8 +116,8 @@ _Last updated: 2026-06-17. Read this + `CLAUDE.md` + `PLAN.md` to continue._
 - **Ko-fi support page** set up alongside the channel: `https://ko-fi.com/subwavetracks`
   (switched from an initial Buy Me a Coffee plan to Ko-fi) — description
   (`assets/branding/kofi_description.txt`, "best and most pleasant AI music out there" framing)
-  + profile pic (`assets/branding/kofi_avatar.png`, same as the YouTube avatar). The URL is
-  also linked at the bottom of `assets/branding/channel_description.txt`.
+  - profile pic (`assets/branding/kofi_avatar.png`, same as the YouTube avatar). The URL is
+    also linked at the bottom of `assets/branding/channel_description.txt`.
 - New skill **`.claude/skills/create-cover-art/SKILL.md`** and memory **`channel-brand-identity`**
   updated/created to track all of the above for future sessions.
 
@@ -62,7 +152,7 @@ metadata" item from every earlier section below.
   were far too small: every name/lyrics call was silently hitting
   `finish_reason: "length"` with **zero** content and falling back 100% of the time,
   not just occasionally. Neither `/no_think` nor `chat_template_kwargs:
-  {"enable_thinking": false}` suppressed the reasoning on this model. Fix: raised every
+{"enable_thinking": false}` suppressed the reasoning on this model. Fix: raised every
   generator's `max_tokens` to **4096** (generation itself runs ~75 tok/s, so this only
   costs a few extra seconds) and confirmed real, non-empty completions for
   name/lyrics/blurb. **Residual risk, by design not a bug:** a small fraction of
@@ -80,7 +170,7 @@ metadata" item from every earlier section below.
 
 ## NEWEST — Retro box-art cover frame (2026-06-17)
 
-For videos *after* Vol1/Vol2 (which keep their plain stills, not retrofitted), covers
+For videos _after_ Vol1/Vol2 (which keep their plain stills, not retrofitted), covers
 now use a fixed 90s/80s retro box-art **frame** instead of a bare looping still — inspired
 by a PS1-era game-box reference the user provided (not a copy: no real console/brand logos).
 
@@ -132,7 +222,7 @@ installed there — **no new venv needed for SDXL**):
   **equal-power crossfade** (`acrossfade`, `c1=c2=qsin`, default **0.25 s** to smooth the seam,
   `--crossfade` tunable, 0 = hard cut). Also writes `<out>.tracklist.md` with per-track start
   timestamps (crossfade-adjusted) for the description. CLI: `video.py --image bg.png --out x.mp4
-  [--crossfade S] "Track A.wav" "Track B.wav" …`.
+[--crossfade S] "Track A.wav" "Track B.wav" …`.
 - **Built 2 mixes** (7 unique songs each, no overlap, engines interleaved, each of the 7 profiles
   once per video, two engine-versions split across the two): `videos/Liquid_DnB_Mix_Vol1.mp4`
   (21:24, neon rainy-city bg) and `Vol2.mp4` (20:37, cosmic-nebula bg) under the session's
@@ -155,7 +245,7 @@ verified end-to-end with real takes (SA3, ACE-turbo, ACE v1 all PASS; see the AC
   CE 2.06 — bar sits between (a pro-level gate would reject every AI take → endless regen).
   Verified: pro track PASSes, noise FAILs. **Re-tune once real AI takes exist** (qc_report logs
   them). Reference-free, so it gates any profile — distinct from `profile_baker/score.py` (CLAP
-  + reference battery).
+  - reference battery).
 - **`run_full_generation.py`** — per profile now: generate → master → score → **regenerate
   failures up to `--max-attempts` (default 3)**, keep the best-scoring mastered take, then name
   survivors. Writes `output/<ts>/qc_report.md` (every take's PQ/CE + which won). New flags
@@ -225,8 +315,8 @@ pass an **automated battery**: CLAP genre-fit + BPM/key/quality + anti-boring va
 - Ran on the user's reference mix (`youtube.com/watch?v=7j4WQ5qOBZY`, 148.7 min, 89
   chapters → 84 slices). Analysis: BPM 172, key F minor, mostly instrumental. Wrote
   per-engine `profile_baker/baked_profiles/baked_liquid_baked_sa3.yaml` (rich music_prompt
-  + pools) and `baked_liquid_baked_ace15.yaml` (display_name style + vocal + effects).
-  Both load/build.
+  - pools) and `baked_liquid_baked_ace15.yaml` (display_name style + vocal + effects).
+    Both load/build.
 - New isolated venv **`D:\ai-music\.venv-baker`** (yt-dlp, librosa, soundfile, numpy
   1.26.4, scipy, **laion_clap 1.1.7**, torch 2.6.0+cu124 + torchvision 0.21.0). CLAP music
   checkpoint at `D:\ai-music\clap-models\music_audioset_epoch_15_esc_90.14.pt`.
@@ -237,8 +327,8 @@ pass an **automated battery**: CLAP genre-fit + BPM/key/quality + anti-boring va
   from generated audio (≈60th pct of round 1), NOT the reference distribution** (real tracks
   cluster ~0.87, an AI take can't hit that — real-vs-AI domain gap).
 - **RESUME for the baker:** run a full bake — `D:/ai-music/.venv-baker/Scripts/python.exe
-  profile_baker/bake.py --name liquid_baked --engine sa3,ace15 --seeds 4 --target-pass 3
-  --max-rounds 6 --llm qwopus` — then read `profile_baker/reports/summary.md`. The ACE 1.5
+profile_baker/bake.py --name liquid_baked --engine sa3,ace15 --seeds 4 --target-pass 3
+--max-rounds 6 --llm qwopus` — then read `profile_baker/reports/summary.md`. The ACE 1.5
   per-engine path is wired but not yet run end-to-end. Watch the CLAP "dark/aggressive"
   mood skew; recalibrate the vocabulary if it pulls output away from warm liquid. Full
   process doc: `profile_baker/CLAUDE.md`.
@@ -254,11 +344,12 @@ mastering+naming always run on every track regardless of engine:
 - **YuE / exllamav2** (`.venv-yue`) — full songs WITH vocals, exl2. ✅ working (verified).
 
 **YuE gotchas (hard-won — don't re-discover):**
+
 - **Must fit in 16 GB VRAM.** stage1 6.0bpw + Q8 cache @16k spilled to system RAM →
   GPU "100% util" but only ~75 W / 42 °C and VRAM pinned at 16 GB = thrashing, ~24 min
   and counting for ONE song. Healthy compute is ~270–310 W, VRAM ≤ ~10.5 GB. Fix:
   `--stage1_cache_mode Q4 --stage1_cache_size 8192 --stage2_cache_mode Q4
-  --stage2_cache_size 8192 --run_n_segments 2` (all set in `yue.py`).
+--stage2_cache_size 8192 --run_n_segments 2` (all set in `yue.py`).
 - **YuE needs DENSE lyrics.** Sparse ACE-style lyrics (2-line sections, empty `[inst]`)
   make stage1 emit silence OR out-of-range tokens (`max(x)=10233, codebook_size=1024`
   assert in stage2). Use `lyrics_llm.generate_song_lyrics` (4-line [verse]/[chorus],
@@ -274,6 +365,7 @@ vllm/nano-vllm aren't needed at all. torchcodec is also optional (pipeline falls
 to soundfile). ACE generates a 90s vocal track in ~34s after model load on the 4080S.
 
 ### Multi-engine runner (NEW)
+
 - `src/music_channel/profiles.py` — shared, dependency-light profile loading + prompt
   building (so it imports under every engine venv). `music.py`, `ace15.py`, `yue.py`
   all build prompts from here → one `config/genres/*.yaml` profile drives all engines.
@@ -290,16 +382,17 @@ to soundfile). ACE generates a 90s vocal track in ~34s after model load on the 4
   needed if a torchaudio/torchcodec fallback fires; not on the critical path).
 
 ### Old "instrumental-only" decision
+
 The 2026-06-16 call to ship instrumental-only is superseded; the SA3 vocal-LIKE profile
 (`liquid_dnb_vocal`) still exists as an instrumental option.
 
 ## Environments (all on D:\ai-music, three separate venvs — they have conflicting deps)
 
-| venv | torch | Purpose | Status |
-|------|-------|---------|--------|
-| `D:\ai-music\.venv`      | 2.7.1+cu126 | **Stable Audio 3** instrumental (`music.py`) | ✅ works |
-| `D:\ai-music\.venv-ace`  | 2.12+cu126  | **ACE-Step v1** vocals + **Demucs** (`vocals.py`, `stems.py`, `align.py`) | ⏸ parked (female-only works) |
-| `D:\ai-music\.venv-ace15`| 2.7.1+cu128 | **ACE-Step v1.5** (was for male vocals) | ⏸ parked (installed; nano-vllm/LM has no Win build) |
+| venv                      | torch       | Purpose                                                                   | Status                                              |
+| ------------------------- | ----------- | ------------------------------------------------------------------------- | --------------------------------------------------- |
+| `D:\ai-music\.venv`       | 2.7.1+cu126 | **Stable Audio 3** instrumental (`music.py`)                              | ✅ works                                            |
+| `D:\ai-music\.venv-ace`   | 2.12+cu126  | **ACE-Step v1** vocals + **Demucs** (`vocals.py`, `stems.py`, `align.py`) | ⏸ parked (female-only works)                        |
+| `D:\ai-music\.venv-ace15` | 2.7.1+cu128 | **ACE-Step v1.5** (was for male vocals)                                   | ⏸ parked (installed; nano-vllm/LM has no Win build) |
 
 LLM lyrics use your local **LM Studio** (`google/gemma-4-e4b`) via its server on
 :1234 — `lyrics_llm.py` calls it over HTTP and auto-unloads the model after.
@@ -325,7 +418,7 @@ LLM lyrics use your local **LM Studio** (`google/gemma-4-e4b`) via its server on
   lifts), `lead_pool` (Rhodes/piano/sax/guitar/bells/plucks/strings/vocal-like) and
   `mood_pool` (calm→driving) — so key, lead instrument and atmosphere vary every run
   (fixes "they all sound the same"). **Length now 2:00–3:30** (`length_range_sec
-  [120,210]`). Full multi-minute tracks in one pass.
+[120,210]`). Full multi-minute tracks in one pass.
 - **Mastering:** `master.py <track.wav>` → highpass + EBU R128 loudnorm (−14 LUFS,
   two-pass) + limiter → clean `_master.wav`. Works on any wav (instrumental or mix).
 - **Naming:** `name_tracks.py` → LLM (Gemma/LM Studio) titles each mastered track
@@ -351,7 +444,7 @@ melody**, so we shipped instrumental-only. The machinery is intact for a later r
 - `stems.py` (Demucs isolate), `align.py` (chroma-optimized pitch key-align),
   `mix.py` (overlay), `master.py` (polish).
 - **Why parked — the core trade-off:** ACE is female-only (male needs the v1.5 LM,
-  no Windows build). audio2audio *aligns* the vocal but *suppresses singing*
+  no Windows build). audio2audio _aligns_ the vocal but _suppresses singing_
   (voiced frames 0.52 → 0.35 as strength rises); independent-gen + `align.py` keeps
   singing but the best shift was −4 semitones, which formant-artifacts the voice
   (librosa shift isn't formant-preserving). To revive: try rubberband (formant-safe)

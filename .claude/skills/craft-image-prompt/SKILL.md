@@ -1,0 +1,78 @@
+---
+name: craft-image-prompt
+description: Expand a short or rough image idea into a dense, specific prompt for art.py/cover_art.py (FLUX/SDXL) so the rendered image actually matches what was asked instead of the model filling gaps generically. Use BEFORE generate-image or create-cover-art whenever the user's image ask is brief, vague, or just a concept. Skip it only if the user already hands you a fully elaborate, specific prompt and says to use it verbatim. NOT for music prompts (craft-music-prompt) or for the retro frame's own styling (that's cover_art.py's job, see below).
+---
+
+# Craft an image-generation prompt before rendering
+
+FLUX/SDXL respond far better to a dense, specific prompt than to a 4-6 word idea — a
+vague prompt ("neon city") leaves the model to invent setting, lighting, composition
+and mood itself, usually generically. Same idea as `craft-music-prompt`'s for audio:
+elaborate BEFORE generating, don't try to fix a too-thin result after the fact with
+another random seed. This skill only produces the prompt text — it doesn't call
+`art.py`/`gen_image.py`/`cover_art.py` itself.
+
+## What NOT to add yourself
+
+- `art.py`'s `NEGATIVE` constant already excludes text/watermark/logo/blur/deformed/
+  frame/border on every engine call. Don't restate these as negatives, and don't ask
+  the model to "avoid text" in the positive prompt either — that's already handled.
+- `cover_art.py` appends its own `RETRO_STYLE` (90s anime poster illustration, cel-shaded,
+  ink linework, light cream/white/rust palette, "illustrated, not photographic") and
+  `RETRO_NEGATIVE_ADD` (which explicitly negates photo/3D-render/neon-purple/dark-moody)
+  to whatever `--art-prompt` you hand it. When crafting a prompt headed for
+  `cover_art.py`, describe ONLY the scene/character — don't add your own medium/style
+  language (no "photorealistic", "3D render", "neon purple glow", "cinematic" — that
+  collides with or gets cancelled by RETRO_STYLE/RETRO_NEGATIVE_ADD). For a plain
+  `art.py` still (no frame), there's no house style forced on you — medium/style is
+  yours to set, per the method below.
+
+## Method — layer by role, specific over generic
+
+Mirror the user's literal subject/idea, then layer in whatever role a thin prompt is
+missing. Don't replace their intent — sharpen it with one concrete, specific choice per
+role (skip a role only when the destination script already owns it, like retro style
+above):
+
+1. **Subject/focal point** — what's actually in frame, concretely. Not "a cityscape" —
+   "a rain-slick rooftop with a lone silhouette leaning against the railing".
+2. **Setting/environment** — time of day, weather, location detail.
+3. **Lighting** — source(s), direction, color temperature ("magenta neon spill from
+   below, cool blue moonlight from above"). Lighting choices carry mood further than
+   mood adjectives do.
+4. **Atmosphere/mood** — one or two words, earned by the rest of the prompt. Cut stacked
+   filler that adds nothing on its own ("cinematic", "epic", "beautiful", "stunning").
+5. **Color palette** — 2-3 actual colors/tones, not "vibrant colors".
+6. **Composition** — framing/depth (foreground/midground/background, where the subject
+   sits in frame, wide vs close).
+7. **Medium/style** — plain `art.py` stills only (see above for why `cover_art.py` is
+   excluded): photographic/cinematic, painterly, illustrated, render style, etc.
+
+Keep the result **one dense paragraph**, not a list — FLUX/SDXL read it as continuous
+text. Long enough to cover every applicable role above, short enough that no clause is
+dead weight (roughly 2-4 sentences).
+
+## Pull genre context for a mix's cover/background
+
+If the image is for a specific genre profile's video (not a one-off), check
+`config/genres/<profile>.yaml` first. Several already carry a hand-written
+`visual_prompt` (e.g. `liquid_dnb.yaml`: "serene dreamy nighttime landscape, soft neon
+reflections on calm water, misty atmosphere, lo-fi aesthetic, cinematic, deep blues and
+purples, highly detailed") plus `moods`/`themes` fields — these aren't read by any
+script automatically, they're there for exactly this: a starting anchor for that
+genre's palette/mood. Use it as the seed, then apply the method above to sharpen it for
+the specific video rather than reusing it verbatim every time (verbatim reuse makes
+every video in that genre look the same — same failure mode as a too-fixed
+`music_prompt`, see `craft-music-prompt`).
+
+## Then generate
+
+Hand the finished paragraph to whichever skill actually renders:
+
+- `generate-image` skill → `--prompt`
+- `create-cover-art` skill → `--art-prompt` (cover_art.py) or `--prompt` (plain art.py)
+
+Show the user the crafted prompt before/as you call the generator (one line is enough)
+so they can redirect it before paying the generation time cost — don't silently drift
+to a materially different scene than what they asked for.
+

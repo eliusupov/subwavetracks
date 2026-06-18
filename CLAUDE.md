@@ -19,6 +19,7 @@ Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-s
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
 
 Before implementing:
+
 - State your assumptions explicitly. If uncertain, ask.
 - If multiple interpretations exist, present them - don't pick silently.
 - If a simpler approach exists, say so. Push back when warranted.
@@ -41,12 +42,14 @@ Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, sim
 **Touch only what you must. Clean up only your own mess.**
 
 When editing existing code:
+
 - Don't "improve" adjacent code, comments, or formatting.
 - Don't refactor things that aren't broken.
 - Match existing style, even if you'd do it differently.
 - If you notice unrelated dead code, mention it - don't delete it.
 
 When your changes create orphans:
+
 - Remove imports/variables/functions that YOUR changes made unused.
 - Don't remove pre-existing dead code unless asked.
 
@@ -57,6 +60,7 @@ The test: Every changed line should trace directly to the user's request.
 **Define success criteria. Loop until verified.**
 
 Transform tasks into verifiable goals:
+
 - "Add validation" → "Write tests for invalid inputs, then make them pass"
 - "Fix the bug" → "Write a test that reproduces it, then make it pass"
 - "Refactor X" → "Ensure tests pass before and after"
@@ -79,12 +83,12 @@ Heavy data lives on **`D:\ai-music\`** (fast NVMe); source stays here on C. Ther
 isolated virtualenvs because the model stacks have conflicting pinned deps — never
 install one into another:
 
-| venv | Python interpreter | Purpose | Status |
-|------|--------------------|---------|--------|
-| `D:\ai-music\.venv`       | `D:\ai-music\.venv\Scripts\python.exe`       | **Stable Audio 3** (instrumental) + mastering/naming | ✅ active |
-| `D:\ai-music\.venv-ace15` | `D:\ai-music\.venv-ace15\Scripts\python.exe` | **ACE-Step 1.5** sung vocals (`ace15.py`, `pt` backend) | ✅ active |
-| `D:\ai-music\.venv-yue`   | `D:\ai-music\.venv-yue\Scripts\python.exe`   | **YuE** (exllamav2) sung vocals (`yue.py`) | ✅ active |
-| `D:\ai-music\.venv-ace`   | `D:\ai-music\.venv-ace\Scripts\python.exe`   | **ACE-Step v1** vocals + **Demucs** | ⏸ parked (superseded by 1.5) |
+| venv                      | Python interpreter                           | Purpose                                                 | Status                       |
+| ------------------------- | -------------------------------------------- | ------------------------------------------------------- | ---------------------------- |
+| `D:\ai-music\.venv`       | `D:\ai-music\.venv\Scripts\python.exe`       | **Stable Audio 3** (instrumental) + mastering/naming    | ✅ active                    |
+| `D:\ai-music\.venv-ace15` | `D:\ai-music\.venv-ace15\Scripts\python.exe` | **ACE-Step 1.5** sung vocals (`ace15.py`, `pt` backend) | ✅ active                    |
+| `D:\ai-music\.venv-yue`   | `D:\ai-music\.venv-yue\Scripts\python.exe`   | **YuE** (exllamav2) sung vocals (`yue.py`)              | ✅ active                    |
+| `D:\ai-music\.venv-ace`   | `D:\ai-music\.venv-ace\Scripts\python.exe`   | **ACE-Step v1** vocals + **Demucs**                     | ⏸ parked (superseded by 1.5) |
 
 - **CRITICAL — torch pins differ per venv, never cross-install:** `.venv` torch 2.7.1+cu126;
   `.venv-ace15` torch 2.7.1+cu128; `.venv-yue` torch 2.6.0+cu124 (and `torchaudio` MUST be
@@ -93,7 +97,10 @@ install one into another:
 - Model caches: SA3 → `D:\ai-music\hf-cache` (`HF_HOME` in `.env`); ACE 1.5 → the repo's
   `D:\ai-music\ACE-Step-1.5\checkpoints`; YuE exl2 models → `D:\ai-music\yue-models`
   (stage1 6.0bpw + stage2 8.0bpw). FFmpeg **shared** DLLs at `D:\ai-music\ffmpeg-shared`.
-- pip installs use `PIP_CACHE_DIR=D:\ai-music\pip-cache`.
+- pip installs use `PIP_CACHE_DIR=D:\ai-music\pip-cache` — a **persistent user env var**
+  (`setx`, 2026-06-17; not just a convention, it was previously undocumented-as-unset and
+  pip was silently filling `C:\Users\...\AppData\Local\pip\Cache` instead). Open a fresh
+  shell after a first-time setup for `setx` to take effect.
 - **NEVER use the C: drive for this project's I/O** — C: is the Windows disk and pegs at
   100% activity while the D:/E: NVMe SSDs sit idle. All caches are pinned to NVMe:
   `HF_HOME`/`HF_HUB_CACHE`/`TORCH_HOME` → `D:`, `TORCHINDUCTOR_CACHE_DIR`/`TRITON_CACHE_DIR`
@@ -101,7 +108,9 @@ install one into another:
   `src/music_channel/cache_env.py` (imported first by `music.py`/`ace15.py`/`yue.py`) and an
   inline block atop `profile_baker/clap_util.py` — because the engine venvs don't load `.env`
   and CLAP's roberta text branch was leaking to `C:\Users\...\.cache`. Import `cache_env`
-  (or the inline guard) BEFORE any torch/transformers/laion_clap import.
+  (or the inline guard) BEFORE any torch/transformers/laion_clap import — `quality.py` had
+  this backwards (`import torch`/`torchaudio` before `cache_env`) until fixed 2026-06-17;
+  double-check this ordering in any new script that imports a model library.
 - **Workspace data lives on D:, junctioned back into the repo** (transparent to all code):
   `profile_baker/{refs,candidates,reports}` and `output/` are NTFS junctions →
   `D:\ai-music\yt-workspace\*`. Don't `rm` and recreate these as real dirs on C:.
@@ -110,6 +119,32 @@ install one into another:
   `C:\Users\elius\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe`.
 - **LLM (track names / lyrics):** your local **LM Studio** serves `google/gemma-4-e4b`
   on `http://localhost:1234`. Scripts call it over HTTP and unload it when done.
+- **LLM serving Claude Code itself (`qwen3.6-35b-a3b-mtp`, 15.86 GB) contends with
+  `art.py`'s image model for the 4080's 16 GB** — unloading it kills the current Claude
+  Code session mid-turn, so any image gen needs unload → generate → reload to run
+  **detached** from the calling session. `art.py` has two selectable engines (`--engine
+  flux|sdxl`, default `flux`), both finished with a Real-ESRGAN x4 upscale pass — see
+  "Image generation — dual engine + upscale" below.
+  `src/music_channel/gen_image.py --prompt "..." --out path.png [--seed N] [--engine flux|sdxl]`
+  handles the unload/reload: it registers + fires a one-shot Windows Task Scheduler task
+  (the only mechanism that survives both the job-object sandboxing Claude Code's tool
+  subprocesses AND the session dying) and returns immediately — the session loses its
+  model ~1s later, the detached task finishes the unload/`art.py`/reload on its own in
+  the background (~30-45s, longer for `flux`), logging to `output/gen_image_logs/<task>.log`,
+  self-deleting when done. See the `lmstudio-gpu-management` memory for why naive
+  `start /min`/`&` backgrounding failed. Repeat `--prompt`/`--out` (1:1, optionally
+  `--seed`) to batch several images through one LM Studio unload/reload cycle; `art.py`
+  itself also accepts repeated `--prompt`/`--out` and loads its diffusion model only
+  ONCE for the whole batch (loading the transformer/T5 or base+refiner from disk
+  dominates per-image cost far more than the actual denoising steps), so `gen_image.py`
+  now forwards a batch as a single `art.py` call instead of one per image; `--engine`
+  applies to the whole batch. See the `generate-image` skill, and the
+  `craft-image-prompt` skill for turning a rough idea into the actual
+  `--prompt`/`--art-prompt` text before calling it.
+- **`gen_image.py`/`art.py` apply no content judgment — they render whatever prompt string
+  they're given.** That judgment normally happens in the Claude Code turn that decides to
+  call them; invoking the scripts directly (own terminal, another tool, a "local model")
+  skips it entirely.
 
 ---
 
@@ -124,11 +159,11 @@ plus a per-session `qc_report.md` logging every take's scores.
 The orchestrator (`run_full_generation.py`) is **driven with the `.venv` interpreter**
 but shells out to each engine's own venv (they have conflicting deps).
 
-| engine | venv | output | sings? |
-|--------|------|--------|--------|
-| `sa3`   | `.venv`       | instrumental | no |
+| engine  | venv          | output       | sings?           |
+| ------- | ------------- | ------------ | ---------------- |
+| `sa3`   | `.venv`       | instrumental | no               |
 | `ace15` | `.venv-ace15` | full song    | yes (incl. male) |
-| `yue`   | `.venv-yue`   | full song    | yes |
+| `yue`   | `.venv-yue`   | full song    | yes              |
 
 ### Orchestrator (recommended)
 
@@ -161,6 +196,7 @@ AI music sounds "off" at the **generation** stage (smeared transients, watery hi
 incoherent structure, unstable vocals) — **mastering can't fix that**. So the fix is
 generate-many → score → keep the best / regenerate the failures. `src/music_channel/quality.py`
 (runs under `.venv`) is the scorer:
+
 - **Perceptual:** **Meta Audiobox Aesthetics** (`pip install audiobox_aesthetics`, no-reference,
   MOS-correlated). Gates on **PQ** (Production Quality — catches the "off"/artifact sound) and
   **CE** (Content Enjoyment); PC/CU logged only. CLI: `python quality.py <wav> [--json]`.
@@ -193,6 +229,7 @@ D:/ai-music/.venv/Scripts/python.exe src/music_channel/name_tracks.py [output/<s
 ```
 
 Notes:
+
 - Vocal engines build their prompt from the SAME profile via `profiles.py`
   (`build_caption` = SA3 prompt + sung-voice descriptor); lyrics come from the local
   LLM (`lyrics_llm`), themed from the profile's moods/themes, unless `vocal.lyrics`
@@ -241,8 +278,8 @@ tracks span calm-to-driving instead of all rolling the same way.
   `keyscale`); ported from the old `config/vocals/vocal_male_*` ACE-v1 personas. (Three
   sibling male forks — `liquid_dnb_male` baritone, `_soaring`, `_gritty` — and the
   `metallic`/`spacier` instrumental forks were pruned 2026-06-17 to cut redundancy.)
-Both generators randomize a seed (printed + embedded in the filename) so runs differ;
-pin a good one by passing the seed.
+  Both generators randomize a seed (printed + embedded in the filename) so runs differ;
+  pin a good one by passing the seed.
 
 ### Vocals — UN-PARKED (2026-06-17)
 
@@ -302,6 +339,41 @@ reference centroid + BPM/key/quality + an anti-boring variety battery). Its own 
 (load→synthesize→unload), `--llm gemma` fallback. **See `profile_baker/CLAUDE.md` for the
 full process, commands, scoring and resume-here state.**
 
+### Image generation — dual engine + Real-ESRGAN upscale (2026-06-18)
+
+`art.py` (runs under `D:\ai-music\.venv`) renders the single still per video — 16:9 for
+the video background, square for `cover_art.py`'s frame. Two selectable engines, chosen
+per generation via `--engine` (CLI) / `engine=` (`art.generate()`) — there's no single
+"best" default to hardcode, since flux is meaningfully slower:
+
+- **`flux`** (default) — FLUX.1-dev (Black Forest Labs, 12B rectified-flow transformer),
+  the highest-quality locally-runnable open-weight model that fits the 16GB 4080 Super.
+  **4-bit NF4 quantized (`bitsandbytes`), both the transformer AND the T5 text encoder**,
+  fully GPU-resident — no `enable_model_cpu_offload`. An earlier fp8-cast +
+  CPU-offload version of this engine was pathologically slow (a single image ran past
+  30 minutes without finishing); the NF4 version does the same job, 28 steps included,
+  in under two minutes — the offload's CPU<->GPU shuttling was the real bottleneck, not
+  step count. Runs `FLUX_STEPS=28`, `true_cfg_scale=4.0` (real negative-prompt CFG, ~2x
+  the per-step cost but confirmed necessary by test, not just theory — at
+  `true_cfg_scale=1.0` a neon-cityscape prompt rendered garbled pseudo-text on every
+  sign). ~90-100s per image total (load + 28 steps + upscale). Gated HF repo: the
+  `HF_TOKEN` account must accept the license once at
+  https://huggingface.co/black-forest-labs/FLUX.1-dev. Its license permits commercial
+  use of Outputs (generated images) — only model redistribution/distillation is
+  restricted, not what you do with what it generates.
+- **`sdxl`** — the original DreamShaper XL base + official SDXL refiner two-stage
+  ensemble (upgraded 2026-06-17 from plain SDXL base 1.0). Faster, smaller download,
+  ungated — the fallback when flux's extra latency/VRAM isn't worth it.
+
+Both engines' output then goes through a **Real-ESRGAN x4 upscale** (`spandrel` +
+`Comfy-Org/Real-ESRGAN_repackaged` weights, ungated, ~67MB) as a deterministic
+sharpening pass, not a second generative denoise — adds clarity without hallucinating
+new content. Output is saved at the upscaled (4x) resolution; `video.py`'s ffmpeg scale
+and `cover_art.py`'s PIL resize already handle arbitrary input resolution, so no
+downstream changes were needed. `cover_art.py`'s `generate_art()` and `gen_image.py`
+both forward `engine` through to `art.py` unchanged. See the `image-gen-model-upgrade`
+memory for the install/VRAM-fit details and a torch-pin incident to avoid repeating.
+
 ### Status / not yet built
 
 Done: env, **three engines (SA3 instrumental + ACE-Step 1.5 & YuE vocals) behind one
@@ -309,13 +381,18 @@ orchestrator**, sound profiles (7 genres + variation pools + `vocal:` block), **
 mastering** (tone-shaping EQ + glue comp before loudnorm/limiter, see `master.py`),
 **quality-control gate + regenerate-until-pass** (`quality.py` + orchestrator), **ACE SFT
 vocal fix**, LLM lyrics + naming, **profile baker (built + validated end-to-end; first full
-multi-round bake not yet run)**, **video stage: AI background art (`art.py`, SDXL base 1.0 via
-diffusers in `.venv`) + FFmpeg mix compile (`video.py`, looping still + 0.25s equal-power
-crossfade → 1080p H.264/AAC MP4 + tracklist sidecar) — first 2 mixes built**, **retro box-art
-cover frame (`cover_art.py`, 2026-06-17) for videos after Vol1/Vol2** — fixed 90s/80s template
-(brand wordmark, vertical tagline, big rotated title, roman-numeral tracklist + runtime, in
-Google-Fonts retro faces under `assets/fonts/`) wraps a per-video square SDXL still; see the
-`create-cover-art` skill. `BRAND_NAME="SUB WAVE TRACKS"` (handle `@subwavetracks`) is
+multi-round bake not yet run)**, **video stage: AI background art (`art.py`, dual-engine via diffusers in `.venv` —
+FLUX.1-dev default / SDXL DreamShaper+refiner alternative, both + a Real-ESRGAN upscale
+pass, see "Image generation" above) + FFmpeg mix
+compile (`video.py`, looping still + 0.25s equal-power crossfade → 1080p H.264/AAC MP4 +
+tracklist sidecar) — first 2 mixes built**, **retro box-art cover frame (`cover_art.py`,
+redesigned 2026-06-17) for videos after Vol1/Vol2** — white/blue/red/yellow chamfered-panel
+template with mobile-suit-HUD-influenced details (corner viewfinder brackets, colored
+data-plate labels, hazard stripe, rivets — its own distinct palette, separate from the
+cream/cyan look `branding.py`'s avatar/banner still use), numbered (not roman-numeral)
+tracklist + runtime, in Google-Fonts retro faces under `assets/fonts/`, wraps a per-video
+square AI illustration; see the `create-cover-art` skill and the `retro-cover-art-frame`
+memory. `BRAND_NAME="SUB WAVE TRACKS"` (handle `@subwavetracks`) is
 finalized; matching channel-identity assets (avatar + banner) are `branding.py`, output to
 `assets/branding/` (house-style avatar, sunset-style banner — see the `channel-brand-identity`
 memory). **YouTube title/description/tags metadata (`metadata.py`,
