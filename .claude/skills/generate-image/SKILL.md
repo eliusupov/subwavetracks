@@ -39,12 +39,25 @@ D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
 
 ## Multiple images in one session (batch)
 
-Repeat `--prompt`/`--out` in 1:1 pairs (and `--seed` either omitted entirely, or also
-repeated once per pair) to pay the LM Studio unload/reload cost **once** instead of per
-image. `art.py` itself also accepts repeated `--prompt`/`--out` and loads its diffusion
-model only once for the whole batch, and `gen_image.py` forwards the batch as a single
-`art.py` call — so N images no longer pay N model loads either, just N×(steps + upscale).
-`--engine` is not repeatable — it applies to the whole batch:
+The diffusion model loads **once** for the whole batch and stays resident on the GPU
+across every image (images are generated one-by-one, no reload between them); `gen_image.py`
+forwards the batch as a single `art.py` call, and pays the LM Studio unload/reload cost
+once. So N images cost one model load + N×(steps + upscale), not N model loads. `--engine`
+is not repeatable — it applies to the whole batch. Two ways to ask for several images:
+
+**Same prompt, N variations — just pass `--count N`** (the easy one — no need to repeat
+`--out`). `_0`/`_1`/.../`_{N-1}` is appended to the `--out` stem automatically, each with
+its own random seed (`--count > 1` can't combine with `--seed`):
+
+```bash
+D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
+    --prompt "neon liquid cityscape at night, cinematic" --out output/<ts>/city.png \
+    --count 4 --engine flux
+# -> city_0.png, city_1.png, city_2.png, city_3.png
+```
+
+**Different prompts — repeat `--prompt`/`--out`** in 1:1 pairs (and `--seed` either
+omitted entirely, or also repeated once per pair):
 
 ```bash
 D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \

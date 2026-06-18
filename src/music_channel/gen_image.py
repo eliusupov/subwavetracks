@@ -179,6 +179,9 @@ def main() -> None:
     ap.add_argument("--prompt", action="append")
     ap.add_argument("--out", action="append")
     ap.add_argument("--seed", action="append", type=int)
+    ap.add_argument("--count", type=int, default=1,
+                    help="images per --prompt/--out pair; with count > 1, _0/_1/... is "
+                         "appended to each --out stem (each gets its own random seed)")
     ap.add_argument("--engine", choices=["flux", "sdxl"], default="flux",
                      help="image-gen backend for this batch: flux (default, highest quality, "
                           "slower) or sdxl (faster, ungated, lower ceiling)")
@@ -190,10 +193,27 @@ def main() -> None:
     elif args.prompt and args.out:
         if len(args.prompt) != len(args.out):
             ap.error("--prompt and --out must be repeated the same number of times (1:1 pairs)")
+        if args.count < 1:
+            ap.error("--count must be >= 1")
+        if args.count > 1 and args.seed:
+            ap.error("--seed cannot be combined with --count > 1 (each image needs its own seed)")
         if args.seed and len(args.seed) != len(args.prompt):
             ap.error("--seed must be omitted or repeated once per --prompt/--out pair")
-        seeds = args.seed if args.seed else [None] * len(args.prompt)
-        dispatch(args.prompt, args.out, seeds, engine=args.engine)
+
+        # Expand --count into numbered out paths here so the dispatch printout and the
+        # per-job DONE logging reflect the real files; art.py then sees plain 1:1 pairs.
+        base_seeds = args.seed if args.seed else [None] * len(args.prompt)
+        prompts, outs, seeds = [], [], []
+        for prompt, out, seed in zip(args.prompt, args.out, base_seeds):
+            if args.count == 1:
+                prompts.append(prompt); outs.append(out); seeds.append(seed)
+            else:
+                p = Path(out)
+                for n in range(args.count):
+                    prompts.append(prompt)
+                    outs.append(str(p.with_name(f"{p.stem}_{n}{p.suffix}")))
+                    seeds.append(None)
+        dispatch(prompts, outs, seeds, engine=args.engine)
     else:
         ap.error("pass --prompt/--out (normal use, repeatable for a batch) or --params-file (internal, used by the scheduled task)")
 

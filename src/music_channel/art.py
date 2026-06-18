@@ -221,29 +221,57 @@ def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, hei
     return out
 
 
+def _numbered(out: str, n: int) -> str:
+    """`take.png`, 0 -> `take_0.png` (suffix N appended to the stem)."""
+    p = Path(out)
+    return str(p.with_name(f"{p.stem}_{n}{p.suffix}"))
+
+
+def _build_jobs(prompts, outs, seeds, count):
+    """Flatten (prompt, out, seed) triples into the per-image job list, expanding --count
+    into _0/_1/... numbered out paths. Returns [(prompt, out_str, seed), ...]."""
+    seeds = seeds or [None] * len(prompts)
+    jobs = []
+    for prompt, out, seed in zip(prompts, outs, seeds):
+        if count == 1:
+            jobs.append((prompt, out, seed if seed is not None else random.randint(0, 2**31 - 1)))
+        else:
+            # count > 1: one prompt -> N numbered images, each its own random seed
+            for n in range(count):
+                jobs.append((prompt, _numbered(out, n), random.randint(0, 2**31 - 1)))
+    return jobs
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt", action="append", required=True)
     ap.add_argument("--out", action="append", required=True)
     ap.add_argument("--seed", type=int, action="append")
+    ap.add_argument("--count", type=int, default=1,
+                    help="images per --prompt/--out pair; with count > 1, _0/_1/... is "
+                         "appended to each --out stem (each gets its own random seed)")
     ap.add_argument("--engine", choices=sorted(ENGINES), default="flux")
     args = ap.parse_args()
 
     if len(args.prompt) != len(args.out):
         ap.error("--prompt and --out counts must match")
+    if args.count < 1:
+        ap.error("--count must be >= 1")
+    if args.count > 1 and args.seed:
+        ap.error("--seed cannot be combined with --count > 1 (each image needs its own seed)")
     if args.seed and len(args.seed) != len(args.prompt):
         ap.error("--seed count must match --prompt count")
 
-    if len(args.prompt) == 1:
+    jobs = _build_jobs(args.prompt, args.out, args.seed, args.count)
+
+    if len(jobs) == 1:
         # single image -- reuse generate() (loads, generates, frees, upscales, saves)
-        seed = args.seed[0] if args.seed else random.randint(0, 2**31 - 1)
-        out = generate(args.prompt[0], Path(args.out[0]), seed, engine=args.engine)
+        prompt, out_str, seed = jobs[0]
+        out = generate(prompt, Path(out_str), seed, engine=args.engine)
         print(f"Wrote {out}")
         return
 
     engine = args.engine
-    seeds = [s if s is not None else random.randint(0, 2**31 - 1)
-             for s in (args.seed or [None] * len(args.prompt))]
     load_fn, run_fn, width, height = ENGINES[engine]
 
     # Two phases so the generator model and the Real-ESRGAN upscaler never co-reside on
@@ -254,13 +282,13 @@ def main() -> None:
     pipe = load_fn()
     raws = []
     try:
-        for prompt, seed in zip(args.prompt, seeds):
+        for prompt, _out_str, seed in jobs:
             print(f"[art][{engine}][seed {seed}] {width}x{height} :: {prompt}")
             raws.append(run_fn(pipe, prompt, seed, width, height, NEGATIVE))
     finally:
         _free(pipe)  # generator gone before any upscale model loads
 
-    for image, out_str in zip(raws, args.out):
+    for (prompt, out_str, seed), image in zip(jobs, raws):
         out = Path(out_str)
         up = _upscale(image)
         out.parent.mkdir(parents=True, exist_ok=True)

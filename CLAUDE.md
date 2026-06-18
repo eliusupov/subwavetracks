@@ -138,9 +138,16 @@ install one into another:
   ONCE for the whole batch (loading the transformer/T5 or base+refiner from disk
   dominates per-image cost far more than the actual denoising steps), so `gen_image.py`
   now forwards a batch as a single `art.py` call instead of one per image; `--engine`
-  applies to the whole batch. See the `generate-image` skill, and the
-  `craft-image-prompt` skill for turning a rough idea into the actual
-  `--prompt`/`--art-prompt` text before calling it.
+  applies to the whole batch. **Multi-image batches are TWO-PHASE on purpose**
+  (2026-06-18): the generator (flux/sdxl) and the Real-ESRGAN x4 upscaler can't co-reside
+  in 16GB — together they peak ~15.7GB and thrash, which stalled early naive batch
+  attempts *indefinitely* (no crash, no log — just a frozen process). So `art.py` phase 1
+  loads the generator once and renders every raw image **one-by-one** (model resident, no
+  reload between images — the slow part you pay for once); phase 2 frees the generator,
+  then upscales + saves each (raw PILs wait in CPU RAM between phases). The single-image
+  path (`generate()`, used by `cover_art.py`) likewise frees the generator before
+  upscaling. See the `generate-image` skill, and the `craft-image-prompt` skill for
+  turning a rough idea into the actual `--prompt`/`--art-prompt` text before calling it.
 - **`gen_image.py`/`art.py` apply no content judgment — they render whatever prompt string
   they're given.** That judgment normally happens in the Claude Code turn that decides to
   call them; invoking the scripts directly (own terminal, another tool, a "local model")

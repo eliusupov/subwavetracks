@@ -69,7 +69,8 @@ every video in that genre look the same — same failure mode as a too-fixed
 
 Hand the finished paragraph to whichever skill actually renders:
 
-- `generate-image` skill → `--prompt`
+- `generate-image` skill → `--prompt` (add `--count N` for N variations of the same
+  crafted prompt — auto-numbered `_0`/`_1`/... files, one model load)
 - `create-cover-art` skill → `--art-prompt` (cover_art.py) or `--prompt` (plain art.py)
 
 Show the user the crafted prompt before/as you call the generator (one line is enough)
