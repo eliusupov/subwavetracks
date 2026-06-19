@@ -163,7 +163,15 @@ def run_flow(params: dict, out_dir: Path, emit) -> Path | None:
         shutil.copyfile(t["path"], tracks_dir / f"{META_PROFILE}_{t['seed']}_master.wav")
     emit("=== stage 2: name tracks ===")
     _run([PYTHON, "src/music_channel/name_tracks.py", str(tracks_dir)], emit, timeout=1800)
-    named = [str(p) for p in sorted(tracks_dir.glob("*.wav"))]
+    # Preserve the `chosen` order (the report's running order) instead of alphabetizing by
+    # the AI-generated title: name_tracks renames to "<Title> [liquid_dnb_<seed>].wav", so
+    # map seed -> final path and emit in chosen order. (sorted(glob) would reorder by title.)
+    by_seed: dict[str, Path] = {}
+    for p in tracks_dir.glob("*.wav"):
+        m = re.search(r"\[.+_(\d+)\]\.wav$", p.name)
+        if m:
+            by_seed[m.group(1)] = p
+    named = [str(by_seed[str(t["seed"])]) for t in chosen if str(t["seed"]) in by_seed]
     if not named:
         emit("FAILED: naming produced no tracks")
         return None
