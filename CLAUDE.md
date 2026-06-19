@@ -139,20 +139,28 @@ install one into another:
   dominates per-image cost far more than the actual denoising steps), so `gen_image.py`
   now forwards a batch as a single `art.py` call instead of one per image; `--engine`
   applies to the whole batch. **Multi-image batches are TWO-PHASE on purpose**
-  (2026-06-18): the generator (flux/sdxl) and the Real-ESRGAN x4 upscaler can't co-reside
+  (2026-06-18): the generator (flux/sdxl) and the Real-ESRGAN upscaler can't co-reside
   in 16GB — together they peak ~15.7GB and thrash, which stalled early naive batch
   attempts *indefinitely* (no crash, no log — just a frozen process). So `art.py` phase 1
   loads the generator once and renders every raw image **one-by-one** (model resident, no
-  reload between images — the slow part you pay for once); phase 2 frees the generator,
-  then upscales + saves each (raw PILs wait in CPU RAM between phases). The single-image
-  path (`generate()`, used by `cover_art.py`) likewise frees the generator before
-  upscaling. See the `generate-image` skill, and the `craft-image-prompt` skill for
-  turning a rough idea into the actual `--prompt`/`--art-prompt` text before calling it.
-- **`gen_image.py`/`art.py` apply no content judgment — they render whatever prompt string
-  they're given.** That judgment normally happens in the Claude Code turn that decides to
-  call them; invoking the scripts directly (own terminal, another tool, a "local model")
-  skips it entirely.
-
+  reload between images — the slow part you pay for once), **saving each raw to its final
+  path as it lands** (so a real file appears per image during generation, not nothing
+  until the end); phase 2 frees the generator, loads the upscaler **once**, then reloads
+  each raw **from its on-disk PNG** one at a time, upscales, and overwrites in place. The
+  single-image path (`generate()`, used by `cover_art.py`) likewise frees the generator
+  before upscaling. **Nothing in the batch scales with image count** (fixed 2026-06-18
+  after a 5-image SDXL run froze): generator/upscaler load once; per-image GPU is cleared
+  each iteration (`gc.collect()`+`empty_cache()`); the upscale is **tiled** (512px tiles,
+  32px overlap halo trimmed after — stitched output is bit-identical to a whole-image
+  pass) so its VRAM is **capped regardless of render resolution** (a whole-image upscale
+  at ≥1536×864 overran 16GB and froze — the freeze was resolution-driven, not count); and
+  raws round-trip through disk instead of accumulating in RAM. So a 10,000-image batch has
+  the same peak GPU+CPU memory as a 1-image one. **Render resolutions:** flux 1920×1088
+  (full-HD), sdxl **1280×720** (720p, just under SDXL's 1024² native bucket → low VRAM +
+  no native-bucket duplication artifacts); the tiled x4 upscale takes either well past the
+  2560×1440 video target. See the `generate-image` skill, and the `craft-image-prompt`
+  skill for turning a rough idea into the actual `--prompt`/`--art-prompt` text before
+  calling it.
 ---
 
 ## Running the generation pipeline
@@ -242,8 +250,9 @@ Notes:
   LLM (`lyrics_llm`), themed from the profile's moods/themes, unless `vocal.lyrics`
   is set. Lyrics are all written first (LLM loaded then unloaded) so they don't fight
   the audio model for the 16 GB.
-- Naming: ~40% of titles are 1-2 words, the rest 2-4 (per-seed deterministic); the
-  script is re-runnable on already-named files.
+- Naming: every title capped at 1-2 words (2026-06-18, was ~40% short/rest 2-4 for
+  variety — the user wants titles consistently short now); the script is re-runnable
+  on already-named files.
 - Verify audio with `ffprobe`; don't trust a piped command's exit 0 (that's the pipe's,
   not python's). Engines print noisy `Xet` / `hf_xet` / `it/s` lines — grep them out.
 
@@ -342,9 +351,10 @@ to `profile_baker/baked_profiles/`, so the baker and an explicit `--profile bake
 work without promotion. Scoring is a fully-automated **battery** (CLAP genre-fit to the
 reference centroid + BPM/key/quality + an anti-boring variety battery). Its own venv
 **`D:\ai-music\.venv-baker`**; shells out to the engine venvs like
-`run_full_generation.py`. Synthesis LLM = **`qwopus3.6-35b-a3b-v1-mtp`**
-(load→synthesize→unload), `--llm gemma` fallback. **See `profile_baker/CLAUDE.md` for the
-full process, commands, scoring and resume-here state.**
+`run_full_generation.py`. Synthesis LLM = **qwopus** (the `QWOPUS` constant in
+`lyrics_llm.py`/`profile_baker/llm.py`, currently `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs`,
+swapped 2026-06-18 — see below), load→synthesize→unload, `--llm gemma` fallback. **See
+`profile_baker/CLAUDE.md` for the full process, commands, scoring and resume-here state.**
 
 ### Image generation — dual engine + Real-ESRGAN upscale (2026-06-18)
 
@@ -372,14 +382,122 @@ per generation via `--engine` (CLI) / `engine=` (`art.generate()`) — there's n
   ensemble (upgraded 2026-06-17 from plain SDXL base 1.0). Faster, smaller download,
   ungated — the fallback when flux's extra latency/VRAM isn't worth it.
 
+**Render resolutions:** flux renders at **1920×1088** (full-HD), sdxl at **1280×720**
+(720p — just under SDXL's 1024² native bucket, so low generation VRAM and no
+native-bucket duplication artifacts). Both are 16:9; `video.py` crop/scales to 2560×1440
+at compile. **`--square`** (2026-06-18) renders `SQUARE_SIZE=1024` instead, to fit
+`cover_art.py`'s square art window directly with no cropping; `gen_image.py` always
+passes it for generation jobs (not upscale-only jobs) since every still it produces is
+destined for a video cover. `cover_art.py`'s fallback crop for any non-square art that
+slips through takes the **right side** of the image (not center) — the renders in
+practice frame their subject toward the right.
+
 Both engines' output then goes through a **Real-ESRGAN x4 upscale** (`spandrel` +
 `Comfy-Org/Real-ESRGAN_repackaged` weights, ungated, ~67MB) as a deterministic
 sharpening pass, not a second generative denoise — adds clarity without hallucinating
-new content. Output is saved at the upscaled (4x) resolution; `video.py`'s ffmpeg scale
-and `cover_art.py`'s PIL resize already handle arbitrary input resolution, so no
-downstream changes were needed. `cover_art.py`'s `generate_art()` and `gen_image.py`
-both forward `engine` through to `art.py` unchanged. See the `image-gen-model-upgrade`
-memory for the install/VRAM-fit details and a torch-pin incident to avoid repeating.
+new content. The upscale is **tiled** (512px tiles, 32px overlap halo trimmed after
+stitching — output bit-identical to a whole-image pass) so its VRAM is **capped
+regardless of input resolution**: a whole-image upscale at ≥1536×864 overran 16GB and
+*froze the process* (Windows spills VRAM to system RAM → ~100× slower, no crash), so
+never reintroduce a whole-image upscale. Output is saved at the upscaled (4x) resolution;
+`video.py`'s ffmpeg scale and `cover_art.py`'s PIL resize already handle arbitrary input
+resolution, so no downstream changes were needed. `cover_art.py`'s `generate_art()` and
+`gen_image.py` both forward `engine` through to `art.py` unchanged. **`--no-upscale`**
+(on both `art.py` and `gen_image.py`; `generate(..., upscale=False)`) skips this pass
+entirely — quick drafts saved at the raw generation resolution; works for single, batch
+and `--count` runs. **Upscale-only — `--input <path>` / `gen_image.py --upscale-input
+<path>` (2026-06-18):** Real-ESRGAN x4 an already-rendered still with no generation step
+(repeatable 1:1 with `--out`), for sharpening a candidate still that was already picked by
+eye instead of re-rolling the seed; dispatched through the same detached unload/reload
+cycle as generation. **img2img — `--init-image <path>` + `--strength` (flux-only;
+`art.enhance()`):** refine/improve an *existing* image instead of generating
+from scratch — `strength` 0=identical, 1=ignore it (=pure text2img, drops the init),
+default 0.35 keeps the composition and just cleans/sharpens (effective steps =
+`FLUX_STEPS×strength`). MUST pass the init's own dims as width/height (done in
+`_run_flux_img2img`) — FLUX img2img otherwise defaults to a square 1024² and squishes the
+aspect. **img2img is BATCHED like text2img** (2026-06-18): one init image, several
+variations of it in a single model-load via `--count N` (or repeated `--prompt`/`--out`) —
+`_img2img_batch` preps the init once, loads the FLUX img2img pipe once, renders every
+variation with the model resident (saving each raw to disk), then frees it and upscales all
+from disk, the same two-phase count-independent-memory design as the text2img batch. Then
+the same Real-ESRGAN upscale (unless `--no-upscale`). (A masked-inpaint / target-fix mode
+was prototyped on top of this and then removed at the user's request — img2img reworks the
+whole frame; it can't fix one region without drift, and low strength just re-renders the
+bad area unchanged. Don't re-add inpaint without a concrete need.) See the
+`image-gen-model-upgrade` memory for the install/VRAM-fit details, the tiled-upscale +
+count-independent-memory fixes, and a torch-pin incident to avoid repeating.
+
+### Automated QC'd cover images — `auto_cover.py` (2026-06-18, updated 2026-06-19)
+
+`src/music_channel/auto_cover.py` (runs under `D:\ai-music\.venv`) produces ONE publishable
+cover still — **always a fit sexy anime girl in heels + a named Japanese sports car** —
+with an automatic **vision QC loop**. QWOPUS both *writes* the prompt (text mode) and
+*screens* renders (vision mode). Six stages, all logged:
+
+1. **Prompt** — manual `--prompt` verbatim, else QWOPUS writes one. `PROMPT_SYSTEM` enforces:
+   fit/athletic figure (toned abs — NEVER soft/chubby), high heels ALWAYS (stilettos/platform/
+   strappy — NEVER flats/sneakers/bare feet), correct proportions (car ~1.3–1.5× person's
+   height), full-body in frame, dynamic sexy pose.
+2. **Base engine ×10** — `art.py --engine <engine> --no-upscale --square --count 10` → 10 raw
+   1024² cands. Engine defaults to `sdxl`; `--engine noob|illus|wai` picks an anime SDXL fine-tune.
+   **Retried up to `MAX_SDXL_ROUNDS=3`** if best score < `SDXL_SCORE_FLOOR=5.0`; global best
+   tracked across rounds; images land in `sdxl/r1/`, `sdxl/r2/`, `sdxl/r3/`.
+3. **Vision QC** — each cand returns strict JSON `{anatomy_ok,car_ok,pose_ok,defects,sexy_score,score}`.
+   **Prompt-aware car check**: expected car model extracted from prompt and injected into the
+   instruction — `car_ok=false` + `wrong_car_model` defect if body style doesn't match.
+   **Proportion check**: `wrong_proportions` defect if girl/car scale is unrealistic.
+   **Score post-processing**: `anatomy_ok=false`/`car_ok=false` → cap score ≤ 4.0;
+   `pose_ok=false` → cap ≤ 6.0; each defect −0.5. Ranking: `(anatomy_ok AND car_ok AND
+   pose_ok, sexy_score, score)` — defect-free always beats defective.
+4. **FLUX img2img ×3** — `--strength 0.3 --no-upscale` on the SDXL winner (RAW). Skipped
+   if score < `SDXL_SCORE_FLOOR` (FLUX can't rescue a bad base).
+5. **Vision pick** — 3 FLUX raws QC'd; best chosen.
+6. **Upscale ONLY the winner** — `art.py --input <best>` (Real-ESRGAN x4) → `candidate.png`.
+
+**`--images-only`**: stop after stages 1–2 (prompt + base-engine x10, no QC/FLUX/upscale/retry).
+Images land in `sdxl/cand_*.png` flat. For quick visual iteration.
+
+**`--engine sdxl|anime`** (2026-06-19): selects the base-engine for stage 2. `sdxl` = DreamShaper
+XL (default); `noob` = NoobAI XL v1.1 / `illus` = Illustrious XL v2.0 / `wai` = WAI-NSFW-Illustrious
+(all anime SDXL fine-tunes, NF4-quantized UNet — try all three, decide on default later).
+`gen_image.py` also now accepts `--engine anime`.
+
+**Detached** (same reason as `gen_image.py`): unloading the LM model kills the calling Claude
+session; whole pipeline runs in one `AutoCover_<ts>` Task Scheduler task →
+`output/cover_logs/<task>.log`, self-deletes; dispatcher returns immediately; models
+snapshotted at dispatch and restored in `finally`. **QC retry-hardened**
+(`inspect_image(attempts=3)`): QWOPUS intermittently returns empty content (~40% of vision
+calls). Output `output/covers/<ts>/`: `prompt.txt`, `sdxl/r1/cand_*.png` (+ r2/r3 if retried),
+`qc_sdxl_r1.json` etc., `flux/refined_*.png`, `qc_flux.json`, `candidate.png`.
+**Wired into `run_full_flow.py`** via `build_cover(out_dir, prompt, seed, emit)` +
+`restore_models(restore, emit)`. See the `auto-cover-qc-pipeline` memory.
+
+### Full-flow orchestrator — `run_full_flow.py` (2026-06-18)
+
+`src/music_channel/run_full_flow.py` (runs under `.venv`) chains the WHOLE pipeline from ONE
+input song to a (private) YouTube upload, as one detached command:
+remix-inspiration generate+master+score → keep best `--tracks` → stage as
+`liquid_dnb_<seed>_master.wav` + `name_tracks.py` → `auto_cover.build_cover` (inline) →
+`cover_art.py --art` (retro frame, adaptive palette) → `video.py` → `metadata.py` →
+`youtube_upload.py --privacy private`. The inspired tracks are tagged **`liquid_dnb` only as a
+metadata source** (it carries the title template / moods / themes / hashtags the baked remix
+profile lacks; the audio is the original inspired output). **Detached like `auto_cover.py`** —
+snapshots the loaded LM model(s) at dispatch, logs to `output/full_flow_logs/<task>.log`,
+self-deletes. **GPU lifecycle (load-bearing):** `unload_model(QWOPUS)` frees only QWOPUS, NOT
+the local Claude Code model (`qwen3.6-35b-a3b-mtp`, a different id), so the worker **explicitly
+unloads the dispatch-time snapshot model(s) up front** (before stage 1) to free the full 16 GB;
+each later stage loads+unloads its own model and runs sequentially; `restore_models` remounts
+the snapshot in the `finally`. Upload is skipped-with-instructions (never blocks on a browser)
+if `token.json` is missing/expired; `--no-upload` stops after metadata.
+```bash
+D:/ai-music/.venv/Scripts/python.exe src/music_channel/run_full_flow.py \
+    --url "https://www.youtube.com/watch?v=XXXX" --tracks 2 --volume 0 --privacy private
+```
+The retro frame's blue/red/yellow ACCENTS are now **derived from the chosen candidate image's
+own pixels** at render time (`cover_art.palette_from_image`: quantize → vivid, hue-separated,
+contrast-clamped so white panel text + the hazard stripe stay legible). Card/ink stay fixed so
+the tracklist is always readable — this is the DEFAULT; `--static-frame` forces the old fixed
+colors. See the `full-flow-orchestrator` memory.
 
 ### Status / not yet built
 
@@ -388,11 +506,18 @@ orchestrator**, sound profiles (7 genres + variation pools + `vocal:` block), **
 mastering** (tone-shaping EQ + glue comp before loudnorm/limiter, see `master.py`),
 **quality-control gate + regenerate-until-pass** (`quality.py` + orchestrator), **ACE SFT
 vocal fix**, LLM lyrics + naming, **profile baker (built + validated end-to-end; first full
-multi-round bake not yet run)**, **video stage: AI background art (`art.py`, dual-engine via diffusers in `.venv` —
+multi-round bake not yet run)**, **input-based "inspiration" generation
+(`profile_baker/remix.py`, 2026-06-18, verified): analyze a song/YouTube URL's style →
+generate an ORIGINAL DnB track in that style with new lyrics (no source audio in the output
+→ copyright-safe, measured 0.56 chroma-sim vs source; a literal `cover` reproduces the
+composition ~0.88-0.93 and is takedown-bait, so it's owned-material-only — see
+`profile_baker/CLAUDE.md` + the `remix-inspiration-mode` memory + the `remix-songs` skill)**,
+**video stage: AI background art (`art.py`, dual-engine via diffusers in `.venv` —
 FLUX.1-dev default / SDXL DreamShaper+refiner alternative, both + a Real-ESRGAN upscale
 pass, see "Image generation" above) + FFmpeg mix
-compile (`video.py`, looping still + 0.25s equal-power crossfade → 1080p H.264/AAC MP4 +
-tracklist sidecar) — first 2 mixes built**, **retro box-art cover frame (`cover_art.py`,
+compile (`video.py`, looping still + 0.25s equal-power crossfade → 2560×1440 2K/QHD
+H.264/AAC MP4 + tracklist sidecar — bumped from 1080p 2026-06-18) — first 2 mixes built**,
+**retro box-art cover frame (`cover_art.py`,
 redesigned 2026-06-17) for videos after Vol1/Vol2** — white/blue/red/yellow chamfered-panel
 template with mobile-suit-HUD-influenced details (corner viewfinder brackets, colored
 data-plate labels, hazard stripe, rivets — its own distinct palette, separate from the
@@ -406,7 +531,21 @@ memory). **YouTube title/description/tags metadata (`metadata.py`,
 2026-06-17)** — Jinja2 title + tracklist/timestamps (reused from `video.py`, can't drift) +
 hashtags + Tags-box keywords (no AI-content disclaimer — decided unnecessary for this content,
 see `channel-brand-identity` memory); the one LLM call (intro blurb) now defaults to
-**qwopus** like the rest of the pipeline, see the `youtube-metadata` skill. Pending: YouTube
-upload.
+**qwopus** like the rest of the pipeline, see the `youtube-metadata` skill. **`--volume N`
+is now required** (2026-06-18) — `liquid_dnb.yaml`'s `title_template` renders `"... | Vol
+{{ volume }}"` (not "Volume", and not the old theme-name suffix) since every video is part
+of a numbered volume series. **YouTube upload
+(`youtube_upload.py`, 2026-06-18)** — OAuth2 (Desktop-app client, `google-auth-oauthlib` +
+`google-api-python-client` in `.venv`) `videos.insert` via the Data API v3, resumable upload;
+parses title/description/tags straight back out of `metadata.py`'s `<video>.youtube.md`
+sidecar so they can't drift apart. One-time setup needs a Google Cloud project + OAuth client
+(walked the user through it; `client_secret.json`/`token.json` at repo root, both gitignored)
+— see the `youtube-upload-pipeline` memory for the full walkthrough and the "Testing" mode
+gotchas. Defaults `--privacy private` per the user's standing instruction to review before
+anything goes public. First real upload attempt was rejected post-upload (channel not yet
+phone-verified, >15min limit) — after verifying, re-upload succeeded 2026-06-18 (Volume 1,
+video id `iJSY4hHJEvs`). Re-uploaded again the same day after a cover-art/resolution rework
+— current/live id is `CTlh_dCV59g` (private); `iJSY4hHJEvs` is the superseded one, left for
+the user to delete manually.
 Per guideline #2, only handle in-scope failure modes: generation timeouts, invalid audio
 formats at compile, YouTube rate limits.

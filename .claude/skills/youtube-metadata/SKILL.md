@@ -47,7 +47,19 @@ uploading (no upload automation exists yet — this only produces the text).
   evocative description paragraph asks the local LLM. Default model is qwopus
   (`--llm qwopus`), with `--llm gemma` or `--llm none` (skip the call, use a templated
   one-liner) as fallbacks. Loaded then unloaded around that one call, same discipline
-  as every other LLM caller in this project.
+  as every other LLM caller in this project. **Kept short (2026-06-18): 1-2 sentences**
+  (`lyrics_llm.BLURB_SYSTEM`, was 2-4) — the user asked for a shorter description overall.
+- **Support note — every video, every time, as two separate lines.** Right after the
+  blurb: `metadata.SUBSCRIBE_NOTE` ("Subscribe if you enjoyed the vibe!") then a blank
+  line then `metadata.SUPPORT_NOTE` ("Support the channel: https://ko-fi.com/subwavetracks",
+  URL in `metadata.KOFI_URL`) — **two separate paragraphs, not one combined sentence**
+  (the user explicitly corrected an earlier single-line version 2026-06-18: "this is how
+  a good description looks like" with them on separate lines). Neither is LLM-generated
+  or configurable per-run — exact same two lines, same order, on every mix going forward.
+  The full fixed structure after the blurb, always in this order: blank line →
+  `SUBSCRIBE_NOTE` → blank line → `SUPPORT_NOTE` → blank line → `Tracklist:` block →
+  `_Total: ..._` → hashtags line. Don't collapse or reorder these — match this structure
+  exactly for consistency across every video.
 - **No AI-content disclaimer** — decided 2026-06-17 not to include one: YouTube's
   "Altered or synthetic content" rule targets realistic/deceptive synthetic media (deepfakes,
   fabricated real people/events), not stylized AI music or illustrated art, and other
@@ -61,12 +73,17 @@ uploading (no upload automation exists yet — this only produces the text).
 # Same track list (+ play order) and --crossfade you gave video.py, plus its --out path.
 D:/ai-music/.venv/Scripts/python.exe src/music_channel/metadata.py \
     --out output/<session>/videos/Liquid_DnB_Mix_Vol3.mp4 \
+    --volume 3 \
     "output/<session>/sa3/Track A [liquid_dnb_898518331].wav" \
     "output/<session>/ace15/Track B [liquid_dnb_vocal_31308859].wav" \
     ...
+# --volume N (REQUIRED)   the volume number this mix is part of -> title's "... | Vol N"
+#                         (not "Volume N" -- the user corrected this 2026-06-18)
 # --crossfade 0.25        match video.py's value for this mix (default already matches)
 # --seed N                pin the mood/theme/blurb pick (default: stable hash of --out's filename)
-# --llm qwopus|gemma|none default qwopus; gemma is a lighter fallback, none skips the blurb call
+# --llm qwopus|qwopus_fallback|gemma|none default qwopus; qwopus_fallback is the older
+#                         qwopus3.6-35b-a3b-v1-mtp model, gemma a lighter non-reasoning
+#                         fallback, none skips the blurb call
 ```
 
 Writes `<out>.youtube.md` (same stem as the mp4, `.youtube.md` suffix) with `# Title`,

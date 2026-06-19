@@ -14,6 +14,12 @@ Usage (one or more profiles in a single process = models load once):
   D:/ai-music/.venv-ace15/Scripts/python.exe src/music_channel/ace15.py \
       liquid_dnb [more_profiles...] [--seed N] [--out-dir output/<session>]
 Prints `Wrote <path>` per track (same contract as music.py).
+
+Input-based remix (audio-to-audio): pass `--cover <src.wav>` to run ACE's `cover`
+task instead of text2music — it VAE-encodes the source as structural context and
+re-denoises it toward the caption (override the profile caption with `--caption`,
+the DnB "destination"). `--cover-noise` is the destructiveness knob (0 = diverge
+hard from the source, 1 = stay faithful). Driven by profile_baker/remix.py.
 """
 import argparse
 import os
@@ -32,7 +38,7 @@ CHECKPOINT_DIR = os.path.join(ACE_ROOT, "checkpoints")
 sys.path.insert(0, ACE_ROOT)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from music_channel import cache_env  # noqa: F401  pins HF/torch caches to NVMe (import before model libs)
+from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
 from music_channel import lyrics_llm, session
 from music_channel.profiles import (
     build_caption, is_instrumental, load_genre, pick_bpm, pick_duration,
@@ -78,13 +84,16 @@ def init_models():
     return dit, llm
 
 
-def write_lyrics(genres: dict, seeds: dict) -> dict:
+def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) -> dict:
     """Pre-compute lyrics for every profile while the lyric LLM is loaded.
 
     Instrumental profiles need no sung lyrics (just the ACE [Instrumental] token),
     so they skip the LLM entirely — and if EVERY profile is instrumental we never
-    load the lyric model at all.
+    load the lyric model at all. `force_instrumental` (the remix default) makes
+    every profile instrumental, so the LLM is never loaded.
     """
+    if force_instrumental:
+        return {name: "[Instrumental]" for name in genres}
     out = {name: "[Instrumental]" for name, g in genres.items() if is_instrumental(g)}
     vocal_genres = {name: g for name, g in genres.items() if not is_instrumental(g)}
     if not vocal_genres:
@@ -107,26 +116,49 @@ def write_lyrics(genres: dict, seeds: dict) -> dict:
     return out
 
 
-def generate_one(dit, llm, genre: dict, lyrics: str, out_dir: Path, seed: int) -> Path:
+def generate_one(dit, llm, genre: dict, lyrics: str, out_dir: Path, seed: int, *,
+                 caption_override: str | None = None, cover: str | None = None,
+                 cover_noise: float = 0.2, cover_strength: float = 0.7,
+                 force_instrumental: bool = False) -> Path:
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
     rng = random.Random(seed)
-    caption = build_caption(genre, rng)   # concise + genre-strict (see profiles.py)
+    inst = force_instrumental or is_instrumental(genre)
+    # A remix supplies its own DnB target caption; otherwise build it from the profile.
+    caption = caption_override or build_caption(genre, rng)
     bpm = pick_bpm(genre, rng)
-    duration = pick_duration(genre, rng)
-    inst = is_instrumental(genre)
     lang = "" if inst else (genre.get("vocal") or {}).get("language", "en")
-    keyscale = vocal_keyscale(genre)   # pinned (not "") so vocals stop drifting high/atonal
-    print(f"[ace15][seed {seed}] {duration}s {bpm}bpm {keyscale}"
-          f"{' [instrumental]' if inst else ''} :: {caption}")
 
-    params = GenerationParams(
-        task_type="text2music", thinking=True,
-        caption=caption, lyrics=lyrics, instrumental=inst,
-        bpm=bpm, keyscale=keyscale, timesignature="4",
-        vocal_language=lang, duration=duration,
-        inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
-    )
+    if cover:
+        # Input-based (audio-to-audio) remix. ACE's `cover` task VAE-encodes the
+        # source as audio context and re-denoises it toward `caption`; the LM is
+        # skipped (caption/lyrics come straight from params) and DURATION IS LOCKED
+        # to the source (trimmed upstream). Key is left to the source (keyscale="").
+        # cover_noise_strength: 0 = diverge hard from the source (most destructive),
+        # 1 = stay faithful.
+        print(f"[ace15][seed {seed}] COVER noise={cover_noise} strength={cover_strength}"
+              f"{' [instrumental]' if inst else ''} :: {caption}")
+        params = GenerationParams(
+            task_type="cover", thinking=False,
+            caption=caption, lyrics=lyrics, instrumental=inst,
+            src_audio=str(cover), audio_cover_strength=cover_strength,
+            cover_noise_strength=cover_noise,
+            bpm=bpm, keyscale="", timesignature="4",
+            vocal_language=lang,
+            inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
+        )
+    else:
+        duration = pick_duration(genre, rng)
+        keyscale = vocal_keyscale(genre)   # pinned (not "") so vocals stop drifting high/atonal
+        print(f"[ace15][seed {seed}] {duration}s {bpm}bpm {keyscale}"
+              f"{' [instrumental]' if inst else ''} :: {caption}")
+        params = GenerationParams(
+            task_type="text2music", thinking=True,
+            caption=caption, lyrics=lyrics, instrumental=inst,
+            bpm=bpm, keyscale=keyscale, timesignature="4",
+            vocal_language=lang, duration=duration,
+            inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
+        )
     config = GenerationConfig(batch_size=1, audio_format="wav")
     result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
     if not result.success:
@@ -143,6 +175,16 @@ def main() -> None:
     ap.add_argument("profiles", nargs="+")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--cover", default=None,
+                    help="source audio to transform (runs ACE's cover/audio-to-audio task)")
+    ap.add_argument("--cover-noise", type=float, default=0.2,
+                    help="0=diverge hard from source (most destructive), 1=stay faithful")
+    ap.add_argument("--cover-strength", type=float, default=0.7,
+                    help="reference-audio influence (audio_cover_strength)")
+    ap.add_argument("--caption", default=None,
+                    help="override the profile caption (the DnB target for a remix)")
+    ap.add_argument("--instrumental", action="store_true",
+                    help="force instrumental (no sung vocals) — the remix default")
     args = ap.parse_args()
 
     out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
@@ -152,11 +194,14 @@ def main() -> None:
     seeds = {p: (args.seed if args.seed is not None else random.randint(0, 2**31 - 1))
              for p in args.profiles}
 
-    lyrics = write_lyrics(genres, seeds)   # LLM loaded then unloaded
+    lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
     dit, llm = init_models()               # then ACE models load
     for p in args.profiles:
         try:
-            out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seeds[p])
+            out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seeds[p],
+                               caption_override=args.caption, cover=args.cover,
+                               cover_noise=args.cover_noise, cover_strength=args.cover_strength,
+                               force_instrumental=args.instrumental)
             print(f"Wrote {out}")
         except Exception as e:
             print(f"FAILED {p}: {e}")

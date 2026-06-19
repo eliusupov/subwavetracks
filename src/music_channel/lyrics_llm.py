@@ -7,9 +7,10 @@ hand the LLM a guideline plus the instrumental's *measured* key and BPM, so the
 words are shaped by real properties of the track. Different every run (sampled),
 but reproducible when a seed is passed.
 
-Default model is the bigger, better `qwopus3.6-35b-a3b-v1-mtp` (same model
-profile_baker uses); `GEMMA` is kept as a lighter fallback. qwopus is a
-REASONING model — it ALWAYS spends part of its token budget "thinking" before
+Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs` (kept under
+the `QWOPUS` name below since it fills the same "main/heavy" role profile_baker also
+uses); `GEMMA` is kept as a lighter fallback. This model is a REASONING model — it
+ALWAYS spends part of its token budget "thinking" before
 the final answer, even for a single-word reply: measured 900-1200
 `reasoning_tokens` for a one-line track title and for a short intro paragraph
 alike, with enough run-to-run variance that even a 2500-token budget still
@@ -36,7 +37,8 @@ import urllib.error
 import urllib.request
 
 BASE_URL = "http://localhost:1234/v1"
-QWOPUS = "qwopus3.6-35b-a3b-v1-mtp"
+QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs"
+QWOPUS_FALLBACK = "qwopus3.6-35b-a3b-v1-mtp"  # the original qwopus model, demoted to a fallback
 GEMMA = "google/gemma-4-e4b"
 DEFAULT_MODEL = QWOPUS
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
@@ -168,7 +170,7 @@ NAME_SYSTEM = (
 )
 
 
-def generate_name(vibe: str, seed: int | None = None, length_hint: str = "2 to 4 words",
+def generate_name(vibe: str, seed: int | None = None, length_hint: str = "1 to 2 words",
                   model: str = DEFAULT_MODEL, base_url: str = BASE_URL,
                   timeout: float = 120.0) -> str | None:
     """Ask the local LLM for a short track title from a vibe description.
@@ -204,7 +206,7 @@ def generate_name(vibe: str, seed: int | None = None, length_hint: str = "2 to 4
 
 BLURB_SYSTEM = (
     "You write short, evocative intro paragraphs for the YouTube description of an "
-    "AI-generated drum & bass mix video. Output ONLY the intro: 2-4 short sentences, "
+    "AI-generated drum & bass mix video. Output ONLY the intro: 1-2 short sentences, "
     "atmospheric and sensory, set up a mood/scene. No title, no tracklist, no "
     "hashtags, no markdown, no quotes, at most one emoji."
 )

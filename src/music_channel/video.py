@@ -2,7 +2,7 @@
 
 Crossfades the given mastered WAVs into one continuous mix (equal-power, so no
 mid-transition volume dip), loops the background image under them, and renders a
-1920x1080 H.264/AAC MP4 sized for YouTube. Also writes a `<out>.tracklist.md`
+2560x1440 (2K/QHD) H.264/AAC MP4 sized for YouTube. Also writes a `<out>.tracklist.md`
 with per-track start timestamps for the video description.
 
 Tracks are given in play order; the on-screen image is static, so x264
@@ -104,8 +104,8 @@ def compile_video(image: Path, tracks: list[Path], out: Path,
         cmd += ["-filter_complex", filt]
     cmd += [
         "-map", "0:v", "-map", aout,
-        "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,"
-               "crop=1920:1080,setsar=1",
+        "-vf", "scale=2560:1440:force_original_aspect_ratio=increase,"
+               "crop=2560:1440,setsar=1",
         "-c:v", "libx264", "-tune", "stillimage", "-preset", "medium",
         "-pix_fmt", "yuv420p", "-r", "24", "-g", "48",
         "-c:a", "aac", "-b:a", "320k", "-ar", "44100",

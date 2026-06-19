@@ -99,7 +99,7 @@ visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm
 visual_negative_prompt: "text, watermark, people, blurry, low quality, harsh"
 
 # Module D — metadata
-title_template: "{{ mood }} Liquid Drum & Bass | {{ theme }}"
+title_template: "{{ mood }} Liquid Drum & Bass | Vol {{ volume }}"
 moods: ["Soulful", "Dreamy", "Uplifting", "Late Night", "Emotional"]
 themes: ["Rainy City", "Midnight Drive", "Ocean Sunrise", "Neon Reflections", "Deep Space"]
 # Curated hashtags for the YouTube description (metadata.py); forks inherit these

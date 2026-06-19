@@ -12,8 +12,8 @@ unloaded around that one call, same discipline as lyrics_llm's other callers.
 
 Usage (same track list + crossfade you gave video.py, plus its --out path):
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/metadata.py \
-      --out videos/Liquid_DnB_Mix_Vol1.mp4 [--crossfade 0.25] [--seed N] \
-      [--llm qwopus|gemma|none] "Track A [profile_seed].wav" "Track B [...].wav" ...
+      --out videos/Liquid_DnB_Mix_Vol1.mp4 --volume 1 [--crossfade 0.25] [--seed N] \
+      [--llm qwopus|qwopus_fallback|gemma|none] "Track A [profile_seed].wav" "Track B [...].wav" ...
 """
 import argparse
 import random
@@ -35,6 +35,9 @@ TRACK_RE = re.compile(r"\[(.+)_(\d+)\]\.wav$")
 DEFAULT_TITLE_TEMPLATE = "{{ mood }} {{ display_name }} Mix | {{ theme }}"
 FALLBACK_MOODS = ["Atmospheric", "Late Night", "Soulful"]
 FALLBACK_THEMES = ["Night Drive", "City Lights", "Deep Space"]
+KOFI_URL = "https://ko-fi.com/subwavetracks"
+SUBSCRIBE_NOTE = "Subscribe if you enjoyed the vibe!"
+SUPPORT_NOTE = f"Support the channel: {KOFI_URL}"
 
 
 def _profile_of(path: Path) -> str | None:
@@ -87,12 +90,13 @@ def aggregate_profiles(track_meta: list[dict]) -> tuple[dict, list[dict]]:
     return genres[0], genres
 
 
-def render_title(primary: dict, moods: list[str], themes: list[str], rng: random.Random) -> str:
+def render_title(primary: dict, moods: list[str], themes: list[str], rng: random.Random,
+                  volume: int | None = None) -> str:
     tmpl = primary.get("title_template") or DEFAULT_TITLE_TEMPLATE
     mood = rng.choice(moods or FALLBACK_MOODS)
     theme = rng.choice(themes or FALLBACK_THEMES)
     display = primary.get("display_name", primary.get("name", "Drum & Bass"))
-    return jinja2.Template(tmpl).render(mood=mood, theme=theme, display_name=display)
+    return jinja2.Template(tmpl).render(mood=mood, theme=theme, display_name=display, volume=volume)
 
 
 def build_tracklist(track_meta: list[dict], durs: list[float], xfade: float) -> tuple[list[str], str]:
@@ -124,7 +128,9 @@ def main() -> None:
                     help="must match the value passed to video.py for this mix")
     ap.add_argument("--seed", type=int, default=None,
                     help="title mood/theme pick + blurb seed (default: stable from --out)")
-    ap.add_argument("--llm", choices=["qwopus", "gemma", "none"], default="qwopus")
+    ap.add_argument("--volume", type=int, required=True,
+                    help="volume number for the title (e.g. 1 -> '... | Vol 1'), same as cover_art.py's --volume")
+    ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
     ap.add_argument("tracks", nargs="+")
     args = ap.parse_args()
 
@@ -143,12 +149,13 @@ def main() -> None:
     durs = [_duration(fp, tm["path"]) for tm in track_meta]
     tracklist_lines, total = build_tracklist(track_meta, durs, args.crossfade)
 
-    title = render_title(primary, moods, themes, rng)
+    title = render_title(primary, moods, themes, rng, volume=args.volume)
     display = primary.get("display_name", primary.get("name", "music"))
 
     blurb = None
     if args.llm != "none":
-        model = lyrics_llm.QWOPUS if args.llm == "qwopus" else lyrics_llm.GEMMA
+        model = {"qwopus": lyrics_llm.QWOPUS, "qwopus_fallback": lyrics_llm.QWOPUS_FALLBACK,
+                 "gemma": lyrics_llm.GEMMA}[args.llm]
         lyrics_llm.load_model(model)
         try:
             blurb = lyrics_llm.generate_description_blurb(
@@ -158,8 +165,7 @@ def main() -> None:
             lyrics_llm.unload_model(model)
     if not blurb:
         mood_s = ", ".join(moods[:2]).lower() or "atmospheric"
-        theme_s = ", ".join(themes[:2]).lower() or "late night"
-        blurb = f"{total} of {display.lower()} -- {mood_s}, built around {theme_s}."
+        blurb = f"{total} of {mood_s} {display.lower()}."
 
     tags = build_tags(primary, moods, themes)
 
@@ -168,6 +174,8 @@ def main() -> None:
         title, "",
         "# Description", "",
         blurb, "",
+        SUBSCRIBE_NOTE, "",
+        SUPPORT_NOTE, "",
         "Tracklist:",
         *tracklist_lines, "",
         f"_Total: {total}_", "",

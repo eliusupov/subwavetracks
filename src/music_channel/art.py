@@ -12,11 +12,10 @@ Real-ESRGAN upscale pass:
   CPU<->GPU shuttling, which was the dominant cost of an earlier fp8-cast +
   offload version of this function (a single image ran past 30 minutes without
   finishing; the NF4 version does the same job, steps included, in under a minute).
-  Renders at **1920x1088** (`FLUX_WIDTH`/`FLUX_HEIGHT`, full-HD-class, bigger than
-  sdxl's shared 1344x768 default) so more real detail is generated pre-upscale instead
-  of relying on Real-ESRGAN to invent it from a smaller canvas, and at `FLUX_STEPS=50`
-  (up from 1344x768/28 steps) -- both bumped once the NF4 fix made the extra time
-  budget affordable. `true_cfg_scale=4.0` -- FLUX.1-dev's default guidance is
+  Renders at **1920x1088** (`FLUX_WIDTH`/`FLUX_HEIGHT`, full-HD; sdxl renders smaller at
+  720p 1280x720 to stay near its native bucket and keep its generation VRAM peak low) so
+  real detail is generated pre-upscale instead of relying on Real-ESRGAN to invent it
+  from a smaller canvas, and at `FLUX_STEPS=30`. `true_cfg_scale=4.0` -- FLUX.1-dev's default guidance is
   distillation-baked into a single forward pass per step (that's the "dev" speed
   advantage over classic CFG's two passes), but that distilled guidance has no concept
   of `negative_prompt`; a quick test at `true_cfg_scale=1.0` confirmed it's needed here,
@@ -29,8 +28,19 @@ Real-ESRGAN upscale pass:
   Its license lets you use Outputs (the generated images) for any purpose including
   commercial -- the non-commercial restriction is on the model weights/usage itself,
   not on what you do with what it generates.
-- **sdxl** -- the original DreamShaper XL base + official SDXL refiner two-stage
-  "ensemble of expert denoisers" pipeline. Faster, smaller download, ungated.
+- **sdxl** -- DreamShaper XL base + official SDXL refiner two-stage "ensemble of expert
+  denoisers" pipeline. Faster, smaller download, ungated. Good general-purpose photorealistic
+  / cinematic style.
+- **noob** -- NoobAI XL v1.1 (`Laxhar/noobai-XL-1.1`). Community #1 anime model as of
+  mid-2026: built on Illustrious with v-prediction, best quality/control balance.
+- **illus** -- Illustrious XL v2.0 (`OnomaAIResearch/Illustrious-XL-v2.0`). Latest
+  official Illustrious; strong anatomy, native 1536px but renders fine at 1024px.
+- **wai** -- WAI-NSFW-Illustrious-SDXL (`stablediffusionapi/wai-nsfw-illustrious-sdxl`).
+  Tuned for the "sexy" style; best for auto_cover.py's cover-art QC loop.
+
+All three are single-stage SDXL fine-tunes (no refiner -- the generic SDXL refiner
+degrades quality on fine-tuned checkpoints) with the UNet **4-bit NF4** quantized via
+bitsandbytes (~3.3GB vs ~6.5GB FP16). Same loader, same runner, same pipeline.
 
 Either engine's output then goes through a Real-ESRGAN x4 upscale (`spandrel` + the
 `Comfy-Org/Real-ESRGAN_repackaged` weights, ungated, ~67MB) as a sharpening pass --
@@ -65,53 +75,127 @@ from music_channel import cache_env  # noqa: E402, F401  pins HF cache to NVMe (
 MODEL_FLUX = "black-forest-labs/FLUX.1-dev"
 MODEL_SDXL = "Lykon/dreamshaper-xl-1-0"
 REFINER_SDXL = "stabilityai/stable-diffusion-xl-refiner-1.0"
+# Anime SDXL fine-tunes -- all NF4-quantized UNet, no refiner, same pipeline
+MODEL_NOOB = "Laxhar/noobai-XL-1.1"                          # community #1: v-pred, best quality/control
+MODEL_ILLUS = "OnomaAIResearch/Illustrious-XL-v2.0"          # official Illustrious v2.0
+MODEL_WAI = "stablediffusionapi/wai-nsfw-illustrious-sdxl"    # WAI NSFW -- strong "sexy" style
+# flux-anime: FLUX.1-dev + two LoRAs stacked via PEFT adapter API
+LORA_ANIME = "alfredplpl/flux.1-dev-modern-anime-lora"
+LORA_ANIME_FILE = "modern-anime-lora_diffusers.safetensors"
+LORA_NSFW = "Heartsync/Flux-NSFW-uncensored"
+LORA_NSFW_FILE = "lora.safetensors"
 UPSCALE_REPO = "Comfy-Org/Real-ESRGAN_repackaged"
 UPSCALE_FILE = "RealESRGAN_x4plus.safetensors"
-# 1344x768 is a native FLUX/SDXL 16:9 bucket; ffmpeg upscales to 1920x1080 at compile.
-WIDTH, HEIGHT = 1344, 768
-# flux gets its own (bigger) default canvas -- more real generated detail pre-upscale,
-# not just a bigger SDXL-style "native bucket". 1088 (not 1080) because FLUX needs
-# height/width divisible by 16; video.py's own crop/scale to 1920x1080 at compile time
-# already absorbs the 8px difference, so this is full-HD in every way that matters.
+# SDXL renders at 720p 1280x720 (16:9, divisible by 8) -- ~0.92MP, just UNDER SDXL's
+# 1024x1024 (~1.05MP) native area, so it sidesteps the duplicated/stretched-subject
+# native-bucket artifacts AND keeps the generation-time VRAM peak low (SDXL holds
+# base+refiner resident). The tiled Real-ESRGAN x4 pass (capped VRAM regardless of input
+# size) then sharpens 1280x720 -> 5120x2880, well above the 1920x1080 video target.
+# flux (rectified-flow, no native-bucket limit) renders straight at full-HD 1920x1088 --
+# 1088 not 1080 because FLUX needs sizes divisible by 16; video.py's crop/scale to
+# 1920x1080 at compile absorbs the 8px difference.
+WIDTH, HEIGHT = 1280, 720
 FLUX_WIDTH, FLUX_HEIGHT = 1920, 1088
-FLUX_STEPS = 50
+SQUARE_SIZE = 1024  # matches cover_art.py's ART_SIZE -- the cover frame's square art window
+FLUX_STEPS = 30
 FLUX_GUIDANCE = 3.5         # FLUX.1-dev's own distilled guidance_scale
 FLUX_TRUE_CFG_SCALE = 4.0   # >1 activates real negative-prompt CFG (2nd pass/step -- cheap now that
                             # the transformer/T5 are NF4 and GPU-resident, no offload thrashing)
 SDXL_STEPS = 35
 SDXL_GUIDANCE = 7.0
 SDXL_HIGH_NOISE_FRAC = 0.8  # base handles steps [0, 0.8), refiner finishes [0.8, 1.0)
-NEGATIVE = ("text, watermark, logo, signature, blurry, lowres, jpeg artifacts, "
-            "deformed, ugly, oversaturated, frame, border")
+ANIME_STEPS = 28            # Animagine XL 3.1 single-stage (no refiner split)
+# Animagine XL 3.1 recommended negatives (quality tags + anatomy); applied by _run_sdxl in
+# addition to NEGATIVE_CORE. The generic SDXL refiner is NOT used -- it degrades quality on
+# fine-tuned checkpoints like Animagine.
+SDXL_NEGATIVE_EXTRA = (
+    "nsfw, lowres, (bad), error, fewer, extra, missing, worst quality, jpeg artifacts, "
+    "bad quality, watermark, unfinished, displeasing, chromatic aberration, "
+    "signature, extra digits, artistic error, username, scan, [abstract]"
+)
+NEGATIVE_TEXT = "text, watermark, logo, signature"
+NEGATIVE_CORE = "blurry, lowres, jpeg artifacts, deformed, ugly, oversaturated, frame, border"
+NEGATIVE = f"{NEGATIVE_TEXT}, {NEGATIVE_CORE}"
+NEGATIVE_SDXL = f"{NEGATIVE_CORE}, {SDXL_NEGATIVE_EXTRA}"
 
 
-def _upscale(image, device: str = "cuda"):
-    """Sharpen + 4x upscale via Real-ESRGAN (spandrel-loaded, no generative re-denoise)."""
-    import torch
+def _load_upscaler(device: str = "cuda"):
+    """Load the Real-ESRGAN model (spandrel). Cheap (~67MB) but still worth doing ONCE
+    per batch rather than per image -- see _apply_upscale."""
     from huggingface_hub import hf_hub_download
     from spandrel import ModelLoader
-    from PIL import Image
 
     weights = hf_hub_download(UPSCALE_REPO, UPSCALE_FILE)
     model = ModelLoader(device=device).load_from_file(weights)
     model.eval()
+    return model
 
+
+UPSCALE_TILE = 512       # input-pixel tile edge; upscale runs per-tile to bound VRAM
+UPSCALE_OVERLAP = 32     # input-pixel halo per tile, trimmed after upscaling (hides seams)
+
+
+def _apply_upscale(model, image, device: str = "cuda"):
+    """Sharpen + 4x upscale one image via an already-loaded Real-ESRGAN model (no
+    generative re-denoise).
+
+    TILED on purpose: Real-ESRGAN's VRAM scales with the INPUT pixel count, and a
+    whole-image forward at 1536x864+ overruns the 16GB 4080 -- on Windows the driver
+    then spills VRAM to system RAM and the upscale appears to hang forever (no crash, no
+    progress). Tiling caps each forward at UPSCALE_TILE^2 input pixels regardless of the
+    full image size, so VRAM is bounded and constant. Tiles carry an UPSCALE_OVERLAP halo
+    that is upscaled then trimmed, so the receptive field straddles tile borders and the
+    stitched result is visually identical to a single whole-image pass. Frees per-tile GPU
+    tensors as it goes; never frees the model."""
+    import torch
+    from PIL import Image
+
+    scale = int(getattr(model, "scale", 4))
     arr = np.array(image.convert("RGB")).astype(np.float32) / 255.0
-    tensor = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).to(device)
-    with torch.no_grad():
-        out = model(tensor)
-    out = out.squeeze(0).clamp(0, 1).mul(255).byte().permute(1, 2, 0).cpu().numpy()
+    h, w, _ = arr.shape
+    out = np.zeros((h * scale, w * scale, 3), dtype=np.uint8)
 
-    del model
-    gc.collect()
-    torch.cuda.empty_cache()
+    for y in range(0, h, UPSCALE_TILE):
+        for x in range(0, w, UPSCALE_TILE):
+            # input tile + overlap halo (clamped to image bounds)
+            x0, y0 = max(0, x - UPSCALE_OVERLAP), max(0, y - UPSCALE_OVERLAP)
+            x1, y1 = min(w, x + UPSCALE_TILE + UPSCALE_OVERLAP), min(h, y + UPSCALE_TILE + UPSCALE_OVERLAP)
+            tile = torch.from_numpy(arr[y0:y1, x0:x1]).permute(2, 0, 1).unsqueeze(0).to(device)
+            with torch.no_grad():
+                up = model(tile)
+            up = up.squeeze(0).clamp(0, 1).mul(255).byte().permute(1, 2, 0).cpu().numpy()
+
+            # the real (non-halo) region of this tile, in input coords, and where the
+            # corresponding pixels live inside the upscaled tile
+            rx1, ry1 = min(w, x + UPSCALE_TILE), min(h, y + UPSCALE_TILE)
+            ox0, oy0 = (x - x0) * scale, (y - y0) * scale
+            ox1, oy1 = ox0 + (rx1 - x) * scale, oy0 + (ry1 - y) * scale
+            out[y * scale:ry1 * scale, x * scale:rx1 * scale] = up[oy0:oy1, ox0:ox1]
+
+            del tile, up
+            gc.collect()
+            torch.cuda.empty_cache()
     return Image.fromarray(out)
 
 
-def _load_flux():
-    """Load the FLUX.1-dev pipeline (NF4, GPU-resident). Expensive -- do once per batch."""
+def _upscale(image, device: str = "cuda"):
+    """Single-image convenience: load the upscaler, apply it, free it. Used by the
+    single-image path (generate()); batches load the model once via _load_upscaler."""
     import torch
-    from diffusers import BitsAndBytesConfig, FluxPipeline, FluxTransformer2DModel
+    model = _load_upscaler(device)
+    try:
+        return _apply_upscale(model, image, device)
+    finally:
+        del model
+        gc.collect()
+        torch.cuda.empty_cache()
+
+
+def _flux_components():
+    """Load the two multi-GB FLUX pieces (transformer + T5) as 4-bit NF4 -- shared by both
+    the text2img and img2img pipelines so each fits resident on the GPU with no offload."""
+    import torch
+    from diffusers import BitsAndBytesConfig, FluxTransformer2DModel
     from transformers import BitsAndBytesConfig as TFBitsAndBytesConfig, T5EncoderModel
 
     nf4_kwargs = dict(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16)
@@ -119,16 +203,50 @@ def _load_flux():
         MODEL_FLUX, subfolder="transformer",
         quantization_config=BitsAndBytesConfig(**nf4_kwargs), torch_dtype=torch.bfloat16,
     )
-    # T5 (text_encoder_2) is the other multi-GB piece -- 4-bit it too so the whole
-    # pipeline fits resident on the GPU at once, no enable_model_cpu_offload() needed.
     text_encoder_2 = T5EncoderModel.from_pretrained(
         MODEL_FLUX, subfolder="text_encoder_2",
         quantization_config=TFBitsAndBytesConfig(**nf4_kwargs), torch_dtype=torch.bfloat16,
     )
+    return transformer, text_encoder_2
+
+
+def _load_flux():
+    """Load the FLUX.1-dev text2img pipeline (NF4, GPU-resident). Expensive -- do once per batch."""
+    import torch
+    from diffusers import FluxPipeline
+
+    transformer, text_encoder_2 = _flux_components()
     return FluxPipeline.from_pretrained(
         MODEL_FLUX, transformer=transformer, text_encoder_2=text_encoder_2,
         torch_dtype=torch.bfloat16,
     ).to("cuda")
+
+
+def _load_flux_img2img():
+    """Load the FLUX.1-dev img2img pipeline (same NF4 components as _load_flux)."""
+    import torch
+    from diffusers import FluxImg2ImgPipeline
+
+    transformer, text_encoder_2 = _flux_components()
+    return FluxImg2ImgPipeline.from_pretrained(
+        MODEL_FLUX, transformer=transformer, text_encoder_2=text_encoder_2,
+        torch_dtype=torch.bfloat16,
+    ).to("cuda")
+
+
+def _run_flux_img2img(pipe, prompt, seed, image, strength, negative):
+    """Refine an init image via FLUX img2img. strength = how far to drift from the input
+    (0 = identical, 1 = ignore it); effective steps = FLUX_STEPS * strength.
+    width/height MUST be passed explicitly = the init's own size -- FLUX img2img otherwise
+    defaults to a square 1024x1024 and squishes the aspect ratio."""
+    import torch
+    gen = torch.Generator(device="cuda").manual_seed(seed)
+    return pipe(
+        prompt=prompt, negative_prompt=negative, true_cfg_scale=FLUX_TRUE_CFG_SCALE,
+        image=image, strength=strength, width=image.width, height=image.height,
+        num_inference_steps=FLUX_STEPS, guidance_scale=FLUX_GUIDANCE,
+        generator=gen,
+    ).images[0]
 
 
 def _run_flux(pipe, prompt: str, seed: int, width: int, height: int, negative: str):
@@ -144,7 +262,7 @@ def _run_flux(pipe, prompt: str, seed: int, width: int, height: int, negative: s
 
 
 def _load_sdxl():
-    """Load the SDXL base+refiner pipeline. Expensive -- do once per batch."""
+    """Load the DreamShaper XL base+refiner pipeline. Expensive -- do once per batch."""
     import torch
     from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
 
@@ -180,10 +298,65 @@ def _run_sdxl(pipe, prompt: str, seed: int, width: int, height: int, negative: s
     ).images[0]
 
 
+def _load_anime(model_id: str):
+    """Load an anime SDXL fine-tune single-stage in FP16 (~6.5GB, fits 16GB without NF4).
+    No refiner -- the generic SDXL refiner degrades quality on fine-tuned checkpoints.
+    Works for noob / illus / wai -- all use the same SDXL pipeline."""
+    import torch
+    from diffusers import StableDiffusionXLPipeline
+
+    pipe = StableDiffusionXLPipeline.from_pretrained(
+        model_id, torch_dtype=torch.float16, use_safetensors=True,
+    ).to("cuda")
+    pipe.enable_vae_tiling()
+    return pipe
+
+
+def _load_flux_anime():
+    """FLUX.1-dev + modern anime LoRA + NSFW unlock LoRA, stacked via PEFT adapter API.
+    Reuses _load_flux() (NF4 transformer + T5 already GPU-resident), then loads both LoRAs."""
+    pipe = _load_flux()
+    pipe.load_lora_weights(LORA_ANIME, weight_name=LORA_ANIME_FILE, adapter_name="anime")
+    pipe.load_lora_weights(LORA_NSFW, weight_name=LORA_NSFW_FILE, adapter_name="nsfw")
+    pipe.set_adapters(["anime", "nsfw"], adapter_weights=[0.85, 0.65])
+    return pipe
+
+
+def _load_flux_anime_img2img():
+    """FluxImg2ImgPipeline variant of _load_flux_anime."""
+    pipe = _load_flux_img2img()
+    pipe.load_lora_weights(LORA_ANIME, weight_name=LORA_ANIME_FILE, adapter_name="anime")
+    pipe.load_lora_weights(LORA_NSFW, weight_name=LORA_NSFW_FILE, adapter_name="nsfw")
+    pipe.set_adapters(["anime", "nsfw"], adapter_weights=[0.85, 0.65])
+    return pipe
+
+
+def _run_flux_anime(pipe, prompt: str, seed: int, width: int, height: int, negative: str):
+    return _run_flux(pipe, f"modern anime style, {prompt}", seed, width, height, negative)
+
+
+def _run_anime(pipe, prompt: str, seed: int, width: int, height: int, negative: str):
+    """Generate from Animagine XL 3.1. Prepends quality boosters and merges its negatives."""
+    import torch
+    gen = torch.Generator(device="cuda").manual_seed(seed)
+    full_prompt = f"masterpiece, best quality, very aesthetic, absurdres, {prompt}"
+    full_negative = NEGATIVE_SDXL if negative == NEGATIVE else f"{negative}, {SDXL_NEGATIVE_EXTRA}"
+    return pipe(
+        prompt=full_prompt, negative_prompt=full_negative,
+        width=width, height=height,
+        num_inference_steps=ANIME_STEPS, guidance_scale=SDXL_GUIDANCE,
+        generator=gen,
+    ).images[0]
+
+
 # engine name -> (loader, runner, default_width, default_height)
 ENGINES = {
-    "flux": (_load_flux, _run_flux, FLUX_WIDTH, FLUX_HEIGHT),
-    "sdxl": (_load_sdxl, _run_sdxl, WIDTH, HEIGHT),
+    "flux":       (_load_flux,       _run_flux,       FLUX_WIDTH, FLUX_HEIGHT),
+    "flux-anime": (_load_flux_anime, _run_flux_anime, FLUX_WIDTH, FLUX_HEIGHT),
+    "sdxl":       (_load_sdxl,       _run_sdxl,       WIDTH, HEIGHT),
+    "noob":       (lambda: _load_anime(MODEL_NOOB),   _run_anime, WIDTH, HEIGHT),
+    "illus":      (lambda: _load_anime(MODEL_ILLUS),  _run_anime, WIDTH, HEIGHT),
+    "wai":        (lambda: _load_anime(MODEL_WAI),    _run_anime, WIDTH, HEIGHT),
 }
 
 
@@ -196,10 +369,11 @@ def _free(pipe) -> None:
 
 
 def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, height: int | None = None,
-             negative: str = NEGATIVE, engine: str = "flux") -> Path:
+             negative: str = NEGATIVE, engine: str = "flux", upscale: bool = True) -> Path:
     """Single-image entry point (used by cover_art.py). Loads the model, generates, frees
     the model BEFORE upscaling (the upscale + a resident generator won't co-fit in 16GB),
-    upscales, saves."""
+    upscales, saves. Pass upscale=False to skip the Real-ESRGAN pass (quick draft; saves
+    the raw render at its generation resolution)."""
     if engine not in ENGINES:
         raise ValueError(f"engine must be one of {sorted(ENGINES)}, got {engine!r}")
     load_fn, run_fn, def_w, def_h = ENGINES[engine]
@@ -214,10 +388,84 @@ def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, hei
         image = run_fn(pipe, prompt, seed, width, height, negative)
     finally:
         _free(pipe)  # free generator before the upscale model loads -- both won't fit at once
-    image = _upscale(image)
+    if upscale:
+        image = _upscale(image)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     image.save(out)
+    return out
+
+
+def _prep_init(init: Path):
+    """Open the init image and resize it to dims divisible by 16 (FLUX requirement). Done
+    ONCE per batch -- every variation reuses the same prepared init."""
+    from PIL import Image
+    img = Image.open(init).convert("RGB")
+    w, h = (img.width // 16) * 16, (img.height // 16) * 16
+    if (w, h) != img.size:
+        img = img.resize((w, h))
+    return img
+
+
+def _img2img_batch(jobs, init: Path, strength: float, negative: str, upscale: bool,
+                   engine: str = "flux") -> None:
+    """Load the FLUX img2img pipe ONCE, render every job one-by-one with the model resident
+    (no reload between variations), free it, then upscale all from disk -- the same
+    load-once, two-phase, count-independent-memory design as the text2img batch. The init
+    is prepared once and shared across all jobs, so N variations of one image cost one model
+    load + N renders, not N loads."""
+    import torch
+    img = _prep_init(init)
+
+    if engine == "flux-anime":
+        pipe = _load_flux_anime_img2img()
+        def _run(pipe, prompt, seed, img, strength, neg):
+            return _run_flux_img2img(pipe, f"modern anime style, {prompt}", seed, img, strength, neg)
+    else:
+        pipe = _load_flux_img2img()
+        _run = _run_flux_img2img
+
+    try:
+        for prompt, out_str, seed in jobs:
+            print(f"[art][{engine} img2img][seed {seed}][strength {strength}] {img.width}x{img.height} :: {prompt}")
+            image = _run(pipe, prompt, seed, img, strength, negative)
+            out = Path(out_str)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            image.save(out)
+            print(f"Wrote {out}" if not upscale else f"[art] raw saved (upscale pending) -> {out}")
+            del image
+            gc.collect()
+            torch.cuda.empty_cache()
+    finally:
+        _free(pipe)  # free generator before the upscale model loads -- both won't fit at once
+
+    if not upscale:
+        return
+    from PIL import Image
+    upscaler = _load_upscaler()
+    try:
+        for _prompt, out_str, _seed in jobs:
+            out = Path(out_str)  # the raw PNG written above
+            up = _apply_upscale(upscaler, Image.open(out))
+            up.save(out)
+            print(f"Wrote {out}")
+            del up
+            gc.collect()
+    finally:
+        del upscaler
+        gc.collect()
+        torch.cuda.empty_cache()
+
+
+def enhance(prompt: str, init: Path, out: Path, seed: int, *, strength: float = 0.35,
+            negative: str = NEGATIVE, engine: str = "flux", upscale: bool = True) -> Path:
+    """img2img: refine an existing image instead of generating from scratch. flux or flux-anime.
+    Low strength keeps the composition and just sharpens/cleans it, higher strength reworks
+    it. Then the same Real-ESRGAN upscale (unless upscale=False). Single-image wrapper over
+    _img2img_batch (use that directly, or art.py --count N, for several variations at once)."""
+    if engine not in ("flux", "flux-anime"):
+        raise ValueError("img2img (--init-image) requires flux or flux-anime engine")
+    _img2img_batch([(prompt, str(out), seed)], init, strength, negative, upscale, engine=engine)
     return out
 
 
@@ -242,16 +490,67 @@ def _build_jobs(prompts, outs, seeds, count):
     return jobs
 
 
+def _upscale_only_batch(inputs: list[Path], outs: list[Path]) -> None:
+    """Real-ESRGAN x4 a batch of already-rendered stills, no generation. Loads the
+    upscaler ONCE for the whole batch, same load-once discipline as generation."""
+    from PIL import Image
+    upscaler = _load_upscaler()
+    try:
+        for inp, out in zip(inputs, outs):
+            image = _apply_upscale(upscaler, Image.open(inp).convert("RGB"))
+            out.parent.mkdir(parents=True, exist_ok=True)
+            image.save(out)
+            print(f"Wrote {out}")
+            del image
+            gc.collect()
+    finally:
+        import torch
+        del upscaler
+        gc.collect()
+        torch.cuda.empty_cache()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--prompt", action="append", required=True)
+    ap.add_argument("--prompt", action="append")
     ap.add_argument("--out", action="append", required=True)
+    ap.add_argument("--input", action="append",
+                    help="upscale-only mode: Real-ESRGAN x4 an already-rendered still, no "
+                         "generation. Pairs 1:1 with --out; mutually exclusive with --prompt")
     ap.add_argument("--seed", type=int, action="append")
     ap.add_argument("--count", type=int, default=1,
                     help="images per --prompt/--out pair; with count > 1, _0/_1/... is "
                          "appended to each --out stem (each gets its own random seed)")
-    ap.add_argument("--engine", choices=sorted(ENGINES), default="flux")
+    ap.add_argument("--engine", choices=sorted(ENGINES), default="flux",
+                     help="flux (default) | flux-anime (FLUX + anime LoRA + NSFW unlock) | "
+                          "sdxl | noob (NoobAI XL v1.1) | illus (Illustrious XL v2.0) | wai (WAI-NSFW)")
+    ap.add_argument("--square", action="store_true",
+                     help=f"render {SQUARE_SIZE}x{SQUARE_SIZE} instead of the engine's default "
+                          "16:9, to fit cover_art.py's square art window with no cropping")
+    ap.add_argument("--allow-text", action="store_true",
+                     help="drop 'text/watermark/logo/signature' from the negative prompt, "
+                          "for renders that want legible text/branding to actually render")
+    ap.add_argument("--no-upscale", action="store_true",
+                     help="skip the Real-ESRGAN x4 upscale pass -- quick draft; saves the raw "
+                          "render at its generation resolution")
+    ap.add_argument("--init-image",
+                     help="img2img: refine this existing image instead of generating from "
+                          "scratch (flux-only). One init image; use --count N (or repeat "
+                          "--prompt/--out) for several variations of it in one model-load")
+    ap.add_argument("--strength", type=float, default=0.35,
+                     help="how far to drift from the init image: 0 = identical, 1 = ignore it. "
+                          "Default 0.35 (keeps composition, cleans/sharpens)")
     args = ap.parse_args()
+
+    if args.input:
+        if args.prompt:
+            ap.error("--input (upscale-only) and --prompt are mutually exclusive")
+        if len(args.input) != len(args.out):
+            ap.error("--input and --out counts must match")
+        _upscale_only_batch([Path(i) for i in args.input], [Path(o) for o in args.out])
+        return
+    if not args.prompt:
+        ap.error("either --prompt (generate) or --input (upscale-only) is required")
 
     if len(args.prompt) != len(args.out):
         ap.error("--prompt and --out counts must match")
@@ -262,38 +561,87 @@ def main() -> None:
     if args.seed and len(args.seed) != len(args.prompt):
         ap.error("--seed count must match --prompt count")
 
+    if args.init_image and args.engine not in ("flux", "flux-anime"):
+        ap.error("--init-image (img2img) requires flux or flux-anime engine")
+
     jobs = _build_jobs(args.prompt, args.out, args.seed, args.count)
+    negative = NEGATIVE_CORE if args.allow_text else NEGATIVE
+
+    if args.init_image:
+        # img2img -- one init applied to every job, so the model loads ONCE for all
+        # variations (--count N or repeated --prompt/--out), same as the text2img batch below.
+        _img2img_batch(jobs, Path(args.init_image), args.strength, negative,
+                       upscale=not args.no_upscale, engine=args.engine)
+        return
 
     if len(jobs) == 1:
         # single image -- reuse generate() (loads, generates, frees, upscales, saves)
         prompt, out_str, seed = jobs[0]
-        out = generate(prompt, Path(out_str), seed, engine=args.engine)
+        sq = (SQUARE_SIZE, SQUARE_SIZE) if args.square else (None, None)
+        out = generate(prompt, Path(out_str), seed, width=sq[0], height=sq[1],
+                       engine=args.engine, negative=negative, upscale=not args.no_upscale)
         print(f"Wrote {out}")
         return
 
     engine = args.engine
     load_fn, run_fn, width, height = ENGINES[engine]
+    if args.square:
+        width, height = SQUARE_SIZE, SQUARE_SIZE
 
     # Two phases so the generator model and the Real-ESRGAN upscaler never co-reside on
     # the GPU (together they exceed 16GB and thrash). Phase 1: load the generator ONCE
-    # and produce every raw image 1-by-1 (the slow, model-resident part the user wants
-    # to pay for only once -- no reload between images). Phase 2: free the generator,
-    # then upscale + save each. Raw PILs (a few MB each) wait in CPU RAM between phases.
+    # and produce every raw image 1-by-1 (the slow, model-resident part the user wants to
+    # pay for only once -- no reload between images), saving each raw to its final path as
+    # it lands so a file appears per image during generation. Phase 2: free the generator,
+    # load the upscaler ONCE, reload each raw FROM DISK one at a time, and overwrite it in
+    # place with its upscaled version.
+    #
+    # NOTHING here scales with image count: the generator/upscaler are loaded once; GPU use
+    # per image is constant (transient buffers cleared each iter; the upscale is tiled, so
+    # its VRAM is capped regardless of resolution); and raws are NOT accumulated in RAM --
+    # they round-trip through their on-disk PNGs, so only one image is ever in memory. A
+    # batch of 10,000 has the same peak memory as a batch of 1.
+    import torch
     pipe = load_fn()
-    raws = []
     try:
-        for prompt, _out_str, seed in jobs:
+        for prompt, out_str, seed in jobs:
             print(f"[art][{engine}][seed {seed}] {width}x{height} :: {prompt}")
-            raws.append(run_fn(pipe, prompt, seed, width, height, NEGATIVE))
+            image = run_fn(pipe, prompt, seed, width, height, negative)
+            # Save the raw (pre-upscale) image to its final path immediately, so a real
+            # file appears per image DURING generation instead of nothing until phase 2,
+            # and so phase 2 can reload it instead of us holding every raw in RAM.
+            out = Path(out_str)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            image.save(out)
+            print(f"Wrote {out}" if args.no_upscale else f"[art] raw saved (upscale pending) -> {out}")
+            # Reclaim this render's transient GPU buffers + drop the PIL before the next
+            # one, so neither GPU nor CPU memory grows across the batch.
+            del image
+            gc.collect()
+            torch.cuda.empty_cache()
     finally:
         _free(pipe)  # generator gone before any upscale model loads
 
-    for (prompt, out_str, seed), image in zip(jobs, raws):
-        out = Path(out_str)
-        up = _upscale(image)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        up.save(out)
-        print(f"Wrote {out}")
+    if args.no_upscale:
+        return  # raws are already the final output; skip the Real-ESRGAN phase entirely
+
+    # Phase 2: generator is freed, so load the Real-ESRGAN upscaler ONCE and apply it to
+    # every raw (no per-image model reload), reloading each raw from its on-disk PNG so
+    # only one image is in memory at a time, then free the upscaler.
+    from PIL import Image
+    upscaler = _load_upscaler()
+    try:
+        for prompt, out_str, seed in jobs:
+            out = Path(out_str)  # the raw PNG written in phase 1 (dir already exists)
+            up = _apply_upscale(upscaler, Image.open(out))
+            up.save(out)  # overwrite the raw in place with the upscaled version
+            print(f"Wrote {out}")
+            del up
+            gc.collect()
+    finally:
+        del upscaler
+        gc.collect()
+        torch.cuda.empty_cache()
 
 
 if __name__ == "__main__":

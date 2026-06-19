@@ -12,11 +12,12 @@ inherits the change for free.
 Usage:
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/cover_art.py \
       --art-prompt "lone figure on a rain-slick rooftop, neon city below" \
-      --volume 1 --out output/<ts>/videos/vol1_cover.png --seed 11 \
-      "output/<ts>/sa3/Inner Bloom [liquid_dnb_123].wav" ...
+      --title "Neon Reflections" --volume 1 --out output/<ts>/videos/vol1_cover.png \
+      --seed 11 "output/<ts>/sa3/Inner Bloom [liquid_dnb_123].wav" ...
 Prints `Wrote <path>` for the art still and the composed frame.
 """
 import argparse
+import colorsys
 import random
 import sys
 from pathlib import Path
@@ -60,6 +61,85 @@ FRAME_BLUE = (41, 92, 163)
 FRAME_RED = (188, 44, 36)
 FRAME_YELLOW = (227, 174, 41)
 CHAMFER = 46  # corner-cut size giving the card its paneled, non-rounded silhouette
+
+# The frame's colors as a role->RGB dict. The card (light) and ink (dark text) stay fixed so
+# the tracklist is always legible; only the three ACCENTS (blue/red/yellow roles) are made
+# adaptive to the cover art — see palette_from_image. STATIC_PALETTE reproduces the original
+# hardcoded look (used by --static-frame).
+STATIC_PALETTE = {
+    "card": FRAME_CARD, "ink": FRAME_INK, "bg": BG,
+    "blue": FRAME_BLUE, "red": FRAME_RED, "yellow": FRAME_YELLOW,
+}
+
+
+def _luma(rgb: tuple) -> float:
+    r, g, b = rgb
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _darken_for_white_text(rgb: tuple, max_luma: float = 120.0) -> tuple:
+    """Scale a color toward black until white text reads on it (accents used as panel fills)."""
+    l = _luma(rgb)
+    if l <= max_luma:
+        return rgb
+    f = max_luma / l
+    return tuple(int(c * f) for c in rgb)
+
+
+def _brighten(rgb: tuple, min_luma: float = 160.0) -> tuple:
+    """Blend a color toward white until it's bright enough to read against dark ink (hazard stripe)."""
+    l = _luma(rgb)
+    if l >= min_luma:
+        return rgb
+    f = (min_luma - l) / (255 - l) if l < 255 else 0.0
+    return tuple(int(c + (255 - c) * f) for c in rgb)
+
+
+def _hue_dist(a: float, b: float) -> float:
+    """Circular distance between two hues in [0,1)."""
+    d = abs(a - b)
+    return min(d, 1 - d)
+
+
+def palette_from_image(art_path: Path, *, base: dict = STATIC_PALETTE) -> dict:
+    """Derive an accents-only frame palette from the cover art so the frame harmonizes with it.
+
+    Quantizes the image to a handful of colors, keeps the vivid ones (drops near black/white/
+    gray), and picks three hue-separated accents ranked by frequency x saturation. The first two
+    map to the blue/red roles (panel fills behind white text -> darkened for contrast); the
+    third maps to the yellow role (hazard stripe vs dark ink -> brightened). Card/ink/bg are
+    inherited from `base` unchanged, so the tracklist text stays legible on every image.
+    """
+    img = Image.open(art_path).convert("RGB")
+    img.thumbnail((200, 200))
+    quant = img.quantize(colors=8, method=Image.Quantize.MEDIANCUT)
+    flat = quant.getpalette()
+    cand = []  # (count, rgb, hue, sat, val)
+    for count, idx in quant.getcolors() or []:
+        r, g, b = flat[idx * 3:idx * 3 + 3]
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        cand.append((count, (r, g, b), h, s, v))
+
+    vivid = [c for c in cand if c[3] >= 0.25 and 0.20 <= c[4] <= 0.98] or cand
+    vivid.sort(key=lambda c: -(c[0] * (0.3 + c[3])))
+
+    chosen: list = []
+    for c in vivid:
+        if all(_hue_dist(c[2], o[2]) > 0.12 for o in chosen):
+            chosen.append(c)
+        if len(chosen) == 3:
+            break
+    while len(chosen) < 3 and vivid:        # pad if the art is near-monochrome
+        chosen.append(vivid[len(chosen) % len(vivid)])
+    if not chosen:                          # totally empty/unreadable -> keep the static look
+        return dict(base)
+
+    accents = [c[1] for c in chosen]
+    pal = dict(base)
+    pal["blue"] = _darken_for_white_text(accents[0])
+    pal["red"] = _darken_for_white_text(accents[1])
+    pal["yellow"] = _brighten(accents[2])
+    return pal
 
 RETRO_STYLE = (
     ", 90s anime poster illustration influence, cel-shaded character art, fine ink linework, "
@@ -111,10 +191,11 @@ def _corner_brackets(draw: ImageDraw.ImageDraw, box: tuple, length: int = 28,
         draw.line([(cx, cy), (cx, cy + dy * length)], fill=color, width=width)
 
 
-def _rivets(draw: ImageDraw.ImageDraw, poly: list[tuple[int, int]], r: int = 4) -> None:
+def _rivets(draw: ImageDraw.ImageDraw, poly: list[tuple[int, int]], r: int = 4,
+            color: tuple = FRAME_INK) -> None:
     """Small bolt-head dots at each chamfer vertex -- a mobile-suit-panel greeble detail."""
     for x, y in poly:
-        draw.ellipse((x - r, y - r, x + r, y + r), fill=FRAME_INK)
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=color)
 
 
 def _panel_label(draw: ImageDraw.ImageDraw, x: int, y: int, text: str,
@@ -136,17 +217,18 @@ def _panel_label(draw: ImageDraw.ImageDraw, x: int, y: int, text: str,
     return box
 
 
-def _hazard_strip(canvas: Image.Image, box: tuple, stripe_w: int = 16) -> None:
+def _hazard_strip(canvas: Image.Image, box: tuple, stripe_w: int = 16,
+                  ink: tuple = FRAME_INK, yellow: tuple = FRAME_YELLOW) -> None:
     """Diagonal yellow/dark caution-tape strip, clipped to `box` -- mecha warning-panel flavor."""
     x0, y0, x1, y1 = box
     w, h = x1 - x0, y1 - y0
-    tile = Image.new("RGB", (w, h), FRAME_INK)
+    tile = Image.new("RGB", (w, h), ink)
     td = ImageDraw.Draw(tile)
     period = stripe_w * 2
     for i in range(-1, (w + h) // period + 2):
         off = i * period - h
         td.polygon([(off, h), (off + stripe_w, h), (off + stripe_w + h, 0), (off + h, 0)],
-                   fill=FRAME_YELLOW)
+                   fill=yellow)
     canvas.paste(tile, (x0, y0))
 
 
@@ -163,63 +245,84 @@ def _paste_rotated_text(canvas: Image.Image, text: str, font: ImageFont.FreeType
     canvas.alpha_composite(rotated, (x, y))
 
 
-def generate_art(prompt: str, out: Path, seed: int, *, engine: str = "flux") -> Path:
+def generate_art(prompt: str, out: Path, seed: int, *, engine: str = "flux",
+                  allow_text: bool = False) -> Path:
     """Square retro-illustration still for the frame's art window (delegates to art.py)."""
+    base_negative = art.NEGATIVE_CORE if allow_text else art.NEGATIVE
     return art.generate(
         prompt + RETRO_STYLE, out, seed,
         width=ART_SIZE, height=ART_SIZE,
-        negative=art.NEGATIVE + RETRO_NEGATIVE_ADD,
+        negative=base_negative + RETRO_NEGATIVE_ADD,
         engine=engine,
     )
 
 
-def compose_frame(art_path: Path, volume: int, tracks: list[Path], out: Path) -> Path:
-    """Wrap the art still + this video's tracklist in the fixed retro frame template."""
+def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], out: Path,
+                  palette: dict | None = None) -> Path:
+    """Wrap the art still + this video's tracklist in the fixed retro frame template.
+
+    `palette` selects the frame's colors (see STATIC_PALETTE for the role keys). Default
+    (None) derives an accents-only palette from the cover art via palette_from_image, so the
+    frame's blue/red/yellow accents harmonize with the image while card/ink stay fixed.
+    """
+    if palette is None:
+        palette = palette_from_image(art_path)
+    card_c, ink, blue, red, yellow, bg = (
+        palette["card"], palette["ink"], palette["blue"],
+        palette["red"], palette["yellow"], palette["bg"])
+
     fp = _ffprobe()
     titles = [_title(t) for t in tracks]
     # mirrors video.py's compile_video: each crossfade trims one overlap from the total
     total = sum(_duration(fp, t) for t in tracks) - max(0, len(tracks) - 1) * CROSSFADE_SEC
 
-    canvas = Image.new("RGBA", (CANVAS_W, CANVAS_H), (*BG, 255))
+    canvas = Image.new("RGBA", (CANVAS_W, CANVAS_H), (*bg, 255))
     draw = ImageDraw.Draw(canvas)
 
     card = (MARGIN, MARGIN, CANVAS_W - MARGIN, CANVAS_H - MARGIN)
     card_poly = _chamfered_rect(card, CHAMFER)
-    draw.polygon(card_poly, fill=(*FRAME_CARD, 255))
-    draw.line(card_poly + [card_poly[0]], fill=FRAME_BLUE, width=4)
+    draw.polygon(card_poly, fill=(*card_c, 255))
+    draw.line(card_poly + [card_poly[0]], fill=blue, width=4)
     inset = 14
     inner_poly = _chamfered_rect(
         (card[0] + inset, card[1] + inset, card[2] - inset, card[3] - inset), CHAMFER - inset)
-    draw.line(inner_poly + [inner_poly[0]], fill=FRAME_RED, width=2)
-    _rivets(draw, card_poly)
+    draw.line(inner_poly + [inner_poly[0]], fill=red, width=2)
+    _rivets(draw, card_poly, color=ink)
 
     win = (card[0] + PAD, card[1] + PAD, card[0] + PAD + WIN_SIZE, card[1] + PAD + WIN_SIZE)
-    art_img = Image.open(art_path).convert("RGB").resize(
-        (win[2] - win[0], win[3] - win[1]), Image.Resampling.LANCZOS)
+    art_img = Image.open(art_path).convert("RGB")
+    w, h = art_img.size
+    if w != h:  # crop non-square art to square -- take the right side (subject is usually
+                # framed there in these renders), vertically centered
+        side = min(w, h)
+        left, top = w - side, (h - side) // 2
+        art_img = art_img.crop((left, top, left + side, top + side))
+    art_img = art_img.resize((win[2] - win[0], win[3] - win[1]), Image.Resampling.LANCZOS)
     canvas.paste(art_img, (win[0], win[1]))
-    draw.rectangle(win, outline=FRAME_INK, width=5)
-    _corner_brackets(draw, win)
+    draw.rectangle(win, outline=ink, width=5)
+    _corner_brackets(draw, win, color=blue)
 
     # diagonal caution-stripe strip under the art window -- mecha warning-panel flavor
-    _hazard_strip(canvas, (win[0], win[3] + 10, win[0] + 220, win[3] + 28))
+    _hazard_strip(canvas, (win[0], win[3] + 10, win[0] + 220, win[3] + 28), ink=ink, yellow=yellow)
 
     # fictional catalog code under the art window (flavor only, no disclaimer text)
     draw.text((win[0] + 240, win[3] + 14), f"CAT. NO. DNB-{volume:03d}-S{volume}",
-              font=_font(FONT_MONO, 22), fill=FRAME_INK)
+              font=_font(FONT_MONO, 22), fill=ink)
 
     # top-right brand wordmark on a colored HUD data-plate panel
     brand_font = _font(FONT_HEAVY, 30)
     _panel_label(draw, card[2] - PAD, card[1] + PAD - 6, BRAND_NAME, brand_font,
-                 panel_color=FRAME_RED, align="right")
+                 panel_color=red, align="right")
 
     # left-edge vertical tagline strip
-    _paste_rotated_text(canvas, TAGLINE, _font(FONT_MONO, 26), FRAME_BLUE, angle=90,
+    _paste_rotated_text(canvas, TAGLINE, _font(FONT_MONO, 26), blue, angle=90,
                         center=(card[0] + 24, (card[1] + card[3]) // 2))
 
-    # big rotated title along the card's right edge
+    # big rotated mix title along the card's right edge (the brand wordmark already
+    # lives in the top-right panel, so this slot is the mix's own name -- not the brand)
     title_budget = card[3] - card[1] - 2 * PAD
-    title_size = _fit_size(BRAND_NAME, FONT_DISPLAY, title_budget, start=160, min_size=60)
-    _paste_rotated_text(canvas, BRAND_NAME, _font(FONT_DISPLAY, title_size), FRAME_BLUE, angle=90,
+    title_size = _fit_size(title, FONT_DISPLAY, title_budget, start=160, min_size=60)
+    _paste_rotated_text(canvas, title, _font(FONT_DISPLAY, title_size), blue, angle=90,
                         center=(card[2] - PAD - title_size // 2 - 10, (card[1] + card[3]) // 2))
 
     # tracklist column, between the art window and the rotated title
@@ -228,7 +331,7 @@ def compose_frame(art_path: Path, volume: int, tracks: list[Path], out: Path) ->
     col_w = col_x1 - col_x0
 
     _panel_label(draw, col_x0, win[1], f"VOL. {volume:02d}", _font(FONT_HEAVY, 34),
-                 panel_color=FRAME_BLUE, align="left")
+                 panel_color=blue, align="left")
 
     y = win[1] + 80
     row_h = max(40, (win[3] - 120 - y) // max(len(titles), 1))
@@ -236,12 +339,12 @@ def compose_frame(art_path: Path, volume: int, tracks: list[Path], out: Path) ->
     for i, name in enumerate(titles, start=1):
         label = name.lower()
         size = _fit_size(label, FONT_BODY, col_w - 90, start=30, min_size=16)
-        draw.text((col_x0, y), f"{i}.", font=num_font, fill=FRAME_BLUE)
-        draw.text((col_x0 + 90, y), label, font=_font(FONT_BODY, size), fill=FRAME_INK)
+        draw.text((col_x0, y), f"{i}.", font=num_font, fill=blue)
+        draw.text((col_x0 + 90, y), label, font=_font(FONT_BODY, size), fill=ink)
         y += row_h
 
-    draw.line((col_x0, y + 10, col_x1, y + 10), fill=FRAME_INK, width=2)
-    draw.text((col_x0, y + 24), _fmt(total), font=_font(FONT_HEAVY, 40), fill=FRAME_BLUE)
+    draw.line((col_x0, y + 10, col_x1, y + 10), fill=ink, width=2)
+    draw.text((col_x0, y + 24), _fmt(total), font=_font(FONT_HEAVY, 40), fill=blue)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.convert("RGB").save(out)
@@ -251,20 +354,34 @@ def compose_frame(art_path: Path, volume: int, tracks: list[Path], out: Path) ->
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--art-prompt", required=True,
-                    help="scene/character description; retro-illustration style is added automatically")
+    ap.add_argument("--art-prompt",
+                    help="scene/character description; retro-illustration style is added automatically (omit if --art is given)")
+    ap.add_argument("--art", help="path to an already-rendered still to composite directly, skipping generation")
+    ap.add_argument("--title", required=True, help="the mix's name, rendered as the big rotated title")
     ap.add_argument("--volume", type=int, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--engine", choices=sorted(art.ENGINES), default="flux")
+    ap.add_argument("--allow-text", action="store_true",
+                     help="drop 'text/watermark/logo/signature' from the negative prompt, "
+                          "for renders that want legible text/branding to actually render")
+    ap.add_argument("--static-frame", action="store_true",
+                     help="use the original fixed frame colors instead of deriving accents from the art")
     ap.add_argument("tracks", nargs="+", help="mastered WAVs in play order (same order as video.py)")
     args = ap.parse_args()
+    if not args.art and not args.art_prompt:
+        ap.error("either --art-prompt or --art is required")
 
     out = Path(args.out)
-    seed = args.seed if args.seed is not None else random.randint(0, 2**31 - 1)
-    art_png = out.with_name(out.stem + "_art.png")
-    generate_art(args.art_prompt, art_png, seed, engine=args.engine)
-    compose_frame(art_png, args.volume, [Path(t) for t in args.tracks], out)
+    if args.art:
+        art_png = Path(args.art)
+    else:
+        seed = args.seed if args.seed is not None else random.randint(0, 2**31 - 1)
+        art_png = out.with_name(out.stem + "_art.png")
+        generate_art(args.art_prompt, art_png, seed, engine=args.engine, allow_text=args.allow_text)
+    palette = STATIC_PALETTE if args.static_frame else None
+    compose_frame(art_png, args.volume, args.title, [Path(t) for t in args.tracks], out,
+                  palette=palette)
 
 
 if __name__ == "__main__":

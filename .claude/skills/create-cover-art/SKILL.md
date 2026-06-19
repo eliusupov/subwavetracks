@@ -34,8 +34,11 @@ mix video since then should use `cover_art.py`.
   `src/music_channel/branding.py`, which reuses this file's palette/fonts.
 - **Per-video data** (CLI flags): `--art-prompt` (the scene/character — retro
   illustration styling is appended automatically, don't add it yourself),
+  `--title` (the mix's own name, rendered as the big rotated title on the
+  card's right edge — distinct from `BRAND_NAME`, which stays in the small
+  top-right wordmark panel, like a game's title vs. its publisher's logo),
   `--volume` (int → "VOL. 01"), `--seed`, and the **mastered WAV paths in play
-  order** (same files/order you'll hand to `video.py`) — titles and total
+  order** (same files/order you'll hand to `video.py`) — track titles and total
   runtime are derived from them via `video.py`'s own helpers, so the cover
   always matches the actual video.
 
@@ -63,7 +66,7 @@ PY=D:/ai-music/.venv/Scripts/python.exe
 # Retro framed cover (recommended) — tracks in final play order
 $PY src/music_channel/cover_art.py \
     --art-prompt "a lone figure on a rain-slick rooftop, neon city below" \
-    --volume 2 --seed 42 --out output/<session>/videos/vol2_cover.png \
+    --title "Neon Reflections" --volume 2 --seed 42 --out output/<session>/videos/vol2_cover.png \
     --engine flux \
     "output/<session>/sa3/Track A [...].wav" "output/<session>/ace15/Track B [...].wav" ...
 

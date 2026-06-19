@@ -2,7 +2,112 @@
 
 _Last updated: 2026-06-18. Read this + `CLAUDE.md` + `PLAN.md` to continue._
 
-## NEWEST — art.py dual-engine (FLUX.1-dev NF4 + SDXL) + Real-ESRGAN upscale (2026-06-18)
+## NEWEST — One-command full-flow orchestrator + adaptive cover-frame palette (2026-06-18)
+
+User wanted to run the WHOLE pipeline from a single input song through to a (private) YouTube
+upload, driven by the local stack, as one prompt/command. Built it + a related cover tweak.
+
+- **`src/music_channel/run_full_flow.py` (NEW)** — detached end-to-end orchestrator. Chains:
+  (1) `profile_baker/remix.py` inspiration mode (analyze the input song's style → generate
+  original DnB tracks + master + Audiobox-score), keep the best `--tracks`; (2) stage them as
+  `liquid_dnb_<seed>_master.wav` + `name_tracks.py` → `<Title> [liquid_dnb_<seed>].wav` (tagged
+  `liquid_dnb` ONLY as a metadata source — it carries the title template / moods / themes /
+  hashtags the baked remix profile lacks; the audio is the original inspired output); (3)
+  `auto_cover.build_cover` (inline) for the QC'd anime-girl + JDM-car still; (4) `cover_art.py
+  --art` → retro frame (adaptive palette, below); (5) `video.py`; (6) `metadata.py`; (7)
+  `youtube_upload.py --privacy private`. **Detached via Task Scheduler** for the same reason as
+  `auto_cover.py`/`gen_image.py` (generation unloads the LM model that local Claude Code runs
+  on). Logs to `output/full_flow_logs/<task>.log`, self-deletes. **Start it:**
+  `D:/ai-music/.venv/Scripts/python.exe src/music_channel/run_full_flow.py --url "<youtube>"
+  --tracks 2 --volume 0 --privacy private`.
+- **GPU unmount/remount (the load-bearing fix the user flagged):** `unload_model(QWOPUS)` only
+  frees QWOPUS — NOT the local Claude Code model (`qwen3.6-35b-a3b-mtp`, a different id), so the
+  worker now **explicitly unloads the dispatch-time snapshot model(s) up front** (before stage 1)
+  via `lyrics_llm.unload_model`, giving the first GPU stage the full 16 GB; each later stage
+  loads+unloads its own model and runs sequentially, and `auto_cover.restore_models` remounts the
+  snapshot in the `finally`. One unmount up front, one remount at the end — only one model
+  resident at a time.
+- **Adaptive cover-frame palette (`cover_art.py`):** the frame's blue/red/yellow ACCENTS are now
+  **derived from the chosen candidate image's own pixels** at render time (`palette_from_image`:
+  quantize → vivid, hue-separated colors → contrast-clamped so white panel text + the hazard
+  stripe stay legible). Card stays light, tracklist text stays dark — accents-only, so it's
+  always readable. This is the DEFAULT now; `--static-frame` forces the old fixed colors. Per the
+  user: deterministic pixel extraction (NOT a vision-model call), and not hardcoded.
+- **`auto_cover.py` refactor:** extracted `build_cover(out_dir, prompt, seed, emit) -> Path|None`
+  (stages 1-6) and `restore_models(restore, emit)` out of `work()` so the cover pipeline is
+  callable inline by the orchestrator (no nested scheduled task). `work()` still wraps them for
+  the standalone CLI — behavior unchanged.
+- **Status: VERIFIED end-to-end (2026-06-18).** First full live run passed all 7 stages, exit 0,
+  session `output/20260618_231309/`, on the *Maduk – Colours* single. Run **foreground** (two
+  debug flags added during validation: `--foreground` runs the worker inline with no schtasks so
+  it's observable; `--reuse-report <path.md>` skips stage-1 regeneration), reusing the real remix
+  take. Confirmed live: cover QC (SDXL ×5, winner 10.0 → FLUX img2img ×3 → upscale → `candidate.png`),
+  **adaptive frame ran with no `--static-frame` fallback**, 2560×1440 MP4 (2:22 "kerosene"),
+  `.youtube.md` ("Dreamy Liquid Drum & Bass | Vol 0"), and a **real private upload, video id
+  `RaJzxfreNXY`**. GPU per-stage load/unload behaved (QWOPUS in/out per stage, one model resident
+  at a time). **STILL PENDING: one clean DETACHED dispatch run** (schtasks path — same worker code,
+  but earlier detached attempts failed on contaminated overlapping mid-edit runs; validate it
+  before relying on the local-Claude-Code path), then add a `full-flow` skill. See the
+  `full-flow-orchestrator` memory.
+
+## NEWEST — LLM model swap to uncensored qwen + track names always 1-2 words (2026-06-18)
+
+Two small user-directed changes to the shared LLM layer (`src/music_channel/lyrics_llm.py`
++ `profile_baker/llm.py`, which already shared identical `QWOPUS`/`GEMMA` constants and a
+load/unload pattern):
+
+- **Default/primary model swapped**: `QWOPUS` now points at
+  `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs` (confirmed present via `lms ls`,
+  19.63 GB) instead of the original `qwopus3.6-35b-a3b-v1-mtp` — per the user, "is the model
+  we should use for everything." Kept the `QWOPUS` constant name since it's already wired
+  into every `--llm qwopus` CLI default across the project; only the underlying model id
+  changed. Smoke-tested directly (`lyrics_llm.load_model()` → `generate_name(...)` →
+  `unload_model()`): loaded, returned a clean 2-word name ("midnight jazz"), unloaded
+  cleanly — no reasoning-loop runaway.
+- **Old qwopus demoted to an explicit fallback**, per the user: "qwopus3.6-35b-a3b-v1-mtp
+  can be fallback alongside gemma." Added a new `QWOPUS_FALLBACK` constant (both modules)
+  and a third `--llm qwopus_fallback` CLI choice everywhere `--llm` already existed
+  (`metadata.py`, `profile_baker/bake.py`, `profile_synth.py`, `listen.py`) — the old
+  two-way ternary (`QWOPUS if choice=="qwopus" else GEMMA`) became a 3-entry dict lookup in
+  each.
+- **Track naming is now always 1-2 words**, not a 60/40 split. `name_tracks.py`'s
+  `SHORT_FRACTION` random per-seed bucket (~40% short, rest 2-4 words) was removed entirely;
+  every title now requests `length_hint="exactly 1 or 2 words"` unconditionally. Applies to
+  both the orchestrator's naming pass and the baker's (`bake.py` shells out to
+  `name_tracks.py --baked`, so no separate baker-side change was needed).
+
+See the `lmstudio-models-and-baker-llm` memory for the full model list + chain detail.
+
+## NEWEST — Volume 1 finished end-to-end: cover locked, video recompiled, uploaded private (2026-06-18)
+
+Closed out the in-progress "Volume 1" thread from the section below. User picked
+`cover_v3.png` (white/silver RX-7 art, not the previously-discussed red) as the final cover
+scene; composited it into the frame via a new `cover_art.py --art <path>` flag that skips
+generation and composites an existing still directly (added `compose_frame()` center-crop
+for non-square input art so it doesn't stretch). Recompiled `Liquid_DnB_Mix_Vol1_Full.mp4`
+with that cover (42:01.75, matches the cover's own tracklist/runtime) and ran `metadata.py`
+(title "Dreamy Liquid Drum & Bass | Neon Reflections").
+
+Then built **Module C, the last missing piece: `src/music_channel/youtube_upload.py`**
+(PLAN.md Phase 7) — OAuth2 Data API v3 upload (`google-api-python-client` +
+`google-auth-oauthlib` added to `.venv`, no conflicts), parses title/description/tags
+straight from `metadata.py`'s `.youtube.md` sidecar so they can't drift, resumable upload,
+`--privacy` defaults to `private`. Walked the user through the one-time Google Cloud setup
+(project, enable YouTube Data API v3, OAuth consent screen as External + Test user, OAuth
+client as Desktop app) — hit and fixed one real gotcha ("Access blocked: ... has not
+completed verification" → the signing-in account wasn't yet on the Test users list). First
+upload attempt (`m0RuEl1J2Cs`) was rejected post-upload: the API call succeeded but the
+channel wasn't phone-verified, and unverified channels cap videos at 15 minutes (Volume 1 is
+42:01). User verified their channel; re-running the same upload command produced a fresh,
+working video id: **`iJSY4hHJEvs`**, private, awaiting the user's review. See the
+`youtube-upload-pipeline` memory for full detail.
+
+**Resume here:** no "publish" helper exists for flipping a reviewed video public yet — ask
+the user if they want one, or they can just use YouTube Studio directly once Volume 1's
+approved. Otherwise the pipeline is now feature-complete end-to-end (generate → master →
+QC gate → name → art/frame → compile → metadata → upload) for the first time.
+
+## art.py dual-engine (FLUX.1-dev NF4 + SDXL) + Real-ESRGAN upscale (2026-06-18)
 
 User wanted higher image quality ("clearer, text and logo great quality") — found
 text/logo were already pure-Pillow (never diffusion), so the actual work was a

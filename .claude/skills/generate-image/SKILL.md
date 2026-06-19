@@ -29,6 +29,40 @@ Both go through the same Real-ESRGAN x4 upscale pass. Ask the user which they wa
 it's not obvious from context (e.g. "quick draft" leans sdxl, "final/best quality"
 leans flux); default to `flux` if they don't care.
 
+Add **`--no-upscale`** to skip the Real-ESRGAN pass entirely — saves the raw render at
+its generation resolution, for fast iteration/test runs. Applies to single, batch and
+`--count` runs.
+
+## Improve/refine an existing image (img2img)
+
+To make an existing image *better* (or produce a close variation of it) rather than
+generate from scratch, pass **`--init-image <path>`** plus **`--strength`** (flux-only).
+`strength` is how far it drifts from the input: `0` = identical, `1` = ignore it (pure
+text2img); **default `0.35`** keeps the composition/subject and just cleans up linework +
+detail, then runs the same upscale. Empirically: **0.25-0.3 barely touches it** (re-renders
+what's there — won't fix a bad hand/region, just cleans), **0.35 is the sweet spot** for
+real cleanup that still holds the pose, **0.5+ reworks/drifts** the composition, **0.8-1.0 ≈
+a new image**. Give a `--prompt` that *describes the existing image* plus quality boosters so
+flux refines coherently instead of changing the content.
+
+```bash
+D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
+    --init-image output/<ts>/cover.png --strength 0.35 --engine flux \
+    --prompt "<describe the image>, highly detailed, sharp, clean linework, masterpiece" \
+    --out output/<ts>/cover_enhanced.png
+```
+
+**Several variations of one image in a single model-load** — add `--count N` (the model
+loads once and renders N img2img variations, each its own random seed, `_0`/`_1`/... appended
+to the `--out` stem). Great for "give me 5 cleaned-up takes of this and I'll pick one."
+
+```bash
+D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
+    --init-image output/<ts>/cover.png --count 5 --strength 0.35 --engine flux \
+    --prompt "<describe the image>, highly detailed, sharp, clean linework, masterpiece" \
+    --out output/<ts>/cover_v.png
+```
+
 ## Single image
 
 ```bash

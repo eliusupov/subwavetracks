@@ -121,7 +121,7 @@ venvs for generation (exactly like `../src/music_channel/run_full_generation.py`
 | SA3 engine | `D:\ai-music\.venv\Scripts\python.exe` `../src/music_channel/music.py` |
 | ACE 1.5 engine | `D:\ai-music\.venv-ace15\Scripts\python.exe` `../src/music_channel/ace15.py` |
 | mastering | parent `../src/music_channel/master.py` (engine-agnostic) |
-| LLM | **LM Studio** `http://localhost:1234`. Baker default `qwopus3.6-35b-a3b-v1-mtp` (load→synthesize→unload; it monopolizes the GPU so we free it before generating). `--llm gemma` falls back to `google/gemma-4-e4b`. Reuses the `../src/music_channel/lyrics_llm.py` HTTP/load/unload pattern. |
+| LLM | **LM Studio** `http://localhost:1234`. Baker default is the `QWOPUS` constant in `llm.py`, now `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs` (2026-06-18; load→synthesize→unload, monopolizes the GPU so we free it before generating). `--llm qwopus_fallback` falls back to the older `qwopus3.6-35b-a3b-v1-mtp`; `--llm gemma` falls back further to `google/gemma-4-e4b`. Reuses the `../src/music_channel/lyrics_llm.py` HTTP/load/unload pattern. |
 | ffmpeg | winget (`C:\Users\elius\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe`) or PATH |
 
 YuE is intentionally **excluded** from the bake loop (slowest engine); revisit once SA3 +
@@ -242,6 +242,43 @@ and promotes a winner by copying its yaml into `config/genres/`.
 - **Next:** listen to the Kairos takes (`candidates/baked_kairos_*/round_01/`) and decide
   whether the de-gated objective bar is the right quality bar, or whether to re-add a soft
   `centroid_sim` floor. Then bake the whole-mix `liquid_baked` profiles the same way.
+
+## Remix — input-based "inspiration" generation (2026-06-18, `remix.py`)
+
+`remix.py` is a second front-end (distinct from `bake.py`, which optimizes *profiles*): it
+**generates finished original tracks**, either from a saved profile or **inspired by an
+input song / YouTube URL**. Verified end-to-end.
+
+- **Two modes, one generator (ACE-Step 1.5 text2music, original audio + fresh lyrics):**
+  `--profile <name>` (profile-based) and `--input <file>` / `--url <youtube>` (input-based).
+  All three flags repeat → **one batch per input/profile**. `--tracks N` per batch.
+- **Input-based = "inspiration", NOT cover:** analyze the input's style (librosa bpm/key +
+  CLAP mood/texture/vocal tags via `analyze_one`) → write a derived ace15 profile
+  (`baked_<name>_ace15.yaml`, vocal so lyrics are fresh) → generate. **No source audio
+  enters the output.** Not enough input (bad download / silent / <20s) → `--fallback-profile`.
+- **WHY not a literal cover (copyright — load-bearing):** ACE's audio-to-audio `cover` task
+  (wired in `ace15.py --cover`, kept only for OWNED/licensed material) cannot be made
+  takedown-safe. Measured chroma-similarity to source (per-frame chroma-cosine; 0.54 =
+  different-song floor, ~1.0 = identical): `cover-noise 0.05→0.50`, `0.10→0.85`, `0.20→0.88`,
+  `0.5→0.94`, `0.9→0.98` — a cliff between 0.05 and 0.10 with no safe middle, AND any cover
+  embeds the source audio that YouTube **Content ID** fingerprints. `audio_cover_strength`
+  barely moves similarity (0.15/0.3/0.5 all ≈0.88). So covering copyrighted tracks = strike
+  bait. **Inspiration output measured 0.564 vs the source = transformative/safe**, at
+  PQ 7.93 / CE 7.18 (passed the quality gate, with vocals).
+- **Lyrics are always new:** `ace15` → `lyrics_llm` (qwopus, `max_tokens=4096` so the reasoner
+  finishes thinking and emits; static fallback). Never the source's words.
+- **Gate = quality-only** (`src/music_channel/quality.py`, Audiobox PQ/CE). Vocal caveat: ACE
+  vocals are inconsistent and often dip below the gate — treat it as ranking, generate more
+  `--tracks`, pick by ear. Output → `candidates/remix/<name>/`, report → `reports/remix/<name>.md`.
+- **GPU:** CLAP (analysis) is freed (`_free_clap`) before generation; ace15 loads its own
+  lyric LLM + audio model. See the `remix-songs` skill and the `remix-inspiration-mode` memory.
+
+```bash
+PY=D:/ai-music/.venv-baker/Scripts/python.exe
+$PY profile_baker/remix.py --url "https://www.youtube.com/watch?v=XXXX" --tracks 3   # inspired-by
+$PY profile_baker/remix.py --input a.wav --input b.wav --tracks 3                    # one batch each
+$PY profile_baker/remix.py --profile liquid_dnb --tracks 4                           # profile-based
+```
 
 ## Gotchas (hard-won)
 

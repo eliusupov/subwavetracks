@@ -10,7 +10,6 @@ is why the orchestrator's naming pass leaves baked tracks alone without touching
 generation step.
 """
 import argparse
-import random
 import re
 import sys
 from pathlib import Path
@@ -23,9 +22,6 @@ from music_channel import session
 
 ROOT = Path(__file__).resolve().parents[2]
 GENRES = ROOT / "config" / "genres"
-
-# Fraction of titles that should be short (1-2 words) for variety; the rest 2-4.
-SHORT_FRACTION = 0.4
 
 
 def vibe_for(profile: str) -> str:
@@ -73,18 +69,16 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
     lyrics_llm.load_model()
     rows = []
     for profile, seed, path in find_tracks(out_dir, baked_only):
-        # Deterministic per-seed length bucket so ~SHORT_FRACTION come out short.
-        short = random.Random(int(seed)).random() < SHORT_FRACTION
-        length_hint = "exactly 1 or 2 words" if short else "2 to 4 words"
         name = sanitize(
-            lyrics_llm.generate_name(vibe_for(profile), seed=int(seed), length_hint=length_hint)
+            lyrics_llm.generate_name(vibe_for(profile), seed=int(seed),
+                                      length_hint="exactly 1 or 2 words")
             or profile
         )
         new = path.with_name(f"{prefix}{name} [{profile}_{seed}].wav")
         if new != path:
             path.rename(new)
         rows.append((name, profile, seed, new.name))
-        print(f"{profile:28s} ({'short' if short else 'long '}) -> {name}")
+        print(f"{profile:28s} -> {name}")
 
     lyrics_llm.unload_model()
 

@@ -10,7 +10,7 @@ EVERYTHING about a single track so you can tune profiles by ear-on-paper:
   - a "profile knobs" block mapping the findings onto the YAML fields.
 
     PY=D:/ai-music/.venv-baker/Scripts/python.exe
-    $PY profile_baker/listen.py --track flite_kairos [--llm qwopus|gemma|none]
+    $PY profile_baker/listen.py --track flite_kairos [--llm qwopus|qwopus_fallback|gemma|none]
 """
 import argparse
 from pathlib import Path
@@ -85,7 +85,8 @@ def inspect_track(track: str, llm_choice: str = "qwopus") -> Path:
 def _listening_notes(title: str, f: dict, whole: dict, sections: dict, llm_choice: str) -> str:
     if llm_choice == "none":
         return ""
-    model = llm.QWOPUS if llm_choice == "qwopus" else llm.GEMMA
+    model = {"qwopus": llm.QWOPUS, "qwopus_fallback": llm.QWOPUS_FALLBACK,
+              "gemma": llm.GEMMA}[llm_choice]
     facts = (f"{f['bpm']} bpm, {f['key']} (key confidence {f['key_confidence']}), "
              f"{f['segments']} structural segments, dynamic range {f['dynamic_range_db']} dB, "
              f"spectral movement {f['spectral_movement']}, onset density {f['onset_density_hz']}/s, "
@@ -147,6 +148,6 @@ def _render(wav: Path, f: dict, whole: dict, sections: dict, notes: str) -> str:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--track", required=True, help="substring of the slice filename, e.g. flite_kairos")
-    ap.add_argument("--llm", choices=["qwopus", "gemma", "none"], default="qwopus")
+    ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
     args = ap.parse_args()
     inspect_track(args.track, args.llm)

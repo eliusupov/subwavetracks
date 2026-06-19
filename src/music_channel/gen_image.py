@@ -18,6 +18,9 @@ Usage:
   # Normal use -- dispatches a detached one-shot scheduled task and returns immediately.
   # --engine picks art.py's backend for this whole batch: flux (default, highest
   # quality, slower) or sdxl (faster, ungated). Both get the same Real-ESRGAN upscale.
+  # Generation jobs always render square (art.py --square) -- these stills exist to fill
+  # cover_art.py's square art window, so they're generated at that aspect ratio directly
+  # instead of a 16:9 render getting center/edge-cropped down to it afterward.
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
       --prompt "neon liquid cityscape at night, cinematic" --out output/<ts>/cover.png \
       [--seed N] [--engine flux|sdxl]
@@ -27,8 +30,15 @@ Usage:
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
       --prompt "..." --out output/<ts>/a.png --prompt "..." --out output/<ts>/b.png
 
+  # Upscale-only -- Real-ESRGAN x4 an already-rendered still, no generation. Same
+  # detached unload/reload (the upscaler is small but still needs the LLM's VRAM freed).
+  # Repeat --upscale-input/--out (1:1) to batch several through one model load.
+  D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
+      --upscale-input output/<ts>/raw.png --out output/<ts>/raw_enhanced.png
+
   # Internal -- invoked BY the scheduled task, do not call directly.
-  gen_image.py --params-file <path to JSON: {jobs: [{prompt, out, seed}, ...], task_name, log, engine}>
+  gen_image.py --params-file <path to JSON: {jobs: [{prompt, out, seed}, ...] OR
+      [{input, out}, ...], task_name, log, engine}>
 
 Progress/result land in output/gen_image_logs/<task_name>.log (the dispatching call
 prints the exact path). Poll that file (e.g. via a Cron wake check) since this session
@@ -63,17 +73,26 @@ def loaded_models() -> list[str]:
         return []
 
 
-def dispatch(prompts: list[str], outs: list[str], seeds: list[int | None],
-             engine: str = "flux") -> None:
+def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None] | None = None,
+             engine: str = "flux", allow_text: bool = False, no_upscale: bool = False,
+             init_image: str | None = None, strength: float | None = None,
+             upscale_inputs: list[str] | None = None) -> None:
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     task_name = f"GenImage_{ts}"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     params_path = LOG_DIR / f"{task_name}.json"
     log_path = LOG_DIR / f"{task_name}.log"
 
-    jobs = [{"prompt": p, "out": str(Path(o).resolve()), "seed": s}
-             for p, o, s in zip(prompts, outs, seeds)]
-    params = {"jobs": jobs, "task_name": task_name, "log": str(log_path), "engine": engine}
+    if upscale_inputs:
+        jobs = [{"input": str(Path(i).resolve()), "out": str(Path(o).resolve())}
+                 for i, o in zip(upscale_inputs, outs)]
+    else:
+        jobs = [{"prompt": p, "out": str(Path(o).resolve()), "seed": s}
+                 for p, o, s in zip(prompts, outs, seeds)]
+    params = {"jobs": jobs, "task_name": task_name, "log": str(log_path), "engine": engine,
+              "allow_text": allow_text, "no_upscale": no_upscale,
+              "init_image": str(Path(init_image).resolve()) if init_image else None,
+              "strength": strength}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
     tr = f'"{PYTHON}" "{SELF}" --params-file "{params_path}"'
@@ -84,7 +103,8 @@ def dispatch(prompts: list[str], outs: list[str], seeds: list[int | None],
                     check=True, capture_output=True, text=True)
 
     models = loaded_models()
-    print(f"[gen_image] dispatched detached task {task_name} ({len(jobs)} image(s), engine={engine})")
+    mode_desc = "upscale-only" if upscale_inputs else f"engine={engine}"
+    print(f"[gen_image] dispatched detached task {task_name} ({len(jobs)} image(s), {mode_desc})")
     if models:
         print(f"[gen_image] {', '.join(models)} will unload in ~1s -- this Claude session loses its model now")
     else:
@@ -133,14 +153,30 @@ def work(params_file: str) -> None:
                 emit("=== no LLM currently loaded, skipping unload ===")
 
             # Build ONE art.py call with all jobs - keeps model in GPU memory across images
-            emit(f"=== running {engine} generation ({len(jobs)} image(s), MODEL KEPT IN MEMORY) ===")
-            cmd = [PYTHON, str(ART_PY), "--engine", engine]
-            for job in jobs:
-                cmd.extend(["--prompt", job["prompt"], "--out", job["out"]])
-            seeds = [job.get("seed") for job in jobs if job.get("seed") is not None]
-            if seeds and len(seeds) == len(jobs):
-                for seed in seeds:
-                    cmd.extend(["--seed", str(seed)])
+            if jobs and "input" in jobs[0]:
+                emit(f"=== running Real-ESRGAN upscale-only ({len(jobs)} image(s), MODEL KEPT IN MEMORY) ===")
+                cmd = [PYTHON, str(ART_PY)]
+                for job in jobs:
+                    cmd.extend(["--input", job["input"], "--out", job["out"]])
+            else:
+                emit(f"=== running {engine} generation ({len(jobs)} image(s), MODEL KEPT IN MEMORY) ===")
+                # --square: these stills feed cover_art.py's square art window, so generate
+                # at that aspect ratio directly instead of cropping a 16:9 render down to it.
+                cmd = [PYTHON, str(ART_PY), "--engine", engine, "--square"]
+                if params.get("allow_text"):
+                    cmd.append("--allow-text")
+                if params.get("no_upscale"):
+                    cmd.append("--no-upscale")
+                if params.get("init_image"):
+                    cmd.extend(["--init-image", params["init_image"]])
+                    if params.get("strength") is not None:
+                        cmd.extend(["--strength", str(params["strength"])])
+                for job in jobs:
+                    cmd.extend(["--prompt", job["prompt"], "--out", job["out"]])
+                seeds = [job.get("seed") for job in jobs if job.get("seed") is not None]
+                if seeds and len(seeds) == len(jobs):
+                    for seed in seeds:
+                        cmd.extend(["--seed", str(seed)])
 
             r = run(cmd, timeout=1800 * len(jobs))
             for job in jobs:
@@ -182,14 +218,36 @@ def main() -> None:
     ap.add_argument("--count", type=int, default=1,
                     help="images per --prompt/--out pair; with count > 1, _0/_1/... is "
                          "appended to each --out stem (each gets its own random seed)")
-    ap.add_argument("--engine", choices=["flux", "sdxl"], default="flux",
-                     help="image-gen backend for this batch: flux (default, highest quality, "
-                          "slower) or sdxl (faster, ungated, lower ceiling)")
+    ap.add_argument("--engine", choices=["flux", "flux-anime", "sdxl", "noob", "illus", "wai"],
+                     default="flux",
+                     help="image-gen backend: flux (default) | flux-anime (FLUX + anime + NSFW LoRAs) | "
+                          "sdxl (DreamShaper XL) | noob (NoobAI XL v1.1) | illus (Illustrious XL v2.0) | "
+                          "wai (WAI-NSFW)")
+    ap.add_argument("--allow-text", action="store_true",
+                     help="drop 'text/watermark/logo/signature' from the negative prompt, "
+                          "for renders that want legible text/branding to actually render")
+    ap.add_argument("--no-upscale", action="store_true",
+                     help="skip the Real-ESRGAN x4 upscale pass -- quick draft at generation resolution")
+    ap.add_argument("--init-image",
+                     help="img2img: refine this existing image instead of text2img (flux-only). "
+                          "One init image; use --count N (or repeat --prompt/--out) for several "
+                          "variations of it in one model-load")
+    ap.add_argument("--strength", type=float, default=None,
+                     help="drift from the init image: 0 = identical, 1 = ignore it. Default 0.35")
+    ap.add_argument("--upscale-input", action="append",
+                     help="upscale-only mode: Real-ESRGAN x4 an already-rendered still, no "
+                          "generation. Pairs 1:1 with --out; mutually exclusive with --prompt")
     ap.add_argument("--params-file")
     args = ap.parse_args()
 
     if args.params_file:
         work(args.params_file)
+    elif args.upscale_input:
+        if args.prompt:
+            ap.error("--upscale-input and --prompt are mutually exclusive")
+        if not args.out or len(args.upscale_input) != len(args.out):
+            ap.error("--upscale-input and --out must be repeated the same number of times (1:1 pairs)")
+        dispatch(None, args.out, upscale_inputs=args.upscale_input)
     elif args.prompt and args.out:
         if len(args.prompt) != len(args.out):
             ap.error("--prompt and --out must be repeated the same number of times (1:1 pairs)")
@@ -199,6 +257,9 @@ def main() -> None:
             ap.error("--seed cannot be combined with --count > 1 (each image needs its own seed)")
         if args.seed and len(args.seed) != len(args.prompt):
             ap.error("--seed must be omitted or repeated once per --prompt/--out pair")
+        if args.init_image and len(args.prompt) != 1:
+            ap.error("--init-image takes a single --prompt/--out (one init image); "
+                     "use --count N for N variations of it")
 
         # Expand --count into numbered out paths here so the dispatch printout and the
         # per-job DONE logging reflect the real files; art.py then sees plain 1:1 pairs.
@@ -213,7 +274,9 @@ def main() -> None:
                     prompts.append(prompt)
                     outs.append(str(p.with_name(f"{p.stem}_{n}{p.suffix}")))
                     seeds.append(None)
-        dispatch(prompts, outs, seeds, engine=args.engine)
+        dispatch(prompts, outs, seeds, engine=args.engine, allow_text=args.allow_text,
+                 no_upscale=args.no_upscale, init_image=args.init_image,
+                 strength=args.strength)
     else:
         ap.error("pass --prompt/--out (normal use, repeatable for a batch) or --params-file (internal, used by the scheduled task)")
 

@@ -35,7 +35,10 @@ role (skip a role only when the destination script already owns it, like retro s
 above):
 
 1. **Subject/focal point** — what's actually in frame, concretely. Not "a cityscape" —
-   "a rain-slick rooftop with a lone silhouette leaning against the railing".
+   "a rain-slick rooftop with a lone silhouette leaning against the railing". When multiple
+   subjects share the frame (person + vehicle, etc.), describe their spatial relationship
+   naturally ("she reaches the car's shoulder", "the hood rises to her waist", "the car
+   looms over her") rather than explicit multipliers like "1.4× her height".
 2. **Setting/environment** — time of day, weather, location detail.
 3. **Lighting** — source(s), direction, color temperature ("magenta neon spill from
    below, cool blue moonlight from above"). Lighting choices carry mood further than
@@ -46,7 +49,15 @@ above):
 6. **Composition** — framing/depth (foreground/midground/background, where the subject
    sits in frame, wide vs close).
 7. **Medium/style** — plain `art.py` stills only (see above for why `cover_art.py` is
-   excluded): photographic/cinematic, painterly, illustrated, render style, etc.
+   excluded). **Always use a drawn/illustrated style** — hand-drawn illustration,
+   cel-shaded anime, ink linework, painterly, concept art, etc. Never photorealistic,
+   never photographic, never 3D render. Be specific: "cel-shaded anime illustration with
+   clean ink linework" beats "illustrated style".
+
+**The scene must read as natural.** Describe what an observer would actually see, not a
+spec sheet. Avoid over-directing ("place the car exactly here", "ensure the car is
+1.4× her height") — instead write what the scene looks like from inside it. If
+something would look staged or artificial when read aloud, rewrite it.
 
 Keep the result **one dense paragraph**, not a list — FLUX/SDXL read it as continuous
 text. Long enough to cover every applicable role above, short enough that no clause is

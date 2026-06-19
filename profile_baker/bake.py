@@ -261,7 +261,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=4, help="seeds per round (per engine)")
     ap.add_argument("--target-pass", type=int, default=3, help="stop an engine when this many pass")
     ap.add_argument("--max-rounds", type=int, default=6)
-    ap.add_argument("--llm", choices=["qwopus", "gemma", "none"], default="qwopus")
+    ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
     ap.add_argument("--time-budget-min", type=float, default=120.0, help="budget PER engine")
     ap.add_argument("--analysis", default=None, help="reference analysis json (default refs/analysis.json)")
     args = ap.parse_args()
@@ -271,7 +271,9 @@ def main() -> None:
         sys.exit(f"no valid engines in '{args.engine}' (choose from {list(SPECS)})")
 
     agg = scoring.load_reference(Path(args.analysis) if args.analysis else None)
-    model = None if args.llm == "none" else (llm.QWOPUS if args.llm == "qwopus" else llm.GEMMA)
+    model = None if args.llm == "none" else {
+        "qwopus": llm.QWOPUS, "qwopus_fallback": llm.QWOPUS_FALLBACK, "gemma": llm.GEMMA,
+    }[args.llm]
     results = []
     for engine in engines:
         deadline = time.time() + args.time_budget_min * 60
