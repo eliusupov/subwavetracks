@@ -188,11 +188,16 @@ def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | Non
 
 
 def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
-                     takes: int, rows: list[dict]) -> int:
+                     takes: int, rows: list[dict], score: bool = True) -> int:
     """Generate `takes` takes per profile and KEEP ALL of them (no pruning) — the
     pick-from-many mode (user, 2026-06-19): the channel generates N takes per profile so a
-    human can later choose the keepers by ear. Scoring still runs and is logged to qc_report
-    (the scores are guidance, not a gate here), but nothing is discarded. Returns total kept.
+    human can later choose the keepers by ear. Returns total kept.
+
+    **Scoring is OPTIONAL here (`score`, user 2026-06-20):** because the human picks the
+    tracklist by ear, the Audiobox PQ/CE pass is never a gate in this mode and was just
+    wasted compute, so the pick-yourself flow runs with `score=False` (no model load, no
+    scores in the report). With `score=True` the old behaviour is kept (scores logged for
+    guidance). Either way the report still tags each take `kind` (instr/vocal).
 
     **The FINAL take of each profile is a VOCAL take (ace15 only, user 2026-06-19):** so a
     default 7-profile × 3-take run yields 14 instrumental @ LoRA 0.35 + 7 sung-vocal @ LoRA
@@ -212,26 +217,37 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
             mastered = _master(raw)
             if not mastered:
                 continue
-            s = quality.score_take(mastered)
-            rows.append({"engine": engine, "profile": prof or "?", "attempt": take,
-                         "kind": kind, "file": mastered.name, **s})
-            tag = "PASS" if s["passed"] else "fail"
-            print(f"    {tag}  [{kind}]  PQ {s['PQ']} CE {s['CE']}  {mastered.name}"
-                  + ("" if s["passed"] else f"  ({'; '.join(s['reasons'])})"))
+            row = {"engine": engine, "profile": prof or "?", "attempt": take,
+                   "kind": kind, "file": mastered.name}
+            if score:
+                s = quality.score_take(mastered)
+                row.update(s)
+                tag = "PASS" if s["passed"] else "fail"
+                print(f"    {tag}  [{kind}]  PQ {s['PQ']} CE {s['CE']}  {mastered.name}"
+                      + ("" if s["passed"] else f"  ({'; '.join(s['reasons'])})"))
+            else:
+                print(f"    [{kind}]  {mastered.name}")
+            rows.append(row)
             kept += 1
     return kept
 
 
 def write_qc_report(out_dir: Path, rows: list[dict]) -> None:
-    lines = ["# QC report", "",
-             f"Quality gate: Audiobox PQ >= {quality.PQ_MIN}, CE >= {quality.CE_MIN} "
-             "(+ waveform sanity). Best `rank_score` (PQ+CE) per profile is kept.", "",
+    scored = any("PQ" in r for r in rows)
+    header = (f"Quality gate: Audiobox PQ >= {quality.PQ_MIN}, CE >= {quality.CE_MIN} "
+              "(+ waveform sanity). Best `rank_score` (PQ+CE) per profile is kept."
+              if scored else
+              "Scoring skipped (--no-score): pick-yourself run, so this is just the "
+              "candidate list (the `kind` column flags the vocal takes).")
+    lines = ["# QC report", "", header, "",
              "| engine | profile | attempt | kind | pass | PQ | CE | CU | PC | file |",
              "|--------|---------|---------|------|------|----|----|----|----|------|"]
     for r in rows:
+        passed = r.get("passed")
+        pass_s = "-" if passed is None else ("PASS" if passed else "fail")
         lines.append(f"| {r['engine']} | {r['profile']} | {r['attempt']} | {r.get('kind', '-')} "
-                     f"| {'PASS' if r['passed'] else 'fail'} | {r['PQ']} | {r['CE']} "
-                     f"| {r['CU']} | {r['PC']} | {r['file']} |")
+                     f"| {pass_s} | {r.get('PQ', '-')} | {r.get('CE', '-')} "
+                     f"| {r.get('CU', '-')} | {r.get('PC', '-')} | {r['file']} |")
     (out_dir / "qc_report.md").write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -249,6 +265,10 @@ def main() -> None:
                     help="PICK-FROM-MANY mode: generate N takes per profile and KEEP ALL of them "
                          "(score+log but don't prune), so a human can choose the keepers later. "
                          "Overrides --max-attempts.")
+    ap.add_argument("--no-score", action="store_true",
+                    help="skip the Audiobox PQ/CE scoring pass (--takes mode only): when you pick "
+                         "the tracklist by ear the scores gate nothing, so this saves the score "
+                         "compute. qc_report still lists every candidate + its kind (instr/vocal).")
     ap.add_argument("--out-dir", default=None,
                     help="session output dir (default: a fresh output/<timestamp>); used by "
                          "run_full_flow.py's prepare phase to control where the candidates land")
@@ -271,7 +291,8 @@ def main() -> None:
     out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"session: {out_dir}")
-    mode = f"takes={args.takes} (keep all)" if args.takes else f"max-attempts={args.max_attempts}"
+    mode = (f"takes={args.takes} (keep all{', no score' if args.no_score else ''})"
+            if args.takes else f"max-attempts={args.max_attempts}")
     print(f"engines: {engines}  |  profiles: {len(profiles)}  |  "
           f"{mode}  |  gate PQ>={quality.PQ_MIN} CE>={quality.CE_MIN}")
 
@@ -282,7 +303,8 @@ def main() -> None:
         sub.mkdir(parents=True, exist_ok=True)
         print(f"\n=== {engine}: {len(profiles)} profile(s) ===")
         if args.takes:
-            kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows)
+            kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows,
+                                    score=not args.no_score)
         else:
             kept = run_engine(engine, profiles, sub, args.seed, args.max_attempts, rows)
 
@@ -295,8 +317,11 @@ def main() -> None:
     print("\n=== DONE ===")
     for engine in engines:
         print(f"  {engine}: {totals.get(engine, 0)}/{len(profiles)} kept -> {out_dir / engine}")
-    npass = sum(r["passed"] for r in rows)
-    print(f"  qc_report.md: {npass}/{len(rows)} takes passed the gate")
+    if any("PQ" in r for r in rows):
+        npass = sum(bool(r.get("passed")) for r in rows)
+        print(f"  qc_report.md: {npass}/{len(rows)} takes passed the gate")
+    else:
+        print(f"  qc_report.md: {len(rows)} candidates listed (scoring skipped)")
 
 
 if __name__ == "__main__":

@@ -271,9 +271,11 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
     # each profile is a VOCAL take: 14 instrumental @ LoRA 0.35 + 7 sung-vocal @ LoRA 0.4. qc_report
     # scores+logs every take and tags kind (instr/vocal). Lands in <session>/candidates/ace15/.
     cand_dir = out_dir / "candidates"
-    emit(f"=== stage 1: generate {takes} takes/profile (keep all) -> {cand_dir} ===")
+    emit(f"=== stage 1: generate {takes} takes/profile (keep all, no score) -> {cand_dir} ===")
+    # --no-score: the user picks the tracklist by ear, so the Audiobox PQ/CE pass gates
+    # nothing here and was wasted compute (qc_report still lists each candidate + kind).
     _run([PYTHON, "src/music_channel/run_full_generation.py",
-          "--engine", "ace15", "--takes", str(takes), "--out-dir", str(cand_dir)],
+          "--engine", "ace15", "--takes", str(takes), "--no-score", "--out-dir", str(cand_dir)],
          emit, timeout=3600 * 6)
     ace_dir = cand_dir / "ace15"
     cands = sorted(ace_dir.glob("*.wav")) if ace_dir.exists() else []

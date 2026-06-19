@@ -248,6 +248,13 @@ generate-many → score → keep the best / regenerate the failures. `src/music_
   (`qc_report.md` logs every take's scores for this). `MAX_ATTEMPTS` is finite so a profile that
   never passes still ships its best take.
 
+**Scoring is SKIPPED in the pick-yourself flow (`--no-score`, 2026-06-20):** the gate only
+earns its keep in best-of-N (`--max-attempts`), where scores DECIDE which take to keep. In
+`--takes` keep-all mode the human picks the tracklist by ear, so the Audiobox pass gated
+nothing and was wasted compute — `run_full_generation.py --no-score` (which the prepare flow
+now always passes) skips it; `qc_report.md` then just lists each candidate + its `kind`
+(instr/vocal) with no PQ/CE. Re-enable by dropping `--no-score` if you ever want the scores.
+
 This is distinct from `profile_baker/score.py` (CLAP genre-fit + librosa anti-boring battery),
 which needs a reference `analysis.json`; `quality.py` is reference-free so it gates any profile.
 
@@ -278,7 +285,11 @@ Notes:
   the audio model for the 16 GB.
 - Naming: every title capped at 1-2 words (2026-06-18, was ~40% short/rest 2-4 for
   variety — the user wants titles consistently short now); the script is re-runnable
-  on already-named files.
+  on already-named files. **Single LLM pass for the whole folder (2026-06-20):**
+  `name_tracks.py` calls `lyrics_llm.generate_names()` ONCE for every track (a numbered
+  list in → a numbered list of distinct titles out) instead of one request per track —
+  naming is cheap so batching is much faster; any title the model omits falls back to the
+  profile name, and the `[profile_seed]` suffix keeps filenames unique even on a title clash.
 - Verify audio with `ffprobe`; don't trust a piped command's exit 0 (that's the pipe's,
   not python's). Engines print noisy `Xet` / `hf_xet` / `it/s` lines — grep them out.
 
@@ -536,11 +547,13 @@ calls). Output `output/covers/<ts>/`: `prompt.txt`, `sdxl/r1/cand_*.png` (+ r2/r
 {prepare,assemble,remix}`, default `prepare`. The user hand-picks the tracklist from a generated
 pool instead of letting the flow auto-keep:
 - **`--mode prepare --volume N`** shells `run_full_generation.py --engine ace15 --takes 3
-  --out-dir <session>/candidates` (7 profiles × 3 = **21 candidates: 14 instrumental @ LoRA 0.35 +
-  7 sung-vocal @ LoRA 0.4** — the last take of each profile sings via `ALLOW_VOCALS=1`; no effects,
-  ALL kept + scored to `qc_report.md`, each take tagged `kind` instr/vocal) → builds the cover
-  image inline → creates an EMPTY `<session>/selected/` dir + `prepare.json` → STOPS, printing the
-  next command. "Prepare everything apart from the tracklist."
+  --no-score --out-dir <session>/candidates` (7 profiles × 3 = **21 candidates: 14 instrumental @
+  LoRA 0.35 + 7 sung-vocal @ LoRA 0.4** — the last take of each profile sings via `ALLOW_VOCALS=1`;
+  no effects, ALL kept; **scoring is SKIPPED (`--no-score`, 2026-06-20)** since you pick the
+  tracklist by ear so the Audiobox PQ/CE pass gated nothing — `qc_report.md` still lists every
+  candidate tagged `kind` instr/vocal, just without scores) → builds the cover image inline →
+  creates an EMPTY `<session>/selected/` dir + `prepare.json` → STOPS, printing the next command.
+  "Prepare everything apart from the tracklist."
 - you manually COPY the keepers (e.g. 14 of 21) into `<session>/selected/`.
 - **`--mode assemble --session <session> --volume N`** reads `selected/*.wav` (order = filename) +
   the prepared cover → `_finish()` = frame → video → metadata → upload.
@@ -551,8 +564,10 @@ pool instead of letting the flow auto-keep:
   $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 5 --privacy private
   ```
   Both modes dispatch as the SAME detached task (GPU unmount/remount below). `run_full_generation.py`
-  gained **`--takes N`** (keep-ALL: N takes/profile, score+log but don't prune — vs `--max-attempts`
-  best-of-N) and **`--out-dir`**; stages 4-7 are a shared `_finish()`.
+  gained **`--takes N`** (keep-ALL: N takes/profile, don't prune — vs `--max-attempts` best-of-N),
+  **`--no-score`** (skip the Audiobox pass in `--takes` mode — only meaningful there, since best-of-N
+  needs scores to pick; the report then just lists candidates + `kind`) and **`--out-dir`**; stages
+  4-7 are a shared `_finish()`.
 
 **`--mode remix`** (the original one-URL flow): `run_full_flow.py` chains the WHOLE pipeline from ONE
 input song to a (private) YouTube upload, as one detached command:

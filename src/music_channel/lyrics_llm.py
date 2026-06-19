@@ -31,6 +31,7 @@ deterministic default.
 Returns None on any failure so the caller can fall back to pooled/fixed lyrics.
 """
 import json
+import re
 import shutil
 import subprocess
 import urllib.error
@@ -141,6 +142,70 @@ def generate_name(vibe: str, seed: int | None = None, length_hint: str = "1 to 2
         print("[lyrics_llm] name fallback (empty completion — model ran out of budget thinking)")
         return None
     return text
+
+
+NAMES_SYSTEM = (
+    "You name instrumental liquid drum and bass tracks. You receive a numbered list of "
+    "track vibes and reply with a numbered list of titles, one per line, formatted EXACTLY "
+    "as `N. title` matching the input numbers. Each title is evocative, 1 to 2 words, all "
+    "lowercase, no quotes, no punctuation. Every title must be DISTINCT from the others. "
+    "Output ONLY the numbered list of titles — no preamble, no commentary."
+)
+
+
+def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
+                   seed: int | None = None, model: str = DEFAULT_MODEL,
+                   base_url: str = BASE_URL, timeout: float = 300.0) -> list[str | None]:
+    """Name MANY tracks in ONE LLM call — naming is cheap, so a single pass beats one
+    request per track (user, 2026-06-20). Returns a list aligned to `vibes`; any entry the
+    model didn't return (or a total parse failure) comes back None so the caller can fall
+    back to a default. The `[profile_seed]` filename suffix keeps files unique even if two
+    titles happen to collide, so duplicate titles are at worst cosmetic, never data loss."""
+    if not vibes:
+        return []
+    listing = "\n".join(f"{i + 1}. {v}" for i, v in enumerate(vibes))
+    user = (f"Name these {len(vibes)} instrumental liquid drum and bass tracks. Each title "
+            f"{length_hint}, all lowercase, every title distinct. Reply as `N. title`, one "
+            f"per line, matching these numbers:\n\n{listing}")
+    body = {
+        "model": model,
+        "temperature": 1.0,
+        "max_tokens": 8192,
+        "messages": [
+            {"role": "system", "content": NAMES_SYSTEM},
+            {"role": "user", "content": user},
+        ],
+    }
+    if seed is not None:
+        body["seed"] = int(seed)
+    req = urllib.request.Request(
+        f"{base_url}/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.load(resp)
+        text = data["choices"][0]["message"]["content"].strip()
+    except (urllib.error.URLError, KeyError, TimeoutError, json.JSONDecodeError) as e:
+        print(f"[lyrics_llm] batch-name fallback (LLM unavailable): {e}")
+        return [None] * len(vibes)
+
+    # Parse `N. title` lines, taking the LAST line per number (a thinking model may restate
+    # the numbered vibes before giving final titles). Reject over-long matches so a leaked
+    # vibe line can't masquerade as a title.
+    parsed: dict[int, str] = {}
+    for ln in text.splitlines():
+        m = re.match(r"\s*(\d+)\s*[.):]\s*(.+?)\s*$", ln)
+        if not m:
+            continue
+        num, title = int(m.group(1)), m.group(2).strip()
+        if 1 <= num <= len(vibes) and len(title.split()) <= 5 and len(title) <= 40:
+            parsed[num] = title
+    out = [parsed.get(i + 1) for i in range(len(vibes))]
+    if not any(out):
+        print("[lyrics_llm] batch-name fallback (no titles parsed)")
+    return out
 
 
 BLURB_SYSTEM = (
