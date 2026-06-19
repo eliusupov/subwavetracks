@@ -91,10 +91,12 @@ def aggregate_profiles(track_meta: list[dict]) -> tuple[dict, list[dict]]:
 
 
 def render_title(primary: dict, moods: list[str], themes: list[str], rng: random.Random,
-                  volume: int | None = None) -> str:
+                  volume: int | None = None, theme_override: str | None = None) -> str:
     tmpl = primary.get("title_template") or DEFAULT_TITLE_TEMPLATE
     mood = rng.choice(moods or FALLBACK_MOODS)
-    theme = rng.choice(themes or FALLBACK_THEMES)
+    # theme doubles as the "mix name" in the title; an override lets run_full_flow pin it
+    # to the SAME theme the cover frame's big title uses, so video + thumbnail agree.
+    theme = theme_override or rng.choice(themes or FALLBACK_THEMES)
     display = primary.get("display_name", primary.get("name", "Drum & Bass"))
     return jinja2.Template(tmpl).render(mood=mood, theme=theme, display_name=display, volume=volume)
 
@@ -130,6 +132,8 @@ def main() -> None:
                     help="title mood/theme pick + blurb seed (default: stable from --out)")
     ap.add_argument("--volume", type=int, required=True,
                     help="volume number for the title (e.g. 1 -> '... | Vol 1'), same as cover_art.py's --volume")
+    ap.add_argument("--title-theme", default=None,
+                    help="pin the title's theme/'mix name' (matches cover_art.py's --title)")
     ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
     ap.add_argument("tracks", nargs="+")
     args = ap.parse_args()
@@ -149,7 +153,8 @@ def main() -> None:
     durs = [_duration(fp, tm["path"]) for tm in track_meta]
     tracklist_lines, total = build_tracklist(track_meta, durs, args.crossfade)
 
-    title = render_title(primary, moods, themes, rng, volume=args.volume)
+    title = render_title(primary, moods, themes, rng, volume=args.volume,
+                         theme_override=args.title_theme)
     display = primary.get("display_name", primary.get("name", "music"))
 
     blurb = None

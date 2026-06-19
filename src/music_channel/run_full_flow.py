@@ -1,6 +1,22 @@
-"""End-to-end channel pipeline from ONE input song -> a private YouTube upload, detached.
+"""Channel pipeline orchestrator — three modes (all detached Task-Scheduler jobs).
 
-Chains every existing stage behind one command:
+DEFAULT MODE = `prepare` (pick-your-own volume, 2026-06-19): the channel now generates a POOL
+of candidates and the user hand-picks the tracklist:
+
+  prepare   run_full_generation.py --engine ace15 --takes 3  -> 21 scored candidates (7 profiles
+            x 3 takes, no effects; the last take of each profile SINGS, so 14 instrumental @ LoRA
+            0.35 + 7 sung-vocal @ LoRA 0.4; ALL kept, scores+kind logged to qc_report.md) + builds
+            the cover image, then leaves an empty <session>/selected/ folder and STOPS. The user
+            copies the keepers into selected/.
+  assemble  reads <session>/selected/*.wav (the user's picks) + the prepared cover ->
+            frame -> video -> metadata -> upload (the shared _finish stages).
+  remix     the older one-URL "inspiration" flow (below): one source song -> N variations.
+
+  $ ...run_full_flow.py --mode prepare --volume 5
+  # ...pick tracks into output/<ts>/selected/, then:
+  $ ...run_full_flow.py --mode assemble --session output/<ts> --volume 5 --privacy private
+
+--- remix mode (ONE input song -> a private YouTube upload) chains every stage behind one command:
 
   1. GENERATE  - profile_baker/remix.py inspiration mode (.venv-baker): analyze the input
                  song's style and generate original DnB tracks (new audio + fresh lyrics,
@@ -61,6 +77,7 @@ GENRES = REPO_ROOT / "config" / "genres"
 TOKEN_FILE = REPO_ROOT / "token.json"
 META_PROFILE = "liquid_dnb"   # metadata source for the inspired tracks (see module docstring)
 UPLOAD_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+DEFAULT_TAKES = 3   # prepare mode: takes per profile (7 profiles x 3 = 21 candidates)
 
 _WROTE_MD = re.compile(r"\[remix\] wrote (.+\.md)\s*$")
 
@@ -118,6 +135,56 @@ def token_ok(emit) -> bool:
     except Exception as e:  # noqa: BLE001  expired refresh token, revoked grant, etc.
         emit(f"[full_flow] token check failed ({e})")
         return False
+
+
+# --------------------------------------------------------------------------- shared finish
+
+
+def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
+            params: dict, emit) -> Path | None:
+    """Frame -> video -> metadata -> upload, from a list of named track wavs + a cover
+    candidate image. Shared by the remix flow (run_flow) and the assemble phase
+    (run_assemble) so the two can't drift apart."""
+    videos_dir = out_dir / "videos"
+    slug = f"SubWaveTracks_Vol{volume}"
+    frame = videos_dir / f"{slug}_cover.png"
+    mix_name = pick_title(volume)   # the "mix name" — shared by the cover's big title and the YT title
+
+    emit("=== compose adaptive cover frame ===")
+    r = _run([PYTHON, "src/music_channel/cover_art.py", "--art", str(candidate),
+              "--title", mix_name, "--volume", str(volume),
+              "--out", str(frame), *named], emit, timeout=900)
+    if r.returncode != 0 or not frame.exists():
+        emit("FAILED: cover frame")
+        return None
+
+    mp4 = videos_dir / f"{slug}.mp4"
+    emit("=== compile video ===")
+    _run([PYTHON, "src/music_channel/video.py", "--image", str(frame), "--out", str(mp4), *named],
+         emit, timeout=3600)
+    if not mp4.exists():
+        emit("FAILED: video compile")
+        return None
+
+    emit("=== youtube metadata ===")
+    _run([PYTHON, "src/music_channel/metadata.py", "--out", str(mp4),
+          "--volume", str(volume), "--title-theme", mix_name, *named], emit, timeout=1800)
+    if not mp4.with_suffix(".youtube.md").exists():
+        emit("WARNING: metadata sidecar missing (upload would have no title/description)")
+
+    if params.get("no_upload"):
+        emit("=== upload skipped (--no-upload) ===")
+    elif not token_ok(emit):
+        emit(f"=== upload SKIPPED: {TOKEN_FILE.name} missing/expired -> run manually: ===")
+        emit(f'  {PYTHON} src/music_channel/youtube_upload.py --video "{mp4}" '
+             f'--privacy {params["privacy"]}')
+    else:
+        emit(f"=== upload (privacy={params['privacy']}) ===")
+        _run([PYTHON, "src/music_channel/youtube_upload.py", "--video", str(mp4),
+              "--privacy", params["privacy"]], emit, timeout=7200)
+
+    emit(f"=== DONE -> {mp4} ===")
+    return mp4
 
 
 # --------------------------------------------------------------------------- the flow
@@ -184,48 +251,88 @@ def run_flow(params: dict, out_dir: Path, emit) -> Path | None:
         emit("FAILED: cover image")
         return None
 
-    # STAGE 4 -- retro frame, accents derived from the candidate image's palette
-    videos_dir = out_dir / "videos"
-    slug = f"SubWaveTracks_Vol{volume}"
-    frame = videos_dir / f"{slug}_cover.png"
-    emit("=== stage 4: compose adaptive cover frame ===")
-    r = _run([PYTHON, "src/music_channel/cover_art.py", "--art", str(candidate),
-              "--title", pick_title(volume), "--volume", str(volume),
-              "--out", str(frame), *named], emit, timeout=900)
-    if r.returncode != 0 or not frame.exists():
-        emit("FAILED: cover frame")
+    # STAGE 4-7 -- frame -> video -> metadata -> upload (shared with the assemble phase)
+    return _finish(named, candidate, out_dir, volume, params, emit)
+
+
+# ----------------------------------------------------------- prepare / assemble (pick-your-own)
+
+
+def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
+    """PREPARE phase (profile-based, pick-your-own volume): generate 3 takes of every profile
+    (= 21 scored candidates, all kept) — the final take of each profile SINGS, so 7 profiles
+    yields 14 instrumental @ LoRA 0.35 + 7 sung-vocal @ LoRA 0.4 — build the cover image, and
+    leave an empty `selected/` folder for the user to drop their chosen tracks into. Everything
+    EXCEPT the final tracklist (the user's manual choice) is prepared here; run_assemble finishes it."""
+    volume = params["volume"]
+    takes = params.get("takes") or DEFAULT_TAKES
+
+    # STAGE 1 -- generate N takes per profile, KEEP ALL (--takes), no effects. The last take of
+    # each profile is a VOCAL take: 14 instrumental @ LoRA 0.35 + 7 sung-vocal @ LoRA 0.4. qc_report
+    # scores+logs every take and tags kind (instr/vocal). Lands in <session>/candidates/ace15/.
+    cand_dir = out_dir / "candidates"
+    emit(f"=== stage 1: generate {takes} takes/profile (keep all) -> {cand_dir} ===")
+    _run([PYTHON, "src/music_channel/run_full_generation.py",
+          "--engine", "ace15", "--takes", str(takes), "--out-dir", str(cand_dir)],
+         emit, timeout=3600 * 6)
+    ace_dir = cand_dir / "ace15"
+    cands = sorted(ace_dir.glob("*.wav")) if ace_dir.exists() else []
+    if not cands:
+        emit("FAILED: generation produced no candidate tracks")
+        return None
+    emit(f"generated {len(cands)} candidate track(s) in {ace_dir}")
+
+    # STAGE 2 -- cover image (independent of the tracklist, so it's prepared now)
+    emit("=== stage 2: cover image ===")
+    candidate = build_cover(out_dir / "cover", None, None, emit)
+    if not candidate:
+        emit("FAILED: cover image")
         return None
 
-    # STAGE 5 -- compile the video
-    mp4 = videos_dir / f"{slug}.mp4"
-    emit("=== stage 5: compile video ===")
-    _run([PYTHON, "src/music_channel/video.py", "--image", str(frame), "--out", str(mp4), *named],
-         emit, timeout=3600)
-    if not mp4.exists():
-        emit("FAILED: video compile")
+    # STAGE 3 -- the empty selection folder + a manifest the assemble phase reads back
+    selected = out_dir / "selected"
+    selected.mkdir(parents=True, exist_ok=True)
+    (out_dir / "prepare.json").write_text(json.dumps(
+        {"cover": str(candidate), "volume": volume, "candidates": str(ace_dir)}), encoding="utf-8")
+
+    emit("")
+    emit("=== PREPARE DONE — your turn ===")
+    emit(f"  {len(cands)} candidates:  {ace_dir}  (14 instrumental + 7 vocal; see kind in qc_report)")
+    emit(f"  scores:              {cand_dir / 'qc_report.md'}")
+    emit(f"  cover:               {candidate}")
+    emit(f"  >> COPY the tracks you want into:  {selected}")
+    emit(f"  >> then run:")
+    emit(f'     {PYTHON} src/music_channel/run_full_flow.py --mode assemble '
+         f'--session "{out_dir}" --volume {volume} --privacy {params["privacy"]}')
+    return out_dir
+
+
+def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
+    """ASSEMBLE phase: take the tracks the user copied into <session>/selected/ and finish the
+    volume — frame -> video -> metadata -> upload — reusing the cover built in PREPARE."""
+    prep_path = out_dir / "prepare.json"
+    if not prep_path.exists():
+        emit(f"FAILED: {prep_path} not found — run --mode prepare on this session first")
         return None
+    prep = json.loads(prep_path.read_text(encoding="utf-8"))
+    volume = params.get("volume")
+    if volume is None:
+        volume = prep.get("volume", 0)
 
-    # STAGE 6 -- YouTube metadata sidecar
-    emit("=== stage 6: youtube metadata ===")
-    _run([PYTHON, "src/music_channel/metadata.py", "--out", str(mp4),
-          "--volume", str(volume), *named], emit, timeout=1800)
-    if not mp4.with_suffix(".youtube.md").exists():
-        emit("WARNING: metadata sidecar missing (upload would have no title/description)")
+    selected = out_dir / "selected"
+    named = [str(p) for p in sorted(selected.glob("*.wav"))]
+    if not named:
+        emit(f"FAILED: no .wav files in {selected} — copy your chosen tracks there first")
+        return None
+    emit(f"=== assembling {len(named)} selected track(s) (order = filename) ===")
+    for n in named:
+        emit(f"  {Path(n).name}")
 
-    # STAGE 7 -- upload (private), or skip-with-instructions if the token needs re-consent
-    if params.get("no_upload"):
-        emit("=== upload skipped (--no-upload) ===")
-    elif not token_ok(emit):
-        emit(f"=== upload SKIPPED: {TOKEN_FILE.name} missing/expired -> run manually: ===")
-        emit(f'  {PYTHON} src/music_channel/youtube_upload.py --video "{mp4}" '
-             f'--privacy {params["privacy"]}')
-    else:
-        emit(f"=== stage 7: upload (privacy={params['privacy']}) ===")
-        _run([PYTHON, "src/music_channel/youtube_upload.py", "--video", str(mp4),
-              "--privacy", params["privacy"]], emit, timeout=7200)
-
-    emit(f"=== FLOW DONE -> {mp4} ===")
-    return mp4
+    candidate = Path(prep["cover"])
+    if not candidate.exists():
+        emit(f"FAILED: cover image {candidate} from prepare.json is missing")
+        return None
+    return _finish(named, candidate, out_dir, volume, params, emit)
 
 
 # ----------------------------------------------------------------------------- dispatch
@@ -237,11 +344,14 @@ def dispatch(args) -> None:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     params_path = LOG_DIR / f"{task_name}.json"
     log_path = LOG_DIR / f"{task_name}.log"
-    out_dir = SESSIONS / ts
+    # assemble reuses an EXISTING session dir; prepare/remix create a fresh one.
+    out_dir = Path(args.session).resolve() if args.mode == "assemble" else (SESSIONS / ts)
 
-    params = {"url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
-              "volume": args.volume, "privacy": args.privacy, "no_upload": args.no_upload,
-              "reuse_report": args.reuse_report, "cover_strength": args.cover_strength,
+    params = {"mode": args.mode,
+              "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
+              "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
+              "no_upload": args.no_upload, "reuse_report": args.reuse_report,
+              "cover_strength": args.cover_strength,
               "out_dir": str(out_dir.resolve()), "task_name": task_name,
               "log": str(log_path), "restore_models": loaded_models()}
     params_path.write_text(json.dumps(params), encoding="utf-8")
@@ -253,15 +363,23 @@ def dispatch(args) -> None:
     subprocess.run(["schtasks", "/run", "/tn", task_name],
                    check=True, capture_output=True, text=True)
 
-    print(f"[full_flow] dispatched detached task {task_name}")
-    print(f"[full_flow] input:  {args.url}")
-    print(f"[full_flow] plan:   keep {args.tracks} of {args.gen_tracks or args.tracks + 2} "
-          f"generated  |  Vol {args.volume}  |  privacy {args.privacy}"
-          + ("  |  upload OFF" if args.no_upload else ""))
+    print(f"[full_flow] dispatched detached task {task_name}  (mode={args.mode})")
+    if args.mode == "prepare":
+        print(f"[full_flow] plan:   {args.takes or DEFAULT_TAKES} takes/profile (keep all) + cover "
+              f"|  Vol {args.volume}  ->  then COPY your picks into <session>/selected/ and "
+              f"run --mode assemble")
+    elif args.mode == "assemble":
+        print(f"[full_flow] plan:   assemble <session>/selected/*.wav  |  Vol {args.volume}  |  "
+              f"privacy {args.privacy}" + ("  |  upload OFF" if args.no_upload else ""))
+    else:
+        print(f"[full_flow] input:  {args.url}")
+        print(f"[full_flow] plan:   keep {args.tracks} of {args.gen_tracks or args.tracks + 2} "
+              f"generated  |  Vol {args.volume}  |  privacy {args.privacy}"
+              + ("  |  upload OFF" if args.no_upload else ""))
     if params["restore_models"]:
         print(f"[full_flow] {', '.join(params['restore_models'])} will unload shortly "
               "(restored when the flow finishes)")
-    if not args.no_upload and not TOKEN_FILE.exists():
+    if args.mode != "prepare" and not args.no_upload and not TOKEN_FILE.exists():
         print(f"[full_flow] NOTE: {TOKEN_FILE.name} missing -> upload will be skipped "
               "(the log prints the manual youtube_upload.py command)")
     print(f"[full_flow] log:    {log_path}")
@@ -295,7 +413,13 @@ def work(params_file: str) -> None:
                 unload_model(m)
 
         try:
-            run_flow(params, out_dir, emit)
+            mode = params.get("mode", "remix")
+            if mode == "prepare":
+                run_prepare(params, out_dir, emit)
+            elif mode == "assemble":
+                run_assemble(params, out_dir, emit)
+            else:
+                run_flow(params, out_dir, emit)
         except Exception:
             import traceback
             emit("=== EXCEPTION ===")
@@ -314,10 +438,13 @@ def run_foreground(args) -> None:
     work()/run_flow code path the detached task uses, just synchronous + visible."""
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    params = {"url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
-              "volume": args.volume, "privacy": args.privacy, "no_upload": args.no_upload,
-              "reuse_report": args.reuse_report, "cover_strength": args.cover_strength,
-              "out_dir": str((SESSIONS / ts).resolve()), "task_name": None,
+    out_dir = Path(args.session).resolve() if args.mode == "assemble" else (SESSIONS / ts)
+    params = {"mode": args.mode,
+              "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
+              "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
+              "no_upload": args.no_upload, "reuse_report": args.reuse_report,
+              "cover_strength": args.cover_strength,
+              "out_dir": str(out_dir.resolve()), "task_name": None,
               "log": str(LOG_DIR / f"FullFlow_fg_{ts}.log"), "restore_models": loaded_models()}
     params_path = LOG_DIR / f"FullFlow_fg_{ts}.json"
     params_path.write_text(json.dumps(params), encoding="utf-8")
@@ -326,9 +453,18 @@ def run_foreground(args) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Run the whole channel pipeline from one input song.")
-    ap.add_argument("--url", help="YouTube/yt-dlp URL of the input song (inspiration source)")
-    ap.add_argument("--tracks", type=int, default=2, help="tracks to KEEP in the volume (default 2)")
+    ap = argparse.ArgumentParser(description="Run the channel pipeline. Default mode 'prepare' "
+                                 "generates candidate tracks + cover for you to pick from; "
+                                 "'assemble' finishes the volume from your picks; 'remix' is the "
+                                 "older one-URL inspiration flow.")
+    ap.add_argument("--mode", choices=["prepare", "assemble", "remix"], default="prepare",
+                    help="prepare = generate N takes/profile + cover, then pause for your pick; "
+                         "assemble = build the volume from <session>/selected/; remix = URL flow")
+    ap.add_argument("--session", help="assemble: the prepare session dir (output/<ts>) to finish")
+    ap.add_argument("--takes", type=int, default=None,
+                    help=f"prepare: takes per profile to generate (default {DEFAULT_TAKES})")
+    ap.add_argument("--url", help="remix: YouTube/yt-dlp URL of the input song (inspiration source)")
+    ap.add_argument("--tracks", type=int, default=2, help="remix: tracks to KEEP in the volume (default 2)")
     ap.add_argument("--gen-tracks", type=int, default=None, dest="gen_tracks",
                     help="how many to generate before keeping the best --tracks (default: tracks+2)")
     ap.add_argument("--volume", type=int, default=0, help="volume number for title/cover (default 0)")
@@ -347,8 +483,13 @@ def main() -> None:
     if args.params_file:
         work(args.params_file)
         return
-    if not args.url and not args.reuse_report:
-        sys.exit("--url is required (or --reuse-report to skip generation)")
+    if args.mode == "assemble":
+        if not args.session or not Path(args.session).exists():
+            sys.exit("--mode assemble needs --session <output/timestamp> (the prepare session dir)")
+    elif args.mode == "remix":
+        if not args.url and not args.reuse_report:
+            sys.exit("--mode remix needs --url (or --reuse-report to skip generation)")
+    # prepare needs nothing beyond --volume (defaulted)
     if args.foreground:
         run_foreground(args)
     else:

@@ -31,14 +31,10 @@ Real-ESRGAN upscale pass:
 - **sdxl** -- DreamShaper XL base + official SDXL refiner two-stage "ensemble of expert
   denoisers" pipeline. Faster, smaller download, ungated. Good general-purpose photorealistic
   / cinematic style.
-- **noob** -- NoobAI XL v1.1 (`Laxhar/noobai-XL-1.1`). Community #1 anime model as of
-  mid-2026: built on Illustrious with v-prediction, best quality/control balance.
-- **illus** -- Illustrious XL v2.0 (`OnomaAIResearch/Illustrious-XL-v2.0`). Latest
-  official Illustrious; strong anatomy, native 1536px but renders fine at 1024px.
 - **wai** -- WAI-NSFW-Illustrious-SDXL (`stablediffusionapi/wai-nsfw-illustrious-sdxl`).
   Tuned for the "sexy" style; best for auto_cover.py's cover-art QC loop.
 
-All three are single-stage SDXL fine-tunes (no refiner -- the generic SDXL refiner
+It's a single-stage SDXL fine-tune (no refiner -- the generic SDXL refiner
 degrades quality on fine-tuned checkpoints) with the UNet **4-bit NF4** quantized via
 bitsandbytes (~3.3GB vs ~6.5GB FP16). Same loader, same runner, same pipeline.
 
@@ -75,9 +71,7 @@ from music_channel import cache_env  # noqa: E402, F401  pins HF cache to NVMe (
 MODEL_FLUX = "black-forest-labs/FLUX.1-dev"
 MODEL_SDXL = "Lykon/dreamshaper-xl-1-0"
 REFINER_SDXL = "stabilityai/stable-diffusion-xl-refiner-1.0"
-# Anime SDXL fine-tunes -- all NF4-quantized UNet, no refiner, same pipeline
-MODEL_NOOB = "Laxhar/noobai-XL-1.1"                          # community #1: v-pred, best quality/control
-MODEL_ILLUS = "OnomaAIResearch/Illustrious-XL-v2.0"          # official Illustrious v2.0
+# Anime SDXL fine-tune -- NF4-quantized UNet, no refiner, same pipeline
 MODEL_WAI = "stablediffusionapi/wai-nsfw-illustrious-sdxl"    # WAI NSFW -- strong "sexy" style
 # flux-anime: FLUX.1-dev + two LoRAs stacked via PEFT adapter API
 LORA_ANIME = "alfredplpl/flux.1-dev-modern-anime-lora"
@@ -97,6 +91,10 @@ UPSCALE_FILE = "RealESRGAN_x4plus.safetensors"
 WIDTH, HEIGHT = 1280, 720
 FLUX_WIDTH, FLUX_HEIGHT = 1920, 1088
 SQUARE_SIZE = 1024  # matches cover_art.py's ART_SIZE -- the cover frame's square art window
+# Wide ~4:3 cover illustration (1216x896 == 1.357, divisible by 16 for FLUX, ~1.09MP near
+# SDXL's native area). Matches cover_art.py's 65%-width art window aspect so the rendered
+# image fills it with no crop. Use via --cover.
+COVER_W, COVER_H = 1216, 896
 FLUX_STEPS = 30
 FLUX_GUIDANCE = 3.5         # FLUX.1-dev's own distilled guidance_scale
 FLUX_TRUE_CFG_SCALE = 4.0   # >1 activates real negative-prompt CFG (2nd pass/step -- cheap now that
@@ -104,7 +102,7 @@ FLUX_TRUE_CFG_SCALE = 4.0   # >1 activates real negative-prompt CFG (2nd pass/st
 SDXL_STEPS = 35
 SDXL_GUIDANCE = 7.0
 SDXL_HIGH_NOISE_FRAC = 0.8  # base handles steps [0, 0.8), refiner finishes [0.8, 1.0)
-ANIME_STEPS = 28            # Animagine XL 3.1 single-stage (no refiner split)
+ANIME_STEPS = 35            # DPM++ 2M Karras converges well at 30-35
 # Animagine XL 3.1 recommended negatives (quality tags + anatomy); applied by _run_sdxl in
 # addition to NEGATIVE_CORE. The generic SDXL refiner is NOT used -- it degrades quality on
 # fine-tuned checkpoints like Animagine.
@@ -269,12 +267,14 @@ def _load_sdxl():
     base = StableDiffusionXLPipeline.from_pretrained(
         MODEL_SDXL, torch_dtype=torch.float16, variant="fp16", use_safetensors=True,
     ).to("cuda")
+    base.vae.to(torch.float32)
     base.enable_vae_tiling()
 
     refiner = StableDiffusionXLImg2ImgPipeline.from_pretrained(
         REFINER_SDXL, text_encoder_2=base.text_encoder_2, vae=base.vae,
         torch_dtype=torch.float16, variant="fp16", use_safetensors=True,
     ).to("cuda")
+    refiner.vae.to(torch.float32)
     refiner.enable_vae_tiling()
     return (base, refiner)
 
@@ -301,13 +301,16 @@ def _run_sdxl(pipe, prompt: str, seed: int, width: int, height: int, negative: s
 def _load_anime(model_id: str):
     """Load an anime SDXL fine-tune single-stage in FP16 (~6.5GB, fits 16GB without NF4).
     No refiner -- the generic SDXL refiner degrades quality on fine-tuned checkpoints.
-    Works for noob / illus / wai -- all use the same SDXL pipeline."""
+    Works for wai -- uses the same SDXL pipeline."""
     import torch
-    from diffusers import StableDiffusionXLPipeline
+    from diffusers import DPMSolverMultistepScheduler, StableDiffusionXLPipeline
 
     pipe = StableDiffusionXLPipeline.from_pretrained(
         model_id, torch_dtype=torch.float16, use_safetensors=True,
     ).to("cuda")
+    pipe.scheduler = DPMSolverMultistepScheduler.from_config(
+        pipe.scheduler.config, use_karras_sigmas=True,
+    )
     pipe.enable_vae_tiling()
     return pipe
 
@@ -336,7 +339,7 @@ def _run_flux_anime(pipe, prompt: str, seed: int, width: int, height: int, negat
 
 
 def _run_anime(pipe, prompt: str, seed: int, width: int, height: int, negative: str):
-    """Generate from Animagine XL 3.1. Prepends quality boosters and merges its negatives."""
+    """Generate from the anime SDXL fine-tune (wai). Prepends quality boosters and merges negatives."""
     import torch
     gen = torch.Generator(device="cuda").manual_seed(seed)
     full_prompt = f"masterpiece, best quality, very aesthetic, absurdres, {prompt}"
@@ -354,8 +357,6 @@ ENGINES = {
     "flux":       (_load_flux,       _run_flux,       FLUX_WIDTH, FLUX_HEIGHT),
     "flux-anime": (_load_flux_anime, _run_flux_anime, FLUX_WIDTH, FLUX_HEIGHT),
     "sdxl":       (_load_sdxl,       _run_sdxl,       WIDTH, HEIGHT),
-    "noob":       (lambda: _load_anime(MODEL_NOOB),   _run_anime, WIDTH, HEIGHT),
-    "illus":      (lambda: _load_anime(MODEL_ILLUS),  _run_anime, WIDTH, HEIGHT),
     "wai":        (lambda: _load_anime(MODEL_WAI),    _run_anime, WIDTH, HEIGHT),
 }
 
@@ -369,11 +370,13 @@ def _free(pipe) -> None:
 
 
 def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, height: int | None = None,
-             negative: str = NEGATIVE, engine: str = "flux", upscale: bool = True) -> Path:
+             negative: str = NEGATIVE, engine: str = "flux", upscale: bool = True,
+             out_res: tuple[int, int] | None = None) -> Path:
     """Single-image entry point (used by cover_art.py). Loads the model, generates, frees
     the model BEFORE upscaling (the upscale + a resident generator won't co-fit in 16GB),
     upscales, saves. Pass upscale=False to skip the Real-ESRGAN pass (quick draft; saves
-    the raw render at its generation resolution)."""
+    the raw render at its generation resolution). out_res=(w, h) Lanczos-resizes the x4
+    result to an exact final resolution (requires upscale=True)."""
     if engine not in ENGINES:
         raise ValueError(f"engine must be one of {sorted(ENGINES)}, got {engine!r}")
     load_fn, run_fn, def_w, def_h = ENGINES[engine]
@@ -390,6 +393,9 @@ def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, hei
         _free(pipe)  # free generator before the upscale model loads -- both won't fit at once
     if upscale:
         image = _upscale(image)
+        if out_res:
+            from PIL import Image
+            image = image.resize(out_res, Image.LANCZOS)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     image.save(out)
@@ -490,14 +496,20 @@ def _build_jobs(prompts, outs, seeds, count):
     return jobs
 
 
-def _upscale_only_batch(inputs: list[Path], outs: list[Path]) -> None:
+def _upscale_only_batch(inputs: list[Path], outs: list[Path],
+                        out_res: tuple[int, int] | None = None) -> None:
     """Real-ESRGAN x4 a batch of already-rendered stills, no generation. Loads the
-    upscaler ONCE for the whole batch, same load-once discipline as generation."""
+    upscaler ONCE for the whole batch, same load-once discipline as generation. The model
+    is a fixed 4x; pass out_res=(w, h) to Lanczos-resize each 4x result to an exact target
+    resolution afterward (the upscale still runs first so the resize works from sharpened,
+    detail-rich pixels rather than the raw input)."""
     from PIL import Image
     upscaler = _load_upscaler()
     try:
         for inp, out in zip(inputs, outs):
             image = _apply_upscale(upscaler, Image.open(inp).convert("RGB"))
+            if out_res:
+                image = image.resize(out_res, Image.LANCZOS)
             out.parent.mkdir(parents=True, exist_ok=True)
             image.save(out)
             print(f"Wrote {out}")
@@ -508,6 +520,17 @@ def _upscale_only_batch(inputs: list[Path], outs: list[Path]) -> None:
         del upscaler
         gc.collect()
         torch.cuda.empty_cache()
+
+
+def _parse_res(ap, flag: str, s: str) -> tuple[int, int]:
+    """Parse a 'WIDTHxHEIGHT' resolution value; both dims must be divisible by 8."""
+    try:
+        w, h = (int(v) for v in s.lower().split("x"))
+    except ValueError:
+        ap.error(f"{flag} must be WIDTHxHEIGHT (e.g. 1920x1080), got {s!r}")
+    if w <= 0 or h <= 0 or w % 8 or h % 8:
+        ap.error(f"{flag} dims must be positive and divisible by 8, got {w}x{h}")
+    return w, h
 
 
 def main() -> None:
@@ -523,10 +546,22 @@ def main() -> None:
                          "appended to each --out stem (each gets its own random seed)")
     ap.add_argument("--engine", choices=sorted(ENGINES), default="flux",
                      help="flux (default) | flux-anime (FLUX + anime LoRA + NSFW unlock) | "
-                          "sdxl | noob (NoobAI XL v1.1) | illus (Illustrious XL v2.0) | wai (WAI-NSFW)")
+                          "sdxl | wai (WAI-NSFW)")
+    ap.add_argument("--render-res", metavar="WxH",
+                     help="resolution to RENDER at 'WIDTHxHEIGHT' (e.g. 1920x1080), divisible "
+                          "by 8 (FLUX needs 16). Overrides the engine default and --square/"
+                          "--cover. Generation only -- N/A in upscale-only (--input) mode")
+    ap.add_argument("--out-res", metavar="WxH",
+                     help="FINAL output resolution after the x4 upscale: the x4 runs first, "
+                          "then the result is Lanczos-resized to exactly this (e.g. render "
+                          "1080p then --out-res 3840x2160 -> exact 4K). Requires the upscale "
+                          "pass (not --no-upscale). Works while generating OR in --input mode")
     ap.add_argument("--square", action="store_true",
                      help=f"render {SQUARE_SIZE}x{SQUARE_SIZE} instead of the engine's default "
                           "16:9, to fit cover_art.py's square art window with no cropping")
+    ap.add_argument("--cover", action="store_true",
+                     help=f"render {COVER_W}x{COVER_H} (wide ~4:3) to fill cover_art.py's "
+                          "65%%-width art window with no cropping")
     ap.add_argument("--allow-text", action="store_true",
                      help="drop 'text/watermark/logo/signature' from the negative prompt, "
                           "for renders that want legible text/branding to actually render")
@@ -542,12 +577,19 @@ def main() -> None:
                           "Default 0.35 (keeps composition, cleans/sharpens)")
     args = ap.parse_args()
 
+    render_res = _parse_res(ap, "--render-res", args.render_res) if args.render_res else None
+    out_res = _parse_res(ap, "--out-res", args.out_res) if args.out_res else None
+    if out_res and args.no_upscale:
+        ap.error("--out-res needs the upscale pass (it resizes the x4 result); drop --no-upscale")
+
     if args.input:
         if args.prompt:
             ap.error("--input (upscale-only) and --prompt are mutually exclusive")
+        if args.render_res:
+            ap.error("--render-res is generation-only; in upscale-only (--input) mode use --out-res")
         if len(args.input) != len(args.out):
             ap.error("--input and --out counts must match")
-        _upscale_only_batch([Path(i) for i in args.input], [Path(o) for o in args.out])
+        _upscale_only_batch([Path(i) for i in args.input], [Path(o) for o in args.out], out_res)
         return
     if not args.prompt:
         ap.error("either --prompt (generate) or --input (upscale-only) is required")
@@ -564,6 +606,11 @@ def main() -> None:
     if args.init_image and args.engine not in ("flux", "flux-anime"):
         ap.error("--init-image (img2img) requires flux or flux-anime engine")
 
+    if render_res and args.init_image:
+        ap.error("--render-res does not apply to img2img (--init-image) -- the init's own dims are used")
+    if out_res and args.init_image:
+        ap.error("--out-res does not apply to img2img (--init-image)")
+
     jobs = _build_jobs(args.prompt, args.out, args.seed, args.count)
     negative = NEGATIVE_CORE if args.allow_text else NEGATIVE
 
@@ -577,15 +624,20 @@ def main() -> None:
     if len(jobs) == 1:
         # single image -- reuse generate() (loads, generates, frees, upscales, saves)
         prompt, out_str, seed = jobs[0]
-        sq = (SQUARE_SIZE, SQUARE_SIZE) if args.square else (None, None)
-        out = generate(prompt, Path(out_str), seed, width=sq[0], height=sq[1],
-                       engine=args.engine, negative=negative, upscale=not args.no_upscale)
+        dims = render_res if render_res else (COVER_W, COVER_H) if args.cover else (SQUARE_SIZE, SQUARE_SIZE) if args.square else (None, None)
+        out = generate(prompt, Path(out_str), seed, width=dims[0], height=dims[1],
+                       engine=args.engine, negative=negative, upscale=not args.no_upscale,
+                       out_res=out_res)
         print(f"Wrote {out}")
         return
 
     engine = args.engine
     load_fn, run_fn, width, height = ENGINES[engine]
-    if args.square:
+    if render_res:
+        width, height = render_res
+    elif args.cover:
+        width, height = COVER_W, COVER_H
+    elif args.square:
         width, height = SQUARE_SIZE, SQUARE_SIZE
 
     # Two phases so the generator model and the Real-ESRGAN upscaler never co-reside on
@@ -634,6 +686,8 @@ def main() -> None:
         for prompt, out_str, seed in jobs:
             out = Path(out_str)  # the raw PNG written in phase 1 (dir already exists)
             up = _apply_upscale(upscaler, Image.open(out))
+            if out_res:
+                up = up.resize(out_res, Image.LANCZOS)
             up.save(out)  # overwrite the raw in place with the upscaled version
             print(f"Wrote {out}")
             del up

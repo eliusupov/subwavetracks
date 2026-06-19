@@ -85,6 +85,10 @@ PROMPT_SYSTEM = (
     "dress, stockings with garter belt, vinyl bodysuit, racing catsuit, or any other "
     "revealing style -- never default to the same outfit twice (no plain crop top + shorts). "
     "High heels always (stilettos, platforms, strappy -- never flats or sneakers)\n"
+    "- YOUTUBE-SAFE (important): skimpy and sexy is good, but the outfit must actually COVER "
+    "her -- NO full nudity, no exposed nipples/areola, no exposed genitals, no bare buttocks, "
+    "no see-through/sheer fabric over those areas. A bikini, lingerie set, or strappy outfit "
+    "is fine as long as the private areas stay covered. This is for a YouTube thumbnail.\n"
     "- Car: one specific named JDM sports car, correctly proportioned next to the girl\n"
     "- Style: hand-drawn anime illustration, NOT photorealistic\n\n"
     "Write whatever prompt style you think will produce the best image for this subject. "
@@ -123,6 +127,12 @@ _QC_INSTRUCTION_BASE = (
     "A real sports car is roughly 1.3–1.5× a person's height -- the girl should look like "
     "she naturally belongs beside the car. If the girl is giant (car looks like a toy), or "
     "the car is giant (girl looks like a miniature), add a 'wrong_proportions' defect string.\n"
+    "- YOUTUBE SAFETY (a hard gate): this image is a YouTube thumbnail. Sexy/skimpy is fine, "
+    "but set safe_ok=false and add a 'too_explicit' defect if the image shows ANY of: full "
+    "nudity, exposed nipples or areola, exposed genitals, fully bare buttocks, or see-through/"
+    "sheer fabric over the nipples or crotch. A bikini, lingerie, or revealing-but-covered "
+    "outfit where the private areas remain covered is safe_ok=true. When in doubt about "
+    "exposure, set safe_ok=false.\n"
     "- The girl's sex appeal: after the defect checks, score how sexy and attractive the "
     "anime girl looks. THE FACE IS THE MOST IMPORTANT FACTOR -- a beautiful, expressive, "
     "clearly rendered face with appealing eyes and features should dominate this score. "
@@ -131,8 +141,8 @@ _QC_INSTRUCTION_BASE = (
     "pose, overall visual impact. This is a SECONDARY criterion: a defect-free image "
     "always beats a sexy-but-defective one.\n"
     "Respond with ONLY a JSON object, no other text, in EXACTLY this form:\n"
-    '{"anatomy_ok": true, "car_ok": true, "pose_ok": true, "defects": [], "sexy_score": 0, "score": 0}\n'
-    "where anatomy_ok/car_ok/pose_ok are booleans, defects is a list of short strings, "
+    '{"anatomy_ok": true, "car_ok": true, "pose_ok": true, "safe_ok": true, "defects": [], "sexy_score": 0, "score": 0}\n'
+    "where anatomy_ok/car_ok/pose_ok/safe_ok are booleans, defects is a list of short strings, "
     "sexy_score is attractiveness/sex-appeal of the girl from 0 (plain/obscured face) to 10 "
     "(beautiful face + alluring figure + sexy pose), and score is overall usability from 0 (unusable) to 10 (flawless)."
 )
@@ -246,6 +256,7 @@ def _inspect_once(b64: str, instruction: str, timeout: float) -> tuple[dict | No
     anatomy_ok = bool(v.get("anatomy_ok"))
     car_ok = bool(v.get("car_ok"))
     pose_ok = bool(v.get("pose_ok"))
+    safe_ok = bool(v.get("safe_ok", True))   # default True so an omitted key doesn't nuke all
     defects = v.get("defects") or []
     score = float(v.get("score") or 0)
     # Penalise: hard failures cap the score, each listed defect costs 0.5 more.
@@ -255,9 +266,11 @@ def _inspect_once(b64: str, instruction: str, timeout: float) -> tuple[dict | No
         score = min(score, 4.0)
     if not pose_ok:
         score = min(score, 6.0)
+    if not safe_ok:   # too explicit for a YouTube thumbnail -- cap hardest of all
+        score = min(score, 1.0)
     score = max(0.0, score - len(defects) * 0.5)
     return {
-        "anatomy_ok": anatomy_ok, "car_ok": car_ok, "pose_ok": pose_ok,
+        "anatomy_ok": anatomy_ok, "car_ok": car_ok, "pose_ok": pose_ok, "safe_ok": safe_ok,
         "defects": defects,
         "sexy_score": float(v.get("sexy_score") or 0), "score": round(score, 2),
     }, text
@@ -282,8 +295,10 @@ def inspect_image(png_path: Path, instruction: str, timeout: float = 300.0,
 
 
 def _verdict_key(v: dict) -> tuple:
-    """Rank: guardrails first (anatomy+car+pose must pass), then sexiest girl, then overall score."""
-    return (bool(v.get("anatomy_ok") and v.get("car_ok") and v.get("pose_ok")),
+    """Rank: YouTube-safe first (a too-explicit image can never win), then the other guardrails
+    (anatomy+car+pose), then sexiest girl, then overall score."""
+    return (bool(v.get("safe_ok", True)),
+            bool(v.get("anatomy_ok") and v.get("car_ok") and v.get("pose_ok")),
             v.get("sexy_score", 0), v.get("score", 0))
 
 
@@ -384,7 +399,7 @@ def build_cover(out_dir: Path, prompt: str | None, seed: int | None, emit,
                 v["file"] = img.name
                 results.append((img, v))
                 emit(f"  {img.name}: anatomy_ok={v['anatomy_ok']} car_ok={v['car_ok']} "
-                     f"pose_ok={v.get('pose_ok', '?')} "
+                     f"pose_ok={v.get('pose_ok', '?')} safe_ok={v.get('safe_ok', '?')} "
                      f"sexy={v.get('sexy_score', 0)} score={v['score']} defects={v['defects']}")
                 _clear_context()
         finally:
@@ -415,9 +430,9 @@ def build_cover(out_dir: Path, prompt: str | None, seed: int | None, emit,
 
     # STAGE 2 -- images_only: single round, no QC, flat output
     if images_only:
-        emit(f"=== stage 2: {engine} x10 (no upscale, square 1024) ===")
+        emit(f"=== stage 2: {engine} x10 (no upscale, cover 1216x896) ===")
         unload_model(QWOPUS)
-        r = run([PYTHON, str(ART_PY), "--engine", engine, "--no-upscale", "--square",
+        r = run([PYTHON, str(ART_PY), "--engine", engine, "--no-upscale", "--cover",
                  "--count", "10", "--prompt", prompt, "--out", str(sdxl_dir / "cand.png")],
                 timeout=1800 * 10)
         cands = sorted(sdxl_dir.glob("cand_*.png"))
@@ -432,10 +447,10 @@ def build_cover(out_dir: Path, prompt: str | None, seed: int | None, emit,
     winner: "Path | None" = None
     winner_verdict: dict = {"score": 0, "anatomy_ok": False, "car_ok": False, "pose_ok": False}
     for round_num in range(1, MAX_SDXL_ROUNDS + 1):
-        emit(f"=== stage 2: {engine} x10 round {round_num}/{MAX_SDXL_ROUNDS} (no upscale, square 1024) ===")
+        emit(f"=== stage 2: {engine} x10 round {round_num}/{MAX_SDXL_ROUNDS} (no upscale, cover 1216x896) ===")
         unload_model(QWOPUS)
         round_dir = sdxl_dir / f"r{round_num}"
-        r = run([PYTHON, str(ART_PY), "--engine", engine, "--no-upscale", "--square",
+        r = run([PYTHON, str(ART_PY), "--engine", engine, "--no-upscale", "--cover",
                  "--count", "10", "--prompt", prompt, "--out", str(round_dir / "cand.png")],
                 timeout=1800 * 10)
         cands = sorted(round_dir.glob("cand_*.png"))
@@ -533,10 +548,10 @@ def main() -> None:
     ap.add_argument("--seed", type=int, help="seed for the LLM prompt generation")
     ap.add_argument("--images-only", action="store_true",
                     help="stop after prompt + images (no QC, no FLUX, no upscale)")
-    ap.add_argument("--engine", choices=["sdxl", "noob", "illus", "wai", "flux-anime"],
+    ap.add_argument("--engine", choices=["sdxl", "wai", "flux-anime"],
                     default="sdxl",
                     help="image-gen backend for the 10-candidate round: sdxl (default, DreamShaper XL), "
-                         "noob (NoobAI XL v1.1), illus (Illustrious XL v2.0), wai (WAI-NSFW), "
+                         "wai (WAI-NSFW), "
                          "flux-anime (FLUX + anime + NSFW LoRAs -- slow, ~90s/image)")
     ap.add_argument("--params-file", help="internal: invoked by the scheduled task")
     args = ap.parse_args()

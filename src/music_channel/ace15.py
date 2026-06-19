@@ -56,13 +56,20 @@ LM_MODEL = "acestep-5Hz-lm-1.7B"      # text/lyric-aware 5Hz LM
 STEPS = 8                             # turbo sweet spot (the original working value)
 GUIDANCE = 1.0                        # turbo ignores CFG; kept explicit
 
+# The trained liquid-DnB style LoRA is the CHANNEL DEFAULT now (user, 2026-06-19): scale 0.35
+# was chosen as the sweet spot after a 0.30-0.40 sweep. Loaded automatically by every ace15
+# run (the orchestrator shells out without flags, so it picks these up); pass --no-lora to
+# disable or --lora/--lora-scale to override. If the adapter dir is absent we warn + skip.
+DEFAULT_LORA = r"D:\ai-music\lora\liquid_dnb\final"
+DEFAULT_LORA_SCALE = 0.35
+
 FALLBACK_LYRICS = (
     "[verse]\nLate night city glow\nWhispers come and go\n\n"
     "[chorus]\nHold on, don't let go\nFloating on the radio\n\n[verse]\nDrifting soft and slow\n"
 )
 
 
-def init_models():
+def init_models(lora_path: str | None = None, lora_scale: float = 1.0):
     from acestep.handler import AceStepHandler
     from acestep.llm_inference import LLMHandler
 
@@ -73,6 +80,19 @@ def init_models():
     )
     if not ok:
         raise RuntimeError(f"DiT init failed: {msg}")
+
+    # Optional style LoRA (e.g. the liquid-DnB tuner adapter). Path is a PEFT
+    # adapter dir (adapter_config.json + adapter_model.safetensors) or LoKr file.
+    if lora_path and not Path(lora_path).exists():
+        print(f"[ace15] LoRA path {lora_path} not found — skipping LoRA (base DiT only)")
+    elif lora_path:
+        m = dit.load_lora(lora_path)
+        print(f"[ace15] load_lora (scale {lora_scale}): {m}")
+        if not m.startswith("❌"):
+            print(f"[ace15] set_lora_scale: {dit.set_lora_scale(lora_scale)}")
+            print(f"[ace15] set_use_lora: {dit.set_use_lora(True)}")
+        else:
+            raise RuntimeError(f"LoRA load failed: {m}")
 
     llm = LLMHandler()
     msg, ok = llm.initialize(
@@ -171,6 +191,7 @@ def generate_one(dit, llm, genre: dict, lyrics: str, out_dir: Path, seed: int, *
 
 
 def main() -> None:
+    global STEPS
     ap = argparse.ArgumentParser()
     ap.add_argument("profiles", nargs="+")
     ap.add_argument("--seed", type=int, default=None)
@@ -185,7 +206,21 @@ def main() -> None:
                     help="override the profile caption (the DnB target for a remix)")
     ap.add_argument("--instrumental", action="store_true",
                     help="force instrumental (no sung vocals) — the remix default")
+    ap.add_argument("--lora", default=DEFAULT_LORA,
+                    help=f"PEFT LoRA adapter dir to load onto the DiT (default: the liquid-DnB "
+                         f"style adapter {DEFAULT_LORA})")
+    ap.add_argument("--lora-scale", type=float, default=DEFAULT_LORA_SCALE,
+                    help=f"LoRA influence 0-1 (default {DEFAULT_LORA_SCALE}; lower = blend with base)")
+    ap.add_argument("--no-lora", action="store_true", help="disable the default style LoRA (base DiT only)")
+    ap.add_argument("--steps", type=int, default=STEPS,
+                    help=f"DiT inference steps (default {STEPS}; turbo sweet spot. Try 12 for less "
+                         f"robotic vocals — more denoising detail, ~50%% more render time)")
+    ap.add_argument("--lyrics-file", default=None,
+                    help="use these fixed lyrics for ALL profiles (skip the lyric LLM). For A/B "
+                         "tests that must hold lyrics constant while varying another knob.")
     args = ap.parse_args()
+
+    STEPS = args.steps   # override the turbo default (e.g. 12 for less-robotic vocals)
 
     out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -194,8 +229,13 @@ def main() -> None:
     seeds = {p: (args.seed if args.seed is not None else random.randint(0, 2**31 - 1))
              for p in args.profiles}
 
-    lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
-    dit, llm = init_models()               # then ACE models load
+    lora_path = None if args.no_lora else args.lora
+    if args.lyrics_file:
+        fixed = Path(args.lyrics_file).read_text(encoding="utf-8")
+        lyrics = {p: fixed for p in args.profiles}   # fixed lyrics for all -> no lyric LLM
+    else:
+        lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
+    dit, llm = init_models(lora_path=lora_path, lora_scale=args.lora_scale)  # then ACE models load
     for p in args.profiles:
         try:
             out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seeds[p],

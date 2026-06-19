@@ -18,7 +18,6 @@ fix, so the fix is generate-many -> score -> keep the best / regenerate the fail
 Engines:
   sa3    Stable Audio 3 — instrumental            (.venv)
   ace15  ACE-Step 1.5  — full songs WITH vocals   (.venv-ace15)
-  yue    YuE (exllamav2) — full songs WITH vocals (.venv-yue)
 
 Usage:
   # everything (default engines, all profiles), regenerate up to 3x per profile
@@ -27,6 +26,7 @@ Usage:
   ... run_full_generation.py --min-pq 6.8 --min-ce 5.5     # tighten the gate
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -40,28 +40,26 @@ GENRES = ROOT / "config" / "genres"
 
 PY_SA3 = r"D:\ai-music\.venv\Scripts\python.exe"
 PY_ACE = r"D:\ai-music\.venv-ace15\Scripts\python.exe"
-PY_YUE = r"D:\ai-music\.venv-yue\Scripts\python.exe"
 
 # multi=True -> the engine loads its model once and takes many profiles per call
 # (worth it for the heavy vocal models); multi=False -> one profile per call.
 ENGINES = {
     "sa3":   {"py": PY_SA3, "script": "src/music_channel/music.py", "multi": False},
     "ace15": {"py": PY_ACE, "script": "src/music_channel/ace15.py", "multi": True},
-    "yue":   {"py": PY_YUE, "script": "src/music_channel/yue.py",   "multi": True},
 }
 # SA3 (instrumental) + ACE-Step 1.5 (vocals) both score at/above pro level on the TURBO
 # render (SA3 PQ~7.9/CE~6.9; ACE-turbo PQ~8.1/CE~7.5). NB: ACE must stay on turbo — a brief
 # experiment with the SFT/50-step DiT made its output "incomprehensible as music"; turbo +
-# pinned keyscale + warm-low voice is the working config (see ace15.py). YuE stays parked.
+# pinned keyscale + warm-low voice is the working config (see ace15.py).
 DEFAULT_ENGINES = ["sa3", "ace15"]
 DEFAULT_MAX_ATTEMPTS = 3
 
 _WROTE = re.compile(r"Wrote (.+\.wav)\s*$")
 
 
-def _run(py: str, *args: str) -> subprocess.CompletedProcess:
+def _run(py: str, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
     return subprocess.run([py, *args], cwd=ROOT, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
+                          encoding="utf-8", errors="replace", env=env)
 
 
 def _wrote_paths(stdout: str) -> list[Path]:
@@ -83,17 +81,32 @@ def _profile_of(path: Path, profiles: list[str]) -> str | None:
     return best
 
 
-def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None) -> list[Path]:
-    """Generate `profiles` with `engine` into out_dir; return the raw wav paths."""
+def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None,
+             *, vocal: bool = False, lora_scale: float | None = None) -> list[Path]:
+    """Generate `profiles` with `engine` into out_dir; return the raw wav paths.
+
+    `vocal`/`lora_scale` apply to ACE-Step 1.5 only: `vocal=True` flips a take to sung
+    vocals (ALLOW_VOCALS=1, lyrics auto-written) and `lora_scale` overrides the style-LoRA
+    strength (instrumentals 0.35 / vocals 0.4 — the user's chosen per-kind sweet spots)."""
     eng = ENGINES[engine]
     if not (ROOT / eng["script"]).exists():
         print(f"  [{engine}] skipped — {eng['script']} not present yet")
         return []
 
+    # ACE-Step-only knobs: the LoRA + the ALLOW_VOCALS escape hatch. sa3 ignores them.
+    ace_args: list[str] = []
+    env: dict | None = None
+    if engine == "ace15":
+        if lora_scale is not None:
+            ace_args += ["--lora-scale", str(lora_scale)]
+        if vocal:
+            env = {**os.environ, "ALLOW_VOCALS": "1"}
+
     raws: list[Path] = []
     if eng["multi"]:
         extra = (["--seed", str(seed)] if seed is not None else [])
-        proc = _run(eng["py"], eng["script"], *profiles, "--out-dir", str(out_dir), *extra)
+        proc = _run(eng["py"], eng["script"], *profiles, "--out-dir", str(out_dir),
+                    *ace_args, *extra, env=env)
         raws = _wrote_paths(proc.stdout)
         if not raws:
             print(f"  [{engine}] FAILED: {proc.stderr[-300:].strip()}")
@@ -110,15 +123,13 @@ def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None) 
 
 
 def _master(raw: Path) -> Path | None:
-    """Master one raw wav (deleting the raw). Returns the mastered path or None."""
-    mst = _run(PY_SA3, "src/music_channel/master.py", str(raw))
-    out = _wrote_paths(mst.stdout)
-    if out:
-        raw.unlink(missing_ok=True)
-        return out[0]
-    print(f"  MASTER FAILED {raw.name}: {mst.stderr[-200:].strip()}")
-    raw.unlink(missing_ok=True)
-    return None
+    """Mastering REMOVED (2026-06-19): YouTube re-normalizes loudness on playback and our
+    master pass was over-processing/coloring the generator output. We keep the raw take
+    untouched and only rename it to the `_master.wav` name that downstream naming/scoring
+    still key off (the suffix is now just a label, not a processing step)."""
+    out = raw.with_name(raw.stem + "_master.wav")
+    raw.replace(out)
+    return out
 
 
 def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
@@ -176,14 +187,49 @@ def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | Non
     return len(best)
 
 
+def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
+                     takes: int, rows: list[dict]) -> int:
+    """Generate `takes` takes per profile and KEEP ALL of them (no pruning) — the
+    pick-from-many mode (user, 2026-06-19): the channel generates N takes per profile so a
+    human can later choose the keepers by ear. Scoring still runs and is logged to qc_report
+    (the scores are guidance, not a gate here), but nothing is discarded. Returns total kept.
+
+    **The FINAL take of each profile is a VOCAL take (ace15 only, user 2026-06-19):** so a
+    default 7-profile × 3-take run yields 14 instrumental @ LoRA 0.35 + 7 sung-vocal @ LoRA
+    0.4 (the per-kind sweet spots — instrumentals sound best at 0.35, vocals nail it at 0.4).
+    Each qc_report row is tagged `kind` (instr/vocal) so the 7 vocal candidates are findable."""
+    kept = 0
+    for take in range(1, takes + 1):
+        is_vocal = (engine == "ace15" and take == takes)   # last take per profile sings
+        kind = "vocal" if is_vocal else "instr"
+        scale = 0.4 if is_vocal else 0.35
+        # distinct seed per take so takes differ; None => engine draws a fresh random seed.
+        seed = None if base_seed is None else base_seed + take - 1
+        print(f"  [{engine}] take {take}/{takes} ({kind}, lora {scale}) — {len(profiles)} profile(s)")
+        raws = generate(engine, profiles, sub, seed, vocal=is_vocal, lora_scale=scale)
+        for raw in raws:
+            prof = _profile_of(raw, profiles)
+            mastered = _master(raw)
+            if not mastered:
+                continue
+            s = quality.score_take(mastered)
+            rows.append({"engine": engine, "profile": prof or "?", "attempt": take,
+                         "kind": kind, "file": mastered.name, **s})
+            tag = "PASS" if s["passed"] else "fail"
+            print(f"    {tag}  [{kind}]  PQ {s['PQ']} CE {s['CE']}  {mastered.name}"
+                  + ("" if s["passed"] else f"  ({'; '.join(s['reasons'])})"))
+            kept += 1
+    return kept
+
+
 def write_qc_report(out_dir: Path, rows: list[dict]) -> None:
     lines = ["# QC report", "",
              f"Quality gate: Audiobox PQ >= {quality.PQ_MIN}, CE >= {quality.CE_MIN} "
              "(+ waveform sanity). Best `rank_score` (PQ+CE) per profile is kept.", "",
-             "| engine | profile | attempt | pass | PQ | CE | CU | PC | file |",
-             "|--------|---------|---------|------|----|----|----|----|------|"]
+             "| engine | profile | attempt | kind | pass | PQ | CE | CU | PC | file |",
+             "|--------|---------|---------|------|------|----|----|----|----|------|"]
     for r in rows:
-        lines.append(f"| {r['engine']} | {r['profile']} | {r['attempt']} "
+        lines.append(f"| {r['engine']} | {r['profile']} | {r['attempt']} | {r.get('kind', '-')} "
                      f"| {'PASS' if r['passed'] else 'fail'} | {r['PQ']} | {r['CE']} "
                      f"| {r['CU']} | {r['PC']} | {r['file']} |")
     (out_dir / "qc_report.md").write_text("\n".join(lines), encoding="utf-8")
@@ -192,13 +238,20 @@ def write_qc_report(out_dir: Path, rows: list[dict]) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", default="all",
-                    help="comma list of: sa3, ace15, yue, or 'all' (default = sa3,ace15; yue parked)")
+                    help="comma list of: sa3, ace15, or 'all' (default = sa3,ace15)")
     ap.add_argument("--profile", action="append", dest="profiles",
                     help="profile name (repeatable); default = every config/genres/*.yaml")
     ap.add_argument("--seed", type=int, default=None, help="base seed (varied per attempt; default: random)")
     ap.add_argument("--max-attempts", type=int, default=DEFAULT_MAX_ATTEMPTS,
                     help=f"regenerate a failing profile up to N times (default {DEFAULT_MAX_ATTEMPTS}); "
                          "1 = generate once, keep best, no regeneration")
+    ap.add_argument("--takes", type=int, default=None,
+                    help="PICK-FROM-MANY mode: generate N takes per profile and KEEP ALL of them "
+                         "(score+log but don't prune), so a human can choose the keepers later. "
+                         "Overrides --max-attempts.")
+    ap.add_argument("--out-dir", default=None,
+                    help="session output dir (default: a fresh output/<timestamp>); used by "
+                         "run_full_flow.py's prepare phase to control where the candidates land")
     ap.add_argument("--min-pq", type=float, default=None, help="override quality.PQ_MIN")
     ap.add_argument("--min-ce", type=float, default=None, help="override quality.CE_MIN")
     args = ap.parse_args()
@@ -215,10 +268,12 @@ def main() -> None:
 
     profiles = args.profiles or sorted(p.stem for p in GENRES.glob("*.yaml"))
 
-    out_dir = session.new_session_dir()
+    out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
+    out_dir.mkdir(parents=True, exist_ok=True)
     print(f"session: {out_dir}")
+    mode = f"takes={args.takes} (keep all)" if args.takes else f"max-attempts={args.max_attempts}"
     print(f"engines: {engines}  |  profiles: {len(profiles)}  |  "
-          f"max-attempts: {args.max_attempts}  |  gate PQ>={quality.PQ_MIN} CE>={quality.CE_MIN}")
+          f"{mode}  |  gate PQ>={quality.PQ_MIN} CE>={quality.CE_MIN}")
 
     rows: list[dict] = []
     totals = {}
@@ -226,7 +281,10 @@ def main() -> None:
         sub = out_dir / engine
         sub.mkdir(parents=True, exist_ok=True)
         print(f"\n=== {engine}: {len(profiles)} profile(s) ===")
-        kept = run_engine(engine, profiles, sub, args.seed, args.max_attempts, rows)
+        if args.takes:
+            kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows)
+        else:
+            kept = run_engine(engine, profiles, sub, args.seed, args.max_attempts, rows)
 
         if kept:
             print(f"--- {engine}: naming {kept} track(s) ---")

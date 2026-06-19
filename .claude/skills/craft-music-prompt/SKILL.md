@@ -1,6 +1,6 @@
 ---
 name: craft-music-prompt
-description: Write or improve a genre profile's generation prompt for this project's local music engines (SA3 / ACE-Step 1.5 / YuE). Use when the user asks to author a new config/genres profile, make an existing profile's prompt richer / more "elaborate" / more varied, fix a profile that sounds same-y or off-genre, or translate a sound they describe (or a reference track) into a profile. NOT for picking the best take (that's score-takes).
+description: Write or improve a genre profile's generation prompt for this project's local music engines (SA3 / ACE-Step 1.5). Use when the user asks to author a new config/genres profile, make an existing profile's prompt richer / more "elaborate" / more varied, fix a profile that sounds same-y or off-genre, or translate a sound they describe (or a reference track) into a profile. NOT for picking the best take (that's score-takes).
 ---
 
 # Craft a music-generation prompt (profile) for our local engines
@@ -39,7 +39,6 @@ Two engines, two assembly paths — they do NOT read the same fields:
 | `vocal.voice` | ignored | appended (or `DEFAULT_VOICE`) |
 | `negative_prompt` | used by SA3 | not part of the caption |
 
-YuE builds its own tags in `yue.py` — don't assume it reads any of this.
 
 Consequences you must respect:
 - **To improve the SA3 sound:** edit `music_prompt`, the `*_pool` lists, and

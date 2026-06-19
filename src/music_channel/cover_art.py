@@ -40,9 +40,12 @@ BRAND_NAME = "SUB WAVE TRACKS"  # @subwavetracks — the channel handle/name
 TAGLINE = "ATMOSPHERIC SOUND SERIES"
 
 CANVAS_W, CANVAS_H = 1920, 1080
-ART_SIZE = 1024          # native square bucket for both art.py engines (flux/sdxl)
 MARGIN, PAD = 40, 40     # outer dark margin / inner card padding
-WIN_SIZE = 920           # the square art window inside the card
+# The art window is WIDE -- ~65% of the canvas width (1248/1920 = 0.65) and the full inner
+# card height. The illustration is rendered at the matching aspect (art.COVER_W x COVER_H,
+# 1.357) so it fills the window with no crop. The tracklist + rotated title compress into
+# the remaining ~35% on the right.
+WIN_W, WIN_H = 1248, 920
 
 BG = (20, 19, 23)
 CARD = (237, 231, 220)
@@ -247,11 +250,11 @@ def _paste_rotated_text(canvas: Image.Image, text: str, font: ImageFont.FreeType
 
 def generate_art(prompt: str, out: Path, seed: int, *, engine: str = "flux",
                   allow_text: bool = False) -> Path:
-    """Square retro-illustration still for the frame's art window (delegates to art.py)."""
+    """Wide retro-illustration still for the frame's art window (delegates to art.py)."""
     base_negative = art.NEGATIVE_CORE if allow_text else art.NEGATIVE
     return art.generate(
         prompt + RETRO_STYLE, out, seed,
-        width=ART_SIZE, height=ART_SIZE,
+        width=art.COVER_W, height=art.COVER_H,
         negative=base_negative + RETRO_NEGATIVE_ADD,
         engine=engine,
     )
@@ -289,15 +292,21 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
     draw.line(inner_poly + [inner_poly[0]], fill=red, width=2)
     _rivets(draw, card_poly, color=ink)
 
-    win = (card[0] + PAD, card[1] + PAD, card[0] + PAD + WIN_SIZE, card[1] + PAD + WIN_SIZE)
+    win = (card[0] + PAD, card[1] + PAD, card[0] + PAD + WIN_W, card[1] + PAD + WIN_H)
+    win_w_px, win_h_px = win[2] - win[0], win[3] - win[1]
+    target_ar = win_w_px / win_h_px
     art_img = Image.open(art_path).convert("RGB")
     w, h = art_img.size
-    if w != h:  # crop non-square art to square -- take the right side (subject is usually
-                # framed there in these renders), vertically centered
-        side = min(w, h)
-        left, top = w - side, (h - side) // 2
-        art_img = art_img.crop((left, top, left + side, top + side))
-    art_img = art_img.resize((win[2] - win[0], win[3] - win[1]), Image.Resampling.LANCZOS)
+    ar = w / h
+    if abs(ar - target_ar) > 0.01:  # crop to the window's aspect (handles square or wider art)
+        if ar > target_ar:          # art too wide -> trim width, keep the right side (subject
+            new_w = int(round(h * target_ar))   # is usually framed right in these renders)
+            art_img = art_img.crop((w - new_w, 0, w, h))
+        else:                       # art too tall -> trim height, vertically centered
+            new_h = int(round(w / target_ar))
+            top = (h - new_h) // 2
+            art_img = art_img.crop((0, top, w, top + new_h))
+    art_img = art_img.resize((win_w_px, win_h_px), Image.Resampling.LANCZOS)
     canvas.paste(art_img, (win[0], win[1]))
     draw.rectangle(win, outline=ink, width=5)
     _corner_brackets(draw, win, color=blue)
@@ -318,29 +327,34 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
     _paste_rotated_text(canvas, TAGLINE, _font(FONT_MONO, 26), blue, angle=90,
                         center=(card[0] + 24, (card[1] + card[3]) // 2))
 
-    # big rotated mix title along the card's right edge (the brand wordmark already
-    # lives in the top-right panel, so this slot is the mix's own name -- not the brand)
+    # big rotated mix title along the card's right edge (the brand wordmark already lives in
+    # the top-right panel, so this slot is the mix's own name -- not the brand). The wide art
+    # window leaves only ~35% on the right, so the title is smaller than the old square layout.
     title_budget = card[3] - card[1] - 2 * PAD
-    title_size = _fit_size(title, FONT_DISPLAY, title_budget, start=160, min_size=60)
+    title_size = _fit_size(title, FONT_DISPLAY, title_budget, start=88, min_size=44)
     _paste_rotated_text(canvas, title, _font(FONT_DISPLAY, title_size), blue, angle=90,
-                        center=(card[2] - PAD - title_size // 2 - 10, (card[1] + card[3]) // 2))
+                        center=(card[2] - PAD - title_size // 2 - 8, (card[1] + card[3]) // 2))
 
-    # tracklist column, between the art window and the rotated title
-    col_x0 = win[2] + 50
-    col_x1 = card[2] - PAD - title_size - 50
+    # tracklist column, between the art window and the rotated title (compact: tighter gaps
+    # and number indent so 14 tracks fit the narrow right strip)
+    col_x0 = win[2] + 30
+    col_x1 = card[2] - PAD - title_size - 30
     col_w = col_x1 - col_x0
+    indent = 56
 
-    _panel_label(draw, col_x0, win[1], f"VOL. {volume:02d}", _font(FONT_HEAVY, 34),
+    # start the column BELOW the top-right brand panel so the VOL plate can't overlap it
+    track_top = win[1] + 52
+    _panel_label(draw, col_x0, track_top, f"VOL. {volume:02d}", _font(FONT_HEAVY, 30),
                  panel_color=blue, align="left")
 
-    y = win[1] + 80
-    row_h = max(40, (win[3] - 120 - y) // max(len(titles), 1))
-    num_font = _font(FONT_HEAVY, 30)
+    y = track_top + 48
+    row_h = max(32, (win[3] - 90 - y) // max(len(titles), 1))
+    num_font = _font(FONT_HEAVY, 24)
     for i, name in enumerate(titles, start=1):
         label = name.lower()
-        size = _fit_size(label, FONT_BODY, col_w - 90, start=30, min_size=16)
+        size = _fit_size(label, FONT_BODY, col_w - indent, start=26, min_size=13)
         draw.text((col_x0, y), f"{i}.", font=num_font, fill=blue)
-        draw.text((col_x0 + 90, y), label, font=_font(FONT_BODY, size), fill=ink)
+        draw.text((col_x0 + indent, y), label, font=_font(FONT_BODY, size), fill=ink)
         y += row_h
 
     draw.line((col_x0, y + 10, col_x1, y + 10), fill=ink, width=2)

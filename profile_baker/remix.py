@@ -86,7 +86,13 @@ def _wrote(stdout: str) -> list[Path]:
 # Input -> trimmed analysis slice (or None -> caller falls back to a profile)
 # ---------------------------------------------------------------------------
 
-def resolve_source(url: str | None, input_path: str | None, name: str) -> Path | None:
+def resolve_source(url: str | None, input_path: str | None, name: str) -> tuple[Path, Path] | None:
+    """Returns (analysis_slice, full_source) or None.
+
+    The analysis slice is trimmed to ANALYZE_SEC (plenty to fingerprint style). The full
+    source is the WHOLE file — used as the cover-mode reference so cover tracks run the
+    source song's full length instead of being cut to the 90s analysis slice.
+    """
     raw: Path | None = None
     if url:
         try:
@@ -118,8 +124,8 @@ def resolve_source(url: str | None, input_path: str | None, name: str) -> Path |
     INPUT_DIR.mkdir(parents=True, exist_ok=True)
     slice_path = INPUT_DIR / f"{name}_slice.wav"
     sf.write(str(slice_path), y, sr)
-    print(f"[remix] analysis slice: {slice_path.name} ({dur:.1f}s)")
-    return slice_path
+    print(f"[remix] analysis slice: {slice_path.name} ({dur:.1f}s); cover ref: full source")
+    return slice_path, raw
 
 
 # ---------------------------------------------------------------------------
@@ -207,13 +213,12 @@ def generate(profile: str, seed: int, out_dir: Path, *,
 
 
 def master(raw: Path) -> Path | None:
-    proc = _run([PY_SA3, "src/music_channel/master.py", str(raw)])
-    got = _wrote(proc.stdout)
-    if got:
-        raw.unlink(missing_ok=True)
-        return got[0]
-    print(f"    MASTER FAILED {raw.name}: {proc.stderr[-160:].strip()}")
-    return None
+    """Mastering REMOVED (2026-06-19): keep the raw generator output untouched, just rename
+    to the `_master.wav` name downstream naming/scoring expect (YouTube re-normalizes, and
+    our master pass was over-processing the sound). The suffix is now a label, not a step."""
+    out = raw.with_name(raw.stem + "_master.wav")
+    raw.replace(out)
+    return out
 
 
 def quality(wav: Path) -> dict | None:
@@ -287,21 +292,22 @@ def main() -> None:
 
     # INPUT-BASED (inspiration) batches — analyze all first (CLAP), free it, then generate.
     inputs = [("url", u) for u in (args.url or [])] + [("file", f) for f in (args.input or [])]
-    plans: list[tuple[str, str, Path | None]] = []   # (batch_name, profile_name, slice_path)
+    plans: list[tuple[str, str, Path | None]] = []   # (batch_name, profile_name, full_source)
     for kind, ref in inputs:
         name = re.sub(r"\W+", "_", Path(ref).stem if kind == "file" else ref)[-24:].strip("_") or "input"
-        slice_path = resolve_source(ref if kind == "url" else None,
-                                    ref if kind == "file" else None, name)
-        if slice_path is None:
+        resolved = resolve_source(ref if kind == "url" else None,
+                                  ref if kind == "file" else None, name)
+        if resolved is None:
             print(f"[remix] {name}: not enough input -> falling back to profile '{args.fallback_profile}'")
             plans.append((name, args.fallback_profile, None))
         else:
-            plans.append((name, input_profile(name, analyze_one(slice_path)), slice_path))
+            slice_path, full_src = resolved   # analyze the slice; cover off the full source
+            plans.append((name, input_profile(name, analyze_one(slice_path)), full_src))
     if inputs:
         _free_clap()
-    for name, prof, slice_path in plans:
+    for name, prof, full_src in plans:
         mode = "profile fallback" if prof == args.fallback_profile else "input-based (inspiration)"
-        cover_src = slice_path if args.cover_strength is not None else None
+        cover_src = full_src if args.cover_strength is not None else None
         run_batch(name, prof, mode, args.tracks,
                   cover_src=cover_src, cover_strength=args.cover_strength or 0.7)
 

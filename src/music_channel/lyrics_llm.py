@@ -102,67 +102,6 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
     return _clean(text)
 
 
-SONG_SYSTEM = (
-    "You are a professional songwriter. Write complete, singable lyrics for a FULL "
-    "song. Use ONLY the section tags [verse] and [chorus], each on its own line, with "
-    "FOUR lines of real lyrics under each tag. Never leave a section empty; never use "
-    "[inst], [bridge] or [intro]. Structure exactly: [verse], [chorus], [verse], "
-    "[chorus]. Each line 6-10 words, natural and emotive. Output ONLY the lyrics — no "
-    "title, no commentary, no markdown."
-)
-
-
-def generate_song_lyrics(guideline: str, bpm: int | None = None, key: str | None = None,
-                         seed: int | None = None, model: str = DEFAULT_MODEL,
-                         base_url: str = BASE_URL, timeout: float = 180.0) -> str | None:
-    """Dense, fully-written lyrics for full-song engines (YuE).
-
-    YuE's stage-1 misbehaves on sparse input (empty sections / 2-line verses cause
-    silence or out-of-range tokens), so this asks for full 4-line sections and no
-    [inst] breaks — unlike `generate_lyrics`, which is intentionally sparse for ACE.
-    """
-    details = []
-    if bpm:
-        details.append(f"~{bpm} BPM")
-    if key:
-        details.append(f"in {key}")
-    meta = (" (" + ", ".join(details) + ")") if details else ""
-
-    user = (
-        f"Write full song lyrics{meta}. {guideline} Two verses and one repeating "
-        "four-line chorus, every section fully written out (four lines each)."
-    )
-    body = {
-        "model": model,
-        "temperature": 1.0,
-        "max_tokens": 4096,
-        "messages": [
-            {"role": "system", "content": SONG_SYSTEM},
-            {"role": "user", "content": user},
-        ],
-    }
-    if seed is not None:
-        body["seed"] = int(seed)
-
-    req = urllib.request.Request(
-        f"{base_url}/chat/completions",
-        data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.load(resp)
-        text = data["choices"][0]["message"]["content"].strip()
-    except (urllib.error.URLError, KeyError, TimeoutError, json.JSONDecodeError) as e:
-        print(f"[lyrics_llm] song-lyrics fallback (LLM unavailable): {e}")
-        return None
-    if not text:
-        print("[lyrics_llm] song-lyrics fallback (empty completion — model ran out of budget thinking)")
-        return None
-
-    return _clean(text)
-
-
 NAME_SYSTEM = (
     "You name instrumental liquid drum and bass tracks. Reply with ONE evocative "
     "track title only: all lowercase, no quotes, no surrounding punctuation, no "

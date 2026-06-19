@@ -441,28 +441,18 @@ profile_baker/bake.py --name liquid_baked --engine sa3,ace15 --seeds 4 --target-
 ## TL;DR of where we are
 
 Building a local liquid-DnB music-video pipeline. **Update (2026-06-17): VOCALS
-UN-PARKED.** We now run **three** generation engines behind one orchestrator, and
-mastering+naming always run on every track regardless of engine:
+UN-PARKED.** We run **two** generation engines behind one orchestrator (naming always
+runs; mastering was removed 2026-06-19):
 
 - **SA3** (`.venv`) — instrumental (Stable Audio 3), the original engine.
 - **ACE-Step 1.5** (`.venv-ace15`) — full songs WITH sung vocals (incl. male). ✅ working.
-- **YuE / exllamav2** (`.venv-yue`) — full songs WITH vocals, exl2. ✅ working (verified).
 
-**YuE gotchas (hard-won — don't re-discover):**
-
-- **Must fit in 16 GB VRAM.** stage1 6.0bpw + Q8 cache @16k spilled to system RAM →
-  GPU "100% util" but only ~75 W / 42 °C and VRAM pinned at 16 GB = thrashing, ~24 min
-  and counting for ONE song. Healthy compute is ~270–310 W, VRAM ≤ ~10.5 GB. Fix:
-  `--stage1_cache_mode Q4 --stage1_cache_size 8192 --stage2_cache_mode Q4
---stage2_cache_size 8192 --run_n_segments 2` (all set in `yue.py`).
-- **YuE needs DENSE lyrics.** Sparse ACE-style lyrics (2-line sections, empty `[inst]`)
-  make stage1 emit silence OR out-of-range tokens (`max(x)=10233, codebook_size=1024`
-  assert in stage2). Use `lyrics_llm.generate_song_lyrics` (4-line [verse]/[chorus],
-  no [inst]); `yue.py` also strips empty segments defensively.
-- **torchaudio must be pinned `2.6.0+cu124`** to match torch 2.6 (unpinned → 2.11 →
-  `WinError 127`). exllamav2 0.2.8 + flash-attn 2.7.4 wheels (cp311, cu124, torch2.6) work.
-- Pass infer.py **absolute** paths (it runs with cwd=YuE repo). `m-a-p/YuE-upsampler`
-  is NOT needed — the Vocos vocoder in `xcodec_mini_infer` already outputs 44.1 kHz.
+**YuE and ACE-Step v1 were removed entirely 2026-06-20** in a disk cleanup (models, the
+`.venv-yue`/`.venv-ace` venvs, and the scripts `yue.py`/`vocals.py`/`stems.py`/`align.py`/
+`mix.py`/`select_vocal.py` deleted; abandoned DiffRhythm2 deleted too). ACE-Step 1.5 is the
+only vocal engine now. If YuE is ever revived: it needs ≤~10.5 GB VRAM (Q4 caches @8192 +
+`run_n_segments 2`), DENSE lyrics (4-line sections, no empty `[inst]`), and torchaudio pinned
+`2.6.0+cu124` to match torch 2.6.
 
 The old "vocals parked" blocker was **ACE v1.5 needing nano-vllm (no Windows build)**.
 That's bypassed: ACE-Step 1.5 has a **pure-PyTorch LM backend (`backend="pt"`)**, so
@@ -472,17 +462,16 @@ to soundfile). ACE generates a 90s vocal track in ~34s after model load on the 4
 ### Multi-engine runner (NEW)
 
 - `src/music_channel/profiles.py` — shared, dependency-light profile loading + prompt
-  building (so it imports under every engine venv). `music.py`, `ace15.py`, `yue.py`
-  all build prompts from here → one `config/genres/*.yaml` profile drives all engines.
+  building (so it imports under both engine venvs). `music.py` and `ace15.py`
+  build prompts from here → one `config/genres/*.yaml` profile drives both engines.
 - `src/music_channel/ace15.py` — ACE-Step 1.5 engine (pt backend, lyrics via lyrics_llm,
-  models load once for N profiles). `src/music_channel/yue.py` — YuE wrapper around
-  `infer.py` (exl2 stage1 6.0bpw + stage2 8.0bpw under `D:\ai-music\yue-models`).
-- `src/music_channel/run_full_generation.py` — now `--engine sa3,ace15,yue|all` and
-  `--profile X` (repeatable). Output split per engine: `output/<ts>/<engine>/...` so we
-  can A/B and later drop the worse engines. ALWAYS masters then names each track.
+  models load once for N profiles).
+- `src/music_channel/run_full_generation.py` — `--engine sa3,ace15|all` and
+  `--profile X` (repeatable). Output split per engine: `output/<ts>/<engine>/...`.
+  ALWAYS names each track (mastering removed 2026-06-19).
 - Profiles gained an optional additive `vocal:` block (`voice`, `language`, optional
   fixed `lyrics`); absent → sensible defaults. SA3 ignores it.
-- Engine venvs need `pyyaml` (added to `.venv-ace15`; in `.venv-yue` already).
+- Engine venvs need `pyyaml` (added to `.venv-ace15`).
 - FFmpeg **shared** DLLs (7.1) live at `D:\ai-music\ffmpeg-shared\ex71\...\bin` (only
   needed if a torchaudio/torchcodec fallback fires; not on the critical path).
 
@@ -491,13 +480,15 @@ to soundfile). ACE generates a 90s vocal track in ~34s after model load on the 4
 The 2026-06-16 call to ship instrumental-only is superseded; the SA3 vocal-LIKE profile
 (`liquid_dnb_vocal`) still exists as an instrumental option.
 
-## Environments (all on D:\ai-music, three separate venvs — they have conflicting deps)
+## Environments (all on D:\ai-music, separate venvs — they have conflicting deps)
 
 | venv                      | torch       | Purpose                                                                   | Status                                              |
 | ------------------------- | ----------- | ------------------------------------------------------------------------- | --------------------------------------------------- |
-| `D:\ai-music\.venv`       | 2.7.1+cu126 | **Stable Audio 3** instrumental (`music.py`)                              | ✅ works                                            |
-| `D:\ai-music\.venv-ace`   | 2.12+cu126  | **ACE-Step v1** vocals + **Demucs** (`vocals.py`, `stems.py`, `align.py`) | ⏸ parked (female-only works)                        |
-| `D:\ai-music\.venv-ace15` | 2.7.1+cu128 | **ACE-Step v1.5** (was for male vocals)                                   | ⏸ parked (installed; nano-vllm/LM has no Win build) |
+| `D:\ai-music\.venv`       | 2.7.1+cu126 | **Stable Audio 3** instrumental (`music.py`) + naming/scoring             | ✅ active                                           |
+| `D:\ai-music\.venv-ace15` | 2.7.1+cu128 | **ACE-Step 1.5** sung vocals (`ace15.py`, `pt` backend)                   | ✅ active                                           |
+| `D:\ai-music\.venv-baker` | —           | **Profile Baker** (CLAP scoring + synth)                                  | ✅ active                                           |
+
+(`.venv-ace` (ACE v1) and `.venv-yue` (YuE) were deleted 2026-06-20 with their engines.)
 
 LLM lyrics use your local **LM Studio** (`google/gemma-4-e4b`) via its server on
 :1234 — `lyrics_llm.py` calls it over HTTP and auto-unloads the model after.

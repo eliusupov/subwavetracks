@@ -218,11 +218,10 @@ def main() -> None:
     ap.add_argument("--count", type=int, default=1,
                     help="images per --prompt/--out pair; with count > 1, _0/_1/... is "
                          "appended to each --out stem (each gets its own random seed)")
-    ap.add_argument("--engine", choices=["flux", "flux-anime", "sdxl", "noob", "illus", "wai"],
+    ap.add_argument("--engine", choices=["flux", "flux-anime", "sdxl", "wai"],
                      default="flux",
                      help="image-gen backend: flux (default) | flux-anime (FLUX + anime + NSFW LoRAs) | "
-                          "sdxl (DreamShaper XL) | noob (NoobAI XL v1.1) | illus (Illustrious XL v2.0) | "
-                          "wai (WAI-NSFW)")
+                          "sdxl (DreamShaper XL) | wai (WAI-NSFW)")
     ap.add_argument("--allow-text", action="store_true",
                      help="drop 'text/watermark/logo/signature' from the negative prompt, "
                           "for renders that want legible text/branding to actually render")

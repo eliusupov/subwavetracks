@@ -83,13 +83,12 @@ def name_takes(rnd_dir: Path) -> None:
 
 
 def master(raw: Path) -> Path | None:
-    proc = _run(PY_SA3, "src/music_channel/master.py", str(raw))
-    got = _wrote(proc.stdout)
-    if got:
-        raw.unlink(missing_ok=True)
-        return got[0]
-    print(f"    MASTER FAILED {raw.name}: {proc.stderr[-160:].strip()}")
-    return None
+    """Mastering REMOVED (2026-06-19): keep the raw take untouched, just rename to the
+    `_master.wav` name downstream naming/scoring expect (YouTube re-normalizes, and our
+    master pass was over-processing the sound). The suffix is now a label, not a step."""
+    out = raw.with_name(raw.stem + "_master.wav")
+    raw.replace(out)
+    return out
 
 
 def tweak_profile(path: Path, engine: str, worst: str, model: str | None) -> None:

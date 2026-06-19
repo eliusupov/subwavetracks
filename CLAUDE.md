@@ -2,9 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Status:** Three generation engines (instrumental + two vocal) behind one
-> orchestrator; mastering + naming always run. See `PLAN.md` for the phased roadmap
+> **Status:** Two generation engines (SA3 instrumental + ACE-Step 1.5 vocals) behind one
+> orchestrator; naming always runs (mastering was removed 2026-06-19). See `PLAN.md` for the phased roadmap
 > and **`PROGRESS.md` for current state / resume-here**.
+> **YuE and ACE-Step v1 were removed entirely 2026-06-20** (models, venvs `.venv-yue`/`.venv-ace`,
+> and scripts `yue.py`/`vocals.py`/`stems.py`/`align.py`/`mix.py`/`select_vocal.py` all deleted in
+> a disk cleanup); the abandoned DiffRhythm2 experiment was deleted too.
 
 ---
 
@@ -73,9 +76,9 @@ For multi-step tasks, state a brief plan, each step with a verify check.
 
 Local, fully-offline pipeline that generates music, pairs it with AI background art,
 compiles to MP4, and (later) uploads to YouTube. All generation runs **locally on an
-NVIDIA RTX 4080 SUPER (16 GB)** — no paid APIs. **Three engines now run behind one
-orchestrator: SA3 (instrumental), ACE-Step 1.5 (sung vocals) and YuE (sung vocals).**
-Pick one or all per run; the worse-sounding engines get pruned later.
+NVIDIA RTX 4080 SUPER (16 GB)** — no paid APIs. **Two engines now run behind one
+orchestrator: SA3 (instrumental) and ACE-Step 1.5 (sung vocals).** Pick one or both per
+run. (YuE and ACE-Step v1 were pruned 2026-06-20 — see status note at top.)
 
 ### CRITICAL: environment layout (venvs on disk D)
 
@@ -87,16 +90,15 @@ install one into another:
 | ------------------------- | -------------------------------------------- | ------------------------------------------------------- | ---------------------------- |
 | `D:\ai-music\.venv`       | `D:\ai-music\.venv\Scripts\python.exe`       | **Stable Audio 3** (instrumental) + mastering/naming    | ✅ active                    |
 | `D:\ai-music\.venv-ace15` | `D:\ai-music\.venv-ace15\Scripts\python.exe` | **ACE-Step 1.5** sung vocals (`ace15.py`, `pt` backend) | ✅ active                    |
-| `D:\ai-music\.venv-yue`   | `D:\ai-music\.venv-yue\Scripts\python.exe`   | **YuE** (exllamav2) sung vocals (`yue.py`)              | ✅ active                    |
-| `D:\ai-music\.venv-ace`   | `D:\ai-music\.venv-ace\Scripts\python.exe`   | **ACE-Step v1** vocals + **Demucs**                     | ⏸ parked (superseded by 1.5) |
+| `D:\ai-music\.venv-baker` | `D:\ai-music\.venv-baker\Scripts\python.exe` | **Profile Baker** (CLAP scoring + synth)                | ✅ active                    |
+
+(`.venv-yue` and `.venv-ace` were deleted 2026-06-20 along with the YuE / ACE-v1 engines.)
 
 - **CRITICAL — torch pins differ per venv, never cross-install:** `.venv` torch 2.7.1+cu126;
-  `.venv-ace15` torch 2.7.1+cu128; `.venv-yue` torch 2.6.0+cu124 (and `torchaudio` MUST be
-  pinned `2.6.0+cu124` to match — an unpinned torchaudio pulls 2.11 → `WinError 127`).
+  `.venv-ace15` torch 2.7.1+cu128.
 - ACE-Step 1.5 needs **no vllm/nano-vllm**: use the pure-PyTorch LM backend (`backend="pt"`).
 - Model caches: SA3 → `D:\ai-music\hf-cache` (`HF_HOME` in `.env`); ACE 1.5 → the repo's
-  `D:\ai-music\ACE-Step-1.5\checkpoints`; YuE exl2 models → `D:\ai-music\yue-models`
-  (stage1 6.0bpw + stage2 8.0bpw). FFmpeg **shared** DLLs at `D:\ai-music\ffmpeg-shared`.
+  `D:\ai-music\ACE-Step-1.5\checkpoints`. FFmpeg **shared** DLLs at `D:\ai-music\ffmpeg-shared`.
 - pip installs use `PIP_CACHE_DIR=D:\ai-music\pip-cache` — a **persistent user env var**
   (`setx`, 2026-06-17; not just a convention, it was previously undocumented-as-unset and
   pip was silently filling `C:\Users\...\AppData\Local\pip\Cache` instead). Open a fresh
@@ -105,7 +107,7 @@ install one into another:
   100% activity while the D:/E: NVMe SSDs sit idle. All caches are pinned to NVMe:
   `HF_HOME`/`HF_HUB_CACHE`/`TORCH_HOME` → `D:`, `TORCHINDUCTOR_CACHE_DIR`/`TRITON_CACHE_DIR`
   → `E:`. These are set as **user env vars** AND hard-defaulted in code via
-  `src/music_channel/cache_env.py` (imported first by `music.py`/`ace15.py`/`yue.py`) and an
+  `src/music_channel/cache_env.py` (imported first by `music.py`/`ace15.py`) and an
   inline block atop `profile_baker/clap_util.py` — because the engine venvs don't load `.env`
   and CLAP's roberta text branch was leaking to `C:\Users\...\.cache`. Import `cache_env`
   (or the inline guard) BEFORE any torch/transformers/laion_clap import — `quality.py` had
@@ -166,9 +168,15 @@ install one into another:
 ## Running the generation pipeline
 
 The pipeline is **multi-engine** with **quality control**: for each profile an engine
-generates → `master.py` masters (always) → `quality.py` **scores** the take → if it fails
+generates → `quality.py` **scores** the take → if it fails
 the gate the orchestrator **regenerates** (fresh seed) up to `--max-attempts`, keeping the
-best-scoring take → `name_tracks.py` names the survivors. Every run writes a **timestamped
+best-scoring take → `name_tracks.py` names the survivors. **Mastering was REMOVED from the
+pipeline (2026-06-19)** — YouTube re-normalizes loudness on playback and the master pass was
+over-processing the already-finished generator output (the user found it "killed the sound").
+The orchestrators' `_master()`/`master()` helpers are now PASSTHROUGHS: they leave the raw
+take untouched and only rename it to the `_master.wav` name downstream naming/scoring still
+key off (the suffix is a label, not a step). `master.py` survives as a standalone manual tool
+only (`--light` = rumble-cut + loudnorm + limiter, no tone EQ/glue comp). Every run writes a **timestamped
 session folder `output/YYYYMMDD_HHmmss/`**, split per engine: `output/<ts>/<engine>/...`,
 plus a per-session `qc_report.md` logging every take's scores.
 The orchestrator (`run_full_generation.py`) is **driven with the `.venv` interpreter**
@@ -178,7 +186,23 @@ but shells out to each engine's own venv (they have conflicting deps).
 | ------- | ------------- | ------------ | ---------------- |
 | `sa3`   | `.venv`       | instrumental | no               |
 | `ace15` | `.venv-ace15` | full song    | yes (incl. male) |
-| `yue`   | `.venv-yue`   | full song    | yes              |
+
+> **VOCALS ARE BACK — MIXED VOLUMES (user, 2026-06-19, reverses the earlier instrumental-only
+> call):** at LoRA **0.4** ACE's vocals finally landed ("spot on"), but instrumentals sound best
+> at **0.35**. Since one LoRA = one global scalar (can't give 0.4-vocals + 0.35-music in a single
+> render), the channel now SPLITS BY TRACK: a prepare run generates **14 instrumental @ LoRA 0.35
+> + 7 sung-vocal @ LoRA 0.4** (the final take of each of the 7 profiles sings) and the user picks
+> the volume from that mixed pool. Implemented in `run_full_generation.run_engine_takes` (last
+> take per profile → `generate(vocal=True, lora_scale=0.4)`); the vocal takes use the
+> **`ALLOW_VOCALS=1`** escape hatch, so `profiles.INSTRUMENTAL_ONLY` STAYS `True` (the instrumental
+> takes + every non-prepare path are still instrumental-by-default; only the flagged vocal takes
+> sing). `qc_report.md` tags each take `kind` (instr/vocal) so the 7 vocal candidates are findable.
+> The vocal voice descriptor is now **"natural relaxed female vocal, breathy and emotive, live
+> studio take"** (male fork keeps its Pendulum tenor + the same natural/breathy/live cues) —
+> swapped from the old "warm intimate… soft girlfriend" to fight a slightly robotic delivery; turbo
+> stays at **8 steps** (12 was tested, 8 won). Generation is **ace15-only**. NOTE: vocal takes load
+> the lyric LLM, so they must run **detached** (the prepare flow already does) — never foreground a
+> vocal generation from a session whose own LM model would be evicted.
 
 ### Orchestrator (recommended)
 
@@ -194,8 +218,8 @@ $PY src/music_channel/run_full_generation.py --engine sa3,ace15 \
     --profile liquid_dnb --profile more_melody --seed 12345
 ```
 
-For each selected engine it makes `output/<ts>/<engine>/`, generates the profiles,
-masters each (deleting the raw), **scores each take and regenerates failures** (best-of-N,
+For each selected engine it makes `output/<ts>/<engine>/`, generates the profiles
+(no mastering — `_master()` just renames the raw to `_master.wav`), **scores each take and regenerates failures** (best-of-N,
 `--max-attempts N`, default 3; `--min-pq`/`--min-ce` tighten the gate), then names the
 kept tracks (`track_names.md` per engine) and writes `qc_report.md`.
 Self-contained: auto-starts LM Studio and loads/unloads Gemma for lyrics + naming.
@@ -215,7 +239,9 @@ generate-many → score → keep the best / regenerate the failures. `src/music_
 - **Perceptual:** **Meta Audiobox Aesthetics** (`pip install audiobox_aesthetics`, no-reference,
   MOS-correlated). Gates on **PQ** (Production Quality — catches the "off"/artifact sound) and
   **CE** (Content Enjoyment); PC/CU logged only. CLI: `python quality.py <wav> [--json]`.
-- **Sanity:** finite + audible (no clip gate — the mastered take is already TP-limited).
+- **Sanity:** finite + audible. (Historically there was no clip gate because the master was
+  TP-limited; mastering is gone now, but ACE/SA3 raw output is internally peak-normalized below
+  0 dBFS so clipping still isn't a practical concern — re-add a TP check here if that changes.)
 - **Thresholds** `PQ_MIN=6.5`, `CE_MIN=5.0` (constants atop `quality.py`). CALIBRATION: real pro
   DnB scores PQ ~7.0–7.9 / CE ~6.7–7.4; noise PQ 4.76 / CE 2.06; a pro-level gate would reject
   every AI take → endless regen, so the bar sits between. **Re-tune once real AI takes exist**
@@ -225,19 +251,19 @@ generate-many → score → keep the best / regenerate the failures. `src/music_
 This is distinct from `profile_baker/score.py` (CLAP genre-fit + librosa anti-boring battery),
 which needs a reference `analysis.json`; `quality.py` is reference-free so it gates any profile.
 
-### One engine directly (same `Wrote <path>` contract for all three)
+### One engine directly (same `Wrote <path>` contract for both)
 
 ```bash
 # SA3 (instrumental).  Seed is positional.
 D:/ai-music/.venv/Scripts/python.exe        src/music_channel/music.py  liquid_dnb [seed] [--out-dir DIR]
 # ACE-Step 1.5 (vocals). One or more profiles; --seed.
 D:/ai-music/.venv-ace15/Scripts/python.exe  src/music_channel/ace15.py  liquid_dnb [more...] [--seed N] [--out-dir DIR]
-# YuE (vocals). One or more profiles; --seed.  Slowest engine.
-D:/ai-music/.venv-yue/Scripts/python.exe    src/music_channel/yue.py    liquid_dnb [more...] [--seed N] [--out-dir DIR]
 #    all -> DIR/<profile>_<seed>.wav
 
-# Master any wav (engine-agnostic; runs fine under .venv). Then name a folder.
-D:/ai-music/.venv/Scripts/python.exe src/music_channel/master.py DIR/<profile>_<seed>.wav
+# master.py is UNWIRED from the pipeline (removed 2026-06-19) — standalone manual tool only.
+# Use --light (rumble-cut + loudnorm + limiter, no tone EQ/glue comp) if you ever want to
+# hand-master a single wav; the orchestrators no longer call it. Then name a folder.
+D:/ai-music/.venv/Scripts/python.exe src/music_channel/master.py DIR/<profile>_<seed>.wav --light
 # Names non-baked tracks (skips baked_*); add --baked for baker mode (names ONLY baked_*,
 # with a baker_ filename prefix -> baker_track_names.md). The baker calls it with --baked.
 D:/ai-music/.venv/Scripts/python.exe src/music_channel/name_tracks.py [output/<session>/<engine>] [--baked]
@@ -263,9 +289,9 @@ Loaders support **inheritance**: a fork sets `base: <name>` and only states its 
 overrides. Fields: `music_prompt`, `negative_prompt`, `bpm_range` (injected into prompt),
 `prompt_variations` (random sample per run), `length_range_sec`, and any **`*_pool`** list.
 
-**One profile drives all three engines** (`profiles.py`): SA3 uses `build_prompt`; vocal
-engines use `build_caption` (same prompt + a sung-voice descriptor). An optional additive
-`vocal:` block tunes the vocal engines — `voice` (e.g. "clear soulful female vocals",
+**One profile drives both engines** (`profiles.py`): SA3 uses `build_prompt`; ACE-Step 1.5
+uses `build_caption` (same prompt + a sung-voice descriptor). An optional additive
+`vocal:` block tunes the vocal engine — `voice` (e.g. "clear soulful female vocals",
 appended to the caption; say "male" for male vocals), `language`, and an optional fixed
 `lyrics` string (else lyrics are auto-written per run). SA3 ignores the `vocal:` block.
 
@@ -277,6 +303,13 @@ named `*_pool`, `build_prompt` samples **one** entry per run. The liquid base de
 and mood on top of 2 sampled `prompt_variations`. Forks inherit the pools. The base prompt
 is intentionally NOT prescriptive about energy (driving is just one `mood_pool` option) so
 tracks span calm-to-driving instead of all rolling the same way.
+
+**Effects (`effects_pool`) — OFF by default (2026-06-19):** the user's final call is **"no
+effects needed at all"**, so `profiles.ENABLE_EFFECTS = False` makes `pick_effects` return `[]`
+by default. (Earlier the same day effects were tuned UP — every run, 2-3 at a time, pool
+rewritten all-non-vocal — then turned off.) The `effects_pool` yaml + `pick_effects` machinery
+are kept INTACT but inert; re-enable per-run with `EFFECTS=1` in the env, or globally by flipping
+`ENABLE_EFFECTS=True`. `NO_EFFECTS=1` still force-disables. Default channel sound = clean, no effects.
 
 **Length:** all profiles target **2:00–3:30** (`length_range_sec: [120, 210]`).
 
@@ -300,22 +333,30 @@ tracks span calm-to-driving instead of all rolling the same way.
 ### Vocals — UN-PARKED (2026-06-17)
 
 Real sung vocals now work via **ACE-Step 1.5** (`ace15.py`) — full songs, lyrics-driven,
-incl. male vocals — and **YuE** (`yue.py`). This is distinct from the `liquid_dnb_vocal`
+incl. male vocals. This is distinct from the `liquid_dnb_vocal`
 SA3 profile, which only coaxes SA3 into **wordless vocal-LIKE timbres**. The earlier
 blocker ("v1.5 needs nano-vllm, no Windows build") was wrong: ACE-Step 1.5's `pt` LM
-backend needs neither vllm nor nano-vllm. The old ACE-**v1** machinery (`vocals.py`,
-`stems.py`, `align.py`, `mix.py` + the `.venv-ace` venv) stays in the repo but is
-**superseded** — don't extend it; use `ace15.py`.
+backend needs neither vllm nor nano-vllm. (The old ACE-**v1** machinery —
+`vocals.py`/`stems.py`/`align.py`/`mix.py`/`select_vocal.py` + the `.venv-ace` venv +
+Demucs — and **YuE** (`yue.py` + `.venv-yue`) were both **deleted 2026-06-20**; ACE-Step
+1.5 is the only vocal engine now.)
 
-**Vocal tuning (2026-06-17):** vocals were too high/autotuned. The fix is in the LM INPUT,
-not the render: `ace15.py` stays on a **turbo** DiT (8 steps, no CFG) and instead **pins
-`keyscale`** (profile `vocal.keyscale`, default `"F Minor"` = `profiles.DEFAULT_KEYSCALE`,
-was `""` → auto-detected key drifted high) and uses a **warm/low `DEFAULT_VOICE`** (the old
-breathy/airy descriptor pushed ACE shrill/high; `liquid_dnb.yaml`'s `vocal.voice` was updated
-too). **Do NOT switch to a SFT DiT** (50 steps + CFG) — the 2B `acestep-v15-sft` made output
+**Default style LoRA @ 0.35 + FREE key (2026-06-19):** `ace15.py` now defaults `--lora` to the
+trained liquid-DnB adapter (`D:\ai-music\lora\liquid_dnb\final`) at `--lora-scale 0.35` (the
+user-chosen sweet spot after a 0.30–0.40 sweep) — every run incl. the orchestrator/prepare phase
+(they shell out with no LoRA flags) uses it; `--no-lora` disables, missing-dir warns+skips. And
+**`profiles.DEFAULT_KEYSCALE = ""`** now (was `"F Minor"`): all key pinning removed, ACE
+auto-detects and the LoRA nudges harmony toward the training material (user: "let the model
+decide, the LoRA will nudge it"). See the `liquid-dnb-lora` memory.
+
+**Vocal tuning (2026-06-17, mostly historical now that the channel is instrumental-only):**
+vocals were too high/autotuned. `ace15.py` stays on a **turbo** DiT (8 steps, no CFG); the old
+fix **pinned `keyscale`** + a warm/low `DEFAULT_VOICE` — keyscale pinning was since removed (free
+key, above). **Do NOT switch to a SFT DiT** (50 steps + CFG) — the 2B `acestep-v15-sft` made output
 "incomprehensible as music" (PQ~6.0/CE~3.7); the render switch was the breakage, not the LM.
 (The `audio_code_35847` trailing repeat appears in good turbo takes too — harmless padding,
-not a bug.)
+not a bug.) For one-off vocal experiments without lifting the instrumental-only policy, set
+`ALLOW_VOCALS=1` and (to hold lyrics constant) `ace15.py --lyrics-file <path>`.
 
 **XL turbo upgrade (2026-06-17):** swapped `DIT_CONFIG` from the 2B `acestep-v15-turbo` to the
 4B `acestep-v15-xl-turbo` (released 2026-04-02, same 8-step/no-CFG turbo render, just a bigger
@@ -390,7 +431,18 @@ at compile. **`--square`** (2026-06-18) renders `SQUARE_SIZE=1024` instead, to f
 passes it for generation jobs (not upscale-only jobs) since every still it produces is
 destined for a video cover. `cover_art.py`'s fallback crop for any non-square art that
 slips through takes the **right side** of the image (not center) — the renders in
-practice frame their subject toward the right.
+practice frame their subject toward the right. **`--render-res WxH`** (2026-06-19) overrides
+all of the above with an explicit render resolution (e.g. `--render-res 1920x1080`); dims must
+be divisible by 8 (FLUX needs 16), it takes precedence over `--square`/`--cover`, and it's
+rejected with `--init-image` (img2img uses the init's own dims). Threaded into both the
+single-image (`generate(width=, height=)`) and batch paths; `gen_image.py` does NOT expose
+it (its generation jobs are always `--square` covers). **`--out-res WxH`** sets the FINAL
+output resolution AFTER the x4 upscale (Lanczos-resize the x4 result to exactly that) — so
+`--render-res 1920x1080 --out-res 3840x2160` renders 1080p then lands exact 4K in ONE call;
+needs the upscale pass (errors with `--no-upscale`). `--render-res` and `--out-res` are
+deliberately split because a bare `--render-res 1920x1080` outputs 7680×4320 (render×4), NOT
+4K — the generation upscale is always a fixed x4, and `--out-res` is the only knob for the
+final size.
 
 Both engines' output then goes through a **Real-ESRGAN x4 upscale** (`spandrel` +
 `Comfy-Org/Real-ESRGAN_repackaged` weights, ungated, ~67MB) as a deterministic
@@ -399,7 +451,10 @@ new content. The upscale is **tiled** (512px tiles, 32px overlap halo trimmed af
 stitching — output bit-identical to a whole-image pass) so its VRAM is **capped
 regardless of input resolution**: a whole-image upscale at ≥1536×864 overran 16GB and
 *froze the process* (Windows spills VRAM to system RAM → ~100× slower, no crash), so
-never reintroduce a whole-image upscale. Output is saved at the upscaled (4x) resolution;
+never reintroduce a whole-image upscale. **Measured tiled-pass VRAM (2026-06-19, 1024²→4096²):
+peak ~3.5GB allocated / ~5.4GB reserved, model weights only 128MiB, ~6s/image** — bounded by
+the 512² tile, NOT the input size, so a 1920×1088 render peaks the same; the ~5.4GB reserved
+is why the generator must be freed first (13GB FLUX + 5.4GB > 16GB). Output is saved at the upscaled (4x) resolution;
 `video.py`'s ffmpeg scale and `cover_art.py`'s PIL resize already handle arbitrary input
 resolution, so no downstream changes were needed. `cover_art.py`'s `generate_art()` and
 `gen_image.py` both forward `engine` through to `art.py` unchanged. **`--no-upscale`**
@@ -409,7 +464,10 @@ and `--count` runs. **Upscale-only — `--input <path>` / `gen_image.py --upscal
 <path>` (2026-06-18):** Real-ESRGAN x4 an already-rendered still with no generation step
 (repeatable 1:1 with `--out`), for sharpening a candidate still that was already picked by
 eye instead of re-rolling the seed; dispatched through the same detached unload/reload
-cycle as generation. **img2img — `--init-image <path>` + `--strength` (flux-only;
+cycle as generation. **`--out-res WxH` in upscale-only mode** (2026-06-19) Lanczos-resizes
+each 4x result to an exact target afterward (the x4 still runs first, so the resize works from
+sharpened pixels) — `gen_image.py --upscale-input` does NOT forward it, direct `art.py` only.
+**img2img — `--init-image <path>` + `--strength` (flux-only;
 `art.enhance()`):** refine/improve an *existing* image instead of generating
 from scratch — `strength` 0=identical, 1=ignore it (=pure text2img, drops the init),
 default 0.35 keeps the composition and just cleans/sharpens (effective steps =
@@ -439,7 +497,7 @@ with an automatic **vision QC loop**. QWOPUS both *writes* the prompt (text mode
    strappy — NEVER flats/sneakers/bare feet), correct proportions (car ~1.3–1.5× person's
    height), full-body in frame, dynamic sexy pose.
 2. **Base engine ×10** — `art.py --engine <engine> --no-upscale --square --count 10` → 10 raw
-   1024² cands. Engine defaults to `sdxl`; `--engine noob|illus|wai` picks an anime SDXL fine-tune.
+   1024² cands. Engine defaults to `sdxl`; `--engine wai` picks the anime SDXL fine-tune.
    **Retried up to `MAX_SDXL_ROUNDS=3`** if best score < `SDXL_SCORE_FLOOR=5.0`; global best
    tracked across rounds; images land in `sdxl/r1/`, `sdxl/r2/`, `sdxl/r3/`.
 3. **Vision QC** — each cand returns strict JSON `{anatomy_ok,car_ok,pose_ok,defects,sexy_score,score}`.
@@ -457,10 +515,10 @@ with an automatic **vision QC loop**. QWOPUS both *writes* the prompt (text mode
 **`--images-only`**: stop after stages 1–2 (prompt + base-engine x10, no QC/FLUX/upscale/retry).
 Images land in `sdxl/cand_*.png` flat. For quick visual iteration.
 
-**`--engine sdxl|anime`** (2026-06-19): selects the base-engine for stage 2. `sdxl` = DreamShaper
-XL (default); `noob` = NoobAI XL v1.1 / `illus` = Illustrious XL v2.0 / `wai` = WAI-NSFW-Illustrious
-(all anime SDXL fine-tunes, NF4-quantized UNet — try all three, decide on default later).
-`gen_image.py` also now accepts `--engine anime`.
+**`--engine sdxl|wai|flux-anime`** (2026-06-19; NoobAI removed 2026-06-20): selects the
+base-engine for stage 2. `sdxl` = DreamShaper XL (default); `wai` = WAI-NSFW-Illustrious
+(anime SDXL fine-tune, NF4-quantized UNet). (NoobAI XL v1.1 was deleted in the 2026-06-20
+cleanup — per the user's keep-rule of "wai or flux-anime" only.)
 
 **Detached** (same reason as `gen_image.py`): unloading the LM model kills the calling Claude
 session; whole pipeline runs in one `AutoCover_<ts>` Task Scheduler task →
@@ -472,11 +530,34 @@ calls). Output `output/covers/<ts>/`: `prompt.txt`, `sdxl/r1/cand_*.png` (+ r2/r
 **Wired into `run_full_flow.py`** via `build_cover(out_dir, prompt, seed, emit)` +
 `restore_models(restore, emit)`. See the `auto-cover-qc-pipeline` memory.
 
-### Full-flow orchestrator — `run_full_flow.py` (2026-06-18)
+### Full-flow orchestrator — `run_full_flow.py` (2026-06-18; prepare/assemble 2026-06-19)
 
-`src/music_channel/run_full_flow.py` (runs under `.venv`) chains the WHOLE pipeline from ONE
+**DEFAULT MODE = `prepare`/`assemble` (pick-your-own-volume, 2026-06-19).** `--mode
+{prepare,assemble,remix}`, default `prepare`. The user hand-picks the tracklist from a generated
+pool instead of letting the flow auto-keep:
+- **`--mode prepare --volume N`** shells `run_full_generation.py --engine ace15 --takes 3
+  --out-dir <session>/candidates` (7 profiles × 3 = **21 candidates: 14 instrumental @ LoRA 0.35 +
+  7 sung-vocal @ LoRA 0.4** — the last take of each profile sings via `ALLOW_VOCALS=1`; no effects,
+  ALL kept + scored to `qc_report.md`, each take tagged `kind` instr/vocal) → builds the cover
+  image inline → creates an EMPTY `<session>/selected/` dir + `prepare.json` → STOPS, printing the
+  next command. "Prepare everything apart from the tracklist."
+- you manually COPY the keepers (e.g. 14 of 21) into `<session>/selected/`.
+- **`--mode assemble --session <session> --volume N`** reads `selected/*.wav` (order = filename) +
+  the prepared cover → `_finish()` = frame → video → metadata → upload.
+  ```bash
+  PY=D:/ai-music/.venv/Scripts/python.exe
+  $PY src/music_channel/run_full_flow.py --mode prepare --volume 5
+  # ...copy chosen tracks into output/<ts>/selected/, then:
+  $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 5 --privacy private
+  ```
+  Both modes dispatch as the SAME detached task (GPU unmount/remount below). `run_full_generation.py`
+  gained **`--takes N`** (keep-ALL: N takes/profile, score+log but don't prune — vs `--max-attempts`
+  best-of-N) and **`--out-dir`**; stages 4-7 are a shared `_finish()`.
+
+**`--mode remix`** (the original one-URL flow): `run_full_flow.py` chains the WHOLE pipeline from ONE
 input song to a (private) YouTube upload, as one detached command:
-remix-inspiration generate+master+score → keep best `--tracks` → stage as
+remix-inspiration generate+score (no mastering; the `_master.wav` name is now just a
+passthrough label) → keep best `--tracks` → stage as
 `liquid_dnb_<seed>_master.wav` + `name_tracks.py` → `auto_cover.build_cover` (inline) →
 `cover_art.py --art` (retro frame, adaptive palette) → `video.py` → `metadata.py` →
 `youtube_upload.py --privacy private`. The inspired tracks are tagged **`liquid_dnb` only as a
@@ -516,9 +597,10 @@ the `7j4WQ5qOBZY` mix's first 14 slices: Vol 2 (inspiration) `zXuGHb3x8ko`, Vol 
 
 ### Status / not yet built
 
-Done: env, **three engines (SA3 instrumental + ACE-Step 1.5 & YuE vocals) behind one
-orchestrator**, sound profiles (7 genres + variation pools + `vocal:` block), **enhanced
-mastering** (tone-shaping EQ + glue comp before loudnorm/limiter, see `master.py`),
+Done: env, **two engines (SA3 instrumental + ACE-Step 1.5 vocals) behind one
+orchestrator** (YuE + ACE-v1 removed 2026-06-20), sound profiles (7 genres + variation pools + `vocal:` block), **mastering
+REMOVED from the pipeline (2026-06-19)** — was over-processing the generator output and
+YouTube re-normalizes anyway; `master.py` survives standalone-only with a `--light` mode,
 **quality-control gate + regenerate-until-pass** (`quality.py` + orchestrator), **ACE SFT
 vocal fix**, LLM lyrics + naming, **profile baker (built + validated end-to-end; first full
 multi-round bake not yet run)**, **input-based "inspiration" generation
