@@ -499,6 +499,21 @@ contrast-clamped so white panel text + the hazard stripe stay legible). Card/ink
 the tracklist is always readable — this is the DEFAULT; `--static-frame` forces the old fixed
 colors. See the `full-flow-orchestrator` memory.
 
+**Multi-source volume (each track inspired by a DIFFERENT song)** — `run_full_flow.py` only
+takes ONE `--url` (N variations of ONE style). For a volume where every track is inspired by a
+different source (e.g. "first 14 songs of a mix, one new track each"): (1) generate with
+`remix.py --input <wav> … --tracks K` (one batch per source); (2) collapse to one ordered
+reuse-report with `profile_baker/build_combined_report.py --out x.md --src <wav> …` (sources in
+final order → best take per source, `rank_score` rewritten descending so the orchestrator's sort
+preserves that order); (3) assemble with `run_full_flow.py --reuse-report x.md --tracks N`.
+**Always launch these with `PYTHONUTF8=1`** (Windows cp1252 stdout otherwise crashes when
+re-printing a non-cp1252 char an engine emits — `remix.py` now also self-reconfigures stdout to
+UTF-8). `run_full_flow` preserves the report's track order (it used to alphabetize by AI title).
+`--cover-strength` ~halves track length (the source-slice cover reference constrains ACE's
+output length) and is copyright-unsafe (~0.85 chroma-sim) → keep private. Verified 2026-06-19 on
+the `7j4WQ5qOBZY` mix's first 14 slices: Vol 2 (inspiration) `zXuGHb3x8ko`, Vol 3
+(`--cover-strength 0.1`) `dLN8qBs3Jio`, both private. See the `multi-source-volume-workflow` memory.
+
 ### Status / not yet built
 
 Done: env, **three engines (SA3 instrumental + ACE-Step 1.5 & YuE vocals) behind one
