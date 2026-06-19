@@ -1,0 +1,30 @@
+name: baked_ction_x_kanine_your_love_ace15
+display_name: drum and bass, rolling liquid breakbeats, aggressive and heavy, dark and moody
+_baked_from: profile_baker remix inspiration (input style analysis)
+music_prompt: drum and bass, rolling liquid breakbeats, aggressive and heavy, dark and moody, warm rounded
+  sub bass, lush jazzy chords, spacious reverb
+negative_prompt: harsh, distorted, muddy, off-beat, noisy, clipping, thin weak bass, quiet, shrill piercing
+  high vocals, falsetto, off-key vocals, harsh sibilance
+bpm_range:
+- 170
+- 175
+vocal:
+  voice: warm soulful male vocals, deep low-mid register, mellow and emotive
+  language: en
+effects_pool:
+- chopped vocal samples
+- reverse reverb swells
+length_range_sec:
+- 120
+- 210
+moods:
+- Soulful
+- Dreamy
+- Uplifting
+- Late Night
+- Emotional
+themes:
+- Rainy City
+- Midnight Drive
+- Ocean Sunrise
+- Neon Reflections

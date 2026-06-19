@@ -43,6 +43,15 @@ import features as feat
 import profile_synth
 from engine_specs import PY_ACE, PY_SA3, profile_name
 
+# Windows: force UTF-8 on our own stdout/stderr so re-printing an engine subprocess's output
+# (which can contain non-cp1252 chars) never raises UnicodeEncodeError when stdout is
+# redirected to a file (cp1252 by default). errors="replace" as a final belt-and-braces.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 BAKED_DIR = HERE / "baked_profiles"
