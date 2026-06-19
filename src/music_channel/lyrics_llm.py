@@ -144,10 +144,10 @@ def generate_name(vibe: str, seed: int | None = None, length_hint: str = "1 to 2
 
 
 BLURB_SYSTEM = (
-    "You write short, evocative intro paragraphs for the YouTube description of an "
-    "AI-generated drum & bass mix video. Output ONLY the intro: 1-2 short sentences, "
-    "atmospheric and sensory, set up a mood/scene. No title, no tracklist, no "
-    "hashtags, no markdown, no quotes, at most one emoji."
+    "You write a short, evocative intro line for the YouTube description of an "
+    "AI-generated drum & bass mix video. Output ONLY the intro: exactly ONE short "
+    "sentence, atmospheric and sensory, set up a mood/scene. No title, no tracklist, "
+    "no hashtags, no markdown, no quotes, at most one emoji."
 )
 
 
