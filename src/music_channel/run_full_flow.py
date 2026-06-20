@@ -32,7 +32,7 @@ of candidates and the user hand-picks the tracklist:
   4. FRAME     - cover_art.py --art <candidate>: wrap it in the retro box-art frame with
                  this volume's tracklist; the frame's accents are derived from the candidate
                  image's own palette (adaptive, see cover_art.palette_from_image).
-  5. VIDEO     - video.py: tracks + the frame still -> 2560x1440 MP4 + tracklist sidecar.
+  5. VIDEO     - video.py: tracks + the frame still -> 3840x2160 (4K) MP4 + tracklist sidecar.
   6. METADATA  - metadata.py: title/description/tags -> <mp4>.youtube.md.
   7. UPLOAD    - youtube_upload.py --privacy private (skipped + logged if token.json is
                  missing/expired, so the headless task never blocks on a browser consent).

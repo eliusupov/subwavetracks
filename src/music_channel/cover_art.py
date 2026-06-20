@@ -39,13 +39,21 @@ FONT_MONO = ASSETS / "ShareTechMono-Regular.ttf"  # tagline / catalog code
 BRAND_NAME = "SUB WAVE TRACKS"  # @subwavetracks — the channel handle/name
 TAGLINE = "ATMOSPHERIC SOUND SERIES"
 
-CANVAS_W, CANVAS_H = 1920, 1080
-MARGIN, PAD = 40, 40     # outer dark margin / inner card padding
+# Supersample factor: the whole frame (geometry, fonts, line widths) is drawn at S x the
+# base 1920x1080 layout, so S=2 renders a native 3840x2160 (4K) frame with crisp text/panels
+# AND uses the full-resolution art still instead of downscaling it to a ~1248px window. Every
+# pixel literal below and in the helpers is scaled by S; bump to 1 for the old 1080p frame.
+# 4K matters because YouTube tiers AUDIO quality by video resolution (4K -> better Opus tier).
+RENDER_SCALE = 2
+S = RENDER_SCALE
+
+CANVAS_W, CANVAS_H = 1920 * S, 1080 * S
+MARGIN, PAD = 40 * S, 40 * S     # outer dark margin / inner card padding
 # The art window is WIDE -- ~65% of the canvas width (1248/1920 = 0.65) and the full inner
 # card height. The illustration is rendered at the matching aspect (art.COVER_W x COVER_H,
 # 1.357) so it fills the window with no crop. The tracklist + rotated title compress into
 # the remaining ~35% on the right.
-WIN_W, WIN_H = 1248, 920
+WIN_W, WIN_H = 1248 * S, 920 * S
 
 BG = (0, 0, 0)
 CARD = (237, 231, 220)
@@ -63,7 +71,7 @@ FRAME_INK = (28, 31, 38)
 FRAME_BLUE = (41, 92, 163)
 FRAME_RED = (188, 44, 36)
 FRAME_YELLOW = (227, 174, 41)
-CHAMFER = 46  # corner-cut size giving the card its paneled, non-rounded silhouette
+CHAMFER = 46 * S  # corner-cut size giving the card its paneled, non-rounded silhouette
 
 # The frame's colors as a role->RGB dict. The card (light) and ink (dark text) stay fixed so
 # the tracklist is always legible; only the three ACCENTS (blue/red/yellow roles) are made
@@ -160,7 +168,7 @@ def _font(path: Path, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(path), size)
 
 
-def _fit_size(text: str, path: Path, max_w: int, start: int, min_size: int = 14) -> int:
+def _fit_size(text: str, path: Path, max_w: int, start: int, min_size: int = 14 * S) -> int:
     """Largest font size <= start that keeps `text` within max_w (never below min_size)."""
     probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     size = start
@@ -179,8 +187,8 @@ def _chamfered_rect(box: tuple, cut: int) -> list[tuple[int, int]]:
     ]
 
 
-def _corner_brackets(draw: ImageDraw.ImageDraw, box: tuple, length: int = 28,
-                      width: int = 4, gap: int = 10, color: tuple = FRAME_BLUE) -> None:
+def _corner_brackets(draw: ImageDraw.ImageDraw, box: tuple, length: int = 28 * S,
+                      width: int = 4 * S, gap: int = 10 * S, color: tuple = FRAME_BLUE) -> None:
     """Small HUD-style viewfinder corner marks just outside `box`."""
     x0, y0, x1, y1 = box
     corners = [
@@ -194,7 +202,7 @@ def _corner_brackets(draw: ImageDraw.ImageDraw, box: tuple, length: int = 28,
         draw.line([(cx, cy), (cx, cy + dy * length)], fill=color, width=width)
 
 
-def _rivets(draw: ImageDraw.ImageDraw, poly: list[tuple[int, int]], r: int = 4,
+def _rivets(draw: ImageDraw.ImageDraw, poly: list[tuple[int, int]], r: int = 4 * S,
             color: tuple = FRAME_INK) -> None:
     """Small bolt-head dots at each chamfer vertex -- a mobile-suit-panel greeble detail."""
     for x, y in poly:
@@ -203,8 +211,8 @@ def _rivets(draw: ImageDraw.ImageDraw, poly: list[tuple[int, int]], r: int = 4,
 
 def _panel_label(draw: ImageDraw.ImageDraw, x: int, y: int, text: str,
                   font: ImageFont.FreeTypeFont, panel_color: tuple,
-                  text_color: tuple = (245, 245, 245), pad: int = 10,
-                  chamfer: int = 8, align: str = "left") -> tuple:
+                  text_color: tuple = (245, 245, 245), pad: int = 10 * S,
+                  chamfer: int = 8 * S, align: str = "left") -> tuple:
     """A small colored HUD readout panel (chamfered, like a mecha data plate) behind `text`."""
     bbox = draw.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
@@ -220,7 +228,7 @@ def _panel_label(draw: ImageDraw.ImageDraw, x: int, y: int, text: str,
     return box
 
 
-def _hazard_strip(canvas: Image.Image, box: tuple, stripe_w: int = 16,
+def _hazard_strip(canvas: Image.Image, box: tuple, stripe_w: int = 16 * S,
                   ink: tuple = FRAME_INK, yellow: tuple = FRAME_YELLOW) -> None:
     """Diagonal yellow/dark caution-tape strip, clipped to `box` -- mecha warning-panel flavor."""
     x0, y0, x1, y1 = box
@@ -241,8 +249,8 @@ def _paste_rotated_text(canvas: Image.Image, text: str, font: ImageFont.FreeType
     probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
     bbox = probe.textbbox((0, 0), text, font=font)
     w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    layer = Image.new("RGBA", (w + 20, h + 20), (0, 0, 0, 0))
-    ImageDraw.Draw(layer).text((10 - bbox[0], 10 - bbox[1]), text, font=font, fill=fill)
+    layer = Image.new("RGBA", (w + 20 * S, h + 20 * S), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text((10 * S - bbox[0], 10 * S - bbox[1]), text, font=font, fill=fill)
     rotated = layer.rotate(angle, expand=True, resample=Image.Resampling.BICUBIC)
     x, y = center[0] - rotated.width // 2, center[1] - rotated.height // 2
     canvas.alpha_composite(rotated, (x, y))
@@ -285,11 +293,11 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
     card = (MARGIN, MARGIN, CANVAS_W - MARGIN, CANVAS_H - MARGIN)
     card_poly = _chamfered_rect(card, CHAMFER)
     draw.polygon(card_poly, fill=(*card_c, 255))
-    draw.line(card_poly + [card_poly[0]], fill=blue, width=4)
-    inset = 14
+    draw.line(card_poly + [card_poly[0]], fill=blue, width=4 * S)
+    inset = 14 * S
     inner_poly = _chamfered_rect(
         (card[0] + inset, card[1] + inset, card[2] - inset, card[3] - inset), CHAMFER - inset)
-    draw.line(inner_poly + [inner_poly[0]], fill=red, width=2)
+    draw.line(inner_poly + [inner_poly[0]], fill=red, width=2 * S)
     _rivets(draw, card_poly, color=ink)
 
     win = (card[0] + PAD, card[1] + PAD, card[0] + PAD + WIN_W, card[1] + PAD + WIN_H)
@@ -308,55 +316,56 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
             art_img = art_img.crop((0, top, w, top + new_h))
     art_img = art_img.resize((win_w_px, win_h_px), Image.Resampling.LANCZOS)
     canvas.paste(art_img, (win[0], win[1]))
-    draw.rectangle(win, outline=ink, width=5)
+    draw.rectangle(win, outline=ink, width=5 * S)
     _corner_brackets(draw, win, color=blue)
 
     # diagonal caution-stripe strip under the art window -- mecha warning-panel flavor
-    _hazard_strip(canvas, (win[0], win[3] + 10, win[0] + 220, win[3] + 28), ink=ink, yellow=yellow)
+    _hazard_strip(canvas, (win[0], win[3] + 10 * S, win[0] + 220 * S, win[3] + 28 * S),
+                  ink=ink, yellow=yellow)
 
     # fictional catalog code under the art window (flavor only, no disclaimer text)
-    draw.text((win[0] + 240, win[3] + 14), f"CAT. NO. DNB-{volume:03d}-S{volume}",
-              font=_font(FONT_MONO, 22), fill=ink)
+    draw.text((win[0] + 240 * S, win[3] + 14 * S), f"CAT. NO. DNB-{volume:03d}-S{volume}",
+              font=_font(FONT_MONO, 22 * S), fill=ink)
 
     # top-right brand wordmark on a colored HUD data-plate panel
-    brand_font = _font(FONT_HEAVY, 32)
-    _panel_label(draw, card[2] - PAD, card[1] + PAD - 6, BRAND_NAME, brand_font,
+    brand_font = _font(FONT_HEAVY, 32 * S)
+    _panel_label(draw, card[2] - PAD, card[1] + PAD - 6 * S, BRAND_NAME, brand_font,
                  panel_color=red, align="right")
 
     # left-edge vertical tagline strip
-    _paste_rotated_text(canvas, TAGLINE, _font(FONT_MONO, 26), blue, angle=90,
-                        center=(card[0] + 24, (card[1] + card[3]) // 2))
+    _paste_rotated_text(canvas, TAGLINE, _font(FONT_MONO, 26 * S), blue, angle=90,
+                        center=(card[0] + 24 * S, (card[1] + card[3]) // 2))
 
     # big rotated mix title along the card's right edge (the brand wordmark already lives in
     # the top-right panel, so this slot is the mix's own name -- not the brand). The wide art
     # window leaves only ~35% on the right, so the title is smaller than the old square layout.
     title_budget = card[3] - card[1] - 2 * PAD
-    title_size = _fit_size(title, FONT_DISPLAY, title_budget, start=90, min_size=46)
+    title_size = _fit_size(title, FONT_DISPLAY, title_budget, start=90 * S, min_size=46 * S)
     _paste_rotated_text(canvas, title, _font(FONT_DISPLAY, title_size), blue, angle=90,
-                        center=(card[2] - PAD - title_size // 2 - 8, (card[1] + card[3]) // 2))
+                        center=(card[2] - PAD - title_size // 2 - 8 * S, (card[1] + card[3]) // 2))
 
     # tracklist column, between the art window and the rotated title (compact: tighter gaps
     # and number indent so 14 tracks fit the narrow right strip)
-    col_x0 = win[2] + 30
-    col_x1 = card[2] - PAD - title_size - 30
+    col_x0 = win[2] + 30 * S
+    col_x1 = card[2] - PAD - title_size - 30 * S
     col_w = col_x1 - col_x0
-    indent = 56
+    indent = 56 * S
 
     # start the column BELOW the top-right brand panel so the VOL plate can't overlap it
-    track_top = win[1] + 52
-    _panel_label(draw, col_x0, track_top, f"VOL. {volume:02d}", _font(FONT_HEAVY, 32),
+    track_top = win[1] + 52 * S
+    _panel_label(draw, col_x0, track_top, f"VOL. {volume:02d}", _font(FONT_HEAVY, 32 * S),
                  panel_color=blue, align="left")
 
-    y = track_top + 48
+    y = track_top + 48 * S
     # Flex-start: fixed row height anchored to a FULL 14-track list, so a shorter tracklist
     # packs from the top and leaves space at the bottom instead of stretching to fill the
     # column (the channel tops out at 14 tracks/volume). If a list ever exceeds 14, fit them all.
     REF_TRACKS = 14
-    row_h = max(32, (win[3] - 90 - y) // max(len(titles), REF_TRACKS))
-    num_font = _font(FONT_HEAVY, 26)
+    row_h = max(32 * S, (win[3] - 90 * S - y) // max(len(titles), REF_TRACKS))
+    num_font = _font(FONT_HEAVY, 26 * S)
     for i, name in enumerate(titles, start=1):
         label = name.lower()
-        size = _fit_size(label, FONT_BODY, col_w - indent, start=28, min_size=15)
+        size = _fit_size(label, FONT_BODY, col_w - indent, start=28 * S, min_size=15 * S)
         # Baseline-align the number and the name on the SAME row: draw both with a left-baseline
         # anchor ("ls") at one shared baseline (row top + the name font's ascent), so the differing
         # numeral/body font metrics can't push the number off the name's line.
@@ -368,9 +377,9 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
 
     # Divider + total runtime are PINNED to the BOTTOM of the column (user 2026-06-20): only the
     # tracklist is flex-start at the top, so a short list leaves a gap between it and this footer.
-    foot_y = win[3] - 80
-    draw.line((col_x0, foot_y, col_x1, foot_y), fill=ink, width=2)
-    draw.text((col_x0, foot_y + 14), _fmt(total), font=_font(FONT_HEAVY, 42), fill=blue)
+    foot_y = win[3] - 80 * S
+    draw.line((col_x0, foot_y, col_x1, foot_y), fill=ink, width=2 * S)
+    draw.text((col_x0, foot_y + 14 * S), _fmt(total), font=_font(FONT_HEAVY, 42 * S), fill=blue)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.convert("RGB").save(out)

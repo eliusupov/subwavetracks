@@ -2,11 +2,13 @@
 
 Crossfades the given mastered WAVs into one continuous mix (equal-power, so no
 mid-transition volume dip), loops the background image under them, and renders a
-2560x1440 (2K/QHD) H.264/AAC MP4 sized for YouTube. Also writes a `<out>.tracklist.md`
+3840x2160 (4K/UHD, default) H.265/AAC MP4 sized for YouTube — 4K so YouTube serves the
+better Opus audio tier instead of the crushed ~126k AAC one. Also writes a `<out>.tracklist.md`
 with per-track start timestamps for the video description.
 
-Tracks are given in play order; the on-screen image is static, so x264
-`-tune stillimage` keeps the encode fast and the file tiny.
+Tracks are given in play order; the on-screen image is static. Default codec is H.265/HEVC
+(--codec, ~half the file of H.264 at the same quality, no audio impact); h264 keeps the
+x264 `-tune stillimage` optimization (x265 has no such tune).
 
 Usage:
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/video.py \
@@ -21,6 +23,26 @@ from pathlib import Path
 WINGET_FFMPEG = Path(r"C:\Users\elius\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe")
 
 CROSSFADE_SEC = 0.25  # short equal-power overlap to smooth the seam (0 = hard gapless)
+
+# Output resolution. YouTube tiers AUDIO quality by video resolution: 4K (2160p) gets
+# served on the high-bitrate Opus path (~160-256k) while 1440p/1080p land on the crushed
+# AAC ~126k tier. We default to 4K so a static-image music video gets the best audio YT
+# will give it; the cover still is Real-ESRGAN x4 upscaled (4096px+) so it fills 2160p
+# with pixels to spare. (default 4k, 2026-06-20)
+RES_MAP = {"1440": (2560, 1440), "2160": (3840, 2160), "4k": (3840, 2160)}
+DEFAULT_RES = "4k"
+
+# Video codec. Default H.265/HEVC (2026-06-21): ~half the file size of H.264 at equivalent
+# quality for the large 4K static-image upload, with ZERO audio impact (audio is a separate
+# AAC stream, set below) and no delivered-quality change (YouTube re-encodes on upload anyway;
+# the audio tier is resolution-driven, not codec-driven). libx265 has no 'stillimage' tune
+# (that's x264-only), so the still-image psychovisual optimization is h264-only; the hvc1 tag
+# keeps the HEVC MP4 broadly playable (Apple/QuickTime). libx265 encodes slower than libx264.
+CODEC_ARGS = {
+    "h264": ["-c:v", "libx264", "-tune", "stillimage"],
+    "h265": ["-c:v", "libx265", "-tag:v", "hvc1"],
+}
+DEFAULT_CODEC = "h265"
 
 
 def _ffmpeg() -> str:
@@ -85,8 +107,10 @@ def _afilter(n: int, xfade: float) -> tuple[str, str]:
 
 
 def compile_video(image: Path, tracks: list[Path], out: Path,
-                  xfade: float = CROSSFADE_SEC) -> Path:
+                  xfade: float = CROSSFADE_SEC, res: str = DEFAULT_RES,
+                  codec: str = DEFAULT_CODEC) -> Path:
     ff, fp = _ffmpeg(), _ffprobe()
+    w, h = RES_MAP[res]
 
     # Per-track start times for the description. A crossfade overlaps the tail of one
     # track with the head of the next, so each successive track starts `xfade` earlier.
@@ -107,9 +131,9 @@ def compile_video(image: Path, tracks: list[Path], out: Path,
         cmd += ["-filter_complex", filt]
     cmd += [
         "-map", "0:v", "-map", aout,
-        "-vf", "scale=2560:1440:force_original_aspect_ratio=increase,"
-               "crop=2560:1440,setsar=1",
-        "-c:v", "libx264", "-tune", "stillimage", "-preset", "medium",
+        "-vf", f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,"
+               f"crop={w}:{h},setsar=1",
+        *CODEC_ARGS[codec], "-preset", "medium",
         "-pix_fmt", "yuv420p", "-r", "24", "-g", "48",
         "-c:a", "aac", "-b:a", "320k", "-ar", "44100",
         "-shortest", "-movflags", "+faststart",
@@ -135,10 +159,14 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--crossfade", type=float, default=CROSSFADE_SEC,
                     help="overlap seconds between tracks (0 = hard gapless)")
+    ap.add_argument("--res", choices=sorted(RES_MAP), default=DEFAULT_RES,
+                    help="output resolution; 4k/2160 gets YouTube's better audio tier (default 4k)")
+    ap.add_argument("--codec", choices=sorted(CODEC_ARGS), default=DEFAULT_CODEC,
+                    help="video codec; h265 ~halves the file at equal quality, no audio impact (default h265)")
     ap.add_argument("tracks", nargs="+")
     args = ap.parse_args()
     compile_video(Path(args.image), [Path(t) for t in args.tracks], Path(args.out),
-                  xfade=args.crossfade)
+                  xfade=args.crossfade, res=args.res, codec=args.codec)
 
 
 if __name__ == "__main__":

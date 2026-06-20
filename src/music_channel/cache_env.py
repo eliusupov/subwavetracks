@@ -17,6 +17,8 @@ os.environ.setdefault("HF_HUB_CACHE", r"D:\ai-music\hf-cache\hub")
 os.environ.setdefault("TORCH_HOME", r"D:\ai-music\torch-cache")
 os.environ.setdefault("TORCHINDUCTOR_CACHE_DIR", r"E:\ai-cache\torchinductor")
 os.environ.setdefault("TRITON_CACHE_DIR", r"E:\ai-cache\triton")
+# NVIDIA CUDA JIT/kernel cache -- defaults to %APPDATA%\NVIDIA\ComputeCache on C: otherwise.
+os.environ.setdefault("CUDA_CACHE_PATH", r"E:\ai-cache\cuda")
 os.environ.setdefault("ACESTEP_PROJECT_ROOT", r"D:\ai-music\yt-workspace\acestep-cache")
 
 # Windows ALWAYS sets TEMP/TMP to C:\Users\...\AppData\Local\Temp, so `setdefault` would

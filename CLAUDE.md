@@ -160,7 +160,7 @@ install one into another:
   the same peak GPU+CPU memory as a 1-image one. **Render resolutions:** flux 1920×1088
   (full-HD), sdxl **1280×720** (720p, just under SDXL's 1024² native bucket → low VRAM +
   no native-bucket duplication artifacts); the tiled x4 upscale takes either well past the
-  2560×1440 video target. See the `generate-image` skill, and the `craft-image-prompt`
+  3840×2160 (4K) video target. See the `generate-image` skill, and the `craft-image-prompt`
   skill for turning a rough idea into the actual `--prompt`/`--art-prompt` text before
   calling it.
 ---
@@ -447,7 +447,7 @@ per generation via `--engine` (CLI) / `engine=` (`art.generate()`) — there's n
 
 **Render resolutions:** flux renders at **1920×1088** (full-HD), sdxl at **1280×720**
 (720p — just under SDXL's 1024² native bucket, so low generation VRAM and no
-native-bucket duplication artifacts). Both are 16:9; `video.py` crop/scales to 2560×1440
+native-bucket duplication artifacts). Both are 16:9; `video.py` crop/scales to 3840×2160 (4K)
 at compile. **`--square`** (2026-06-18) renders `SQUARE_SIZE=1024` instead, to fit
 `cover_art.py`'s square art window directly with no cropping; `gen_image.py` always
 passes it for generation jobs (not upscale-only jobs) since every still it produces is
@@ -643,8 +643,13 @@ composition ~0.88-0.93 and is takedown-bait, so it's owned-material-only — see
 **video stage: AI background art (`art.py`, dual-engine via diffusers in `.venv` —
 FLUX.1-dev default / SDXL DreamShaper+refiner alternative, both + a Real-ESRGAN upscale
 pass, see "Image generation" above) + FFmpeg mix
-compile (`video.py`, looping still + 0.25s equal-power crossfade → 2560×1440 2K/QHD
-H.264/AAC MP4 + tracklist sidecar — bumped from 1080p 2026-06-18) — first 2 mixes built**,
+compile (`video.py`, looping still + 0.25s equal-power crossfade → **3840×2160 4K/UHD**
+**H.265/AAC** MP4 + tracklist sidecar — DEFAULT bumped 1440p→4K 2026-06-21 because **YouTube
+tiers AUDIO quality by video resolution** (4K → high-bitrate Opus tier, ≤1440p → crushed
+~126k AAC); `--res {1440,2160,4k}` flag, orchestrator passes none so all videos are 4K;
+codec default also switched H.264→**H.265** the same day (`--codec {h264,h265}`, ~half the
+4K file size, zero audio impact — audio is a separate AAC stream); `cover_art.py` also
+renders the frame natively at 4K now via `RENDER_SCALE=2`) — first 2 mixes built**,
 **retro box-art cover frame (`cover_art.py`,
 redesigned 2026-06-17) for videos after Vol1/Vol2** — white/blue/red/yellow chamfered-panel
 template with mobile-suit-HUD-influenced details (corner viewfinder brackets, colored
@@ -679,10 +684,15 @@ phone-verified, >15min limit) — after verifying, re-upload succeeded 2026-06-1
 video id `iJSY4hHJEvs`). Re-uploaded again the same day after a cover-art/resolution rework
 (`CTlh_dCV59g`). **Vol 1 was REMADE 2026-06-20** via the pick-your-own-tracklist flow (12
 hand-picked tracks, sunbeam-led custom order, reused cover, flex-start frame), then re-cut
-(nocturne -12s, rebuilt GPU-free via metadata `--llm none` + blurb restore) — **current/live
-Vol 1 = `NvWhiKOvEOI`** (private, 34:07). Several stale private uploads need a MANUAL Studio
-delete (the `youtube.upload` scope can't): `I5coDMkqJb0` (pre-trim), `ZgKWu_2P1Ds` (accidental
-duplicate — see the upload memory's "don't relaunch off a wmic check" lesson), `Pme0S8T7fwU`
-(botched old-layout build), plus the superseded `CTlh_dCV59g`/`iJSY4hHJEvs`.
+(nocturne -12s, rebuilt GPU-free via metadata `--llm none` + blurb restore) — was
+`NvWhiKOvEOI` (private, 34:07). **Vol 1 RE-UPLOADED at 4K 2026-06-21** to fix the user's
+"crushed audio" report (YouTube tiers audio quality by resolution — 4K gets the better Opus
+tier): rebuilt GPU-free at 3840×2160 (native-4K frame + 4K video), nocturne padded +2s
+(`apad=pad_dur=2`) → 34:12, frame/metadata regenerated to match — **current/live Vol 1 =
+`B8rLP5-55r4`** (private, 3840×2160, 34:12). Several stale private uploads need a MANUAL Studio
+delete (the `youtube.upload` scope can't): `NvWhiKOvEOI` (old 1440p crushed-audio Vol 1),
+`I5coDMkqJb0` (pre-trim), `ZgKWu_2P1Ds` (accidental duplicate — see the upload memory's "don't
+relaunch off a wmic check" lesson), `Pme0S8T7fwU` (botched old-layout build), plus the
+superseded `CTlh_dCV59g`/`iJSY4hHJEvs`.
 Per guideline #2, only handle in-scope failure modes: generation timeouts, invalid audio
 formats at compile, YouTube rate limits.
