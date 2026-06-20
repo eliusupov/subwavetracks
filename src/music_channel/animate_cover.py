@@ -72,9 +72,6 @@ MODEL = "Wan-AI/Wan2.2-TI2V-5B-Diffusers"
 # bf16 transformer produced by convert_wan_bf16.py -- loads ~10 GB instead of casting 19 GB of
 # fp32 on every run (which spiked RAM -> C: pagefile -> PC freeze). Falls back to the fp32 repo.
 BF16_TRANSFORMER = Path(r"D:\ai-music\wan-bf16\transformer")
-# 4-step Self-Forcing distill (quanhaol/Wan2.2-TI2V-5B-Turbo), converted to diffusers by
-# convert_wan_turbo.py. --turbo loads this + runs 4 steps / guidance 1.0 (no CFG) = ~10x fewer steps.
-TURBO_TRANSFORMER = Path(r"D:\ai-music\wan-turbo\transformer")
 
 # --- 14B (A14B) dual-expert I2V ----------------------------------------------------------------
 # Wan2.2-I2V-A14B: two ~14B experts (transformer=high-noise, transformer_2=low-noise), switched at
@@ -187,19 +184,15 @@ def _apply_cadence(frames: list, cadence: int) -> list:
 
 def animate(image_path: str, out_path: str, prompt: str, seed: int | None, loop: bool,
             steps: int = STEPS, frames: int = NUM_FRAMES, max_side: int = MAX_SIDE,
-            pingpong: bool = False, cadence: int = 1, interpolate: int = 1, turbo: bool = False,
+            pingpong: bool = False, cadence: int = 1, interpolate: int = 1,
             negative: str | None = None, nf4: bool = False, int8: bool = False,
             resident: bool = False, chain: int = 1, offload: bool = False) -> str:
-    # Turbo = 4-step distill, no CFG (guidance baked in). Default steps to 4 unless the caller changed it.
-    cfg = not turbo
-    guidance = 1.0 if turbo else GUIDANCE
-    if turbo and steps == STEPS:
-        steps = 4
+    guidance = GUIDANCE
     image = load_image(image_path)
     w, h = _fit_dims(*image.size, max_side=max_side)
     image = image.resize((w, h))
     print(f"[animate_cover] input -> {w}x{h}, frames={frames}, steps={steps}, "
-          f"{'TURBO no-cfg' if turbo else f'cfg={guidance}'}, loop={loop}", flush=True)
+          f"cfg={guidance}, loop={loop}", flush=True)
 
     # --- Phase A: text encoding only ---------------------------------------------------------
     # Load JUST the text encoder (transformer/vae skipped via =None) so the 11 GB UMT5 isn't
@@ -211,8 +204,8 @@ def animate(image_path: str, out_path: str, prompt: str, seed: int | None, loop:
     enc.to("cuda")
     with torch.no_grad():
         prompt_embeds, negative_prompt_embeds = enc.encode_prompt(
-            prompt=prompt, negative_prompt=(None if turbo else (negative or DEFAULT_NEG)),
-            do_classifier_free_guidance=cfg, device="cuda", dtype=torch.bfloat16)
+            prompt=prompt, negative_prompt=(negative or DEFAULT_NEG),
+            do_classifier_free_guidance=True, device="cuda", dtype=torch.bfloat16)
     prompt_embeds = prompt_embeds.cpu()
     negative_prompt_embeds = negative_prompt_embeds.cpu() if negative_prompt_embeds is not None else None
     del enc
@@ -220,9 +213,7 @@ def animate(image_path: str, out_path: str, prompt: str, seed: int | None, loop:
 
     # --- Phase B: denoise with the bf16 transformer + fp32 VAE, no text encoder ---------------
     print("[animate_cover] phase B: loading transformer + vae, denoising...", flush=True)
-    if turbo and (TURBO_TRANSFORMER / "config.json").exists():
-        src = str(TURBO_TRANSFORMER)
-    elif (BF16_TRANSFORMER / "config.json").exists():
+    if (BF16_TRANSFORMER / "config.json").exists():
         src = str(BF16_TRANSFORMER)
     else:
         src = MODEL
@@ -441,7 +432,7 @@ def loaded_models() -> list[str]:
 
 def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
              steps: int = STEPS, frames: int = NUM_FRAMES, max_side: int = MAX_SIDE,
-             pingpong: bool = False, cadence: int = 1, interpolate: int = 1, turbo: bool = False) -> None:
+             pingpong: bool = False, cadence: int = 1, interpolate: int = 1) -> None:
     """Fire a detached one-shot Task Scheduler job (evict LLM -> animate -> reload), like
     gen_image.py. Survives this session dying when its LLM unloads ~1s after dispatch."""
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -452,7 +443,7 @@ def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
     params = {"image": str(Path(image).resolve()), "out": str(Path(out).resolve()),
               "prompt": prompt, "seed": seed, "loop": loop,
               "steps": steps, "frames": frames, "max_side": max_side, "pingpong": pingpong,
-              "cadence": cadence, "interpolate": interpolate, "turbo": turbo,
+              "cadence": cadence, "interpolate": interpolate,
               "task_name": task_name, "log": str(log_path)}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
@@ -502,8 +493,7 @@ def work(params_file: str) -> None:
                     params["seed"], loop=params["loop"],
                     steps=params.get("steps", STEPS), frames=params.get("frames", NUM_FRAMES),
                     max_side=params.get("max_side", MAX_SIDE), pingpong=params.get("pingpong", False),
-                    cadence=params.get("cadence", 1), interpolate=params.get("interpolate", 1),
-                    turbo=params.get("turbo", False))
+                    cadence=params.get("cadence", 1), interpolate=params.get("interpolate", 1))
             ok = Path(params["out"]).exists()
         except Exception:
             import traceback
@@ -548,9 +538,6 @@ def main() -> None:
     ap.add_argument("--interpolate", type=int, default=1,
                     help="RIFE frame interpolation factor (1=off, 2/4): Nx frames at Nx fps (same "
                          "duration, smoother). Render fewer --frames + interpolate = faster + smooth")
-    ap.add_argument("--turbo", action="store_true",
-                    help="use the 4-step Self-Forcing distill (D:\\ai-music\\wan-turbo) -- ~10x fewer "
-                         "steps, no CFG. Defaults --steps to 4. ~50-step quality at a fraction of the time")
     ap.add_argument("--nf4", action="store_true",
                     help="4-bit NF4 quantize the transformer (~10GB->3GB) so full 720p x 121 frames "
                          "(5s) fits 16GB VRAM and runs resident/fast. Small quality cost. Use for 5s clips")
@@ -568,12 +555,12 @@ def main() -> None:
                          "OOM-crashing) -- needed for the BASE (CFG) at full 121f. Slower but completes")
     ap.add_argument("--arch", choices=["5b", "14b"], default="5b",
                     help="5b = Wan2.2 TI2V-5B (single transformer, default); 14b = I2V-A14B dual-expert "
-                         "(NF4 each + CPU offload). 14b ignores --turbo/--resident; use --lightning for its turbo")
+                         "(NF4 each + CPU offload). 14b ignores --resident; use --lightning for its turbo")
     ap.add_argument("--lightning", action="store_true",
                     help="14b only: apply the Lightning 4-step distill LoRA per expert (the '14B turbo', "
                          "4 steps / no CFG). Without it the 14b runs base ~40 steps + CFG (quality reference)")
     ap.add_argument("--negative", default=None,
-                    help="override the negative prompt (base/CFG model only; turbo ignores negatives). "
+                    help="override the negative prompt. "
                          "Use anti-distortion-only negatives when you WANT motion (turns/spins)")
     ap.add_argument("--dispatch", action="store_true",
                     help="run detached via Task Scheduler (evict LLM/animate/reload) -- use when "
@@ -589,8 +576,7 @@ def main() -> None:
     if args.dispatch:
         dispatch(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                  steps=args.steps, frames=args.frames, max_side=args.max_side,
-                 pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate,
-                 turbo=args.turbo)
+                 pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate)
     elif args.arch == "14b":
         animate_14b(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                     steps=(args.steps if args.steps != STEPS else None), frames=args.frames,
@@ -602,7 +588,7 @@ def main() -> None:
         animate(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                 steps=args.steps, frames=args.frames, max_side=args.max_side,
                 pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate,
-                turbo=args.turbo, negative=args.negative, nf4=args.nf4,
+                negative=args.negative, nf4=args.nf4,
                 int8=args.int8, resident=args.resident, chain=args.chain, offload=args.offload)
 
 
