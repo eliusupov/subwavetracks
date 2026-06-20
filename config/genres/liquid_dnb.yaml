@@ -97,8 +97,10 @@ prompt_variations:
   - "subtle field-recording ambience and vinyl warmth"
   - "an evolving arpeggio that morphs over the track"
 
-# Length randomized each run — kept to 2:00-3:30 for YouTube-friendly tracks.
-length_range_sec: [120, 210]
+# Length randomized each run. Split by kind: instrumental takes lean longer
+# (2:34-3:30), sung-vocal takes shorter (1:57-2:45) so the vocal line stays coherent.
+length_range_sec: [154, 210]
+vocal_length_range_sec: [117, 165]
 
 # Module D — background art (SDXL), liquid vibe
 visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm water, misty atmosphere, lo-fi aesthetic, cinematic, deep blues and purples, highly detailed"

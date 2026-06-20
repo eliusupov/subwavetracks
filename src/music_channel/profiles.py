@@ -167,8 +167,13 @@ def pick_bpm(genre: dict, rng: random.Random) -> int | None:
     return rng.randint(int(bpm_range[0]), int(bpm_range[1]))
 
 
-def pick_duration(genre: dict, rng: random.Random) -> int:
-    lo, hi = genre.get("length_range_sec", [genre.get("target_length_sec", 180)] * 2)
+def pick_duration(genre: dict, rng: random.Random, instrumental: bool = True) -> int:
+    # Vocal takes use a shorter range (vocal_length_range_sec) so the lyric line
+    # stays coherent; instrumental takes use length_range_sec. Vocal falls back to
+    # the instrumental range if the profile doesn't set a vocal-specific one.
+    default = genre.get("length_range_sec", [genre.get("target_length_sec", 180)] * 2)
+    key = "length_range_sec" if instrumental else "vocal_length_range_sec"
+    lo, hi = genre.get(key, default)
     return rng.randint(int(lo), int(hi))
 
 

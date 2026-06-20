@@ -319,7 +319,7 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
               font=_font(FONT_MONO, 22), fill=ink)
 
     # top-right brand wordmark on a colored HUD data-plate panel
-    brand_font = _font(FONT_HEAVY, 30)
+    brand_font = _font(FONT_HEAVY, 32)
     _panel_label(draw, card[2] - PAD, card[1] + PAD - 6, BRAND_NAME, brand_font,
                  panel_color=red, align="right")
 
@@ -331,7 +331,7 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
     # the top-right panel, so this slot is the mix's own name -- not the brand). The wide art
     # window leaves only ~35% on the right, so the title is smaller than the old square layout.
     title_budget = card[3] - card[1] - 2 * PAD
-    title_size = _fit_size(title, FONT_DISPLAY, title_budget, start=88, min_size=44)
+    title_size = _fit_size(title, FONT_DISPLAY, title_budget, start=90, min_size=46)
     _paste_rotated_text(canvas, title, _font(FONT_DISPLAY, title_size), blue, angle=90,
                         center=(card[2] - PAD - title_size // 2 - 8, (card[1] + card[3]) // 2))
 
@@ -344,21 +344,33 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
 
     # start the column BELOW the top-right brand panel so the VOL plate can't overlap it
     track_top = win[1] + 52
-    _panel_label(draw, col_x0, track_top, f"VOL. {volume:02d}", _font(FONT_HEAVY, 30),
+    _panel_label(draw, col_x0, track_top, f"VOL. {volume:02d}", _font(FONT_HEAVY, 32),
                  panel_color=blue, align="left")
 
     y = track_top + 48
-    row_h = max(32, (win[3] - 90 - y) // max(len(titles), 1))
-    num_font = _font(FONT_HEAVY, 24)
+    # Flex-start: fixed row height anchored to a FULL 14-track list, so a shorter tracklist
+    # packs from the top and leaves space at the bottom instead of stretching to fill the
+    # column (the channel tops out at 14 tracks/volume). If a list ever exceeds 14, fit them all.
+    REF_TRACKS = 14
+    row_h = max(32, (win[3] - 90 - y) // max(len(titles), REF_TRACKS))
+    num_font = _font(FONT_HEAVY, 26)
     for i, name in enumerate(titles, start=1):
         label = name.lower()
-        size = _fit_size(label, FONT_BODY, col_w - indent, start=26, min_size=13)
-        draw.text((col_x0, y), f"{i}.", font=num_font, fill=blue)
-        draw.text((col_x0 + indent, y), label, font=_font(FONT_BODY, size), fill=ink)
+        size = _fit_size(label, FONT_BODY, col_w - indent, start=28, min_size=15)
+        # Baseline-align the number and the name on the SAME row: draw both with a left-baseline
+        # anchor ("ls") at one shared baseline (row top + the name font's ascent), so the differing
+        # numeral/body font metrics can't push the number off the name's line.
+        name_font = _font(FONT_BODY, size)
+        baseline = y + name_font.getmetrics()[0]
+        draw.text((col_x0, baseline), f"{i}.", font=num_font, fill=blue, anchor="ls")
+        draw.text((col_x0 + indent, baseline), label, font=name_font, fill=ink, anchor="ls")
         y += row_h
 
-    draw.line((col_x0, y + 10, col_x1, y + 10), fill=ink, width=2)
-    draw.text((col_x0, y + 24), _fmt(total), font=_font(FONT_HEAVY, 40), fill=blue)
+    # Divider + total runtime are PINNED to the BOTTOM of the column (user 2026-06-20): only the
+    # tracklist is flex-start at the top, so a short list leaves a gap between it and this footer.
+    foot_y = win[3] - 80
+    draw.line((col_x0, foot_y, col_x1, foot_y), fill=ink, width=2)
+    draw.text((col_x0, foot_y + 14), _fmt(total), font=_font(FONT_HEAVY, 42), fill=blue)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.convert("RGB").save(out)

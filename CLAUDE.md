@@ -191,12 +191,14 @@ but shells out to each engine's own venv (they have conflicting deps).
 > call):** at LoRA **0.4** ACE's vocals finally landed ("spot on"), but instrumentals sound best
 > at **0.35**. Since one LoRA = one global scalar (can't give 0.4-vocals + 0.35-music in a single
 > render), the channel now SPLITS BY TRACK: a prepare run generates **14 instrumental @ LoRA 0.35
-> + 7 sung-vocal @ LoRA 0.4** (the final take of each of the 7 profiles sings) and the user picks
-> the volume from that mixed pool. Implemented in `run_full_generation.run_engine_takes` (last
-> take per profile → `generate(vocal=True, lora_scale=0.4)`); the vocal takes use the
+> + 14 sung-vocal @ LoRA 0.4** (4 takes/profile × 7 profiles; the LAST 2 takes of each profile sing)
+> and the user picks the volume from that mixed pool. Implemented in
+> `run_full_generation.run_engine_takes` (last `VOCAL_TAKES`=2 takes per profile →
+> `generate(vocal=True, lora_scale=0.4)`); the vocal takes use the
 > **`ALLOW_VOCALS=1`** escape hatch, so `profiles.INSTRUMENTAL_ONLY` STAYS `True` (the instrumental
 > takes + every non-prepare path are still instrumental-by-default; only the flagged vocal takes
-> sing). `qc_report.md` tags each take `kind` (instr/vocal) so the 7 vocal candidates are findable.
+> sing). `qc_report.md` tags each take `kind` (instr/vocal) so the vocal candidates are findable.
+> (Vocal count bumped 7→14 on 2026-06-20, user: "generate 7 more vocal tracks per run".)
 > The vocal voice descriptor is now **"natural relaxed female vocal, breathy and emotive, live
 > studio take"** (male fork keeps its Pendulum tenor + the same natural/breathy/live cues) —
 > swapped from the old "warm intimate… soft girlfriend" to fight a slightly robotic delivery; turbo
@@ -298,7 +300,8 @@ Notes:
 Loaders support **inheritance**: a fork sets `base: <name>` and only states its delta —
 `prompt_add` is appended to the base prompt (`music_prompt` for genres); any other key
 overrides. Fields: `music_prompt`, `negative_prompt`, `bpm_range` (injected into prompt),
-`prompt_variations` (random sample per run), `length_range_sec`, and any **`*_pool`** list.
+`prompt_variations` (random sample per run), `length_range_sec`, `vocal_length_range_sec`,
+and any **`*_pool`** list.
 
 **One profile drives both engines** (`profiles.py`): SA3 uses `build_prompt`; ACE-Step 1.5
 uses `build_caption` (same prompt + a sung-voice descriptor). An optional additive
@@ -322,7 +325,15 @@ rewritten all-non-vocal — then turned off.) The `effects_pool` yaml + `pick_ef
 are kept INTACT but inert; re-enable per-run with `EFFECTS=1` in the env, or globally by flipping
 `ENABLE_EFFECTS=True`. `NO_EFFECTS=1` still force-disables. Default channel sound = clean, no effects.
 
-**Length:** all profiles target **2:00–3:30** (`length_range_sec: [120, 210]`).
+**Length — SPLIT BY KIND (2026-06-20):** instrumental takes target **2:34–3:30**
+(`length_range_sec: [154, 210]`), sung-vocal takes target **1:57–2:45**
+(`vocal_length_range_sec: [117, 165]`) so the lyric line stays coherent over a shorter
+render. Defined on the `liquid_dnb` base, inherited by all forks; `profiles.pick_duration(genre,
+rng, instrumental=...)` picks the range by kind (vocal falls back to `length_range_sec` if a
+profile sets no vocal-specific one). `ace15.py` passes the take's `inst` flag; SA3 is always
+instrumental. `liquid_dnb_breakdown` keeps a tighter instrumental override
+(`length_range_sec: [180, 210]` = 3:00–3:30, "lean longer for room to breathe") but inherits
+the shared vocal range.
 
 - `liquid_dnb.yaml` = north-star sound (the loved `2000427540` feel: ~170–175 BPM), now
   reframed **atmospheric / soulful / melodic** with jazzy modal harmony and varying leads.
@@ -546,21 +557,26 @@ calls). Output `output/covers/<ts>/`: `prompt.txt`, `sdxl/r1/cand_*.png` (+ r2/r
 **DEFAULT MODE = `prepare`/`assemble` (pick-your-own-volume, 2026-06-19).** `--mode
 {prepare,assemble,remix}`, default `prepare`. The user hand-picks the tracklist from a generated
 pool instead of letting the flow auto-keep:
-- **`--mode prepare --volume N`** shells `run_full_generation.py --engine ace15 --takes 3
-  --no-score --out-dir <session>/candidates` (7 profiles × 3 = **21 candidates: 14 instrumental @
-  LoRA 0.35 + 7 sung-vocal @ LoRA 0.4** — the last take of each profile sings via `ALLOW_VOCALS=1`;
-  no effects, ALL kept; **scoring is SKIPPED (`--no-score`, 2026-06-20)** since you pick the
-  tracklist by ear so the Audiobox PQ/CE pass gated nothing — `qc_report.md` still lists every
+- **`--mode prepare --volume N`** shells `run_full_generation.py --engine ace15 --takes 4
+  --no-score --out-dir <session>/candidates` (7 profiles × 4 = **28 candidates: 14 instrumental @
+  LoRA 0.35 + 14 sung-vocal @ LoRA 0.4** — the LAST 2 takes of each profile sing via `ALLOW_VOCALS=1`
+  (`VOCAL_TAKES=2`); no effects, ALL kept; **scoring is SKIPPED (`--no-score`, 2026-06-20)** since you
+  pick the tracklist by ear so the Audiobox PQ/CE pass gated nothing — `qc_report.md` still lists every
   candidate tagged `kind` instr/vocal, just without scores) → builds the cover image inline →
-  creates an EMPTY `<session>/selected/` dir + `prepare.json` → STOPS, printing the next command.
+  creates an EMPTY `<session>/tracklist/` dir + `prepare.json` → STOPS, printing the next command.
   "Prepare everything apart from the tracklist."
-- you manually COPY the keepers (e.g. 14 of 21) into `<session>/selected/`.
-- **`--mode assemble --session <session> --volume N`** reads `selected/*.wav` (order = filename) +
-  the prepared cover → `_finish()` = frame → video → metadata → upload.
+- you manually COPY the keepers into `<session>/tracklist/`.
+- **`--mode assemble --session <session> --volume N`** reads `tracklist/*.wav` (**running order =
+  filename sort**) + the prepared cover → `_finish()` = frame → video → metadata → upload.
+  **Custom (non-alphabetical) order (2026-06-20):** prefix the tracklist files with a 2-digit number
+  (`01 sunbeam [...].wav`, `02 cascade [...].wav`, …) — `sorted()` plays them in that order, and
+  `video.py._title` (shared by `cover_art.py`/`metadata.py`) strips the leading `NN ` so the
+  displayed/spoken titles stay clean. No prefixes → alphabetical fallback. (User: "dont sort the
+  songs by letter, mix the positions" — DJ-set running order, not A→Z.)
   ```bash
   PY=D:/ai-music/.venv/Scripts/python.exe
   $PY src/music_channel/run_full_flow.py --mode prepare --volume 5
-  # ...copy chosen tracks into output/<ts>/selected/, then:
+  # ...copy chosen tracks into output/<ts>/tracklist/, then:
   $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 5 --privacy private
   ```
   Both modes dispatch as the SAME detached task (GPU unmount/remount below). `run_full_generation.py`
@@ -634,7 +650,10 @@ redesigned 2026-06-17) for videos after Vol1/Vol2** — white/blue/red/yellow ch
 template with mobile-suit-HUD-influenced details (corner viewfinder brackets, colored
 data-plate labels, hazard stripe, rivets — its own distinct palette, separate from the
 cream/cyan look `branding.py`'s avatar/banner still use), numbered (not roman-numeral)
-tracklist + runtime, in Google-Fonts retro faces under `assets/fonts/`, wraps a per-video
+**flex-start tracklist** (2026-06-20: row height is anchored to a full 14-track list —
+`REF_TRACKS=14` — so a shorter list packs top-to-bottom at a fixed spacing and leaves the
+bottom empty, instead of stretching the gaps to fill the column; the divider + runtime total
+are PINNED to the column bottom at `win[3]-80`, so only the tracklist is top-anchored) + runtime, in Google-Fonts retro faces under `assets/fonts/`, wraps a per-video
 square AI illustration; see the `create-cover-art` skill and the `retro-cover-art-frame`
 memory. `BRAND_NAME="SUB WAVE TRACKS"` (handle `@subwavetracks`) is
 finalized; matching channel-identity assets (avatar + banner) are `branding.py`, output to
@@ -657,7 +676,11 @@ gotchas. Defaults `--privacy private` per the user's standing instruction to rev
 anything goes public. First real upload attempt was rejected post-upload (channel not yet
 phone-verified, >15min limit) — after verifying, re-upload succeeded 2026-06-18 (Volume 1,
 video id `iJSY4hHJEvs`). Re-uploaded again the same day after a cover-art/resolution rework
-— current/live id is `CTlh_dCV59g` (private); `iJSY4hHJEvs` is the superseded one, left for
-the user to delete manually.
+(`CTlh_dCV59g`). **Vol 1 was REMADE 2026-06-20** via the pick-your-own-tracklist flow (12
+hand-picked tracks, sunbeam-led custom order, reused cover, flex-start frame) — **current/live
+Vol 1 = `I5coDMkqJb0`** (private). Several stale private uploads need a MANUAL Studio delete (the
+`youtube.upload` scope can't): `ZgKWu_2P1Ds` (accidental duplicate — see the upload memory's
+"don't relaunch off a wmic check" lesson), `Pme0S8T7fwU` (botched old-layout build), plus the
+superseded `CTlh_dCV59g`/`iJSY4hHJEvs`.
 Per guideline #2, only handle in-scope failure modes: generation timeouts, invalid audio
 formats at compile, YouTube rate limits.

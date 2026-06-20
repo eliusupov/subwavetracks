@@ -30,6 +30,19 @@ exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
 
 Output lands in a timestamped `output/<ts>/` (tracks/, cover/, videos/).
 
+## Default mode: prepare / assemble (pick-your-own tracklist)
+
+`--mode` defaults to **`prepare`** (the remix/`--url` flow below is `--mode remix`). The
+pick-your-own-volume path is two steps:
+
+- **`--mode prepare --volume N`** → generates **28 candidates** (7 profiles × 4 takes; the
+  **last 2 takes of each profile SING**, so 14 instrumental @ LoRA 0.35 + 14 sung-vocal @ LoRA
+  0.4; no effects, no scoring — `qc_report.md` tags each `kind` instr/vocal), builds the cover
+  image, then creates an empty **`<session>/tracklist/`** folder + `prepare.json` and STOPS.
+- The user copies their keepers into **`<session>/tracklist/`** (filename = play order).
+- **`--mode assemble --session output/<ts> --volume N`** → reads `tracklist/*.wav` + the
+  prepared cover → frame → video → metadata → upload (the same `_finish` stages).
+
 ## Run it
 
 Always use `--foreground` with `run_in_background: true` (Bash tool) — the detached Task

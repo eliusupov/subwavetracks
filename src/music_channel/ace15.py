@@ -168,7 +168,7 @@ def generate_one(dit, llm, genre: dict, lyrics: str, out_dir: Path, seed: int, *
             inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
         )
     else:
-        duration = pick_duration(genre, rng)
+        duration = pick_duration(genre, rng, instrumental=inst)
         keyscale = vocal_keyscale(genre)   # pinned (not "") so vocals stop drifting high/atonal
         print(f"[ace15][seed {seed}] {duration}s {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")

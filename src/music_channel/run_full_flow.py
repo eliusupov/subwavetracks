@@ -3,17 +3,17 @@
 DEFAULT MODE = `prepare` (pick-your-own volume, 2026-06-19): the channel now generates a POOL
 of candidates and the user hand-picks the tracklist:
 
-  prepare   run_full_generation.py --engine ace15 --takes 3  -> 21 scored candidates (7 profiles
-            x 3 takes, no effects; the last take of each profile SINGS, so 14 instrumental @ LoRA
-            0.35 + 7 sung-vocal @ LoRA 0.4; ALL kept, scores+kind logged to qc_report.md) + builds
-            the cover image, then leaves an empty <session>/selected/ folder and STOPS. The user
-            copies the keepers into selected/.
-  assemble  reads <session>/selected/*.wav (the user's picks) + the prepared cover ->
+  prepare   run_full_generation.py --engine ace15 --takes 4  -> 28 candidates (7 profiles
+            x 4 takes, no effects; the LAST 2 takes of each profile SING, so 14 instrumental @ LoRA
+            0.35 + 14 sung-vocal @ LoRA 0.4; ALL kept, kind logged to qc_report.md) + builds
+            the cover image, then leaves an empty <session>/tracklist/ folder and STOPS. The user
+            copies the keepers into tracklist/.
+  assemble  reads <session>/tracklist/*.wav (the user's picks) + the prepared cover ->
             frame -> video -> metadata -> upload (the shared _finish stages).
   remix     the older one-URL "inspiration" flow (below): one source song -> N variations.
 
   $ ...run_full_flow.py --mode prepare --volume 5
-  # ...pick tracks into output/<ts>/selected/, then:
+  # ...pick tracks into output/<ts>/tracklist/, then:
   $ ...run_full_flow.py --mode assemble --session output/<ts> --volume 5 --privacy private
 
 --- remix mode (ONE input song -> a private YouTube upload) chains every stage behind one command:
@@ -77,7 +77,7 @@ GENRES = REPO_ROOT / "config" / "genres"
 TOKEN_FILE = REPO_ROOT / "token.json"
 META_PROFILE = "liquid_dnb"   # metadata source for the inspired tracks (see module docstring)
 UPLOAD_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
-DEFAULT_TAKES = 3   # prepare mode: takes per profile (7 profiles x 3 = 21 candidates)
+DEFAULT_TAKES = 4   # prepare mode: takes per profile (7 profiles x 4 = 28 candidates: 14 instr + 14 vocal)
 
 _WROTE_MD = re.compile(r"\[remix\] wrote (.+\.md)\s*$")
 
@@ -259,17 +259,17 @@ def run_flow(params: dict, out_dir: Path, emit) -> Path | None:
 
 
 def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
-    """PREPARE phase (profile-based, pick-your-own volume): generate 3 takes of every profile
-    (= 21 scored candidates, all kept) — the final take of each profile SINGS, so 7 profiles
-    yields 14 instrumental @ LoRA 0.35 + 7 sung-vocal @ LoRA 0.4 — build the cover image, and
-    leave an empty `selected/` folder for the user to drop their chosen tracks into. Everything
+    """PREPARE phase (profile-based, pick-your-own volume): generate 4 takes of every profile
+    (= 28 candidates, all kept) — the last 2 takes of each profile SING, so 7 profiles
+    yields 14 instrumental @ LoRA 0.35 + 14 sung-vocal @ LoRA 0.4 — build the cover image, and
+    leave an empty `tracklist/` folder for the user to drop their chosen tracks into. Everything
     EXCEPT the final tracklist (the user's manual choice) is prepared here; run_assemble finishes it."""
     volume = params["volume"]
     takes = params.get("takes") or DEFAULT_TAKES
 
-    # STAGE 1 -- generate N takes per profile, KEEP ALL (--takes), no effects. The last take of
-    # each profile is a VOCAL take: 14 instrumental @ LoRA 0.35 + 7 sung-vocal @ LoRA 0.4. qc_report
-    # scores+logs every take and tags kind (instr/vocal). Lands in <session>/candidates/ace15/.
+    # STAGE 1 -- generate N takes per profile, KEEP ALL (--takes), no effects. The last 2 takes of
+    # each profile are VOCAL takes: 14 instrumental @ LoRA 0.35 + 14 sung-vocal @ LoRA 0.4. qc_report
+    # logs every take and tags kind (instr/vocal). Lands in <session>/candidates/ace15/.
     cand_dir = out_dir / "candidates"
     emit(f"=== stage 1: generate {takes} takes/profile (keep all, no score) -> {cand_dir} ===")
     # --no-score: the user picks the tracklist by ear, so the Audiobox PQ/CE pass gates
@@ -291,18 +291,19 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
         emit("FAILED: cover image")
         return None
 
-    # STAGE 3 -- the empty selection folder + a manifest the assemble phase reads back
-    selected = out_dir / "selected"
-    selected.mkdir(parents=True, exist_ok=True)
+    # STAGE 3 -- the empty tracklist folder + a manifest the assemble phase reads back
+    tracklist = out_dir / "tracklist"
+    tracklist.mkdir(parents=True, exist_ok=True)
     (out_dir / "prepare.json").write_text(json.dumps(
         {"cover": str(candidate), "volume": volume, "candidates": str(ace_dir)}), encoding="utf-8")
 
     emit("")
     emit("=== PREPARE DONE — your turn ===")
-    emit(f"  {len(cands)} candidates:  {ace_dir}  (14 instrumental + 7 vocal; see kind in qc_report)")
+    emit(f"  {len(cands)} candidates:  {ace_dir}  (14 instrumental + 14 vocal; see kind in qc_report)")
     emit(f"  scores:              {cand_dir / 'qc_report.md'}")
     emit(f"  cover:               {candidate}")
-    emit(f"  >> COPY the tracks you want into:  {selected}")
+    emit(f"  >> COPY the tracks you want into:  {tracklist}")
+    emit(f"  >> (optional) prefix filenames '01 ', '02 ', ... to set a custom running order")
     emit(f"  >> then run:")
     emit(f'     {PYTHON} src/music_channel/run_full_flow.py --mode assemble '
          f'--session "{out_dir}" --volume {volume} --privacy {params["privacy"]}')
@@ -310,7 +311,7 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
 
 
 def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
-    """ASSEMBLE phase: take the tracks the user copied into <session>/selected/ and finish the
+    """ASSEMBLE phase: take the tracks the user copied into <session>/tracklist/ and finish the
     volume — frame -> video -> metadata -> upload — reusing the cover built in PREPARE."""
     prep_path = out_dir / "prepare.json"
     if not prep_path.exists():
@@ -321,12 +322,16 @@ def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
     if volume is None:
         volume = prep.get("volume", 0)
 
-    selected = out_dir / "selected"
-    named = [str(p) for p in sorted(selected.glob("*.wav"))]
+    # Running order = filename sort. To impose a CUSTOM (non-alphabetical) order, prefix the
+    # files with a 2-digit number ("01 sunbeam [...].wav", "02 cascade [...].wav", ...): sorted()
+    # then plays them in that order, and video.py/metadata.py's _title strips the "NN " prefix so
+    # the displayed/spoken titles stay clean. Without prefixes it falls back to alphabetical.
+    tracklist = out_dir / "tracklist"
+    named = [str(p) for p in sorted(tracklist.glob("*.wav"))]
     if not named:
-        emit(f"FAILED: no .wav files in {selected} — copy your chosen tracks there first")
+        emit(f"FAILED: no .wav files in {tracklist} — copy your chosen tracks there first")
         return None
-    emit(f"=== assembling {len(named)} selected track(s) (order = filename) ===")
+    emit(f"=== assembling {len(named)} selected track(s) (order = filename, NN-prefix aware) ===")
     for n in named:
         emit(f"  {Path(n).name}")
 
@@ -368,10 +373,10 @@ def dispatch(args) -> None:
     print(f"[full_flow] dispatched detached task {task_name}  (mode={args.mode})")
     if args.mode == "prepare":
         print(f"[full_flow] plan:   {args.takes or DEFAULT_TAKES} takes/profile (keep all) + cover "
-              f"|  Vol {args.volume}  ->  then COPY your picks into <session>/selected/ and "
+              f"|  Vol {args.volume}  ->  then COPY your picks into <session>/tracklist/ and "
               f"run --mode assemble")
     elif args.mode == "assemble":
-        print(f"[full_flow] plan:   assemble <session>/selected/*.wav  |  Vol {args.volume}  |  "
+        print(f"[full_flow] plan:   assemble <session>/tracklist/*.wav  |  Vol {args.volume}  |  "
               f"privacy {args.privacy}" + ("  |  upload OFF" if args.no_upload else ""))
     else:
         print(f"[full_flow] input:  {args.url}")
@@ -461,7 +466,7 @@ def main() -> None:
                                  "older one-URL inspiration flow.")
     ap.add_argument("--mode", choices=["prepare", "assemble", "remix"], default="prepare",
                     help="prepare = generate N takes/profile + cover, then pause for your pick; "
-                         "assemble = build the volume from <session>/selected/; remix = URL flow")
+                         "assemble = build the volume from <session>/tracklist/; remix = URL flow")
     ap.add_argument("--session", help="assemble: the prepare session dir (output/<ts>) to finish")
     ap.add_argument("--takes", type=int, default=None,
                     help=f"prepare: takes per profile to generate (default {DEFAULT_TAKES})")

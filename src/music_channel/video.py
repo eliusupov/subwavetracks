@@ -13,6 +13,7 @@ Usage:
       --image bg.png --out vol1.mp4 [--crossfade 4] "Track A.wav" "Track B.wav" ...
 """
 import argparse
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -51,9 +52,11 @@ def _duration(ff: str, path: Path) -> float:
 
 
 def _title(path: Path) -> str:
-    """Human title = filename minus the '[profile_seed]' tag and extension."""
-    stem = path.stem
-    return stem.split(" [")[0].strip()
+    """Human title = filename minus an optional leading 'NN ' running-order prefix, the
+    '[profile_seed]' tag, and extension. The numeric prefix (e.g. '03 sunbeam [...]') sets
+    the play order via sorted() WITHOUT polluting the displayed/spoken title."""
+    name = path.stem.split(" [")[0].strip()
+    return re.sub(r"^\d{1,3}[ ._-]+", "", name).strip()
 
 
 def _fmt(sec: float) -> str:

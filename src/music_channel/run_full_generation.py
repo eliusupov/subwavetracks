@@ -53,6 +53,10 @@ ENGINES = {
 # pinned keyscale + warm-low voice is the working config (see ace15.py).
 DEFAULT_ENGINES = ["sa3", "ace15"]
 DEFAULT_MAX_ATTEMPTS = 3
+# How many of a profile's takes SING (ace15 only): the LAST N takes per profile are vocal,
+# the rest instrumental. 2 (user 2026-06-20: "generate 7 more vocal tracks per run") -> with
+# the prepare flow's 4 takes/profile that's 2 instrumental @ 0.35 + 2 vocal @ 0.4 per profile.
+VOCAL_TAKES = 2
 
 _WROTE = re.compile(r"Wrote (.+\.wav)\s*$")
 
@@ -199,13 +203,15 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
     scores in the report). With `score=True` the old behaviour is kept (scores logged for
     guidance). Either way the report still tags each take `kind` (instr/vocal).
 
-    **The FINAL take of each profile is a VOCAL take (ace15 only, user 2026-06-19):** so a
-    default 7-profile × 3-take run yields 14 instrumental @ LoRA 0.35 + 7 sung-vocal @ LoRA
-    0.4 (the per-kind sweet spots — instrumentals sound best at 0.35, vocals nail it at 0.4).
-    Each qc_report row is tagged `kind` (instr/vocal) so the 7 vocal candidates are findable."""
+    **The LAST `VOCAL_TAKES` takes of each profile SING (ace15 only, user 2026-06-19/-06-20):**
+    so the prepare flow's 7-profile × 4-take run yields 14 instrumental @ LoRA 0.35 + 14
+    sung-vocal @ LoRA 0.4 (the per-kind sweet spots — instrumentals sound best at 0.35, vocals
+    nail it at 0.4). Each qc_report row is tagged `kind` (instr/vocal) so the vocal candidates
+    are findable."""
     kept = 0
     for take in range(1, takes + 1):
-        is_vocal = (engine == "ace15" and take == takes)   # last take per profile sings
+        # the last VOCAL_TAKES takes per profile sing (e.g. takes=4, VOCAL_TAKES=2 -> takes 3,4)
+        is_vocal = (engine == "ace15" and take > takes - VOCAL_TAKES)
         kind = "vocal" if is_vocal else "instr"
         scale = 0.4 if is_vocal else 0.35
         # distinct seed per take so takes differ; None => engine draws a fresh random seed.

@@ -18,3 +18,15 @@ os.environ.setdefault("TORCH_HOME", r"D:\ai-music\torch-cache")
 os.environ.setdefault("TORCHINDUCTOR_CACHE_DIR", r"E:\ai-cache\torchinductor")
 os.environ.setdefault("TRITON_CACHE_DIR", r"E:\ai-cache\triton")
 os.environ.setdefault("ACESTEP_PROJECT_ROOT", r"D:\ai-music\yt-workspace\acestep-cache")
+
+# Windows ALWAYS sets TEMP/TMP to C:\Users\...\AppData\Local\Temp, so `setdefault` would
+# never move them off C: -- but big temp writes (model-shard extraction, ffmpeg video export)
+# there peg the Windows disk and freeze the machine. Force them onto NVMe unless the user has
+# already pointed them somewhere that ISN'T C:.
+_TMP = r"D:\ai-music\tmp"
+os.makedirs(_TMP, exist_ok=True)
+for _v in ("TMP", "TEMP", "TMPDIR"):
+    if os.environ.get(_v, "C:").upper().startswith("C:"):
+        os.environ[_v] = _TMP
+import tempfile  # noqa: E402  re-resolve tempfile's cached default to the NVMe dir
+tempfile.tempdir = _TMP
