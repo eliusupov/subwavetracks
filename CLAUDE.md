@@ -653,7 +653,8 @@ cream/cyan look `branding.py`'s avatar/banner still use), numbered (not roman-nu
 **flex-start tracklist** (2026-06-20: row height is anchored to a full 14-track list —
 `REF_TRACKS=14` — so a shorter list packs top-to-bottom at a fixed spacing and leaves the
 bottom empty, instead of stretching the gaps to fill the column; the divider + runtime total
-are PINNED to the column bottom at `win[3]-80`, so only the tracklist is top-anchored) + runtime, in Google-Fonts retro faces under `assets/fonts/`, wraps a per-video
+are PINNED to the column bottom at `win[3]-80`, so only the tracklist is top-anchored) + runtime, in Google-Fonts retro faces under `assets/fonts/`. The outer margin around the card
+is **pure black** (`BG=(0,0,0)`, was near-black `(20,19,23)`; 2026-06-20). Wraps a per-video
 square AI illustration; see the `create-cover-art` skill and the `retro-cover-art-frame`
 memory. `BRAND_NAME="SUB WAVE TRACKS"` (handle `@subwavetracks`) is
 finalized; matching channel-identity assets (avatar + banner) are `branding.py`, output to
@@ -677,10 +678,11 @@ anything goes public. First real upload attempt was rejected post-upload (channe
 phone-verified, >15min limit) — after verifying, re-upload succeeded 2026-06-18 (Volume 1,
 video id `iJSY4hHJEvs`). Re-uploaded again the same day after a cover-art/resolution rework
 (`CTlh_dCV59g`). **Vol 1 was REMADE 2026-06-20** via the pick-your-own-tracklist flow (12
-hand-picked tracks, sunbeam-led custom order, reused cover, flex-start frame) — **current/live
-Vol 1 = `I5coDMkqJb0`** (private). Several stale private uploads need a MANUAL Studio delete (the
-`youtube.upload` scope can't): `ZgKWu_2P1Ds` (accidental duplicate — see the upload memory's
-"don't relaunch off a wmic check" lesson), `Pme0S8T7fwU` (botched old-layout build), plus the
-superseded `CTlh_dCV59g`/`iJSY4hHJEvs`.
+hand-picked tracks, sunbeam-led custom order, reused cover, flex-start frame), then re-cut
+(nocturne -12s, rebuilt GPU-free via metadata `--llm none` + blurb restore) — **current/live
+Vol 1 = `NvWhiKOvEOI`** (private, 34:07). Several stale private uploads need a MANUAL Studio
+delete (the `youtube.upload` scope can't): `I5coDMkqJb0` (pre-trim), `ZgKWu_2P1Ds` (accidental
+duplicate — see the upload memory's "don't relaunch off a wmic check" lesson), `Pme0S8T7fwU`
+(botched old-layout build), plus the superseded `CTlh_dCV59g`/`iJSY4hHJEvs`.
 Per guideline #2, only handle in-scope failure modes: generation timeouts, invalid audio
 formats at compile, YouTube rate limits.

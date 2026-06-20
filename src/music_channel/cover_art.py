@@ -47,7 +47,7 @@ MARGIN, PAD = 40, 40     # outer dark margin / inner card padding
 # the remaining ~35% on the right.
 WIN_W, WIN_H = 1248, 920
 
-BG = (20, 19, 23)
+BG = (0, 0, 0)
 CARD = (237, 231, 220)
 INK = (27, 27, 30)
 RED = (177, 45, 38)
