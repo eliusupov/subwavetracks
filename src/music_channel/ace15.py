@@ -61,7 +61,7 @@ GUIDANCE = 1.0                        # turbo ignores CFG; kept explicit
 # run (the orchestrator shells out without flags, so it picks these up); pass --no-lora to
 # disable or --lora/--lora-scale to override. If the adapter dir is absent we warn + skip.
 DEFAULT_LORA = r"D:\ai-music\lora\liquid_dnb\final"
-DEFAULT_LORA_SCALE = 0.35
+DEFAULT_LORA_SCALE = 0.403   # unified vocals+instrumentals default (user 2026-06-21)
 
 FALLBACK_LYRICS = (
     "[verse]\nLate night city glow\nWhispers come and go\n\n"

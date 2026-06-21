@@ -88,12 +88,19 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
         details.append(f"in {key}")
     meta = (" (" + ", ".join(details) + ")") if details else ""
 
+    # Male/female-oriented perspective from the voice descriptor ("female" before "male"
+    # since "female" contains "male"). Instrumental/no-voice tracks get no perspective line.
+    g = (voice or "").lower()
+    persp = (" Write the lyrics from a woman's first-person perspective." if "female" in g
+             else " Write the lyrics from a man's first-person perspective." if "male" in g
+             else "")
     user = (
-        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline} "
-        "The track is instrumental-led: open with an [inst] section, then ONE short "
-        "2-line verse, an [inst] break, then a [chorus] of ONE short repeated hook "
-        "line (the song's emotional centre), and end on an [inst] section. Vocals "
-        "are sparse, soulful accents floating over an instrumental bed."
+        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline}{persp} "
+        "The track is instrumental-led but carries a fuller vocal arc: open with an "
+        "[inst] section, then a short 2-line [verse], an [inst] break, a second short "
+        "2-line [verse], a short 2-line [chorus], an [inst] break, a short 2-line "
+        "[bridge], then repeat the [chorus], and end on an [inst] section. Keep the "
+        "sung lines short and sparse over the instrumental bed."
     )
     system = _lyrics_system(style, lyric_style or DEFAULT_LYRIC_STYLE, voice)
     body = {

@@ -4,4 +4,4 @@
 name: liquid_dnb_breakdown
 base: liquid_dnb
 prompt_add: "arranged around dramatic dynamics, extended atmospheric half-time breakdown sections that erupt into emotive double-time drops, big melodic build-ups with cinematic risers and reverse-reverb swells into each drop, constant tension and release, an ever-changing structure that keeps shifting"
-length_range_sec: [180, 210]
+length_range_sec: [180, 240]   # max +30s in line with the base (user 2026-06-21)
