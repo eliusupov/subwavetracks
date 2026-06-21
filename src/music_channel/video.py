@@ -55,7 +55,7 @@ DEFAULT_CODEC = "h265"
 #     translucent white, reacting to the FINAL mixed audio. The winning spec from testing:
 #     3px line / 2px gap, 0.35 opacity, 130px tall @1080p.
 EQ_OPACITY = 0.35
-EQ_REF_H = 130          # EQ strip height @1080p
+EQ_REF_H = 78           # EQ strip height @1080p (line length, cut 40% from 130)
 EQ_REF_LINE = 3         # bar line width px @1080p
 EQ_REF_GAP = 2          # gap between bars px @1080p
 ZOOM_AMP = 0.05         # zoom (1-cos) coefficient -> ~+10% peak zoom-in toward the focal point
