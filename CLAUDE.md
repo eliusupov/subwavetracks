@@ -681,7 +681,22 @@ tiers AUDIO quality by video resolution** (4K → high-bitrate Opus tier, ≤144
 ~126k AAC); `--res {1440,2160,4k}` flag, orchestrator passes none so all videos are 4K;
 codec default also switched H.264→**H.265** the same day (`--codec {h264,h265}`, ~half the
 4K file size, zero audio impact — audio is a separate AAC stream); `cover_art.py` also
-renders the frame natively at 4K now via `RENDER_SCALE=2`) — first 2 mixes built**,
+renders the frame natively at 4K now via `RENDER_SCALE=2`) — first 2 mixes built**.
+**ANIMATED COVER — `video.py` now defaults to a soft zoom + reactive EQ (2026-06-21, the
+channel's "alive cover" differentiator):** every compile renders (1) a SOFT zoom-in/out of the
+still that **converges on the girl** — her face is auto-located per cover with an anime-face
+cascade (`assets/lbpcascade_animeface.xml`, MIT; real-photo detectors fail on anime), largest
+detection wins, aim a touch below it; fallback center-right `(0.60,0.40)`; `--zoom-focus fx,fy`
+overrides. The zoom is **ZERO-distortion** (flat scale of the high-res still, NOT depth parallax —
+parallax smears occluded edges, rejected by the user), pre-rendered ONCE as a 16s SEAMLESS
+(`1-cos`) loop, **supersampled `ZOOM_SS=1.5` → downscale** to kill zoompan integer jitter, then
+`-stream_loop`ed so the long encode stays cheap; `ZOOM_AMP=0.05` (~+10% peak). And (2) a
+full-width bottom **reactive EQ** (ffmpeg `showfreqs` driven by the FINAL mixed audio) carved into
+thin lines (a `geq` comb: **3px line / 2px gap**), translucent white (**opacity 0.35**), 130px tall
+@1080p — all resolution-scaled. `--no-zoom`/`--no-eq` disable; both ON by default so the whole flow
+(`run_full_flow.py` shells `video.py`) gets it automatically. DepthFlow parallax (`cover_depth.py`)
+was explored first but parallax distortion was unacceptable — see the `animated-cover-zoom-eq`
+memory and `improver/DEPTHFLOW_ANIMATED_COVERS.md`),
 **retro box-art cover frame (`cover_art.py`,
 redesigned 2026-06-17) for videos after Vol1/Vol2** — white/blue/red/yellow chamfered-panel
 template with mobile-suit-HUD-influenced details (corner viewfinder brackets, colored
