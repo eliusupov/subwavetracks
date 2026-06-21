@@ -1,0 +1,13 @@
+# Male-vocal liquid DnB — emotive raw rock-edged delivery, DESCRIBED not named.
+# (Naming Chester Bennington / Linkin Park made ACE render rock, so the persona is
+# encoded purely as vocal traits and kept firmly anchored to drum & bass.) Fork of
+# liquid_dnb: inherits the whole instrumental bed; overrides only the sung voice +
+# lyric themes. Renders only with ALLOW_VOCALS=1 (channel is INSTRUMENTAL_ONLY).
+name: liquid_dnb_male_chester
+base: liquid_dnb
+vocal:
+  voice: "strictly male high-tenor vocal, no female voices, gritty and raw yet clear and bright, huge dynamics from hushed near-whisper verses to soaring powerful belted hooks with controlled raspy distortion, raw and cathartic emotion, riding the liquid drum and bass groove"
+  language: en
+# Emotive lyric themes/moods (fed to the regular-flow lyric LLM via vocal_guideline).
+moods: ["cathartic", "anguished", "defiant", "yearning", "resolute", "raw"]
+themes: ["inner struggle and release", "breaking free", "numbness and feeling again", "holding on through the dark", "scars and resilience", "screaming into the night"]

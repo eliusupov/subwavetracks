@@ -1,0 +1,60 @@
+# ============================================================================
+#  GENRE SPEC — one intake file per new genre, consumed by the genre-initiator
+#  tuner (genre-initiator/tuner/build_dataset.py + annotate.py) and the playbook.
+#  Copy to genre-initiator/specs/<genre>.yaml and fill in. See NEW_GENRE_PLAYBOOK.md.
+# ============================================================================
+
+genre: my_genre                     # slug — must match config/genres/<genre>.yaml `name`
+display_name: "My Genre"            # human label (also the ACE caption anchor)
+
+# --- LoRA training material -------------------------------------------------
+# All heavy audio/tensors live on D: (NEVER C: — see CLAUDE.md). The workspace
+# and lora_out dirs are created under D: automatically.
+source_url: "https://www.youtube.com/watch?v=XXXXXXXXXXX"   # reference mix/playlist
+workspace: 'D:\ai-music\my_genre-tuner-workspace'
+lora_out:  'D:\ai-music\lora\my_genre'        # final adapter -> <lora_out>\final
+
+# Which chapters of the downloaded mix to slice into training tracks.
+#   "all"        -> every chapter (use when you want the whole mix, e.g. all 22)
+#   [2, 5, 8]    -> explicit chapter indices (see `build_dataset.py --spec ... --list`)
+selection: "all"
+edge_trim_sec: 5.0                  # skip the beatmatched crossfade at each boundary
+min_slice_sec: 40.0                 # warn if a slice is shorter than this after trim
+
+# --- annotation -------------------------------------------------------------
+# Style caption prepended to every track's auto caption (bpm/key appended).
+# Make this describe the GENRE broadly (the LoRA learns this association).
+base_style: "describe the core genre sound here, several comma-separated cues"
+language: en
+
+# Instrumental policy:
+#   instrumental_only: true  -> EVERY track tagged [Instrumental]; Whisper is skipped
+#                               entirely (fast). Use only for FULLY instrumental genres.
+#   false (recommended)      -> AUTO-DETECT per track: Whisper transcribes each non-forced
+#                               track; >= vocal_min_chars of text -> vocal (lyrics kept),
+#                               otherwise -> instrumental. Handles mixed-vocal genres.
+#   instrumental_slugs        -> force specific tracks instrumental by slug substring
+#                               (skips transcription for them), used when false.
+instrumental_only: false
+# AUTHORITATIVE (recommended when you know the tracklist by ear): explicit vocal slice
+# numbers (the leading NN of dataset/NN_*.wav). When set, ONLY these are vocal and Whisper
+# auto-detect is bypassed (those tracks are still transcribed for lyrics). Far more reliable
+# than auto-detect on slowed/chopped vocals. Leave unset/empty to use auto-detect.
+vocal_tracks: []                   # e.g. [4, 8, 13, 14, 21, 22]
+instrumental_slugs: []
+vocal_min_chars: 25                # auto-detect only: transcription >= this many chars => vocal
+
+# librosa BPM sanity. DnB needs bpm doubled when librosa half-times it; slow genres
+# (lofi, vaporwave, ~70-90 bpm) must NOT be doubled. If a detected bpm is BELOW
+# bpm_floor it is doubled; set 0 to disable doubling entirely.
+bpm_floor: 0
+
+# --- inference wiring (written into config/genres/<genre>.yaml `lora:` block) -
+lora_scale: 0.35                    # default LoRA strength at generation time
+
+# --- cover art (per-genre theme; auto_cover.py --prompt / build_cover) -------
+# The retro frame + upload stay on the SUB WAVE TRACKS channel; only the inner
+# illustration changes per genre. Keep whatever subject the channel wants.
+cover_prompt: >-
+  describe the per-genre cover illustration here — fitting the genre's aesthetic,
+  full-body subject in frame, dynamic composition

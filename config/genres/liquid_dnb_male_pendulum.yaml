@@ -2,6 +2,17 @@
 # Ported from the old config/vocals/vocal_male_pendulum persona.
 name: liquid_dnb_male_pendulum
 base: liquid_dnb
+# Pendulum's MUSIC style as the lead caption token (build_caption uses display_name).
+# Rock-infused electronic drum & bass: heavy live-feel breakbeats, buzzing reese bass,
+# anthemic synth leads — kept anchored to drum & bass so it doesn't drift to plain rock.
+display_name: "Pendulum-style rock-infused liquid drum and bass, heavy breakbeats, buzzing reese bass and anthemic synth leads"
+# Generate across the tempo range the Pendulum LoRA actually learned (the curated
+# In Silico + 4 Immersion dataset spanned ~136-184 BPM after half-time correction),
+# instead of the base's fixed 174. pick_bpm samples a random value in this range per run.
+bpm_range: [136, 184]
 vocal:
-  voice: "natural emotive male vocal, breathy and slightly raspy, live studio take, soaring anthemic tenor anchored in a full-bodied grounded chest voice, rock-influenced and passionate, in the style of Pendulum and Rob Swire"
+  voice: "strictly male vocal in the style of Rob Swire of Pendulum, no female voices, a commanding melodic straight-sung tenor (not a screamer) with a high agile range reaching bright airy falsetto, clean and slightly nasal with a polished processed sheen, anthemic stadium hooks soaring over heavy rock-infused drum and bass, emotive, powerful and double-tracked"
   language: en
+  # Lyric THEMES/subject-world distilled from the 25 training songs (NOT band-named) — feeds
+  # lyrics_llm.generate_lyrics so generated lyrics land in the same emotional territory.
+  lyric_style: "Dark, defiant anthems of inner conflict and survival: the war between two sides of the self, rebellion against forces that try to control or crush you, alienation and standing apart, escape and transformation. Charged with paranoia, adrenaline and hard-won catharsis, drawn in vivid elemental and dystopian nocturnal imagery — fire, storms, drowning waves, neon nights on the edge of an apocalypse. Emotive and powerful, restless and intense."

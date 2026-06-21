@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
 from music_channel import lyrics_llm, session
 from music_channel.profiles import (
-    build_caption, is_instrumental, load_genre, pick_bpm, pick_duration,
+    build_caption, is_instrumental, load_genre, lora_for, pick_bpm, pick_duration,
     vocal_guideline, vocal_keyscale,
 )
 
@@ -126,9 +126,12 @@ def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) ->
                 out[name] = fixed
                 continue
             rng = random.Random(seeds[name])
+            vocal = genre.get("vocal") or {}
             text = lyrics_llm.generate_lyrics(
                 vocal_guideline(genre, rng),
                 bpm=pick_bpm(genre, rng), seed=seeds[name],
+                style=genre.get("display_name", genre.get("name")),
+                lyric_style=vocal.get("lyric_style"), voice=vocal.get("voice"),
             )
             out[name] = text or FALLBACK_LYRICS
     finally:
@@ -206,11 +209,13 @@ def main() -> None:
                     help="override the profile caption (the DnB target for a remix)")
     ap.add_argument("--instrumental", action="store_true",
                     help="force instrumental (no sung vocals) — the remix default")
-    ap.add_argument("--lora", default=DEFAULT_LORA,
-                    help=f"PEFT LoRA adapter dir to load onto the DiT (default: the liquid-DnB "
-                         f"style adapter {DEFAULT_LORA})")
-    ap.add_argument("--lora-scale", type=float, default=DEFAULT_LORA_SCALE,
-                    help=f"LoRA influence 0-1 (default {DEFAULT_LORA_SCALE}; lower = blend with base)")
+    ap.add_argument("--lora", default=None,
+                    help="PEFT LoRA adapter dir to load onto the DiT. Default: resolve the FIRST "
+                         f"profile's `lora.path` (see profiles.lora_for), else the channel default "
+                         f"{DEFAULT_LORA}. Explicitly pass to override per-run.")
+    ap.add_argument("--lora-scale", type=float, default=None,
+                    help=f"LoRA influence 0-1. Default: the profile's `lora.scale`, else "
+                         f"{DEFAULT_LORA_SCALE}. Lower = blend with base.")
     ap.add_argument("--no-lora", action="store_true", help="disable the default style LoRA (base DiT only)")
     ap.add_argument("--steps", type=int, default=STEPS,
                     help=f"DiT inference steps (default {STEPS}; turbo sweet spot. Try 12 for less "
@@ -229,13 +234,23 @@ def main() -> None:
     seeds = {p: (args.seed if args.seed is not None else random.randint(0, 2**31 - 1))
              for p in args.profiles}
 
-    lora_path = None if args.no_lora else args.lora
+    # Per-profile LoRA (genre-initiator): resolve the FIRST profile's `lora:` block,
+    # falling back to the channel default. All profiles in one ACE call share ONE LoRA
+    # (the DiT loads a single adapter), so don't mix genres in a single invocation.
+    prof_lora_path, prof_lora_scale = lora_for(genres[args.profiles[0]])
+    if args.no_lora:
+        lora_path, lora_scale = None, 1.0
+    else:
+        lora_path = args.lora or prof_lora_path or DEFAULT_LORA
+        lora_scale = (args.lora_scale if args.lora_scale is not None
+                      else prof_lora_scale if prof_lora_scale is not None
+                      else DEFAULT_LORA_SCALE)
     if args.lyrics_file:
         fixed = Path(args.lyrics_file).read_text(encoding="utf-8")
         lyrics = {p: fixed for p in args.profiles}   # fixed lyrics for all -> no lyric LLM
     else:
         lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
-    dit, llm = init_models(lora_path=lora_path, lora_scale=args.lora_scale)  # then ACE models load
+    dit, llm = init_models(lora_path=lora_path, lora_scale=lora_scale)  # then ACE models load
     for p in args.profiles:
         try:
             out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seeds[p],

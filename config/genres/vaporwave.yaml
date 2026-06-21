@@ -1,0 +1,101 @@
+# Genre profile — vaporwave (instrumental). First non-DnB genre, built via genre-initiator.
+# Slow, nostalgic, plunderphonic: slowed 80s/90s samples, lush chorus + gated reverb,
+# tape warble, city-pop / smooth-jazz / muzak textures, hazy mallrat dream.
+name: vaporwave
+display_name: "Vaporwave"            # ACE caption anchor (build_caption keys off this)
+
+# Module A — SA3 instrumental core prompt. Broad + atmospheric, NOT prescriptive about
+# energy/structure (the pools + variations carry that, per the anti-sameness design).
+music_prompt: "vaporwave, slowed-down nostalgic 80s and 90s sample-based music, lush chorus-drenched electric pianos and warm analog synth pads, smooth city-pop and smooth-jazz textures, tape warble with wow-and-flutter and vinyl warmth, gated-reverb drums and slow laid-back grooves, dreamy hazy reverb-soaked atmosphere, plunderphonic and surreal, lo-fi retro fidelity, mallsoft nostalgia"
+negative_prompt: "harsh, distorted, aggressive, fast tempo, modern EDM drop, clipping, muddy, thin weak bass, sterile digital brightness, noisy, off-key"
+
+# Base vaporwave is INSTRUMENTAL-ONLY (user, 2026-06-21: 2 instrumental profiles + 1 vocal).
+# The vocal-capable strain is the city-pop fork (vaporwave_citypop). NOTE: the LoRA DATASET
+# still includes the 6 vocal source tracks (spec vocal_tracks) so the adapter CAN sing — that
+# capability is exposed only by the citypop fork's vocal block.
+vocal:
+  instrumental: true
+
+# Per-genre style LoRA (genre-initiator). Points at the vaporwave adapter.
+lora:
+  path: 'D:\ai-music\lora\vaporwave\final'
+  scale: 0.35
+
+# Vaporwave is SLOW — classic slowed-sample tempo. Sampled into both engines' prompts.
+bpm_range: [70, 90]
+
+# --- per-run variation pools (build_prompt samples ONE of each) -------------
+# Harmony — vaporwave leans on lush jazzy city-pop chords, with some wistful minors.
+key_pool:
+  - "built on lush major-7th and 9th city-pop chords"
+  - "in a dreamy major key, warm and nostalgic"
+  - "in a wistful minor key, melancholic and hazy"
+  - "with smooth-jazz extended chords and gentle key changes"
+  - "in a bittersweet Lydian-tinged major, floating"
+  - "with chorus-detuned suspended chords, washed and dreamy"
+  - "in a mellow Dorian groove, soulful and laid-back"
+  - "with a slow ii-V-I jazz turnaround feel"
+# Lead instrument — the sampled-sounding voice carrying the melody.
+lead_pool:
+  - "led by a chorus-drenched DX7 electric piano"
+  - "led by a smooth slow saxophone solo"
+  - "led by a warm muted trumpet, lounge and intimate"
+  - "led by glassy FM synth bells and mallets"
+  - "led by lush sweeping analog synth-string pads"
+  - "led by a soft vibraphone melody"
+  - "led by a slowed pitched-down vocal-sample hook (wordless, chopped)"
+  - "led by a mellow nylon-string guitar lick"
+# Bass — vaporwave bass character (the ONLY pool ACE's build_caption also samples).
+bass_pool:
+  - "smooth warm fretless-style bass, round and mellow"
+  - "deep laid-back sub bass, soft and felt"
+  - "funky muted city-pop slap bass, restrained"
+  - "warm rounded analog synth bass"
+  - "soft upright-jazz-style walking bass"
+  - "plucky DX bass with a nostalgic 80s sheen"
+# Mood/energy.
+mood_pool:
+  - "nostalgic and hazy, like a faded VHS memory"
+  - "sunset mallsoft drift, dreamy and slow"
+  - "melancholic and wistful, bittersweet nostalgia"
+  - "late-night infomercial calm, surreal and serene"
+  - "weightless poolside reverie, warm and floating"
+  - "lonely neon-lit cityscape after midnight"
+  - "blissful and woozy, slowed and submerged"
+  - "elevator-muzak ease, smooth and unhurried"
+# effects_pool — vaporwave production touches. OFF by default channel-wide
+# (ENABLE_EFFECTS=False); kept for re-enable per-run.
+effects_pool:
+  - "heavy tape warble, wow and flutter pitch drift"
+  - "lush chorus and dimension-style stereo widening"
+  - "long gated-reverb and plate-reverb washes"
+  - "vinyl crackle, tape hiss and cassette warmth"
+  - "slowed and pitched-down sample chops"
+  - "tape-stop and reel-rewind transitions"
+  - "dub-style delay throws on the lead"
+  - "lo-fi bitcrush and sample-rate reduction haze"
+
+prompt_variations:
+  - "a slowed pitched-down sample hook woven through"
+  - "a chorus-drenched Rhodes/EP solo section"
+  - "a stripped reverb-soaked breakdown of just pads, then the groove returns"
+  - "a smooth saxophone counter-melody"
+  - "vinyl crackle and tape hiss laid under everything"
+  - "a wistful key change lifting the final section"
+  - "a woozy tape-warble wobble through the bridge"
+  - "shimmering FM bells answering the lead"
+  - "a lonely muted-trumpet refrain"
+  - "a gentle gated-reverb drum fill into the next section"
+  - "surreal mallsoft ambience and distant crowd murmur"
+  - "an extended dreamy outro that slowly tape-stops"
+
+# Instrumental-only genre — only length_range_sec is needed. Vaporwave tracks breathe.
+length_range_sec: [150, 240]
+
+# Module D — background art + metadata
+visual_prompt: "vaporwave aesthetic, pink and teal neon grid horizon, Roman marble bust, palm trees, retro 80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic haze, highly detailed"
+visual_negative_prompt: "text, watermark, blurry, low quality, harsh, modern"
+title_template: "{{ theme }} | Vaporwave Mix | Vol {{ volume }}"
+moods: ["Nostalgic", "Dreamy", "Hazy", "Melancholic", "Surreal"]
+themes: ["Sunset Mall", "Neon City", "Faded Memory", "Poolside", "Midnight Drive"]
+hashtags: ["vaporwave", "mallsoft", "aesthetic", "retrowave", "chillsynth", "lofi", "80smusic", "nostalgia"]

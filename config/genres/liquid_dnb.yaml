@@ -25,8 +25,17 @@ vocal:
   voice: "natural relaxed female vocal, breathy and emotive, live studio take"
   language: en
 
-# Pinned to 174 BPM (canonical DnB tempo) — all liquid forks inherit this.
-bpm_range: [174, 174]
+# Common DnB tempo range (core 170-180, centered on the canonical 174) — gives natural
+# tempo variety instead of locking every track to 174. All liquid forks inherit this
+# (pendulum overrides to its LoRA's 136-184; psychedelic widens to 165-180).
+bpm_range: [170, 180]
+
+# Per-genre style LoRA (ace15.py loads the FIRST profile's adapter; forks inherit this).
+# Resolved by profiles.lora_for -> ace15. Matches the previous hardcoded channel default,
+# so behavior is unchanged. A new genre points this at its OWN trained adapter.
+lora:
+  path: 'D:\ai-music\lora\liquid_dnb\final'
+  scale: 0.35
 
 # --- Per-run musical variation (music.py samples ONE from each *_pool) -------
 # key_pool varies the tonality/harmony so melodies differ run-to-run; liquid is

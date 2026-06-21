@@ -419,6 +419,38 @@ reference centroid + BPM/key/quality + an anti-boring variety battery). Its own 
 swapped 2026-06-18 — see below), load→synthesize→unload, `--llm gemma` fallback. **See
 `profile_baker/CLAUDE.md` for the full process, commands, scoring and resume-here state.**
 
+### Adding a NEW genre — `genre-initiator/` (2026-06-21)
+
+The channel was single-genre (liquid DnB) by construction. To add another genre **with its
+own trained LoRA** (the part that made DnB land), use **`genre-initiator/`** + the
+**`new-genre` skill** + the **`genre-initiator` agent**. Decisions locked: **per-profile
+LoRA** (each `config/genres/<genre>.yaml` carries a `lora: {path, scale}` block, resolved by
+`profiles.lora_for` → `ace15.py`, falling back to the old hardcoded `DEFAULT_LORA`; liquid_dnb
+now has an explicit block so behavior is unchanged) and **same channel, new series** (reuse
+SUB WAVE TRACKS brand/frame/upload; only music+profile+LoRA+cover *illustration* change).
+Process = stages in `genre-initiator/NEW_GENRE_PLAYBOOK.md`: **0 RESEARCH the genre (mandatory,
+user rule — WebSearch sound/vocals/visual; NEVER assume from the name)** → intake spec → author
+profile **+ 2–3 forks** (via `craft-music-prompt`) → build LoRA dataset
+(`genre-initiator/tuner/build_dataset.py`, spec-driven, generic) → annotate (`annotate.py`) → ACE
+preprocess (`fixed --preprocess`, needs `--output-dir`, EXITS after; `rm -rf tensors_xl` before
+re-preprocessing or it skips existing tensors) → train (`fixed`, xl_turbo, ~1 hr) → wire → validate
+(scale sweep + quality gate + **chroma-check for originality**). Run ace15 under **`.venv-ace15`**
+(not `.venv`). The top-level `tuner/` stays liquid-DnB-hardcoded and untouched; generic versions
+live in `genre-initiator/tuner/` (incl. `vocal_tracks` explicit override — list the vocal slice
+numbers when known by ear, beats Whisper auto-detect).
+**Lyrics/naming/blurb are now GENRE-AWARE** (was DnB-hardcoded): `lyrics_llm` takes a `style`
+(=`display_name`) + the profile's `vocal.voice`/`vocal.lyric_style`, threaded via
+`ace15.write_lyrics`, `name_tracks.style_for`, `metadata` blurb (defaults = DnB, unchanged).
+**Orchestrator caveat:** the default profile glob is "every `config/genres/*.yaml`", so always
+generate a non-DnB genre with explicit `--profile <genre>` (one LoRA per ACE call — never mix
+genres in one call). **First genre built this way: `vaporwave`** — TRAINED + VALIDATED (adapter
+`D:\ai-music\lora\vaporwave\final`, 400ep loss 0.69; validation PQ 8.03/CE 7.56, chroma 0.69 =
+original). Research-corrected mid-build: vaporwave is mostly instrumental, vocals are
+chopped/slowed smooth-jazz/city-pop *samples*. Ships **3 profiles (user): `vaporwave` +
+`vaporwave_mallsoft` = instrumental-only, `vaporwave_citypop` = vocal-capable** (`vocal.voice` +
+`lyric_style`). `bpm_floor: 0` (slow genre); covers girl-centric + vaporwave-themed via the spec
+`cover_prompt`. See the `genre-initiator` memory.
+
 ### Image generation — dual engine + Real-ESRGAN upscale (2026-06-18)
 
 `art.py` (runs under `D:\ai-music\.venv`) renders the single still per video — 16:9 for

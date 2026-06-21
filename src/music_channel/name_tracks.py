@@ -32,6 +32,24 @@ def vibe_for(profile: str) -> str:
     return profile.replace("_", " ")
 
 
+def style_for(profile: str) -> str:
+    """The genre style string (display_name) for naming — genre-aware titles. A naming
+    session is one genre family (one LoRA per ACE call), so the first track's style covers
+    the folder. Resolves base: inheritance for forks; falls back to the DnB default."""
+    seen = set()
+    name = profile
+    while name and name not in seen:
+        seen.add(name)
+        f = GENRES / f"{name}.yaml"
+        if not f.exists():
+            break
+        c = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        if c.get("display_name"):
+            return c["display_name"]
+        name = c.get("base")
+    return "liquid drum and bass"
+
+
 def sanitize(name: str) -> str:
     name = name.strip().strip('"').splitlines()[0].lower()
     name = re.sub(r"[^a-z0-9 \-]", "", name).strip()
@@ -75,6 +93,7 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
     names = lyrics_llm.generate_names(
         [vibe_for(profile) for profile, _seed, _path in tracks],
         length_hint="exactly 1 or 2 words",
+        style=style_for(tracks[0][0]) if tracks else "liquid drum and bass",
     )
     lyrics_llm.unload_model()
 

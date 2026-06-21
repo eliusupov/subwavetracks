@@ -1,0 +1,38 @@
+# Genre spec — vaporwave (instrumental). First genre built via the genre-initiator.
+genre: vaporwave
+display_name: "Vaporwave"
+
+# --- LoRA training material ---
+source_url: "https://www.youtube.com/watch?v=QRMPfEnltdM"
+workspace: 'D:\ai-music\vaporwave-tuner-workspace'
+lora_out:  'D:\ai-music\lora\vaporwave'
+
+selection: "all"            # all 22 tracks of the mix (user)
+edge_trim_sec: 5.0
+min_slice_sec: 40.0
+
+# --- annotation ---
+# Vaporwave: slowed-down 80s/90s samples, lush chorus/reverb, tape warble, smooth
+# city-pop / smooth-jazz / muzak sources, plunderphonic, nostalgic and hazy.
+base_style: "vaporwave, slowed-down nostalgic 80s and 90s samples, lush chorus and gated reverb, tape warble and wow-and-flutter, smooth city-pop and smooth-jazz textures, dreamy hazy mallrat mood, plunderphonic"
+language: en
+
+# Vaporwave is MIXED — SOME tracks have vocals (user, 2026-06-21). The user identified the
+# vocal tracks BY EAR (authoritative — Whisper mangles slowed/chopped vaporwave vocals):
+#   04 Waterfront Dining, 08 27 U H F, 13 Sega64, 14 TUPPERWAVE, 21 midnight premiere, 22 ghost
+instrumental_only: false
+vocal_tracks: [4, 8, 13, 14, 21, 22]
+instrumental_slugs: []
+
+# Vaporwave is SLOW (~60-90 bpm) — do NOT double librosa half-time detections.
+bpm_floor: 0
+
+# --- inference wiring ---
+lora_scale: 0.35            # starting point; sweep 0.30-0.40 at validation
+
+# --- cover art (per-genre; vaporwave aesthetic, ALWAYS a girl) ---
+cover_prompt: >-
+  vaporwave aesthetic cover — a stylish anime girl as the centerpiece, full-body in frame,
+  amid classic vaporwave iconography: a glowing pink-and-teal neon grid horizon, Roman
+  marble bust, palm trees, retro 80s computer and CRT monitor, glitchy VHS scanlines,
+  Japanese katakana text, sunset gradient sky in magenta and cyan, dreamy nostalgic haze

@@ -1,0 +1,34 @@
+# City-pop-leaning vaporwave — brighter, more melodic and groovier than the base, leaning on
+# the Japanese city-pop source material (sax, Rhodes, slap bass) but still slowed/hazy/vapor.
+# The most "songful" strain; stays in the slow range the LoRA learned. Delta on top of vaporwave.
+name: vaporwave_citypop
+base: vaporwave
+display_name: "City Pop Vaporwave"
+prompt_add: "Japanese city-pop-leaning vaporwave, brighter and more melodic, warm late-70s/80s city-pop chords, expressive sax and Rhodes leads, gentle funky groove, chorus-soaked guitars, sophisticated jazzy harmony, slowed and tape-warm but songful and uplifting, neon-city nostalgia"
+# THE vocal-capable vaporwave profile (user, 2026-06-21). Overrides the base's instrumental
+# flag with a voice + lyric character. City pop is the vocal-bearing strain — its "vocals" are
+# the chopped/slowed 80s-90s city-pop/R&B samples. Sings only when vocals are enabled
+# (ALLOW_VOCALS / per-kind vocal takes); the LoRA learned vocals from the 6 vocal source tracks.
+vocal:
+  voice: "dreamy reverb-drenched female vocal, breathy and nostalgic, slightly slowed and hazy, retro 80s city-pop"
+  language: en
+  lyric_style: "City-pop-leaning vaporwave: the voice is a chopped, slowed, reverb-soaked sample-like accent, never wall-to-wall. Write EXTREMELY sparse, repetitive, dreamy hooks in the world of 80s/90s city pop, smooth jazz and R&B: love, longing, neon nights, summer, the seaside highway, faded memory. A few short repeated phrases (loop-like), hazy and abstract, more feeling than story."
+# Slightly more upbeat than base, but still within the slow LoRA range.
+bpm_range: [82, 95]
+lead_pool:
+  - "led by an expressive smooth saxophone"
+  - "led by a warm chorus-soaked Rhodes"
+  - "led by clean funky chorus guitar licks"
+  - "led by a bright DX7 electric-piano melody"
+  - "led by a melodic muted-trumpet line"
+  - "led by a slowed city-pop vocal-sample hook"
+prompt_variations:
+  - "a sophisticated city-pop sax solo over a gentle groove"
+  - "funky muted guitar and Rhodes trading licks"
+  - "a bright key-change lift into the final chorus"
+  - "a slowed pitched-down city-pop vocal hook"
+  - "warm walking-ish bass under shimmering keys"
+  - "a nostalgic neon-drive groove, tape-warm"
+moods: ["Nostalgic", "Uplifting", "Sophisticated", "Warm", "Dreamy"]
+themes: ["Neon Drive", "Tokyo Night", "Summer Romance", "City Lights", "Seaside Highway"]
+hashtags: ["citypop", "vaporwave", "シティポップ", "aesthetic", "retro", "80s", "japanesemusic", "nostalgia"]

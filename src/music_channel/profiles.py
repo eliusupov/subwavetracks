@@ -184,6 +184,25 @@ def pick_duration(genre: dict, rng: random.Random, instrumental: bool = True) ->
     return rng.randint(int(lo), int(hi))
 
 
+def lora_for(genre: dict) -> tuple[str | None, float | None]:
+    """Per-profile LoRA adapter (path, scale) from the optional `lora:` block.
+
+    A genre yaml may carry::
+
+        lora:
+          path: 'D:\\ai-music\\lora\\<genre>\\final'
+          scale: 0.35
+
+    so each genre selects its OWN trained adapter (the channel is single-LoRA per
+    ACE call, so all profiles in one run must share a genre/LoRA). Returns (None,
+    None) when the profile sets nothing — the caller (`ace15.py`) then falls back
+    to its channel-default `DEFAULT_LORA`/`DEFAULT_LORA_SCALE`. See the
+    genre-initiator playbook.
+    """
+    lora = genre.get("lora") or {}
+    return lora.get("path"), lora.get("scale")
+
+
 def vocal_keyscale(genre: dict) -> str:
     """The key to pin for ACE-Step (profile `vocal.keyscale` or a low-minor default)."""
     return (genre.get("vocal") or {}).get("keyscale", DEFAULT_KEYSCALE)

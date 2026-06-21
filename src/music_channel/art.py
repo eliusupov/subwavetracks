@@ -102,7 +102,8 @@ FLUX_TRUE_CFG_SCALE = 4.0   # >1 activates real negative-prompt CFG (2nd pass/st
 SDXL_STEPS = 35
 SDXL_GUIDANCE = 7.0
 SDXL_HIGH_NOISE_FRAC = 0.8  # base handles steps [0, 0.8), refiner finishes [0.8, 1.0)
-ANIME_STEPS = 35            # DPM++ 2M Karras converges well at 30-35
+ANIME_STEPS = 50            # wai: DPM++ 2M Karras, 50 steps per user
+WAI_GUIDANCE = 8.0          # wai-specific CFG (kept separate so sdxl/DreamShaper stays at SDXL_GUIDANCE)
 # Animagine XL 3.1 recommended negatives (quality tags + anatomy); applied by _run_sdxl in
 # addition to NEGATIVE_CORE. The generic SDXL refiner is NOT used -- it degrades quality on
 # fine-tuned checkpoints like Animagine.
@@ -347,7 +348,7 @@ def _run_anime(pipe, prompt: str, seed: int, width: int, height: int, negative: 
     return pipe(
         prompt=full_prompt, negative_prompt=full_negative,
         width=width, height=height,
-        num_inference_steps=ANIME_STEPS, guidance_scale=SDXL_GUIDANCE,
+        num_inference_steps=ANIME_STEPS, guidance_scale=WAI_GUIDANCE,
         generator=gen,
     ).images[0]
 

@@ -1,0 +1,64 @@
+# ============================================================================
+#  GENRE PROFILE template -> config/genres/<genre>.yaml
+#  Compiled per-engine by profiles.py (see the craft-music-prompt skill).
+#  KEY RULE: rich != fixed. Keep music_prompt broad; put the specificity + variety
+#  in the *_pool lists (one sampled per run) and prompt_variations (two per run).
+# ============================================================================
+name: my_genre
+display_name: "My Genre"            # ACE caption anchor + metadata fallback
+
+# Module A — SA3 instrumental core prompt (broad, NOT over-prescriptive about energy).
+music_prompt: "the core genre sound, broadly; instrumentation, texture, fidelity cues"
+negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin, lifeless"
+
+# Vocal block.
+#   Fully instrumental genre -> `instrumental: true` (no sung vocals, no vocal takes).
+#   Genre that sings -> give `voice` (timbre/delivery, appended to the ACE caption) AND
+#   `lyric_style` (the lyric CHARACTER + subject world from your STAGE-0 research). Both feed
+#   lyrics_llm so lyrics/titles/blurb match the genre instead of defaulting to liquid DnB.
+vocal:
+  voice: "<timbre + delivery, e.g. 'dreamy reverb-drenched female vocal, hazy retro 80s'>"
+  language: en
+  lyric_style: "<what the lyrics are LIKE for this genre — delivery, structure (sparse/looping?), and subject world (love/night/nostalgia/...). Research-backed.>"
+  # OR, for a no-vocals genre, replace the three lines above with:  instrumental: true
+
+# Per-genre style LoRA (genre-initiator). path -> <lora_out>\final from the spec.
+lora:
+  path: 'D:\ai-music\lora\my_genre\final'
+  scale: 0.35
+
+bpm_range: [90, 90]                 # canonical tempo for the genre (sampled into the prompt)
+
+# --- per-run variation pools (build_prompt samples ONE of each) -------------
+key_pool:
+  - "in a warm minor key"
+  - "in a bright major key"
+lead_pool:
+  - "led by <instrument A>"
+  - "led by <instrument B>"
+bass_pool:                          # the ONLY pool ACE's build_caption also samples
+  - "<bass character A>"
+  - "<bass character B>"
+mood_pool:
+  - "<mood/energy A>"
+  - "<mood/energy B>"
+# effects_pool is OFF by default channel-wide (ENABLE_EFFECTS=False); keep for re-enable.
+effects_pool: []
+
+prompt_variations:                  # SA3 samples 2 of these per run
+  - "<extra colour A>"
+  - "<extra colour B>"
+  - "<extra colour C>"
+
+# Length per kind (instrumental vs sung-vocal). Instrumental-only genres only need
+# length_range_sec.
+length_range_sec: [150, 210]
+vocal_length_range_sec: [117, 165]
+
+# Module D — background art + metadata
+visual_prompt: "fitting still-background description for the genre"
+visual_negative_prompt: "text, watermark, blurry, low quality"
+title_template: "{{ theme }} | My Genre Mix | Vol {{ volume }}"
+moods: ["MoodA", "MoodB", "MoodC"]
+themes: ["ThemeA", "ThemeB", "ThemeC"]
+hashtags: ["tag1", "tag2", "tag3"]

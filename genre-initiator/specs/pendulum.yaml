@@ -1,0 +1,29 @@
+# Pendulum-style DnB LoRA — artist/style adapter for the liquid_dnb_male_pendulum profile.
+# NOT a new genre: it still ships under liquid DnB; this adapter just teaches ACE the
+# Pendulum sound (rock-infused breakbeat DnB + Rob Swire vocals). Dataset = 25 full
+# studio tracks (2 playlists), sliced into <=240s clips by tuner/slice_playlist.py
+# (NOT build_dataset.py — that one slices a single DJ mix by chapters).
+
+genre: pendulum
+display_name: "Pendulum-style rock-infused liquid drum and bass, heavy breakbeats, buzzing reese bass and anthemic synth leads"
+workspace: D:\ai-music\pendulum-tuner-workspace
+
+# Caption stem prepended to every clip (annotate.py appends vocal/instr + bpm + key).
+base_style: "rock-infused electronic drum and bass in the style of Pendulum, heavy live-feel breakbeats, buzzing reese bass, distorted synth leads, anthemic stadium energy"
+
+# Pendulum is ~170-175 BPM DnB; librosa half-times it, so double anything under 120 (as DnB).
+bpm_floor: 120
+
+# Pendulum SINGS (Rob Swire) on many tracks but plenty of clips are instrumental
+# (intros, breakdowns, the back half of a song). Let Whisper auto-detect per clip:
+# leave instrumental_only unset, no vocal_tracks list -> each clip transcribed and
+# classified vocal/instrumental by lyric length.
+language: en
+vocal_min_chars: 25
+
+# Source playlists (documentary; the dataset was built with slice_playlist.py, not from here).
+# CURATED (user, 2026-06-21): FULL In Silico album + only 4 from Immersion -> 14 tracks, 28 clips.
+source_playlists:
+  - "https://youtube.com/playlist?list=PL9AnroPjNnk0ukW3RvRQlbxA6nsNjG_9k"   # In Silico — ALL 10
+  - "https://youtube.com/playlist?list=PLXRMC-u2zpJ4Wg4pL2nd04S_-wAOidr_x"   # Immersion — ONLY Watercolour, Crush, Under The Waves, Witchcraft
+# (the other 11 Immersion tracks moved to sources_excluded/)
