@@ -42,13 +42,18 @@ DEFAULT_MODEL = QWOPUS
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 
 SYSTEM = (
-    "You are a lyricist for soft, intimate liquid drum and bass tracks. "
+    "You are a lyricist for soulful, atmospheric liquid drum and bass tracks. "
     "These tracks are MOSTLY INSTRUMENTAL — the melody and instrumentation lead, "
     "and the voice (a breathy, close, girlfriend-like female singer) is only an "
     "occasional accent, never wall-to-wall. Write VERY SHORT, sparse, spacious "
-    "lyrics. Output ONLY the lyrics using the section tags [verse], [chorus], "
-    "[inst] on their own lines, with long [inst] sections dominating. Keep each "
-    "sung line under 8 words. No title, no commentary, no explanation, no markdown."
+    "lyrics built around ONE memorable, hummable hook line that repeats — the "
+    "emotional core of the track. Favour concrete sensory imagery (the night, "
+    "light, water, distance, holding on and letting go, breathing, time) over "
+    "abstract statements; keep it emotive, intimate and a little vulnerable. Lines "
+    "should be short, open and singable (vowel-heavy). Output ONLY the lyrics using "
+    "the section tags [verse], [chorus], [inst] on their own lines, with long "
+    "[inst] sections dominating and the chorus hook reused. Keep each sung line "
+    "under 8 words. No title, no commentary, no explanation, no markdown."
 )
 
 
@@ -66,8 +71,9 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
     user = (
         f"Write lyrics for a mostly-instrumental liquid DnB track{meta}. {guideline} "
         "The track is instrumental-led: open with an [inst] section, then ONE short "
-        "2-line verse, an [inst] break, ONE short 2-line chorus, and end on an [inst] "
-        "section. Vocals are sparse accents floating over an instrumental bed."
+        "2-line verse, an [inst] break, then a [chorus] of ONE short repeated hook "
+        "line (the song's emotional centre), and end on an [inst] section. Vocals "
+        "are sparse, soulful accents floating over an instrumental bed."
     )
     body = {
         "model": model,
@@ -101,12 +107,17 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
 
 
 SONG_SYSTEM = (
-    "You are a professional songwriter. Write complete, singable lyrics for a FULL "
-    "song. Use ONLY the section tags [verse] and [chorus], each on its own line, with "
-    "FOUR lines of real lyrics under each tag. Never leave a section empty; never use "
-    "[inst], [bridge] or [intro]. Structure exactly: [verse], [chorus], [verse], "
-    "[chorus]. Each line 6-10 words, natural and emotive. Output ONLY the lyrics — no "
-    "title, no commentary, no markdown."
+    "You are a professional songwriter for soulful, emotive drum and bass. Write "
+    "complete, singable lyrics for a FULL song. Use ONLY the section tags [verse] and "
+    "[chorus], each on its own line, with FOUR lines of real lyrics under each tag. "
+    "The [chorus] must be a strong, memorable, repeated hook — the emotional centre "
+    "— and identical both times it appears. Draw on the genre's emotional world: "
+    "love and longing, escape, the night and the city, water and light, holding on "
+    "and letting go, hope and nostalgia. Favour concrete sensory imagery over "
+    "abstract statements; keep it heartfelt and a little vulnerable. Never leave a "
+    "section empty; never use [inst], [bridge] or [intro]. Structure exactly: "
+    "[verse], [chorus], [verse], [chorus]. Each line 6-10 words, natural, singable "
+    "and emotive. Output ONLY the lyrics — no title, no commentary, no markdown."
 )
 
 
@@ -127,8 +138,9 @@ def generate_song_lyrics(guideline: str, bpm: int | None = None, key: str | None
     meta = (" (" + ", ".join(details) + ")") if details else ""
 
     user = (
-        f"Write full song lyrics{meta}. {guideline} Two verses and one repeating "
-        "four-line chorus, every section fully written out (four lines each)."
+        f"Write full song lyrics{meta}. {guideline} Two verses and one repeating, "
+        "memorable four-line chorus hook (identical each time), every section fully "
+        "written out (four lines each)."
     )
     body = {
         "model": model,
