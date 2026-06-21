@@ -1,0 +1,214 @@
+"""Tests for src/music_channel/cover_art.py pure helpers.
+
+Covers the colour math that keeps the retro frame legible (luma, contrast
+adjustment, hue distance), the chamfer geometry, font fitting, and the
+palette_from_image accent-derivation. No GPU — cover_art imports art.py (torch)
+but nothing here triggers a model load.
+"""
+import sys
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from music_channel import cover_art as ca
+
+
+# ---------------------------------------------------------------------------
+# _luma
+# ---------------------------------------------------------------------------
+
+class TestLuma:
+    def test_black_is_zero(self):
+        assert ca._luma((0, 0, 0)) == 0.0
+
+    def test_white_is_255(self):
+        assert ca._luma((255, 255, 255)) == pytest.approx(255.0, abs=0.01)
+
+    def test_green_weighted_highest(self):
+        # Rec.709: green contributes more than red or blue
+        assert ca._luma((0, 255, 0)) > ca._luma((255, 0, 0))
+        assert ca._luma((0, 255, 0)) > ca._luma((0, 0, 255))
+
+    def test_blue_weighted_lowest(self):
+        assert ca._luma((0, 0, 255)) < ca._luma((255, 0, 0))
+
+
+# ---------------------------------------------------------------------------
+# _darken_for_white_text
+# ---------------------------------------------------------------------------
+
+class TestDarkenForWhiteText:
+    def test_dark_color_unchanged(self):
+        dark = (20, 20, 20)
+        assert ca._darken_for_white_text(dark) == dark
+
+    def test_bright_color_darkened(self):
+        bright = (255, 255, 255)
+        result = ca._darken_for_white_text(bright)
+        assert ca._luma(result) <= 121  # at/below the max_luma target
+
+    def test_result_within_max_luma(self):
+        for color in [(255, 200, 50), (0, 255, 0), (200, 200, 255)]:
+            result = ca._darken_for_white_text(color, max_luma=120.0)
+            assert ca._luma(result) <= 121
+
+    def test_preserves_hue_proportions(self):
+        # scaling toward black keeps channel ratios
+        result = ca._darken_for_white_text((200, 100, 50))
+        assert result[0] > result[1] > result[2]
+
+
+# ---------------------------------------------------------------------------
+# _brighten
+# ---------------------------------------------------------------------------
+
+class TestBrighten:
+    def test_bright_color_unchanged(self):
+        bright = (240, 240, 240)
+        assert ca._brighten(bright) == bright
+
+    def test_dark_color_brightened(self):
+        dark = (10, 10, 10)
+        result = ca._brighten(dark, min_luma=160.0)
+        assert ca._luma(result) >= 159
+
+    def test_result_meets_min_luma(self):
+        for color in [(20, 20, 20), (100, 0, 0), (0, 0, 80)]:
+            result = ca._brighten(color, min_luma=160.0)
+            assert ca._luma(result) >= 159
+
+
+# ---------------------------------------------------------------------------
+# _hue_dist
+# ---------------------------------------------------------------------------
+
+class TestHueDist:
+    def test_same_hue_zero(self):
+        assert ca._hue_dist(0.5, 0.5) == 0.0
+
+    def test_wraps_around_circle(self):
+        # 0.95 and 0.05 are 0.1 apart on the circle, not 0.9
+        assert ca._hue_dist(0.95, 0.05) == pytest.approx(0.1, abs=1e-9)
+
+    def test_max_distance_is_half(self):
+        assert ca._hue_dist(0.0, 0.5) == pytest.approx(0.5)
+
+    def test_symmetric(self):
+        assert ca._hue_dist(0.2, 0.7) == ca._hue_dist(0.7, 0.2)
+
+
+# ---------------------------------------------------------------------------
+# _chamfered_rect
+# ---------------------------------------------------------------------------
+
+class TestChamferedRect:
+    def test_returns_eight_points(self):
+        poly = ca._chamfered_rect((0, 0, 100, 100), cut=10)
+        assert len(poly) == 8
+
+    def test_all_points_within_box(self):
+        poly = ca._chamfered_rect((0, 0, 100, 100), cut=10)
+        for x, y in poly:
+            assert 0 <= x <= 100
+            assert 0 <= y <= 100
+
+    def test_corners_are_cut(self):
+        # No exact corner (0,0) should appear — it's chamfered
+        poly = ca._chamfered_rect((0, 0, 100, 100), cut=10)
+        assert (0, 0) not in poly
+        assert (100, 100) not in poly
+
+    def test_cut_size_respected(self):
+        poly = ca._chamfered_rect((0, 0, 100, 100), cut=10)
+        # top edge starts at x = 0 + cut = 10
+        assert (10, 0) in poly
+        assert (90, 0) in poly
+
+
+# ---------------------------------------------------------------------------
+# _fit_size
+# ---------------------------------------------------------------------------
+
+class TestFitSize:
+    def test_returns_start_when_text_fits(self):
+        # a very wide budget keeps the starting size
+        size = ca._fit_size("hi", ca.FONT_BODY, max_w=10000, start=40 * ca.S)
+        assert size == 40 * ca.S
+
+    def test_shrinks_when_text_too_wide(self):
+        # a tiny budget forces shrink below start
+        size = ca._fit_size("a very long title that will not fit",
+                            ca.FONT_BODY, max_w=50, start=40 * ca.S)
+        assert size < 40 * ca.S
+
+    def test_never_below_min_size(self):
+        size = ca._fit_size("x" * 200, ca.FONT_BODY, max_w=1,
+                            start=40 * ca.S, min_size=14 * ca.S)
+        assert size >= 14 * ca.S
+
+
+# ---------------------------------------------------------------------------
+# palette_from_image
+# ---------------------------------------------------------------------------
+
+class TestPaletteFromImage:
+    def _solid(self, tmp_path, rgb, name="art.png"):
+        p = tmp_path / name
+        Image.new("RGB", (64, 64), rgb).save(p)
+        return p
+
+    def test_returns_all_role_keys(self, tmp_path):
+        img = self._solid(tmp_path, (180, 40, 40))
+        pal = ca.palette_from_image(img)
+        for key in ("card", "ink", "bg", "blue", "red", "yellow"):
+            assert key in pal
+
+    def test_card_ink_bg_inherited_from_base(self, tmp_path):
+        img = self._solid(tmp_path, (40, 120, 200))
+        pal = ca.palette_from_image(img)
+        assert pal["card"] == ca.STATIC_PALETTE["card"]
+        assert pal["ink"] == ca.STATIC_PALETTE["ink"]
+        assert pal["bg"] == ca.STATIC_PALETTE["bg"]
+
+    def test_accents_are_rgb_tuples(self, tmp_path):
+        img = self._solid(tmp_path, (200, 100, 30))
+        pal = ca.palette_from_image(img)
+        for role in ("blue", "red", "yellow"):
+            assert isinstance(pal[role], tuple)
+            assert len(pal[role]) == 3
+            assert all(0 <= c <= 255 for c in pal[role])
+
+    def test_blue_red_legible_for_white_text(self, tmp_path):
+        # blue/red roles are panel fills behind white text → must be dark enough
+        img = self._solid(tmp_path, (255, 240, 50))  # bright yellow art
+        pal = ca.palette_from_image(img)
+        assert ca._luma(pal["blue"]) <= 121
+        assert ca._luma(pal["red"]) <= 121
+
+    def test_yellow_bright_enough_for_hazard_stripe(self, tmp_path):
+        img = self._solid(tmp_path, (10, 10, 40))  # dark art
+        pal = ca.palette_from_image(img)
+        assert ca._luma(pal["yellow"]) >= 159
+
+
+# ---------------------------------------------------------------------------
+# Module identity constants
+# ---------------------------------------------------------------------------
+
+class TestBrandConstants:
+    def test_brand_name(self):
+        assert ca.BRAND_NAME == "SUB WAVE TRACKS"
+
+    def test_render_scale_is_two_for_4k(self):
+        assert ca.RENDER_SCALE == 2
+        assert ca.CANVAS_W == 1920 * 2
+        assert ca.CANVAS_H == 1080 * 2
+
+    def test_static_palette_has_all_roles(self):
+        for key in ("card", "ink", "bg", "blue", "red", "yellow"):
+            assert key in ca.STATIC_PALETTE
