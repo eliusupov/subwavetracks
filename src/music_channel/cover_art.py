@@ -9,11 +9,19 @@ stays identical across videos on purpose — only the art and the track data
 change. To rebrand, edit BRAND_NAME / TAGLINE below; every future video then
 inherits the change for free.
 
+Two frame styles, selected with --style (default boxart):
+  boxart    — the original retro VHS / mobile-suit-UI cream card.
+  vaporwave — a neon-sunset synthwave frame (perspective grid, chrome title,
+              CRT-terminal tracklist) for the vaporwave genre; uses Monoton +
+              VT323 + chrome-Audiowide and its own fixed neon palette.
+
 Usage:
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/cover_art.py \
       --art-prompt "lone figure on a rain-slick rooftop, neon city below" \
       --title "Neon Reflections" --volume 1 --out output/<ts>/videos/vol1_cover.png \
       --seed 11 "output/<ts>/sa3/Inner Bloom [liquid_dnb_123].wav" ...
+  # vaporwave frame:
+  ... --style vaporwave --art-prompt "marble bust among palms, sunset grid" ...
 Prints `Wrote <path>` for the art still and the composed frame.
 """
 import argparse
@@ -166,6 +174,42 @@ RETRO_NEGATIVE_ADD = (
     "purple, violet, magenta, dark moody lighting, neon purple glow"
 )
 
+# ---- vaporwave frame: a second, genre-fit style selectable via --style vaporwave ----
+# A neon-sunset, CRT/terminal look (vs the boxart frame's cream mecha-UI). Its own
+# fixed neon palette (the genre IS the pink/cyan), so it ignores palette_from_image.
+VAPOR_PALETTE = {
+    "bg": (12, 6, 30),                 # deep indigo — translucent panel fill
+    "ink": (240, 236, 255),            # near-white tracklist text on the dark panel
+    "cyan": (66, 232, 245),            # neon cyan — grid, numerals, accents
+    "magenta": (255, 72, 180),         # neon magenta — brand wordmark, borders
+    "pink": (255, 138, 206),           # soft neon pink — horizon line, tagline
+    "chrome_glow": (130, 214, 255),    # halo behind the chrome title / runtime
+}
+VAPOR_SKY_STOPS = [
+    (0.00, (28, 12, 58)), (0.42, (92, 28, 126)), (0.70, (206, 46, 122)),
+    (0.85, (255, 110, 142)), (1.00, (255, 156, 120)),
+]
+VAPOR_SUN_STOPS = [(0.0, (255, 238, 156)), (0.5, (255, 142, 92)), (1.0, (255, 66, 150))]
+CHROME_STOPS = [   # vertical silver->white->blue chrome for the title / runtime
+    (0.00, (150, 165, 205)), (0.45, (244, 248, 255)), (0.50, (255, 255, 255)),
+    (0.56, (120, 142, 196)), (1.00, (58, 86, 158)),
+]
+VAPOR_STYLE = (
+    ", 1980s vaporwave aesthetic, retro synthwave illustration, vivid neon magenta and cyan, "
+    "glossy chrome, classical marble Roman statue, palm trees, gradient sunset sky, "
+    "retro perspective grid, airbrushed 80s sci-fi, dreamy nostalgic, highly stylized digital illustration"
+)
+VAPOR_NEGATIVE_ADD = (
+    ", muted, grayscale, desaturated, gritty, dark moody lighting, photo, realistic, "
+    "modern minimalism"
+)
+
+# style name -> (art-prompt suffix, negative-prompt suffix) for generate_art
+STYLE_PROMPTS = {
+    "boxart": (RETRO_STYLE, RETRO_NEGATIVE_ADD),
+    "vaporwave": (VAPOR_STYLE, VAPOR_NEGATIVE_ADD),
+}
+
 
 def _font(path: Path, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(path), size)
@@ -260,13 +304,18 @@ def _paste_rotated_text(canvas: Image.Image, text: str, font: ImageFont.FreeType
 
 
 def generate_art(prompt: str, out: Path, seed: int, *, engine: str = "flux",
-                  allow_text: bool = False) -> Path:
-    """Wide retro-illustration still for the frame's art window (delegates to art.py)."""
+                  allow_text: bool = False, style: str = "boxart") -> Path:
+    """Wide illustration still for the frame's art window (delegates to art.py).
+
+    `style` picks the appended look: "boxart" (retro VHS illustration) or "vaporwave"
+    (neon synthwave) — see STYLE_PROMPTS.
+    """
+    style_add, neg_add = STYLE_PROMPTS[style]
     base_negative = art.NEGATIVE_CORE if allow_text else art.NEGATIVE
     return art.generate(
-        prompt + RETRO_STYLE, out, seed,
+        prompt + style_add, out, seed,
         width=art.COVER_W, height=art.COVER_H,
-        negative=base_negative + RETRO_NEGATIVE_ADD,
+        negative=base_negative + neg_add,
         engine=engine,
     )
 
@@ -390,6 +439,261 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
     return out
 
 
+# ----------------------------------------------------------------------------- #
+#  Vaporwave frame helpers                                                       #
+# ----------------------------------------------------------------------------- #
+def _vgradient(w: int, h: int, stops: list) -> Image.Image:
+    """Vertical RGB gradient from (t, rgb) stops with t in [0,1] (built 1px-tall, stretched)."""
+    base = Image.new("RGB", (1, h))
+    px = base.load()
+    st = sorted(stops)
+    for y in range(h):
+        t = y / max(h - 1, 1)
+        c = st[-1][1]
+        for i in range(len(st) - 1):
+            t0, c0 = st[i]
+            t1, c1 = st[i + 1]
+            if t0 <= t <= t1:
+                f = 0.0 if t1 <= t0 else (t - t0) / (t1 - t0)
+                c = tuple(round(c0[j] + (c1[j] - c0[j]) * f) for j in range(3))
+                break
+        px[0, y] = c
+    return base.resize((w, h))
+
+
+def _vapor_sun(diam: int, stops: list) -> Image.Image:
+    """A retro sun disc: vertical gradient circle with widening scanline gaps in its lower half."""
+    grad = _vgradient(diam, diam, stops).convert("RGBA")
+    mask = Image.new("L", (diam, diam), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, diam - 1, diam - 1), fill=255)
+    sun = Image.new("RGBA", (diam, diam), (0, 0, 0, 0))
+    sun.paste(grad, (0, 0), mask)
+    cut = ImageDraw.Draw(sun)
+    y = diam * 0.55
+    gap = max(3 * S, diam // 90)
+    while y < diam:
+        cut.rectangle((0, int(y), diam, int(y + gap)), fill=(0, 0, 0, 0))
+        y += gap * 2.2
+        gap += 1.4 * S
+    return sun
+
+
+def _vapor_grid(w: int, h: int, horizon: int, color: tuple, spacing: int) -> Image.Image:
+    """Neon perspective grid floor: verticals fanning from a horizon vanishing point + receding rows."""
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    cx, lw = w // 2, max(2, 2 * S)
+    for x in range(-w, 2 * w + 1, spacing):
+        d.line([(cx, horizon), (x, h)], fill=color, width=lw)
+    y, gap = float(horizon), 4.0 * S
+    while y < h:
+        d.line([(0, int(y)), (w, int(y))], fill=color, width=lw)
+        y += gap
+        gap *= 1.22
+    return layer
+
+
+def _neon_layer(text: str, font: ImageFont.FreeTypeFont, color: tuple, blur: int) -> tuple:
+    """Glowing 'neon tube' text on a transparent layer; returns (layer, pad) for pad-aware blits."""
+    bb = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=font)
+    pad = int(blur * 3) + 8
+    w, h = bb[2] - bb[0] + 2 * pad, bb[3] - bb[1] + 2 * pad
+    ox, oy = pad - bb[0], pad - bb[1]
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).text((ox, oy), text, font=font, fill=(*color, 255))
+    glow = glow.filter(ImageFilter.GaussianBlur(blur))
+    layer = Image.alpha_composite(glow, glow)  # double the halo for intensity
+    core = tuple(int(c + (255 - c) * 0.65) for c in color)  # bright inner tube
+    ImageDraw.Draw(layer).text((ox, oy), text, font=font, fill=(*core, 255))
+    return layer, pad
+
+
+def _chrome_layer(text: str, font: ImageFont.FreeTypeFont, glow: tuple, blur: int) -> tuple:
+    """Chrome-gradient text (silver->white->blue) with a soft glow; returns (layer, pad)."""
+    bb = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=font)
+    pad = int(blur * 3) + 8
+    w, h = bb[2] - bb[0] + 2 * pad, bb[3] - bb[1] + 2 * pad
+    ox, oy = pad - bb[0], pad - bb[1]
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).text((ox, oy), text, font=font, fill=255)
+    chrome = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    chrome.paste(_vgradient(w, h, CHROME_STOPS).convert("RGBA"), (0, 0), mask)
+    halo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(halo).text((ox, oy), text, font=font, fill=(*glow, 255))
+    halo = halo.filter(ImageFilter.GaussianBlur(blur))
+    return Image.alpha_composite(halo, chrome), pad
+
+
+def _blit(canvas: Image.Image, layer_pad: tuple, x: int, y: int) -> None:
+    """Paste a (layer, pad) so the text's visual top-left lands at (x, y), glow extending past it."""
+    layer, pad = layer_pad
+    canvas.alpha_composite(layer, (x - pad, y - pad))
+
+
+def _blit_mid(canvas: Image.Image, layer_pad: tuple, cx: int, cy: int) -> None:
+    """Paste a (layer, pad) centered at (cx, cy) (layer is glow-symmetric)."""
+    layer, _ = layer_pad
+    canvas.alpha_composite(layer, (cx - layer.width // 2, cy - layer.height // 2))
+
+
+def _blit_rotated(canvas: Image.Image, layer_pad: tuple, angle: float, center: tuple) -> None:
+    layer, _ = layer_pad
+    rot = layer.rotate(angle, expand=True, resample=Image.Resampling.BICUBIC)
+    canvas.alpha_composite(rot, (center[0] - rot.width // 2, center[1] - rot.height // 2))
+
+
+def _neon_border(canvas: Image.Image, box: tuple, outer: tuple, inner: tuple) -> None:
+    """Double neon rectangle (outer + inset inner) with a blurred glow under the sharp lines."""
+    line = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ld = ImageDraw.Draw(line)
+    ld.rectangle(box, outline=(*outer, 255), width=4 * S)
+    ins = 8 * S
+    ld.rectangle((box[0] + ins, box[1] + ins, box[2] - ins, box[3] - ins),
+                 outline=(*inner, 255), width=2 * S)
+    canvas.alpha_composite(line.filter(ImageFilter.GaussianBlur(6 * S)))
+    canvas.alpha_composite(line)
+
+
+def _neon_hline(canvas: Image.Image, x0: int, x1: int, y: int, color: tuple) -> None:
+    line = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(line).line([(x0, y), (x1, y)], fill=(*color, 255), width=3 * S)
+    canvas.alpha_composite(line.filter(ImageFilter.GaussianBlur(4 * S)))
+    canvas.alpha_composite(line)
+
+
+def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: list[Path],
+                            out: Path, palette: dict | None = None) -> Path:
+    """Vaporwave cover frame: neon-sunset scene + chrome title + CRT-terminal tracklist console.
+
+    Same call contract as compose_frame (so the dispatcher/pipeline is uniform). The genre's
+    look is fixed (neon pink/cyan), so `palette` defaults to VAPOR_PALETTE rather than being
+    derived from the art.
+    """
+    pal = palette or VAPOR_PALETTE
+    bg, ink = pal["bg"], pal["ink"]
+    cyan, magenta, pink, glow_c = pal["cyan"], pal["magenta"], pal["pink"], pal["chrome_glow"]
+
+    fp = _ffprobe()
+    titles = [_title(t) for t in tracks]
+    # mirrors video.py's compile_video: each crossfade trims one overlap from the total
+    total = sum(_duration(fp, t) for t in tracks) - max(0, len(tracks) - 1) * CROSSFADE_SEC
+
+    W, H = CANVAS_W, CANVAS_H
+    horizon = int(0.875 * H)  # grid floor / sun horizon, down in the footer strip
+
+    # ---- scene: sunset sky + stars + retro sun + neon grid floor + horizon glow ----
+    canvas = _vgradient(W, H, VAPOR_SKY_STOPS).convert("RGBA")
+    rnd = random.Random(volume * 97 + 7)
+    sd = ImageDraw.Draw(canvas)
+    for _ in range(W * H // 80000):
+        sx, sy = rnd.randint(0, W), rnd.randint(0, int(horizon * 0.55))
+        r = rnd.choice([1, 1, 1, 2]) * S
+        sd.ellipse((sx, sy, sx + r, sy + r), fill=(255, 255, 255, rnd.randint(70, 190)))
+    sun_d = int(0.30 * H)
+    canvas.alpha_composite(_vapor_sun(sun_d, VAPOR_SUN_STOPS), (W // 2 - sun_d // 2, horizon - sun_d // 2))
+    grid = _vapor_grid(W, H, horizon, (*cyan, 170), spacing=70 * S)
+    canvas.alpha_composite(grid.filter(ImageFilter.GaussianBlur(7 * S)))
+    canvas.alpha_composite(grid)
+    _neon_hline(canvas, 0, W, horizon, pink)
+
+    # outer neon border just inside the canvas edge
+    M = 30 * S
+    _neon_border(canvas, (M, M, W - M, H - M), magenta, cyan)
+
+    # ---- layout: brand band on top, art window left + tracklist console right, footer strip ----
+    content_top, content_bot = 150 * S, 936 * S
+    win = (54 * S, content_top, 1092 * S, content_bot)
+    panel = (1126 * S, content_top, 1886 * S, content_bot)
+
+    # art window, cropped to the window aspect, neon-framed
+    win_w, win_h = win[2] - win[0], win[3] - win[1]
+    target_ar = win_w / win_h
+    img = Image.open(art_path).convert("RGB")
+    iw, ih = img.size
+    ar = iw / ih
+    if abs(ar - target_ar) > 0.01:
+        if ar > target_ar:                      # too wide -> trim width, keep the right side
+            nw = int(round(ih * target_ar))
+            img = img.crop((iw - nw, 0, iw, ih))
+        else:                                   # too tall -> trim height, vertically centered
+            nh = int(round(iw / target_ar))
+            top = (ih - nh) // 2
+            img = img.crop((0, top, iw, top + nh))
+    canvas.paste(img.resize((win_w, win_h), Image.Resampling.LANCZOS), (win[0], win[1]))
+    _neon_border(canvas, win, cyan, magenta)
+
+    # translucent console panel behind the tracklist (legibility over the busy scene)
+    pov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(pov).rectangle(panel, fill=(*bg, 210))
+    canvas.alpha_composite(pov)
+    _neon_border(canvas, panel, magenta, cyan)
+
+    # brand hero (Monoton neon) centered in the top band
+    bsize = _fit_size(BRAND_NAME, FONT_NEON, W - 2 * (M + 40 * S), start=72 * S, min_size=38 * S)
+    _blit_mid(canvas, _neon_layer(BRAND_NAME, _font(FONT_NEON, bsize), magenta, blur=12 * S),
+              W // 2, content_top // 2)
+
+    # vertical tagline strip in the gap left of the art window (CRT-terminal VT323)
+    _blit_rotated(canvas, _neon_layer(TAGLINE, _font(FONT_TERM, 24 * S), pink, blur=4 * S),
+                  angle=90, center=((M + win[0]) // 2, (content_top + content_bot) // 2))
+
+    # ---- console contents ----
+    ipad = 34 * S
+    ix0, ix1 = panel[0] + ipad, panel[2] - ipad
+    inner_w = ix1 - ix0
+    iy = panel[1] + ipad
+
+    # mix title (chrome Audiowide), fit to the panel width
+    tsize = _fit_size(title, FONT_DISPLAY, inner_w, start=54 * S, min_size=26 * S)
+    _blit(canvas, _chrome_layer(title, _font(FONT_DISPLAY, tsize), glow_c, blur=7 * S), ix0, iy)
+    iy += int(tsize * 1.45)
+    _neon_hline(canvas, ix0, ix1, iy, cyan)
+    iy += 20 * S
+
+    # VOL plate (VT323 neon)
+    _blit(canvas, _neon_layer(f"VOL. {volume:02d}", _font(FONT_TERM, 34 * S), pink, blur=5 * S), ix0, iy)
+    iy += 56 * S
+
+    # tracklist — flex-start from the top, anchored to a full 14-track height; footer pinned bottom
+    foot_y = content_bot - 78 * S
+    REF_TRACKS = 14
+    indent = 66 * S
+    row_h = max(30 * S, (foot_y - 24 * S - iy) // max(len(titles), REF_TRACKS))
+    draw = ImageDraw.Draw(canvas)
+    num_font = _font(FONT_TERM, 30 * S)
+    y = iy
+    for i, name in enumerate(titles, start=1):
+        label = name.upper()  # VT323 reads as a CRT terminal listing in caps
+        size = _fit_size(label, FONT_TERM, inner_w - indent, start=32 * S, min_size=18 * S)
+        name_font = _font(FONT_TERM, size)
+        baseline = y + name_font.getmetrics()[0]
+        draw.text((ix0, baseline), f"{i:02d}", font=num_font, fill=cyan, anchor="ls")
+        draw.text((ix0 + indent, baseline), label, font=name_font, fill=ink, anchor="ls")
+        y += row_h
+
+    # footer divider + total runtime (chrome), pinned to the panel bottom
+    _neon_hline(canvas, ix0, ix1, foot_y, magenta)
+    _blit(canvas, _chrome_layer(_fmt(total), _font(FONT_DISPLAY, 40 * S), glow_c, blur=7 * S),
+          ix0, foot_y + 14 * S)
+
+    # footer strip flavor: catalog code (left) + channel handle (right), on the grid
+    _blit(canvas, _neon_layer(f"CAT.NO. SWT-{volume:03d}", _font(FONT_TERM, 26 * S), cyan, blur=4 * S),
+          win[0], content_bot + 28 * S)
+    handle = "@subwavetracks"
+    hw = draw.textlength(handle, font=_font(FONT_TERM, 26 * S))
+    _blit(canvas, _neon_layer(handle, _font(FONT_TERM, 26 * S), pink, blur=4 * S),
+          int(panel[2] - hw), content_bot + 28 * S)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.convert("RGB").save(out)
+    print(f"Wrote {out}")
+    return out
+
+
+# style name -> (compose function) for the dispatcher in main()
+STYLE_COMPOSERS = {"boxart": compose_frame, "vaporwave": compose_frame_vaporwave}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--art-prompt",
@@ -400,6 +704,8 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--engine", choices=sorted(art.ENGINES), default="flux")
+    ap.add_argument("--style", choices=sorted(STYLE_COMPOSERS), default="boxart",
+                     help="frame look: 'boxart' (retro VHS mecha-UI) or 'vaporwave' (neon synthwave)")
     ap.add_argument("--allow-text", action="store_true",
                      help="drop 'text/watermark/logo/signature' from the negative prompt, "
                           "for renders that want legible text/branding to actually render")
@@ -416,10 +722,12 @@ def main() -> None:
     else:
         seed = args.seed if args.seed is not None else random.randint(0, 2**31 - 1)
         art_png = out.with_name(out.stem + "_art.png")
-        generate_art(args.art_prompt, art_png, seed, engine=args.engine, allow_text=args.allow_text)
-    palette = STATIC_PALETTE if args.static_frame else None
-    compose_frame(art_png, args.volume, args.title, [Path(t) for t in args.tracks], out,
-                  palette=palette)
+        generate_art(args.art_prompt, art_png, seed, engine=args.engine,
+                     allow_text=args.allow_text, style=args.style)
+    # vaporwave uses its own fixed neon palette; --static-frame only affects the boxart frame
+    palette = STATIC_PALETTE if (args.static_frame and args.style == "boxart") else None
+    STYLE_COMPOSERS[args.style](
+        art_png, args.volume, args.title, [Path(t) for t in args.tracks], out, palette=palette)
 
 
 if __name__ == "__main__":
