@@ -7,7 +7,7 @@ hand the LLM a guideline plus the instrumental's *measured* key and BPM, so the
 words are shaped by real properties of the track. Different every run (sampled),
 but reproducible when a seed is passed.
 
-Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs` (kept under
+Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (kept under
 the `QWOPUS` name below since it fills the same "main/heavy" role profile_baker also
 uses); `GEMMA` is kept as a lighter fallback. This model is a REASONING model — it
 ALWAYS spends part of its token budget "thinking" before
@@ -38,27 +38,44 @@ import urllib.error
 import urllib.request
 
 BASE_URL = "http://localhost:1234/v1"
-QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs"
+QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive"
 QWOPUS_FALLBACK = "qwopus3.6-35b-a3b-v1-mtp"  # the original qwopus model, demoted to a fallback
 GEMMA = "google/gemma-4-e4b"
 DEFAULT_MODEL = QWOPUS
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 
-SYSTEM = (
-    "You are a lyricist for soft, intimate liquid drum and bass tracks. "
-    "These tracks are MOSTLY INSTRUMENTAL — the melody and instrumentation lead, "
-    "and the voice (a breathy, close, girlfriend-like female singer) is only an "
-    "occasional accent, never wall-to-wall. Write VERY SHORT, sparse, spacious "
-    "lyrics. Output ONLY the lyrics using the section tags [verse], [chorus], "
-    "[inst] on their own lines, with long [inst] sections dominating. Keep each "
-    "sung line under 8 words. No title, no commentary, no explanation, no markdown."
+# The channel is single-genre by default (liquid DnB) but the genre-initiator adds others
+# (vaporwave, …). Genre-specific text is parameterized: `style` = the genre name and
+# `lyric_style` = the genre's lyric CHARACTER (delivery + subject world). Both default to the
+# DnB values so existing behavior is unchanged. Per-genre overrides come from the profile's
+# `display_name` + `vocal.lyric_style`/`vocal.voice` (see profiles + the genre-initiator playbook).
+DEFAULT_STYLE = "liquid drum and bass"
+DEFAULT_LYRIC_STYLE = (
+    "These tracks are MOSTLY INSTRUMENTAL — the melody and instrumentation lead, and the "
+    "voice (a breathy, close, girlfriend-like female singer) is only an occasional accent, "
+    "never wall-to-wall. Write VERY SHORT, sparse, spacious, intimate nocturnal lyrics."
 )
 
 
+def _lyrics_system(style: str, lyric_style: str, voice: str | None) -> str:
+    v = f" The voice is {voice}." if voice else ""
+    return (
+        f"You are a lyricist for {style} tracks. {lyric_style}{v} "
+        "Output ONLY the lyrics using the section tags [verse], [chorus], [inst] on their "
+        "own lines, with long [inst] sections dominating. Keep each sung line under 8 words. "
+        "No title, no commentary, no explanation, no markdown."
+    )
+
+
 def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = None,
-                    seed: int | None = None, model: str = DEFAULT_MODEL,
+                    seed: int | None = None, style: str = DEFAULT_STYLE,
+                    lyric_style: str | None = None, voice: str | None = None,
+                    model: str = DEFAULT_MODEL,
                     base_url: str = BASE_URL, timeout: float = 180.0) -> str | None:
-    """Ask the local LLM for tagged lyrics. Returns the text, or None on failure."""
+    """Ask the local LLM for tagged lyrics. Returns the text, or None on failure.
+
+    `style` = genre name, `lyric_style` = genre lyric character (delivery + subject world),
+    `voice` = the profile's voice descriptor — all genre-parameterized (defaults = DnB)."""
     details = []
     if bpm:
         details.append(f"~{bpm} BPM")
@@ -67,17 +84,18 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
     meta = (" (" + ", ".join(details) + ")") if details else ""
 
     user = (
-        f"Write lyrics for a mostly-instrumental liquid DnB track{meta}. {guideline} "
+        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline} "
         "The track is instrumental-led: open with an [inst] section, then ONE short "
         "2-line verse, an [inst] break, ONE short 2-line chorus, and end on an [inst] "
         "section. Vocals are sparse accents floating over an instrumental bed."
     )
+    system = _lyrics_system(style, lyric_style or DEFAULT_LYRIC_STYLE, voice)
     body = {
         "model": model,
         "temperature": 1.0,
         "max_tokens": 4096,
         "messages": [
-            {"role": "system", "content": SYSTEM},
+            {"role": "system", "content": system},
             {"role": "user", "content": user},
         ],
     }
@@ -103,16 +121,16 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
     return _clean(text)
 
 
-NAME_SYSTEM = (
-    "You name instrumental liquid drum and bass tracks. Reply with ONE evocative "
-    "track title only: all lowercase, no quotes, no surrounding punctuation, no "
-    "explanation."
-)
+def _name_system(style: str) -> str:
+    return (
+        f"You name instrumental {style} tracks. Reply with ONE evocative track title only: "
+        "all lowercase, no quotes, no surrounding punctuation, no explanation."
+    )
 
 
 def generate_name(vibe: str, seed: int | None = None, length_hint: str = "1 to 2 words",
-                  model: str = DEFAULT_MODEL, base_url: str = BASE_URL,
-                  timeout: float = 120.0) -> str | None:
+                  style: str = DEFAULT_STYLE, model: str = DEFAULT_MODEL,
+                  base_url: str = BASE_URL, timeout: float = 120.0) -> str | None:
     """Ask the local LLM for a short track title from a vibe description.
     `length_hint` lets the caller vary title length (e.g. "1 to 2 words")."""
     body = {
@@ -120,8 +138,8 @@ def generate_name(vibe: str, seed: int | None = None, length_hint: str = "1 to 2
         "temperature": 1.0,
         "max_tokens": 4096,
         "messages": [
-            {"role": "system", "content": NAME_SYSTEM},
-            {"role": "user", "content": f"Name an instrumental liquid drum and bass track. Use {length_hint}, all lowercase. Vibe: {vibe}"},
+            {"role": "system", "content": _name_system(style)},
+            {"role": "user", "content": f"Name an instrumental {style} track. Use {length_hint}, all lowercase. Vibe: {vibe}"},
         ],
     }
     if seed is not None:
@@ -144,17 +162,19 @@ def generate_name(vibe: str, seed: int | None = None, length_hint: str = "1 to 2
     return text
 
 
-NAMES_SYSTEM = (
-    "You name instrumental liquid drum and bass tracks. You receive a numbered list of "
-    "track vibes and reply with a numbered list of titles, one per line, formatted EXACTLY "
-    "as `N. title` matching the input numbers. Each title is evocative, 1 to 2 words, all "
-    "lowercase, no quotes, no punctuation. Every title must be DISTINCT from the others. "
-    "Output ONLY the numbered list of titles — no preamble, no commentary."
-)
+def _names_system(style: str) -> str:
+    return (
+        f"You name instrumental {style} tracks. You receive a numbered list of track vibes "
+        "and reply with a numbered list of titles, one per line, formatted EXACTLY as "
+        "`N. title` matching the input numbers. Each title is evocative, 1 to 2 words, all "
+        "lowercase, no quotes, no punctuation. Every title must be DISTINCT from the others. "
+        "Output ONLY the numbered list of titles — no preamble, no commentary."
+    )
 
 
 def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
-                   seed: int | None = None, model: str = DEFAULT_MODEL,
+                   seed: int | None = None, style: str = DEFAULT_STYLE,
+                   model: str = DEFAULT_MODEL,
                    base_url: str = BASE_URL, timeout: float = 300.0) -> list[str | None]:
     """Name MANY tracks in ONE LLM call — naming is cheap, so a single pass beats one
     request per track (user, 2026-06-20). Returns a list aligned to `vibes`; any entry the
@@ -164,7 +184,7 @@ def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
     if not vibes:
         return []
     listing = "\n".join(f"{i + 1}. {v}" for i, v in enumerate(vibes))
-    user = (f"Name these {len(vibes)} instrumental liquid drum and bass tracks. Each title "
+    user = (f"Name these {len(vibes)} instrumental {style} tracks. Each title "
             f"{length_hint}, all lowercase, every title distinct. Reply as `N. title`, one "
             f"per line, matching these numbers:\n\n{listing}")
     body = {
@@ -172,7 +192,7 @@ def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
         "temperature": 1.0,
         "max_tokens": 8192,
         "messages": [
-            {"role": "system", "content": NAMES_SYSTEM},
+            {"role": "system", "content": _names_system(style)},
             {"role": "user", "content": user},
         ],
     }
@@ -208,19 +228,22 @@ def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
     return out
 
 
-BLURB_SYSTEM = (
-    "You write a short, evocative intro line for the YouTube description of an "
-    "AI-generated drum & bass mix video. Output ONLY the intro: exactly ONE short "
-    "sentence, atmospheric and sensory, set up a mood/scene. No title, no tracklist, "
-    "no hashtags, no markdown, no quotes, at most one emoji."
-)
+def _blurb_system(style: str) -> str:
+    return (
+        f"You write a short, evocative intro line for the YouTube description of an "
+        f"AI-generated {style} mix video. Output ONLY the intro: exactly ONE short "
+        "sentence, atmospheric and sensory, set up a mood/scene. No title, no tracklist, "
+        "no hashtags, no markdown, no quotes, at most one emoji."
+    )
 
 
 def generate_description_blurb(display_name: str, moods: list[str], themes: list[str],
                                runtime: str, track_count: int, seed: int | None = None,
+                               style: str | None = None,
                                model: str = DEFAULT_MODEL, base_url: str = BASE_URL,
                                timeout: float = 180.0) -> str | None:
-    """Ask the local LLM for a short YouTube-description intro paragraph."""
+    """Ask the local LLM for a short YouTube-description intro paragraph.
+    `style` (the genre) defaults to `display_name` so the blurb isn't genre-locked."""
     mood_s = ", ".join(moods[:4]) or "atmospheric"
     theme_s = ", ".join(themes[:4]) or "late night"
     user = (
@@ -232,7 +255,7 @@ def generate_description_blurb(display_name: str, moods: list[str], themes: list
         "temperature": 0.9,
         "max_tokens": 4096,
         "messages": [
-            {"role": "system", "content": BLURB_SYSTEM},
+            {"role": "system", "content": _blurb_system(style or display_name or DEFAULT_STYLE)},
             {"role": "user", "content": user},
         ],
     }

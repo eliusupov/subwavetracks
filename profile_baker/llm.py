@@ -1,6 +1,6 @@
 """Local LLM access for the baker (LM Studio, OpenAI-compatible, stdlib HTTP only).
 
-Default model is the powerful `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs`
+Default model is the powerful `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive`
 (kept under the `QWOPUS` name since it fills the same "main/heavy" role); it
 monopolizes the GPU, so callers LOAD it, do their synthesis, then UNLOAD before any
 audio generation (the same load/unload discipline as the parent lyrics_llm.py).
@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 
 BASE_URL = "http://localhost:1234/v1"
-QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs"
+QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive"
 QWOPUS_FALLBACK = "qwopus3.6-35b-a3b-v1-mtp"  # the original qwopus model, demoted to a fallback
 GEMMA = "google/gemma-4-e4b"
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
