@@ -227,10 +227,13 @@ class TestVaporwaveRegistry:
         assert ca.STYLE_COMPOSERS["boxart"] is ca.compose_frame
         assert ca.STYLE_COMPOSERS["vaporwave"] is ca.compose_frame_vaporwave
 
-    def test_vapor_palette_has_all_roles(self):
-        for key in ("bg", "ink", "cyan", "magenta", "pink", "chrome_glow"):
-            assert key in ca.VAPOR_PALETTE
-            assert len(ca.VAPOR_PALETTE[key]) == 3
+    def test_every_variation_has_all_roles(self):
+        assert len(ca.VAPOR_PALETTES) >= 3
+        assert ca.VAPOR_PALETTE in ca.VAPOR_PALETTES.values()
+        for pal in ca.VAPOR_PALETTES.values():
+            for key in ("bg", "ink", "primary", "secondary", "warm", "chrome_glow"):
+                assert len(pal[key]) == 3
+            assert len(pal["sun"]) >= 2  # gradient stops
 
     def test_vapor_fonts_exist(self):
         assert ca.FONT_NEON.exists()
@@ -249,7 +252,7 @@ class TestVaporHelpers:
         assert g.getpixel((0, 99)) == (255, 255, 255)
 
     def test_sun_is_rgba_square_with_transparency(self):
-        sun = ca._vapor_sun(60, ca.VAPOR_SUN_STOPS)
+        sun = ca._vapor_sun(60, ca.VAPOR_PALETTE["sun"])
         assert sun.size == (60, 60) and sun.mode == "RGBA"
         # corners outside the disc are transparent
         assert sun.getpixel((0, 0))[3] == 0

@@ -175,21 +175,45 @@ RETRO_NEGATIVE_ADD = (
 )
 
 # ---- vaporwave frame: a second, genre-fit style selectable via --style vaporwave ----
-# A neon-sunset, CRT/terminal look (vs the boxart frame's cream mecha-UI). Its own
-# fixed neon palette (the genre IS the pink/cyan), so it ignores palette_from_image.
-VAPOR_PALETTE = {
-    "bg": (12, 6, 30),                 # deep indigo — translucent panel fill
-    "ink": (240, 236, 255),            # near-white tracklist text on the dark panel
-    "cyan": (66, 232, 245),            # neon cyan — grid, numerals, accents
-    "magenta": (255, 72, 180),         # neon magenta — brand wordmark, borders
-    "pink": (255, 138, 206),           # soft neon pink — horizon line, tagline
-    "chrome_glow": (130, 214, 255),    # halo behind the chrome title / runtime
+# A neon, CRT/terminal look (vs the boxart frame's cream mecha-UI) on a BLACK field
+# (no magenta/pink). Each palette is functional, not literal: `primary` is the dominant
+# neon (brand/grid/numerals), `secondary` the structural accent (borders/dividers),
+# `warm` the horizon glow, `sun` the disc gradient. Pick one with --vapor-palette;
+# the genre look is fixed, so palette_from_image is ignored.
+VAPOR_PALETTES = {
+    # cyan + electric-blue, amber sun — the cleanest cool default
+    "ice": {
+        "bg": (8, 9, 14), "ink": (236, 240, 246),
+        "primary": (70, 226, 238), "secondary": (104, 150, 255), "warm": (255, 178, 92),
+        "chrome_glow": (130, 214, 255),
+        "sun": [(0.0, (255, 226, 150)), (0.5, (255, 170, 88)), (1.0, (255, 122, 70))],
+    },
+    # teal/green + cyan, gold->teal sun — cooler, "deep dive" feel
+    "aqua": {
+        "bg": (7, 13, 13), "ink": (234, 244, 240),
+        "primary": (64, 232, 182), "secondary": (84, 206, 245), "warm": (255, 206, 120),
+        "chrome_glow": (150, 236, 212),
+        "sun": [(0.0, (255, 238, 180)), (0.5, (236, 206, 120)), (1.0, (96, 226, 184))],
+    },
+    # periwinkle/violet + cyan, pale-blue "moon" — nocturnal, no magenta
+    "indigo": {
+        "bg": (7, 8, 16), "ink": (232, 236, 248),
+        "primary": (140, 142, 255), "secondary": (82, 214, 245), "warm": (176, 198, 255),
+        "chrome_glow": (160, 180, 255),
+        "sun": [(0.0, (226, 238, 255)), (0.5, (150, 180, 255)), (1.0, (92, 120, 224))],
+    },
+    # warm gold brand/grid + cyan accents, orange sun — outrun look (still magenta-free)
+    "gold": {
+        "bg": (12, 10, 8), "ink": (246, 242, 234),
+        "primary": (255, 192, 104), "secondary": (84, 214, 242), "warm": (255, 150, 80),
+        "chrome_glow": (255, 214, 156),
+        "sun": [(0.0, (255, 230, 150)), (0.5, (255, 154, 74)), (1.0, (255, 104, 62))],
+    },
 }
-VAPOR_SKY_STOPS = [
-    (0.00, (28, 12, 58)), (0.42, (92, 28, 126)), (0.70, (206, 46, 122)),
-    (0.85, (255, 110, 142)), (1.00, (255, 156, 120)),
+VAPOR_PALETTE = VAPOR_PALETTES["ice"]   # default
+VAPOR_SKY_STOPS = [   # essentially black, with a faint warm lift only near the horizon
+    (0.00, (4, 5, 9)), (0.55, (8, 10, 16)), (0.82, (16, 14, 22)), (1.00, (30, 20, 26)),
 ]
-VAPOR_SUN_STOPS = [(0.0, (255, 238, 156)), (0.5, (255, 142, 92)), (1.0, (255, 66, 150))]
 CHROME_STOPS = [   # vertical silver->white->blue chrome for the title / runtime
     (0.00, (150, 165, 205)), (0.45, (244, 248, 255)), (0.50, (255, 255, 255)),
     (0.56, (120, 142, 196)), (1.00, (58, 86, 158)),
@@ -566,12 +590,12 @@ def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: lis
     """Vaporwave cover frame: neon-sunset scene + chrome title + CRT-terminal tracklist console.
 
     Same call contract as compose_frame (so the dispatcher/pipeline is uniform). The genre's
-    look is fixed (neon pink/cyan), so `palette` defaults to VAPOR_PALETTE rather than being
-    derived from the art.
+    look is fixed (neon on black), so `palette` defaults to VAPOR_PALETTE (see VAPOR_PALETTES
+    for the variations) rather than being derived from the art.
     """
     pal = palette or VAPOR_PALETTE
     bg, ink = pal["bg"], pal["ink"]
-    cyan, magenta, pink, glow_c = pal["cyan"], pal["magenta"], pal["pink"], pal["chrome_glow"]
+    primary, secondary, warm, glow_c = pal["primary"], pal["secondary"], pal["warm"], pal["chrome_glow"]
 
     fp = _ffprobe()
     titles = [_title(t) for t in tracks]
@@ -590,15 +614,15 @@ def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: lis
         r = rnd.choice([1, 1, 1, 2]) * S
         sd.ellipse((sx, sy, sx + r, sy + r), fill=(255, 255, 255, rnd.randint(70, 190)))
     sun_d = int(0.30 * H)
-    canvas.alpha_composite(_vapor_sun(sun_d, VAPOR_SUN_STOPS), (W // 2 - sun_d // 2, horizon - sun_d // 2))
-    grid = _vapor_grid(W, H, horizon, (*cyan, 170), spacing=70 * S)
+    canvas.alpha_composite(_vapor_sun(sun_d, pal["sun"]), (W // 2 - sun_d // 2, horizon - sun_d // 2))
+    grid = _vapor_grid(W, H, horizon, (*primary, 170), spacing=70 * S)
     canvas.alpha_composite(grid.filter(ImageFilter.GaussianBlur(7 * S)))
     canvas.alpha_composite(grid)
-    _neon_hline(canvas, 0, W, horizon, pink)
+    _neon_hline(canvas, 0, W, horizon, warm)
 
     # outer neon border just inside the canvas edge
     M = 30 * S
-    _neon_border(canvas, (M, M, W - M, H - M), magenta, cyan)
+    _neon_border(canvas, (M, M, W - M, H - M), secondary, primary)
 
     # ---- layout: brand band on top, art window left + tracklist console right, footer strip ----
     content_top, content_bot = 150 * S, 936 * S
@@ -620,21 +644,21 @@ def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: lis
             top = (ih - nh) // 2
             img = img.crop((0, top, iw, top + nh))
     canvas.paste(img.resize((win_w, win_h), Image.Resampling.LANCZOS), (win[0], win[1]))
-    _neon_border(canvas, win, cyan, magenta)
+    _neon_border(canvas, win, primary, secondary)
 
     # translucent console panel behind the tracklist (legibility over the busy scene)
     pov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(pov).rectangle(panel, fill=(*bg, 210))
     canvas.alpha_composite(pov)
-    _neon_border(canvas, panel, magenta, cyan)
+    _neon_border(canvas, panel, secondary, primary)
 
     # brand hero (Monoton neon) centered in the top band
     bsize = _fit_size(BRAND_NAME, FONT_NEON, W - 2 * (M + 40 * S), start=72 * S, min_size=38 * S)
-    _blit_mid(canvas, _neon_layer(BRAND_NAME, _font(FONT_NEON, bsize), magenta, blur=12 * S),
+    _blit_mid(canvas, _neon_layer(BRAND_NAME, _font(FONT_NEON, bsize), primary, blur=12 * S),
               W // 2, content_top // 2)
 
     # vertical tagline strip in the gap left of the art window (CRT-terminal VT323)
-    _blit_rotated(canvas, _neon_layer(TAGLINE, _font(FONT_TERM, 24 * S), pink, blur=4 * S),
+    _blit_rotated(canvas, _neon_layer(TAGLINE, _font(FONT_TERM, 24 * S), secondary, blur=4 * S),
                   angle=90, center=((M + win[0]) // 2, (content_top + content_bot) // 2))
 
     # ---- console contents ----
@@ -647,11 +671,11 @@ def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: lis
     tsize = _fit_size(title, FONT_DISPLAY, inner_w, start=54 * S, min_size=26 * S)
     _blit(canvas, _chrome_layer(title, _font(FONT_DISPLAY, tsize), glow_c, blur=7 * S), ix0, iy)
     iy += int(tsize * 1.45)
-    _neon_hline(canvas, ix0, ix1, iy, cyan)
+    _neon_hline(canvas, ix0, ix1, iy, primary)
     iy += 20 * S
 
     # VOL plate (VT323 neon)
-    _blit(canvas, _neon_layer(f"VOL. {volume:02d}", _font(FONT_TERM, 34 * S), pink, blur=5 * S), ix0, iy)
+    _blit(canvas, _neon_layer(f"VOL. {volume:02d}", _font(FONT_TERM, 34 * S), secondary, blur=5 * S), ix0, iy)
     iy += 56 * S
 
     # tracklist — flex-start from the top, anchored to a full 14-track height; footer pinned bottom
@@ -667,21 +691,21 @@ def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: lis
         size = _fit_size(label, FONT_TERM, inner_w - indent, start=32 * S, min_size=18 * S)
         name_font = _font(FONT_TERM, size)
         baseline = y + name_font.getmetrics()[0]
-        draw.text((ix0, baseline), f"{i:02d}", font=num_font, fill=cyan, anchor="ls")
+        draw.text((ix0, baseline), f"{i:02d}", font=num_font, fill=primary, anchor="ls")
         draw.text((ix0 + indent, baseline), label, font=name_font, fill=ink, anchor="ls")
         y += row_h
 
     # footer divider + total runtime (chrome), pinned to the panel bottom
-    _neon_hline(canvas, ix0, ix1, foot_y, magenta)
+    _neon_hline(canvas, ix0, ix1, foot_y, secondary)
     _blit(canvas, _chrome_layer(_fmt(total), _font(FONT_DISPLAY, 40 * S), glow_c, blur=7 * S),
           ix0, foot_y + 14 * S)
 
     # footer strip flavor: catalog code (left) + channel handle (right), on the grid
-    _blit(canvas, _neon_layer(f"CAT.NO. SWT-{volume:03d}", _font(FONT_TERM, 26 * S), cyan, blur=4 * S),
+    _blit(canvas, _neon_layer(f"CAT.NO. SWT-{volume:03d}", _font(FONT_TERM, 26 * S), primary, blur=4 * S),
           win[0], content_bot + 28 * S)
     handle = "@subwavetracks"
     hw = draw.textlength(handle, font=_font(FONT_TERM, 26 * S))
-    _blit(canvas, _neon_layer(handle, _font(FONT_TERM, 26 * S), pink, blur=4 * S),
+    _blit(canvas, _neon_layer(handle, _font(FONT_TERM, 26 * S), secondary, blur=4 * S),
           int(panel[2] - hw), content_bot + 28 * S)
 
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -706,6 +730,8 @@ def main() -> None:
     ap.add_argument("--engine", choices=sorted(art.ENGINES), default="flux")
     ap.add_argument("--style", choices=sorted(STYLE_COMPOSERS), default="boxart",
                      help="frame look: 'boxart' (retro VHS mecha-UI) or 'vaporwave' (neon synthwave)")
+    ap.add_argument("--vapor-palette", choices=sorted(VAPOR_PALETTES), default="ice",
+                     help="color variation for --style vaporwave (default ice)")
     ap.add_argument("--allow-text", action="store_true",
                      help="drop 'text/watermark/logo/signature' from the negative prompt, "
                           "for renders that want legible text/branding to actually render")
@@ -724,8 +750,11 @@ def main() -> None:
         art_png = out.with_name(out.stem + "_art.png")
         generate_art(args.art_prompt, art_png, seed, engine=args.engine,
                      allow_text=args.allow_text, style=args.style)
-    # vaporwave uses its own fixed neon palette; --static-frame only affects the boxart frame
-    palette = STATIC_PALETTE if (args.static_frame and args.style == "boxart") else None
+    # vaporwave uses one of its fixed neon palettes; --static-frame only affects the boxart frame
+    if args.style == "vaporwave":
+        palette = VAPOR_PALETTES[args.vapor_palette]
+    else:
+        palette = STATIC_PALETTE if args.static_frame else None
     STYLE_COMPOSERS[args.style](
         art_png, args.volume, args.title, [Path(t) for t in args.tracks], out, palette=palette)
 
