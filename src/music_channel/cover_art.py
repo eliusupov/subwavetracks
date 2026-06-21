@@ -27,13 +27,16 @@ from music_channel import cache_env  # noqa: F401  pins HF cache to NVMe (import
 from music_channel import art
 from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets" / "fonts"
-FONT_DISPLAY = ASSETS / "Audiowide-Regular.ttf"   # big rotated title
+FONT_DISPLAY = ASSETS / "Audiowide-Regular.ttf"   # big rotated title (boxart) / chrome numerals (vaporwave)
 FONT_HEAVY = ASSETS / "Orbitron-Black.ttf"        # brand wordmark / volume / numerals / runtime
 FONT_BODY = ASSETS / "Orbitron-Bold.ttf"          # track titles
 FONT_MONO = ASSETS / "ShareTechMono-Regular.ttf"  # tagline / catalog code
+# vaporwave faces (selected to fit the genre — neon-tube logo + CRT-terminal body)
+FONT_NEON = ASSETS / "Monoton-Regular.ttf"        # neon-tube brand wordmark (vaporwave hero)
+FONT_TERM = ASSETS / "VT323-Regular.ttf"          # CRT-terminal tagline / tracklist / catalog
 
 # ---- fixed template identity — edit these to rebrand; not exposed as flags ----
 BRAND_NAME = "SUB WAVE TRACKS"  # @subwavetracks — the channel handle/name
