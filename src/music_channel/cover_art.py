@@ -209,8 +209,15 @@ VAPOR_PALETTES = {
         "chrome_glow": (255, 214, 156),
         "sun": [(0.0, (255, 230, 150)), (0.5, (255, 154, 74)), (1.0, (255, 104, 62))],
     },
+    # silver/white chrome neon + cyan — minimal, lots of chrome, very clean on black
+    "chrome": {
+        "bg": (9, 10, 13), "ink": (238, 242, 248),
+        "primary": (216, 232, 245), "secondary": (96, 206, 240), "warm": (210, 224, 245),
+        "chrome_glow": (190, 220, 255),
+        "sun": [(0.0, (240, 246, 255)), (0.5, (190, 214, 245)), (1.0, (120, 156, 220))],
+    },
 }
-VAPOR_PALETTE = VAPOR_PALETTES["ice"]   # default
+VAPOR_PALETTE = VAPOR_PALETTES["ice"]   # default base
 VAPOR_SKY_STOPS = [   # essentially black, with a faint warm lift only near the horizon
     (0.00, (4, 5, 9)), (0.55, (8, 10, 16)), (0.82, (16, 14, 22)), (1.00, (30, 20, 26)),
 ]
@@ -585,15 +592,58 @@ def _neon_hline(canvas: Image.Image, x0: int, x1: int, y: int, color: tuple) -> 
     canvas.alpha_composite(line)
 
 
+def _neonize(rgb: tuple, min_sat: float = 0.6, min_val: float = 0.92) -> tuple:
+    """Push a color up to neon strength (high saturation + brightness) so it reads on black."""
+    h, s, v = colorsys.rgb_to_hsv(*[c / 255 for c in rgb])
+    r, g, b = colorsys.hsv_to_rgb(h, max(s, min_sat), max(v, min_val))
+    return (round(r * 255), round(g * 255), round(b * 255))
+
+
+def vapor_palette_from_image(art_path: Path, base: dict = VAPOR_PALETTE) -> dict:
+    """Derive the vaporwave frame's neon ACCENTS (primary/secondary) from the cover art.
+
+    Mirrors palette_from_image (the boxart frame's adaptive accents) but for the neon-on-black
+    look: the base (bg / ink / warm / sun / chrome_glow) stays fixed so the frame keeps its
+    chosen identity and the text stays legible, while the grid/brand and the borders take the
+    image's two dominant, hue-separated colors — neon-boosted to glow on black. Falls back to
+    the base's own primary/secondary when the art is near-monochrome.
+    """
+    img = Image.open(art_path).convert("RGB")
+    img.thumbnail((200, 200))
+    quant = img.quantize(colors=8, method=Image.Quantize.MEDIANCUT)
+    flat = quant.getpalette()
+    cand = []
+    for count, idx in quant.getcolors() or []:
+        r, g, b = flat[idx * 3:idx * 3 + 3]
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        cand.append((count, (r, g, b), h, s, v))
+    vivid = [c for c in cand if c[3] >= 0.22 and 0.15 <= c[4] <= 0.99] or cand
+    vivid.sort(key=lambda c: -(c[0] * (0.3 + c[3])))
+
+    chosen: list = []
+    for c in vivid:
+        if all(_hue_dist(c[2], o[2]) > 0.12 for o in chosen):
+            chosen.append(c)
+        if len(chosen) == 2:
+            break
+
+    pal = dict(base)
+    if chosen:
+        pal["primary"] = _neonize(chosen[0][1])
+        pal["secondary"] = _neonize(chosen[1][1]) if len(chosen) > 1 else base["secondary"]
+    return pal
+
+
 def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: list[Path],
                             out: Path, palette: dict | None = None) -> Path:
     """Vaporwave cover frame: neon-sunset scene + chrome title + CRT-terminal tracklist console.
 
-    Same call contract as compose_frame (so the dispatcher/pipeline is uniform). The genre's
-    look is fixed (neon on black), so `palette` defaults to VAPOR_PALETTE (see VAPOR_PALETTES
-    for the variations) rather than being derived from the art.
+    Same call contract as compose_frame (so the dispatcher/pipeline is uniform). Default
+    (palette=None) derives the neon accents from the art via vapor_palette_from_image (keeping
+    the default base's bg/ink/sun fixed), so — like the boxart frame — the colors shift to match
+    each image. Pass an explicit VAPOR_PALETTES base to pin a fixed, non-adaptive look.
     """
-    pal = palette or VAPOR_PALETTE
+    pal = palette if palette is not None else vapor_palette_from_image(art_path, VAPOR_PALETTE)
     bg, ink = pal["bg"], pal["ink"]
     primary, secondary, warm, glow_c = pal["primary"], pal["secondary"], pal["warm"], pal["chrome_glow"]
 
@@ -731,7 +781,8 @@ def main() -> None:
     ap.add_argument("--style", choices=sorted(STYLE_COMPOSERS), default="boxart",
                      help="frame look: 'boxart' (retro VHS mecha-UI) or 'vaporwave' (neon synthwave)")
     ap.add_argument("--vapor-palette", choices=sorted(VAPOR_PALETTES), default="ice",
-                     help="color variation for --style vaporwave (default ice)")
+                     help="base palette for --style vaporwave (default ice); accents still adapt "
+                          "to the art unless --static-frame is given")
     ap.add_argument("--allow-text", action="store_true",
                      help="drop 'text/watermark/logo/signature' from the negative prompt, "
                           "for renders that want legible text/branding to actually render")
@@ -750,9 +801,10 @@ def main() -> None:
         art_png = out.with_name(out.stem + "_art.png")
         generate_art(args.art_prompt, art_png, seed, engine=args.engine,
                      allow_text=args.allow_text, style=args.style)
-    # vaporwave uses one of its fixed neon palettes; --static-frame only affects the boxart frame
+    # both styles adapt accents to the art by default; --static-frame pins the chosen base.
     if args.style == "vaporwave":
-        palette = VAPOR_PALETTES[args.vapor_palette]
+        base = VAPOR_PALETTES[args.vapor_palette]
+        palette = base if args.static_frame else vapor_palette_from_image(art_png, base)
     else:
         palette = STATIC_PALETTE if args.static_frame else None
     STYLE_COMPOSERS[args.style](

@@ -274,6 +274,35 @@ class TestVaporHelpers:
 # generate_art style selection & end-to-end vaporwave compose
 # ---------------------------------------------------------------------------
 
+class TestVaporAdaptivePalette:
+    def _solid(self, tmp_path, rgb):
+        p = tmp_path / "art.png"
+        Image.new("RGB", (64, 64), rgb).save(p)
+        return p
+
+    def test_neonize_boosts_sat_and_value(self):
+        import colorsys
+        out = ca._neonize((80, 60, 70))  # dull, dark
+        h, s, v = colorsys.rgb_to_hsv(*[c / 255 for c in out])
+        assert s >= 0.58 and v >= 0.91  # boosted to near-neon (allowing 8-bit rounding)
+
+    def test_keeps_base_and_returns_all_roles(self, tmp_path):
+        pal = ca.vapor_palette_from_image(self._solid(tmp_path, (40, 200, 180)),
+                                          base=ca.VAPOR_PALETTES["ice"])
+        for key in ("bg", "ink", "primary", "secondary", "warm", "chrome_glow", "sun"):
+            assert key in pal
+        # base (non-adaptive) parts are preserved
+        assert pal["bg"] == ca.VAPOR_PALETTES["ice"]["bg"]
+        assert pal["sun"] == ca.VAPOR_PALETTES["ice"]["sun"]
+
+    def test_primary_tracks_image_hue(self, tmp_path):
+        import colorsys
+        # a teal-dominant image -> primary accent should land in the cyan/green hue band
+        pal = ca.vapor_palette_from_image(self._solid(tmp_path, (30, 210, 190)))
+        h, _, _ = colorsys.rgb_to_hsv(*[c / 255 for c in pal["primary"]])
+        assert 0.40 <= h <= 0.60  # cyan-ish
+
+
 class TestVaporGenerateAndCompose:
     def test_style_picks_prompt_suffix(self, tmp_path, monkeypatch):
         captured = {}
