@@ -49,11 +49,16 @@ LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 # `lyric_style` = the genre's lyric CHARACTER (delivery + subject world). Both default to the
 # DnB values so existing behavior is unchanged. Per-genre overrides come from the profile's
 # `display_name` + `vocal.lyric_style`/`vocal.voice` (see profiles + the genre-initiator playbook).
+# The DnB default folds in the hook-centric / sensory-imagery guidance from PR #1.
 DEFAULT_STYLE = "liquid drum and bass"
 DEFAULT_LYRIC_STYLE = (
     "These tracks are MOSTLY INSTRUMENTAL — the melody and instrumentation lead, and the "
     "voice (a breathy, close, girlfriend-like female singer) is only an occasional accent, "
-    "never wall-to-wall. Write VERY SHORT, sparse, spacious, intimate nocturnal lyrics."
+    "never wall-to-wall. Write VERY SHORT, sparse, spacious lyrics built around ONE "
+    "memorable, hummable hook line that repeats — the emotional core of the track. Favour "
+    "concrete sensory imagery (the night, light, water, distance, holding on and letting go, "
+    "breathing, time) over abstract statements; keep it intimate, emotive and a little "
+    "vulnerable, with short, open, singable (vowel-heavy) lines."
 )
 
 
@@ -86,8 +91,9 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
     user = (
         f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline} "
         "The track is instrumental-led: open with an [inst] section, then ONE short "
-        "2-line verse, an [inst] break, ONE short 2-line chorus, and end on an [inst] "
-        "section. Vocals are sparse accents floating over an instrumental bed."
+        "2-line verse, an [inst] break, then a [chorus] of ONE short repeated hook "
+        "line (the song's emotional centre), and end on an [inst] section. Vocals "
+        "are sparse, soulful accents floating over an instrumental bed."
     )
     system = _lyrics_system(style, lyric_style or DEFAULT_LYRIC_STYLE, voice)
     body = {

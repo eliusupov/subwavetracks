@@ -11,6 +11,13 @@ display_name: "Liquid Drum & Bass"
 music_prompt: "melodic liquid drum and bass, smooth soulful and atmospheric, lush jazzy chord progressions, crisp rolling breakbeats with intricate hi-hats and ghost snares, emotive evolving lead melodies, deep dreamy pads, wide stereo image and spacious reverb, warm analog character, organic, musical and high fidelity"
 negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin weak bass, quiet, autotuned, robotic, sterile, lifeless, cluttered, out of tune"
 
+# Compact genre-character descriptor for the ACE-Step caption (build_caption);
+# SA3 ignores it (it uses music_prompt). Deliberately short and WITHOUT specific
+# lead instruments — ACE follows a focused caption far better, and naming
+# off-genre leads (sax, grand piano) pulled the sound off-genre. Just the core
+# liquid quality from the research: soulful, atmospheric, jazzy, deep, emotive.
+ace_style: "soulful, atmospheric and jazzy, deep and emotive"
+
 # Vocal engine (ACE-Step 1.5) — instrumental SA3 ignores this block.
 # `voice` is appended to the caption; lyrics are auto-written per run by the
 # local LLM (lyrics_llm) themed from moods/themes, unless `lyrics` is set here.
