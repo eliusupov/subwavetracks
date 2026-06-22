@@ -85,8 +85,8 @@ def inspect_track(track: str, llm_choice: str = "qwopus") -> Path:
 def _listening_notes(title: str, f: dict, whole: dict, sections: dict, llm_choice: str) -> str:
     if llm_choice == "none":
         return ""
-    model = {"qwopus": llm.QWOPUS, "qwopus_fallback": llm.QWOPUS_FALLBACK,
-              "gemma": llm.GEMMA}[llm_choice]
+    model = {"gptoss": llm.GPT_OSS, "qwopus": llm.QWOPUS,
+              "qwopus_fallback": llm.QWOPUS_FALLBACK, "gemma": llm.GEMMA}[llm_choice]
     facts = (f"{f['bpm']} bpm, {f['key']} (key confidence {f['key_confidence']}), "
              f"{f['segments']} structural segments, dynamic range {f['dynamic_range_db']} dB, "
              f"spectral movement {f['spectral_movement']}, onset density {f['onset_density_hz']}/s, "
@@ -148,6 +148,6 @@ def _render(wav: Path, f: dict, whole: dict, sections: dict, notes: str) -> str:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--track", required=True, help="substring of the slice filename, e.g. flite_kairos")
-    ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
+    ap.add_argument("--llm", choices=["gptoss", "qwopus", "qwopus_fallback", "gemma", "none"], default="gptoss")
     args = ap.parse_args()
     inspect_track(args.track, args.llm)

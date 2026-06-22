@@ -145,7 +145,8 @@ def synth(name: str, engines: list[str], llm_choice: str = "qwopus",
           analysis: Path | None = None) -> list[Path]:
     agg = json.loads((analysis or REFS / "analysis.json").read_text(encoding="utf-8"))["aggregate"]
     model = None if llm_choice == "none" else {
-        "qwopus": llm.QWOPUS, "qwopus_fallback": llm.QWOPUS_FALLBACK, "gemma": llm.GEMMA,
+        "gptoss": llm.GPT_OSS, "qwopus": llm.QWOPUS,
+        "qwopus_fallback": llm.QWOPUS_FALLBACK, "gemma": llm.GEMMA,
     }[llm_choice]
     if model:
         llm.load(model)
@@ -172,7 +173,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", default="liquid_baked", help="base name (-> baked_<name>_<engine>.yaml)")
     ap.add_argument("--engine", default="sa3,ace15")
-    ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
+    ap.add_argument("--llm", choices=["gptoss", "qwopus", "qwopus_fallback", "gemma", "none"], default="gptoss")
     ap.add_argument("--analysis", default=None, help="analysis json (default refs/analysis.json)")
     args = ap.parse_args()
     engs = [e.strip() for e in args.engine.split(",") if e.strip() in SPECS]
