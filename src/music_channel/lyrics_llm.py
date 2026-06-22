@@ -165,10 +165,11 @@ def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
         f"You are a lyricist for {style} tracks. {lyric_style}{v} "
         "Write TWO versions of the SAME song — a LONG and a SHORT version, both built on the "
         "SAME hook and theme so they're interchangeable. Also propose FOUR candidate TITLES for "
-        "the song, each drawn STRAIGHT FROM THE LYRICS — the hook line itself or a vivid phrase "
-        "from the words — so the title reflects what the song actually sings. Order them best "
-        "first; the channel keeps a registry of names already used on past tracks and takes the "
-        "first of your candidates that's still free, so make the four DISTINCT from one another. "
+        "the song, each INFERRED FROM the lyrics — capturing the theme, mood and feeling the "
+        "words express, NOT necessarily a phrase that literally appears in them — so the title "
+        "evokes what the song is about. Order them best first; the channel keeps a registry of "
+        "names already used on past tracks and takes the first of your candidates that's still "
+        "free, so make the four DISTINCT from one another. "
         "Each is evocative and very short: PREFER a SINGLE word, two at most; all lowercase, no "
         "quotes, no punctuation, ONE per line. Use the section tags [verse], [chorus], [inst] on "
         "their own lines, with long [inst] sections dominating, and keep each sung line under 8 "
@@ -193,7 +194,7 @@ def generate_lyrics_variants(guideline: str, bpm: int | None = None, key: str | 
     """Write BOTH the long and short vocal arc — plus a few lyrics-derived title candidates — in
     ONE LLM call (the context window easily fits all of it) and split the reply. One call is
     cheaper than separate ones and guarantees both arcs share the same hook/theme and the titles
-    come from those very words. We ask for SEVERAL titles because the name registry rejects names
+    are inferred from that theme. We ask for SEVERAL titles because the name registry rejects names
     already used on past tracks, so a single suggestion would often collide; name_tracks takes the
     first candidate that's still free. Returns {"long": str|None, "short": str|None,
     "titles": list[str]}; an arc is None if the call failed or its marker was missing (caller
@@ -214,8 +215,9 @@ def generate_lyrics_variants(guideline: str, bpm: int | None = None, key: str | 
         "Write BOTH versions on the same hook and theme. "
         f"LONG version structure: {LYRIC_STRUCTURE_LONG} "
         f"SHORT version structure: {LYRIC_STRUCTURE_SHORT} "
-        "List four distinct title candidates (best first, one per line) after '=== TITLES ===', "
-        "the long version after '=== LONG ===', and the short version after '=== SHORT ==='."
+        "List four distinct title candidates inferred from the lyrics' theme and mood (best "
+        "first, one per line) after '=== TITLES ===', the long version after '=== LONG ===', and "
+        "the short version after '=== SHORT ==='."
     )
     body = {
         "model": model,
