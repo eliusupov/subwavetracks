@@ -36,7 +36,12 @@ hashtags: mira, mirasmix, cozyvibes, latenightdnb, lofivibes, dreamy
 - **Eyes:** green
 - **Skin:** fair
 - **Build:** slim, slender, fit — soft athletic, *not* muscular (minimal tone, no hard abs)
-- **Bust:** medium / C-cup is her standard (the LoRA leans fuller, so pin it — see recipe)
+- **Bust:** **medium-large — the `medium breasts, large breasts` blend tag** (locked 2026-06-22,
+  matches the published Vol 1 cover). The old "C-cup / medium breasts" spec was WRONG — it
+  rendered too small vs the shipped cover. ⚠️ **Bra sizes (34C/32D/30C…) do NOT work** in this
+  model — 30 test samples were indistinguishable; only danbooru tags (`small/medium/large`) and
+  their blend move bust. Do **not** add `large breasts, huge breasts` to the negative (that shrinks
+  her below the cover).
 - **Age read:** mid-20s (~25)
 
 These are **baked into the trigger** — you do NOT need to tag hair/eyes/build to get them
@@ -65,6 +70,21 @@ personality swap.)
 day-to-day Mira holds more feeling than she lets show, and a liquid DnB mix is where that comes
 out. The music isn't a different side of her; it's the same emotion she always carries, turned
 up loud enough to hear. A Mira mix is her saying the thing she won't say out loud.
+
+### Pastimes
+
+**Hobbies:**
+- **Film photography** — shoots on a cheap 35mm. Quiet moments: foggy windows, empty train seats, golden-hour side streets. Not for posting — just for herself.
+- **Vinyl collecting** — Saturday afternoons in second-hand shops, flipping through crates. Small collection, carefully chosen. She knows what she's looking for before she finds it.
+
+**How she spends her time:**
+- Slow Sunday mornings with coffee and zero plans — her favourite kind
+- Cooking a proper meal while a playlist runs; she loses track of time
+- Walking quiet neighborhoods with headphones in, no destination
+- Sitting alone in a low-key café for two hours without feeling weird about it
+- Rainy afternoons with a book (fiction; nothing self-help)
+
+---
 
 - **Default expressions:** gentle/soft smile, calm, relaxed; soft warm gaze. Occasionally a
   shy or playful beat. Rarely angry, shocked, or intense.
@@ -104,17 +124,26 @@ Express the personality in the prompt — don't rely on the LoRA alone:
 | Trigger | `bwtgirl` (+ `1girl, solo`) |
 | Cover tagline | **`MIRA SOUND SERIES`** (the girl names the series — `cover_art.py --tagline`) |
 
+> ⚠️ **Do NOT render Mira with bare `art.py --engine wai`** — that path hardcodes **CFG 8** and
+> loads **no LoRA** (`--character` only appends her *text* tags, not her identity). Use the recipe
+> above via the standalone **UNet-only LoRA** load: `src/music_channel/render_mira_pool.py` (the
+> Shorts/cover pool renderer) or the `characters/_test/` scripts.
+
 **Prompt scaffold:**
 ```
 positive: masterpiece, best quality, very aesthetic, absurdres, soft natural lighting,
-          bwtgirl, 1girl, solo, <personality mood tags>, <outfit>, <scene>, <pose>, detailed face
-negative: medium breasts? -> keep her C-cup by adding: large breasts, huge breasts
-          overexposed, blown out highlights, high key, washed out, bright,
+          bwtgirl, 1girl, solo, black hair, medium breasts, large breasts,
+          <personality mood tags>, <outfit>, <scene>, <pose>, detailed face
+negative: overexposed, blown out highlights, high key, washed out, bright,
           child, loli, underage, baby face, chibi, multicolored hair, colored hair streaks,
           six pack, defined abs, muscular, lowres, bad anatomy, worst quality
 ```
 - **Always add `detailed face`.**
-- **C-cup:** add `medium breasts` (positive) + `large breasts, huge breasts` (negative).
+- **Bust = `medium breasts, large breasts` blend (positive)** — her locked canonical size.
+  Do NOT put any breast tag in the negative (it shrinks her below the published cover). Bra-size
+  tags (34C etc.) are a non-knob in this model — don't use them.
+- **`black hair`** in the positive locks her hair color (also baked into the trigger; the explicit
+  tag reinforces it).
 - **Brightness control:** the `overexposed, blown out highlights, high key, washed out, bright`
   negatives + `soft natural lighting` + CFG 7 keep WAI/high-scale from blowing out highlights.
 
