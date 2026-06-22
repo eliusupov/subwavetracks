@@ -53,18 +53,31 @@ uploading (no upload automation exists yet — this only produces the text).
   description intro paragraph asks the local LLM. Default model is qwopus
   (`--llm qwopus`), with `--llm gemma` or `--llm none` (skip the call, use a templated
   one-liner) as fallbacks. Loaded then unloaded around that one call, same discipline
-  as every other LLM caller in this project. **Kept short (2026-06-18): 1-2 sentences**
-  (`lyrics_llm.BLURB_SYSTEM`, was 2-4) — the user asked for a shorter description overall.
+  as every other LLM caller in this project. **2-3 short sentences**
+  (`lyrics_llm._blurb_system`) — short overall, but the middle beat below was added 2026-06-22.
   **Blurb voice rules (locked 2026-06-22, learned from Mira Vol 1):**
-  - Always opens with a self-intro so the listener knows who's speaking — she's the DJ.
-  - Intro must be **understated, not performative**: `"It's Mira"` or `"Mira — Vol. 1 is here"`.
-    NOT `"Hey, it's Mira!"` — she doesn't announce herself, she just shows up quietly.
-  - Second sentence: honest and simple, what she made the mix for — warm, direct, a little
-    introspective. Sounds like a close friend sharing something she loves.
+  - **Keep it tight — 2-3 short sentences, lean toward shorter.** The user trimmed the Vol 1 draft
+    by hand; don't pad. Each beat is one short clause, no filler.
+  - Opens with a self-intro so the listener knows who's speaking — she's the DJ. **The intro can
+    fold in the release** in the same breath: `"It's Mira — Vol. 1 is finally out."`
+  - Intro must be **understated, not performative**: `"It's Mira"` / `"It's Mira — Vol. 1 is finally
+    out"`. NOT `"Hey, it's Mira!"` — she doesn't announce herself, she just shows up quietly.
+  - **Why she chose to upload THIS mix (added 2026-06-22, user ask).** In character, her *personal*
+    reason for putting this particular mix out / sharing it — tied to her personality, NOT a generic
+    "I made this for you". This is distinct from "what it's for": it faces *her* (her motive for
+    sharing), not the listener's use-case. Keep it to one short clause — don't over-explain or pin it
+    to the volume number. (Mira: making a mix is how she says the thing she won't say out loud — so
+    uploading one is her quietly letting people hear it.)
+  - Closing beat: honest and simple, warm, direct, a little introspective — like a close friend
+    sharing something she loves.
   - **No purple prose**: no metaphors about bodies, feelings settling, space between notes,
     or anything that reads like a lyric (first-pass LLM output for Vol 1 was
     `"I kept the bass warm and the spaces between notes wide so you could finally feel what's been settling under your ribs. 🌊"` — exactly what to avoid).
-  - Emoji: one per blurb, inferred by the LLM from her personality — **can vary between volumes**. Should fit *her* (warm, soft, calm), not the music genre. Not 🌊 or anything genre-coded.
+  - Emoji: one per blurb, inferred by the LLM from her personality — **can vary between volumes**.
+    Should fit *her* (warm, soft, calm), not the music genre — Mira Vol 1 = 🌸. No trailing period
+    after the emoji. Not 🌊 or anything genre-coded.
+  - **Locked reference — Mira, Vol 1 (the user's hand-finalized blurb; match this register):**
+    `It's Mira — Vol. 1 is finally out. I almost kept this one to myself — but a mix is how I say the things I don't say out loud. Put it on for the late nights when you'd rather feel something than explain it 🌸`
 - **Support note — every video, every time, as two separate lines.** Right after the
   blurb: `metadata.SUBSCRIBE_NOTE` ("Subscribe if you enjoyed the vibe!") then a blank
   line then `metadata.SUPPORT_NOTE` ("Support the channel: https://ko-fi.com/subwavetracks",
