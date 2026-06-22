@@ -33,7 +33,7 @@ Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 - **NEVER use C: for project I/O** — all caches pinned to D:/E: NVMe. Enforced via `src/music_channel/cache_env.py` (import BEFORE any torch/transformers) + inline guard atop `profile_baker/clap_util.py`. Import order is load-bearing.
 - Workspace data on D:, junctioned into repo: `profile_baker/{refs,candidates,reports}` and `output/` → `D:\ai-music\yt-workspace\*`. Don't `rm` and recreate as real dirs on C:.
 - `.env` (gitignored): `HF_TOKEN`, `HF_HOME`. `PIP_CACHE_DIR=D:\ai-music\pip-cache` (setx).
-- LLM: LM Studio serves `mythos-nano` (text generation, naming, metadata); fallback `google/gemma-4-e4b` on `http://localhost:1234`.
+- LLM: LM Studio serves `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (the `QWOPUS`/`DEFAULT_MODEL`, text generation, lyrics, naming, metadata; ~19.6 GB, GUI "Remember settings" w/ MoE-CPU-offload so it fits 16 GB); fallback `google/gemma-4-e4b` on `http://localhost:1234`. See `lmstudio-models-and-baker-llm` memory (load is fragile — verify it loaded).
 - **Claude Code model (qwen3.6-35b-a3b-mtp, 15.86 GB) contends with `art.py` for 16 GB** — image gen must run detached via `gen_image.py` (unload → generate → reload via Task Scheduler). Logs: `output/gen_image_logs/`.
 
 ### Generation Pipeline
@@ -77,7 +77,9 @@ One profile drives both engines: SA3 → `build_prompt`; ACE-Step 1.5 → `build
 
 **Pools:** `key_pool`, `lead_pool`, `mood_pool` — one sampled per run (fixes "everything sounds the same"). Effects: **off** (`ENABLE_EFFECTS=False`); re-enable with `EFFECTS=1` or flip global.
 
-**Length by kind:** instrumental 2:34–3:30 (`[154,210]`), vocal 1:57–2:45 (`[117,165]`).
+**Length by kind:** instrumental 2:34–4:02 (`[154,243]`), vocal 1:50–3:41 (`[110,221]`). Bounds snapped to clean 16-bar phrase boundaries @174 BPM (2026-06-22).
+
+**Lyric structure by length:** vocal lyrics are written in TWO arcs and the right one is picked per track by its chosen duration. Short arc = 1 verse + 1 repeated-hook chorus; long arc = +1 verse +1 chorus-repeat. Threshold `lyrics_llm.LONG_STRUCTURE_MIN_SEC` = 154s (2:34 = 112 bars): ≥ uses long, < uses short. `write_lyrics` generates BOTH; `generate_one._select_lyrics` picks by `pick_duration`. ACE only (vocals).
 
 **Per-profile LoRA:** each `config/genres/<genre>.yaml` carries a `lora: {path, scale}` block → `profiles.lora_for` → `ace15.py`. Never mix genres in one ACE call.
 

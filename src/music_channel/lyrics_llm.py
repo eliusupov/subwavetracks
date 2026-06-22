@@ -7,11 +7,12 @@ hand the LLM a guideline plus the instrumental's *measured* key and BPM, so the
 words are shaped by real properties of the track. Different every run (sampled),
 but reproducible when a seed is passed.
 
-Default model is `mythos-nano` (kept under the `QWOPUS` name for historical
-consistency, since it fills the same "main" role profile_baker also uses); `GEMMA`
-is kept as a fallback. Every call here budgets `max_tokens=4096` for safety
-(some reasoning models consume the budget without output). Generation is fast,
-so the larger budget costs a few extra seconds, not minutes.
+Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (the `QWOPUS` name —
+the "main" role profile_baker also uses); `GEMMA` (gemma-4-e4b) is kept as a fallback.
+The 35B MoE is bigger/better at coherent, on-format lyrics; it's ~19.6 GB so LM Studio
+partial-offloads to CPU during the LLM-only lyric phase (slower, but unloaded before ACE).
+Every call budgets a generous `max_tokens` (see MAX_TOKENS) so a reasoning/thinking tail
+can't consume the whole window and leave content empty.
 
 Returns None on any failure so the caller can fall back to pooled/fixed lyrics.
 """
@@ -23,16 +24,21 @@ import urllib.error
 import urllib.request
 
 BASE_URL = "http://localhost:1234/v1"
-QWOPUS = "mythos-nano"
-QWOPUS_FALLBACK = "google/gemma-4-e4b"  # fallback when mythos-nano unavailable
+QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive"  # default everywhere (user 2026-06-22)
+QWOPUS_FALLBACK = "google/gemma-4-e4b"  # fallback when the default is unavailable
 GEMMA = "google/gemma-4-e4b"
 # mythos-nano is a REASONING model: it spends ~1400+ hidden reasoning_tokens before the
 # answer even for a one-line reply, and the complex lyric prompt pushes that higher. Budget
 # generously so the reasoning tail can't consume the whole window and leave content EMPTY
 # (which silently drops us to FALLBACK_LYRICS — every vocal track then sings the same words).
-MAX_TOKENS = 8192
+# Doubled to 16384 (user 2026-06-22): the single-call BOTH-arcs request emits more output, and
+# we have context headroom — the model's context easily fits prompt + both versions + reasoning.
+MAX_TOKENS = 16384
 DEFAULT_MODEL = QWOPUS
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
+# The channel's current DJ / cover girl -- whose voice narrates the YouTube description.
+# Her name + voice are read from characters/<name>.md (single source of truth); see _blurb_system.
+DJ_CHARACTER = "mira"
 
 # The channel is single-genre by default (liquid DnB) but the genre-initiator adds others
 # (vaporwave, …). Genre-specific text is parameterized: `style` = the genre name and
@@ -45,11 +51,42 @@ DEFAULT_LYRIC_STYLE = (
     "These tracks are MOSTLY INSTRUMENTAL — the melody and instrumentation lead, and the "
     "voice (a breathy, close, girlfriend-like female singer) is only an occasional accent, "
     "never wall-to-wall. Write VERY SHORT, sparse, spacious lyrics built around ONE "
-    "memorable, hummable hook line that repeats — the emotional core of the track. Favour "
-    "concrete sensory imagery (the night, light, water, distance, holding on and letting go, "
-    "breathing, time) over abstract statements; keep it intimate, emotive and a little "
-    "vulnerable, with short, open, singable (vowel-heavy) lines."
+    "memorable, hummable hook line that repeats — the emotional core of the track. Centre the "
+    "words on LOVE — longing, desire, closeness, missing someone, falling and holding on. "
+    "STAY COHERENT, this matters most: keep ONE first-person voice singing to ONE 'you', "
+    "capture ONE moment or feeling for the whole song, and make every line follow naturally "
+    "from the line before and build toward the hook — a single connected thought, NOT a list "
+    "of unrelated images. Each verse should make plain sense on its own and the chorus must "
+    "pay off what the verses set up. Use natural, complete, grammatical phrasing that actually "
+    "sings (no word-salad fragments); ground it in a little fresh, concrete sensory detail — "
+    "a LOOSE, vague suggestion (a small physical moment between two people), never a checklist, "
+    "and AVOID overused aesthetic clichés — in particular NO neon lights / neon city imagery; "
+    "keep it intimate, romantic, emotive and a little vulnerable, in short, open, vowel-heavy lines."
 )
+
+
+# Two vocal arcs. The LONG arc (verse / verse / chorus / chorus) only fits tracks 2:30+; on
+# shorter tracks the words get crammed, so those use the SHORT arc (one verse + one repeated-hook
+# chorus -- one fewer verse + one fewer chorus-repeat). We generate BOTH at lyric time and pick
+# per track by its chosen length at generation (see ace15.write_lyrics + generate_one).
+LYRIC_STRUCTURE_LONG = (
+    "The track is instrumental-led but carries a slightly fuller vocal arc: open with an "
+    "[inst] section, then a short 2-line [verse], an [inst] break, a second short "
+    "2-line [verse], a short 2-line [chorus], an [inst] break, then repeat the [chorus], "
+    "and end on an [inst] section. Keep the sung lines short and sparse over the "
+    "instrumental bed."
+)
+LYRIC_STRUCTURE_SHORT = (
+    "The track is instrumental-led: open with an [inst] section, then ONE short "
+    "2-line [verse], an [inst] break, then a [chorus] of ONE short repeated hook "
+    "line (the song's emotional centre), and end on an [inst] section. Vocals "
+    "are sparse, soulful accents floating over an instrumental bed."
+)
+# Tracks at/above this length (seconds) use the long arc; shorter use the short arc. 154s = 2:34
+# = 112 bars @174 BPM, the natural crossover: the biggest clean 16-bar SHORT arc and the smallest
+# clean 16-bar LONG arc both land here (below = 2-sung-section arc; above = room for 2nd verse +
+# chorus). BPM varies 170-180 so this is sized to the canonical 174.
+LONG_STRUCTURE_MIN_SEC = 154
 
 
 def _lyrics_system(style: str, lyric_style: str, voice: str | None) -> str:
@@ -65,12 +102,14 @@ def _lyrics_system(style: str, lyric_style: str, voice: str | None) -> str:
 def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = None,
                     seed: int | None = None, style: str = DEFAULT_STYLE,
                     lyric_style: str | None = None, voice: str | None = None,
+                    structure: str = "long",
                     model: str = DEFAULT_MODEL,
                     base_url: str = BASE_URL, timeout: float = 180.0) -> str | None:
     """Ask the local LLM for tagged lyrics. Returns the text, or None on failure.
 
     `style` = genre name, `lyric_style` = genre lyric character (delivery + subject world),
-    `voice` = the profile's voice descriptor — all genre-parameterized (defaults = DnB)."""
+    `voice` = the profile's voice descriptor — all genre-parameterized (defaults = DnB).
+    `structure` = "long" (full arc, 2:40+) or "short" (one verse + repeated hook, 4 fewer bars)."""
     details = []
     if bpm:
         details.append(f"~{bpm} BPM")
@@ -84,13 +123,9 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
     persp = (" Write the lyrics from a woman's first-person perspective." if "female" in g
              else " Write the lyrics from a man's first-person perspective." if "male" in g
              else "")
+    arc = LYRIC_STRUCTURE_SHORT if structure == "short" else LYRIC_STRUCTURE_LONG
     user = (
-        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline}{persp} "
-        "The track is instrumental-led but carries a fuller vocal arc: open with an "
-        "[inst] section, then a short 2-line [verse], an [inst] break, a second short "
-        "2-line [verse], a short 2-line [chorus], an [inst] break, a short 2-line "
-        "[bridge], then repeat the [chorus], and end on an [inst] section. Keep the "
-        "sung lines short and sparse over the instrumental bed."
+        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline}{persp} {arc}"
     )
     system = _lyrics_system(style, lyric_style or DEFAULT_LYRIC_STYLE, voice)
     body = {
@@ -122,6 +157,90 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
         return None
 
     return _clean(text)
+
+
+def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
+    v = f" The voice is {voice}." if voice else ""
+    return (
+        f"You are a lyricist for {style} tracks. {lyric_style}{v} "
+        "Write TWO versions of the SAME song — a LONG and a SHORT version, both built on the "
+        "SAME hook and theme so they're interchangeable. Use the section tags [verse], "
+        "[chorus], [inst] on their own lines, with long [inst] sections dominating, and keep "
+        "each sung line under 8 words. Output EXACTLY this and nothing else:\n"
+        "=== LONG ===\n<long version>\n=== SHORT ===\n<short version>"
+    )
+
+
+# Split a combined reply into its long/short halves (the marker's own trailing `=` is eaten by
+# the final `=+`, so capture starts at the lyrics). Case-insensitive, DOTALL so tags span lines.
+_VARIANT_RE_LONG = re.compile(r"=+\s*LONG\s*=+(.*?)(?==+\s*SHORT\s*=+|\Z)", re.DOTALL | re.IGNORECASE)
+_VARIANT_RE_SHORT = re.compile(r"=+\s*SHORT\s*=+(.*)\Z", re.DOTALL | re.IGNORECASE)
+
+
+def generate_lyrics_variants(guideline: str, bpm: int | None = None, key: str | None = None,
+                             seed: int | None = None, style: str = DEFAULT_STYLE,
+                             lyric_style: str | None = None, voice: str | None = None,
+                             model: str = DEFAULT_MODEL,
+                             base_url: str = BASE_URL, timeout: float = 180.0) -> dict:
+    """Write BOTH the long and short vocal arc in ONE LLM call (the context window easily fits
+    both) and split the reply. One call is cheaper than two and guarantees both arcs share the
+    same hook/theme. Returns {"long": str|None, "short": str|None}; an entry is None if the call
+    failed or that marker was missing, so the caller can fall back per-variant."""
+    details = []
+    if bpm:
+        details.append(f"~{bpm} BPM")
+    if key:
+        details.append(f"in {key}")
+    meta = (" (" + ", ".join(details) + ")") if details else ""
+
+    g = (voice or "").lower()
+    persp = (" Write the lyrics from a woman's first-person perspective." if "female" in g
+             else " Write the lyrics from a man's first-person perspective." if "male" in g
+             else "")
+    user = (
+        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline}{persp} "
+        "Write BOTH versions on the same hook and theme. "
+        f"LONG version structure: {LYRIC_STRUCTURE_LONG} "
+        f"SHORT version structure: {LYRIC_STRUCTURE_SHORT} "
+        "Put the long version after '=== LONG ===' and the short version after '=== SHORT ==='."
+    )
+    body = {
+        "model": model,
+        "temperature": 1.0,
+        "max_tokens": MAX_TOKENS,
+        "messages": [
+            {"role": "system", "content": _variants_system(style, lyric_style or DEFAULT_LYRIC_STYLE, voice)},
+            {"role": "user", "content": user},
+        ],
+    }
+    if seed is not None:
+        body["seed"] = int(seed)
+    req = urllib.request.Request(
+        f"{base_url}/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.load(resp)
+        text = data["choices"][0]["message"]["content"].strip()
+    except (urllib.error.URLError, KeyError, TimeoutError, json.JSONDecodeError) as e:
+        print(f"[lyrics_llm] variants fallback (LLM unavailable): {e}")
+        return {"long": None, "short": None}
+    if not text:
+        print("[lyrics_llm] variants fallback (empty completion — model ran out of budget thinking)")
+        return {"long": None, "short": None}
+
+    ml = _VARIANT_RE_LONG.search(text)
+    ms = _VARIANT_RE_SHORT.search(text)
+    long_ = _clean(ml.group(1)) if ml else None
+    short_ = _clean(ms.group(1)) if ms else None
+    if not long_ and not short_:
+        # Model ignored the === format — don't discard usable lyrics; treat the whole reply as
+        # the long arc, short falls back downstream.
+        print("[lyrics_llm] variants: no === markers found, using whole reply as long")
+        long_ = _clean(text)
+    return {"long": long_, "short": short_}
 
 
 def _name_system(style: str) -> str:
@@ -169,16 +288,19 @@ def _names_system(style: str) -> str:
     return (
         f"You name instrumental {style} tracks. You receive a numbered list of track vibes "
         "and reply with a numbered list of titles, one per line, formatted EXACTLY as "
-        "`N. title` matching the input numbers. Each title is evocative, 1 to 2 words, all "
-        "lowercase, no quotes, no punctuation. Every title must be DISTINCT from the others. "
+        "`N. title` matching the input numbers. Each title is evocative and very short — "
+        "PREFER a SINGLE word; use two words only when one genuinely can't capture it, so "
+        "MOST titles are one word. All lowercase, no quotes, no punctuation. Every title "
+        "must be DISTINCT from the others. "
         "Output ONLY the numbered list of titles — no preamble, no commentary."
     )
 
 
-def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
+def generate_names(vibes: list[str], length_hint: str = "mostly one word (two only if needed)",
                    seed: int | None = None, style: str = DEFAULT_STYLE,
                    model: str = DEFAULT_MODEL,
-                   base_url: str = BASE_URL, timeout: float = 300.0) -> list[str | None]:
+                   base_url: str = BASE_URL, timeout: float = 300.0,
+                   exclude: set[str] = frozenset()) -> list[str | None]:
     """Name MANY tracks in ONE LLM call — naming is cheap, so a single pass beats one
     request per track (user, 2026-06-20). Returns a list aligned to `vibes`; any entry the
     model didn't return (or a total parse failure) comes back None so the caller can fall
@@ -187,9 +309,12 @@ def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
     if not vibes:
         return []
     listing = "\n".join(f"{i + 1}. {v}" for i, v in enumerate(vibes))
+    exclude_line = ""
+    if exclude:
+        exclude_line = f"\n\nDo NOT reuse any of these names already used in previous volumes: {', '.join(sorted(exclude))}"
     user = (f"Name these {len(vibes)} instrumental {style} tracks. Each title "
             f"{length_hint}, all lowercase, every title distinct. Reply as `N. title`, one "
-            f"per line, matching these numbers:\n\n{listing}")
+            f"per line, matching these numbers:\n\n{listing}{exclude_line}")
     body = {
         "model": model,
         "temperature": 1.0,
@@ -232,14 +357,18 @@ def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
 
 
 def _blurb_system(style: str) -> str:
+    # The DJ's name + voice are pulled from her character sheet (characters/<name>.md), the
+    # single source of truth for personality -- not hardcoded here. Edit the sheet and the
+    # description voice updates. See src/music_channel/characters.py.
+    from music_channel import characters
+    name = characters.display_name(DJ_CHARACTER)
+    voice = characters.dj_voice(DJ_CHARACTER)
     return (
-        f"You write the YouTube description intro for Mira, the DJ and cover girl of "
+        f"You write the YouTube description intro for {name}, the DJ and cover girl of "
         f"the SUB WAVE TRACKS channel, who has just delivered a {style} mix to her audience. "
-        "Mira's voice is calm, warm and grounded — soft-spoken, quietly confident, mellow and "
-        "a little introspective. She sounds like a close friend sharing something she loves, "
-        "never dramatic, flashy or mysterious. "
+        f"{name}'s voice is {voice}. "
         "Output ONLY the intro: exactly ONE short sentence, atmospheric and sensory, "
-        "written in Mira's first-person voice as if she's speaking directly to the listener. "
+        f"written in {name}'s first-person voice as if she's speaking directly to the listener. "
         "No title, no tracklist, no hashtags, no markdown, no quotes, at most one emoji."
     )
 
@@ -290,7 +419,11 @@ def _already_loaded(model: str, base_url: str = BASE_URL) -> bool:
     try:
         with urllib.request.urlopen(f"{base_url}/models", timeout=5) as resp:
             data = json.load(resp)
-        return any(m.get("id") == model for m in data.get("data", []))
+        # Match on the BASE id, ignoring any `@quant` suffix LM Studio appends (e.g. a
+        # GUI-loaded `…aggressive@iq4_xs` must register as our `…aggressive` so we DON'T
+        # reload it and clobber the GUI's load settings). The API resolves the base id fine.
+        want = model.split("@")[0]
+        return any(m.get("id", "").split("@")[0] == want for m in data.get("data", []))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
         return False
 
@@ -307,10 +440,17 @@ def load_model(model: str = DEFAULT_MODEL) -> None:
     try:
         subprocess.run([lms, "server", "start"], capture_output=True, timeout=60,
                        text=True, encoding="utf-8", errors="replace")
-        subprocess.run([lms, "load", model, "--gpu", "max", "-y"],
-                       capture_output=True, timeout=300,
-                       text=True, encoding="utf-8", errors="replace")
-        print(f"[lyrics_llm] loaded {model}")
+        r = subprocess.run([lms, "load", model, "--gpu", "max", "-y"],
+                           capture_output=True, timeout=300,
+                           text=True, encoding="utf-8", errors="replace")
+        # VERIFY the load actually took. `lms load` can fail (or the model fail to register)
+        # while we'd otherwise blindly print "loaded" — then every call 400s straight into
+        # FALLBACK lyrics. Confirm via /v1/models and surface the failure loudly.
+        if _already_loaded(model):
+            print(f"[lyrics_llm] loaded {model}")
+        else:
+            print(f"[lyrics_llm] WARNING: {model} did NOT load (rc={r.returncode}); "
+                  f"stderr: {(r.stderr or '').strip()[:300]}")
     except Exception as e:
         print(f"[lyrics_llm] load skipped: {e}")
 

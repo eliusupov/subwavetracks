@@ -1,10 +1,10 @@
 """Local LLM access for the baker (LM Studio, OpenAI-compatible, stdlib HTTP only).
 
-Default model is `mythos-nano` (kept under the `QWOPUS` name for consistency);
+Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (the `QWOPUS` name);
 it monopolizes the GPU, so callers LOAD it, do their synthesis, then UNLOAD before any
 audio generation (the same load/unload discipline as the parent lyrics_llm.py).
 `--llm qwopus_fallback` falls back to `google/gemma-4-e4b`; `--llm gemma`
-uses the lighter, non-reasoning model from the main pipeline.
+uses the lighter model from the main pipeline.
 """
 import json
 import shutil
@@ -13,8 +13,8 @@ import urllib.error
 import urllib.request
 
 BASE_URL = "http://localhost:1234/v1"
-QWOPUS = "mythos-nano"
-QWOPUS_FALLBACK = "google/gemma-4-e4b"  # fallback when mythos-nano unavailable
+QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive"  # default everywhere (user 2026-06-22)
+QWOPUS_FALLBACK = "google/gemma-4-e4b"  # fallback when the default is unavailable
 GEMMA = "google/gemma-4-e4b"
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 

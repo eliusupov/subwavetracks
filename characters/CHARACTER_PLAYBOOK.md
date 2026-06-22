@@ -79,11 +79,25 @@ LoRA learns her *vibe*, not just a face.
 
 - **Name** her.
 - **Personality:** temperament, energy, default mood, quirks (1 short paragraph).
+- **Genre reason:** *why* she likes / makes mixes in her genre — one short hook consistent with
+  her personality. Required: she's the channel's DJ for a sound, so the sheet must answer "why
+  this genre?". Any reason works (secret, backstory, mood, habit) as long as it's plausible and
+  doesn't contradict her temperament; if the genre seems off-fit, reconcile the two. Frame it as
+  **how she expresses herself** — making mixes is her outlet, the music is her personality made
+  audible. (Mira: liquid DnB = "lo-fi with a heartbeat" — see `mira.md` → "Why she likes DnB".)
 - **Appearance:** hair, eyes, skin, build, bust, age-read — as a tight **booru-tag** lock
   (e.g. `short black bob, blunt bangs, green eyes, fair skin, slim slender fit, medium breasts`).
 - **How the personality shows in photos:** default **expression** tags, **setting/lighting**
   tags, **pose** tags, **wardrobe** leanings. Write these down — they go into both the dataset
   prompts AND the final render scaffold.
+- **Character-profile block (SINGLE SOURCE OF TRUTH — code reads it).** Add a fenced ```yaml block
+  near the top of `characters/<name>.md` with `name`, `image_tags`, `dj_voice`. Code pulls these
+  via `src/music_channel/characters.py`: `image_tags` → `art.py --character <name>` appends them to
+  every image prompt; `dj_voice` + `name` → the YouTube description (`lyrics_llm._blurb_system`, set
+  the active girl via `lyrics_llm.DJ_CHARACTER`). Manage personality in this ONE place — **nothing
+  is duplicated in code**, edit the sheet and renders + descriptions update. Keep `image_tags`
+  **short (~5–6) & scene-agnostic** (`wai` = SDXL 77-token CLIP limit). **Images + description text
+  only — never music generation.**
 
 Write all of this into `characters/<name>.md` now (appearance + personality + the planned
 recipe). Mira is the template.

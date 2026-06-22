@@ -113,11 +113,13 @@ prompt_variations:
   - "subtle field-recording ambience and vinyl warmth"
   - "an evolving arpeggio that morphs over the track"
 
-# Length randomized each run. Split by kind: instrumental takes lean longer
-# (2:34-4:00), sung-vocal takes shorter (1:57-3:15) so the vocal line stays coherent.
-# Max bumped +30s on each (user 2026-06-21); mins unchanged.
-length_range_sec: [154, 240]
-vocal_length_range_sec: [117, 195]
+# Length randomized each run. Split by kind: instrumental takes lean longer; sung-vocal takes
+# shorter so the vocal line stays coherent. Bounds snapped to clean 16-bar phrase boundaries at
+# the canonical 174 BPM (user 2026-06-22): vocal 80 bars (1:50) -> 160 bars (3:41); the long-arc
+# lyric threshold sits at 112 bars (2:34) = LONG_STRUCTURE_MIN_SEC. Instrumental 112 bars (2:34)
+# -> 176 bars (4:02). BPM varies 170-180 so these are sized to 174; ACE isn't strictly bar-locked.
+length_range_sec: [154, 243]
+vocal_length_range_sec: [110, 221]
 
 # Module D — background art (SDXL), liquid vibe
 visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm water, misty atmosphere, lo-fi aesthetic, cinematic, deep blues and purples, highly detailed"
@@ -127,7 +129,7 @@ visual_negative_prompt: "text, watermark, people, blurry, low quality, harsh"
 # Canonical title format: char name -> genre -> vol
 title_template: "Mira Mix | Liquid Drum & Bass | Vol {{ volume }}"
 moods: ["Soulful", "Dreamy", "Uplifting", "Late Night", "Emotional"]
-themes: ["Rainy City", "Midnight Drive", "Ocean Sunrise", "Neon Reflections", "Deep Space"]
+themes: ["Rainy City", "Midnight Drive", "Ocean Sunrise", "Quiet Distance", "Deep Space"]
 # Curated hashtags for the YouTube description (metadata.py); forks inherit these
 # unless they override. metadata.py falls back to auto-slugged display_name/moods
 # for any profile (e.g. a baked_* one) that doesn't set this.

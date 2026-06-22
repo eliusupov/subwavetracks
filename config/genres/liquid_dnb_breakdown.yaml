@@ -7,4 +7,4 @@ prompt_add: "arranged around dramatic dynamics, extended atmospheric half-time b
 # ACE caption character (overrides base ace_style) — vivid + character-led like pendulum,
 # anchored to liquid DnB, no off-genre lead instruments. Makes the fork render distinctly on ACE.
 ace_style: "dramatic and cinematic, atmospheric build-ups erupting into heavy emotive drops, extended half-time breakdowns slamming back into rolling double-time, tense, explosive and widescreen, all release and impact"
-length_range_sec: [180, 240]   # max +30s in line with the base (user 2026-06-21)
+length_range_sec: [176, 243]   # 128 bars (2:56) -> 176 bars (4:02); leans longer than base, 16-bar-clean @174

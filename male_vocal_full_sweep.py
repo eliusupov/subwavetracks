@@ -33,7 +33,7 @@ from music_channel.profiles import (
     load_genre, is_instrumental, vocal_guideline, pick_bpm,
 )
 
-LYRIC_MODEL = lyrics_llm.GEMMA  # light + fast for 44 short generations
+LYRIC_MODEL = lyrics_llm.DEFAULT_MODEL  # mythos-nano = the project default everywhere
 
 THEMES = [
     "clawing back from the edge of giving up",
@@ -145,7 +145,7 @@ def main() -> None:
           f"TOTAL={total}", flush=True)
 
     # ---- Phase 1: fresh lyrics per track (LLM up, then down) -------------------
-    model = lyrics_llm.GEMMA if args.lyric_mode == "vocal" else lyrics_llm.DEFAULT_MODEL
+    model = lyrics_llm.DEFAULT_MODEL   # mythos-nano for both lyric modes (project default)
     print(f"[fullsweep] PHASE 1 ({args.lyric_mode}): generating {total} lyric sets "
           f"({model})", flush=True)
     rng = random.Random(args.lyric_seed)

@@ -67,6 +67,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 from music_channel import cache_env  # noqa: E402, F401  pins HF cache to NVMe (import before model libs)
+from music_channel import characters  # noqa: E402  personality tags pulled from characters/<name>.md
 
 MODEL_FLUX = "black-forest-labs/FLUX.1-dev"
 MODEL_SDXL = "Lykon/dreamshaper-xl-1-0"
@@ -636,6 +637,12 @@ def main() -> None:
     ap.add_argument("--negative",
                      help="extra negative-prompt terms, prepended to the engine's default "
                           "negative (works for all engines incl. wai)")
+    ap.add_argument("--character", choices=characters.available(),
+                     help="append a recurring character's personality tags to every prompt, so "
+                          "the render carries her documented personality, not just a generic "
+                          "scene. Tags are pulled live from her characters/<name>.md profile "
+                          "(single source of truth). The standard way to render a channel girl "
+                          "in-character (e.g. --character mira)")
     ap.add_argument("--init-image",
                      help="img2img: refine this existing image instead of generating from "
                           "scratch (flux-only). One init image; use --count N (or repeat "
@@ -686,6 +693,13 @@ def main() -> None:
         ap.error("--render-res does not apply to img2img (--init-image) -- the init's own dims are used")
     if out_res and args.init_image:
         ap.error("--out-res does not apply to img2img (--init-image)")
+
+    if args.character:
+        # Append the character's personality tags to every prompt. Pulled live from her
+        # characters/<name>.md profile -- the single source of truth, no copy in this file.
+        tags = characters.image_tags(args.character)
+        if tags:
+            args.prompt = [f"{p}, {tags}" for p in args.prompt]
 
     jobs = _build_jobs(args.prompt, args.out, args.seed, args.count)
     negative = NEGATIVE_CORE if args.allow_text else NEGATIVE

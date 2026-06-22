@@ -18,6 +18,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel import lyrics_llm
+from music_channel import name_registry
 from music_channel import session
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -86,14 +87,19 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
 
     tracks = find_tracks(out_dir, baked_only)
 
+    used_names = name_registry.load_names()
+    if used_names:
+        print(f"[name_registry] excluding {len(used_names)} previously used names")
+
     lyrics_llm.load_model()
     # ONE pass: name every track in a single LLM call (naming is cheap, so batching beats
     # one request per track). Falls back to the profile name for any title the model didn't
     # return; the `[profile_seed]` suffix keeps filenames unique regardless.
     names = lyrics_llm.generate_names(
         [vibe_for(profile) for profile, _seed, _path in tracks],
-        length_hint="exactly 1 or 2 words",
+        length_hint="mostly one word, two at most",
         style=style_for(tracks[0][0]) if tracks else "liquid drum and bass",
+        exclude=used_names,
     )
     lyrics_llm.unload_model()
 
@@ -105,6 +111,10 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
             path.rename(new)
         rows.append((name, profile, seed, new.name))
         print(f"{profile:28s} -> {name}")
+
+    volume = None  # caller can pass --volume in future; registry stores None for now
+    name_registry.save_names([(name, profile, volume) for name, profile, _seed, _fn in rows])
+    print(f"[name_registry] saved {len(rows)} names to registry")
 
     title = "Baker track names" if baked_only else "Track names"
     md = f"# {title}\n\n| Name | Profile | Seed | File |\n|------|---------|------|------|\n"

@@ -4,6 +4,26 @@
 > **`bwtgirl`**. Personality was **inferred from her photos after the fact** (her dataset was
 > built before we had a personality — the one time we did it backwards; see the playbook).
 
+## Character profile — SINGLE SOURCE OF TRUTH (code reads this)
+
+Code pulls these values directly via `src/music_channel/characters.py`, so personality is
+managed **here, in one place** — edit a value and every render / description updates:
+
+- `image_tags` → appended to **every** prompt by `art.py --character mira` (her personality on
+  every image). Keep it **short (~5–6 tags) & scene-agnostic** — the `wai` engine is SDXL with a
+  **77-token CLIP limit**, and these ride on top of identity + scene, so a long or scene-specific
+  set gets truncated or fights the scene. Draw from the fuller menu in *"How her personality
+  comes through in photos"* below per-render when a scene calls for it.
+- `dj_voice` + `name` → the YouTube **description** voice (`lyrics_llm._blurb_system`).
+
+**Images + description text only — this never touches music generation.**
+
+```yaml
+name: Mira
+image_tags: gentle smile, soft expression, calm, serene, dreamy, soft natural lighting
+dj_voice: calm, warm and grounded — soft-spoken, quietly confident, mellow and a little introspective; she sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious
+```
+
 ## Identity / appearance (baked into the `bwtgirl` trigger)
 
 - **Hair:** short black bob with blunt bangs
@@ -25,6 +45,21 @@ are cozy and a little dreamy. She's emotionally steady, approachable, and gives 
 reassuring vibe — never loud, flashy, or dramatic. A touch introspective. She fits the SUB
 WAVE TRACKS chill/lo-fi mood perfectly: she *is* the soundtrack's mood made visible.
 
+### Why she likes DnB (her genre)
+
+She makes **liquid DnB** mixes. The reason isn't a hidden wild side — it's that **liquid is
+just lo-fi with a heartbeat.** Mira loves the warm, dreamy, introspective stuff; she just won't
+admit she sometimes wants to *feel* it move instead of float in it. Her steady, soft-spoken
+surface holds down more emotion than she shows, and liquid DnB is the one place that emotion
+gets to run. *Same warmth she always has — finally allowed to move.* (This is consistent with,
+not contrary to, "never loud, flashy, or dramatic": the DnB is private and warm, not a
+personality swap.)
+
+**Making mixes is how Mira expresses herself.** The mix is her outlet — the calm, soft-spoken
+day-to-day Mira holds more feeling than she lets show, and a liquid DnB mix is where that comes
+out. The music isn't a different side of her; it's the same emotion she always carries, turned
+up loud enough to hear. A Mira mix is her saying the thing she won't say out loud.
+
 - **Default expressions:** gentle/soft smile, calm, relaxed; soft warm gaze. Occasionally a
   shy or playful beat. Rarely angry, shocked, or intense.
 - **Habitats that read as "her":** cozy interiors (plants, soft light), cafes, bedrooms,
@@ -34,6 +69,13 @@ WAVE TRACKS chill/lo-fi mood perfectly: she *is* the soundtrack's mood made visi
   elegant turn (sundress, evening gown). Comfortable, never fussy.
 
 ### How her personality comes through in photos
+
+> **This is the menu; the always-on subset lives in the `image_tags` profile field above.**
+> `art.py --character mira` appends `image_tags` (a short, scene-agnostic distillation of the
+> lists below) to every prompt. When a specific scene calls for more (a cozy café, golden hour),
+> add those tags to *that* render's prompt — don't put scene-specific tags in `image_tags`, since
+> it rides on every render (and the `wai` 77-token CLIP budget keeps it tight). Edit personality
+> in **one place** (the profile block above), not here and not in code.
 
 Express the personality in the prompt — don't rely on the LoRA alone:
 

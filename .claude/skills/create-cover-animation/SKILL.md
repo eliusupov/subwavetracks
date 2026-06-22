@@ -55,8 +55,10 @@ there for the whole video; the frame stays static.
   NO static rests); insert **1–2 wind boomerangs between blinks** so blinks land **~7/min**; replace a
   blink with the **flirty wink every 3 min**; open on a **single static frame** (clean cover at t=0).
 - Mux the crossfaded song audio (mirror `video.py`'s acrossfade); `-shortest` to the audio length.
-See the validated builder `output/anim_test/_framed_idle2.py` (throwaway — formalize into a real
-script when wiring into the flow).
+Use the production builder **`build_idle_video.py`** (repo root, formalized from the
+`output/anim_test/_framed_idle2.py` throwaway): points at a session (`framed_cover.png` +
+`animation/*_4k.mp4` + `tracklist/*.wav`), encodes 4K H.265 (`libx265 -tag:v hvc1 -preset medium`,
+matching `video.py`), deletes the `_idle_work/` intermediate after. Shipped on Vol 1 (`Suvebo62hRs`).
 
 ### 5. Thumbnail
 The 1-frame static start does NOT control the YouTube thumbnail (YT samples ~¼/½/¾, never frame 0).

@@ -24,15 +24,33 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    `<GIRL> SOUND SERIES` (e.g. `MIRA SOUND SERIES`), passed via `cover_art.py --tagline`
    (default stays the generic constant; set it per cover to the active girl).
 3. **The personality must come through in the photos** — encode it in the prompt's expression /
-   pose / setting / lighting tags, every render (not just at training).
-4. **The personality must come through in written copy too.** When a character becomes the
-   channel's DJ voice (as Mira is), update `lyrics_llm._blurb_system()` to write descriptions
-   in her first-person voice. The voice description must be derived from her documented
-   personality — specific adjectives, NOT generic ("slightly mysterious" ≠ Mira; her actual
-   voice is "calm, warm, grounded, soft-spoken, quietly confident, mellow, a little
-   introspective — sounds like a close friend sharing something she loves, never dramatic,
-   flashy or mysterious"). Do NOT reuse Mira's voice for a different character; each girl
-   gets her own.
+   pose / setting / lighting tags, every render (not just at training). **Wire this in via the
+   sheet, not code:** her `characters/<name>.md` carries a fenced ```yaml **character-profile
+   block** (single source of truth) with an `image_tags` field; `art.py --character <name>` pulls
+   it live (`src/music_channel/characters.py`) and appends it to every prompt. **No tag string
+   lives in `art.py`** — edit the sheet and renders update. Keep `image_tags` **short (~5–6) &
+   scene-agnostic** (the `wai` engine is SDXL → **77-token CLIP limit**; tags ride on top of
+   identity+scene, so a long/scene-specific set truncates or fights the scene — put scene-specific
+   tags in the per-render prompt). **Images only** — this never touches music generation.
+4. **Every girl needs a documented reason WHY she likes / makes mixes in her genre.** A character
+   isn't just a face — she's the channel's DJ for a sound, so the sheet must answer "why this
+   genre?" in a way that's consistent with her personality. The reason can be anything (a secret,
+   a backstory, a mood, a habit) as long as it's plausible and doesn't contradict her temperament
+   — even when the genre seems off-fit at first glance, give it a reason that reconciles the two.
+   Frame the genre as **how she expresses herself** — making mixes is her outlet, the music is
+   her personality made audible, not a hobby bolted on. (Mira: liquid DnB = "lo-fi with a
+   heartbeat" — the emotion her calm surface usually holds down, finally allowed to move; a Mira
+   mix is her saying the thing she won't say out loud. See `characters/mira.md` → "Why she
+   likes DnB".)
+5. **The personality must come through in written copy too** — via the **same profile block**,
+   not code. The character-profile block carries a `dj_voice` field (+ `name`); when a character
+   is the channel's DJ voice, `lyrics_llm._blurb_system()` pulls `dj_voice` + `name` live (set the
+   active girl with `lyrics_llm.DJ_CHARACTER`). The voice must be derived from her documented
+   personality — specific adjectives, NOT generic ("slightly mysterious" ≠ Mira; her actual voice
+   is "calm, warm, grounded, soft-spoken, quietly confident, mellow, a little introspective —
+   sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious").
+   Do NOT reuse one girl's voice for another; each gets her own `dj_voice`. Edit the sheet and the
+   description voice updates — no voice string is hardcoded in `lyrics_llm`.
 
 ## The stages (see playbook for detail)
 

@@ -120,26 +120,45 @@ def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) ->
         return out
     lyrics_llm.load_model()
     try:
-        for name, genre in vocal_genres.items():
+        vocal_names = list(vocal_genres)
+        for i, (name, genre) in enumerate(vocal_genres.items(), 1):
             fixed = (genre.get("vocal") or {}).get("lyrics")
             if fixed:
                 out[name] = fixed
+                print(f"[lyrics {i}/{len(vocal_names)}] {name}: fixed (profile lyrics)", flush=True)
                 continue
             rng = random.Random(seeds[name])
             vocal = genre.get("vocal") or {}
-            text = lyrics_llm.generate_lyrics(
+            print(f"[lyrics {i}/{len(vocal_names)}] {name}: writing both arcs...", flush=True)
+            # Generate both arcs (long ≥2:34, short otherwise) in ONE call; generate_one picks by
+            # the track's chosen length. Fall back per-variant so a single failed arc can't blank.
+            variants = lyrics_llm.generate_lyrics_variants(
                 vocal_guideline(genre, rng),
                 bpm=pick_bpm(genre, rng), seed=seeds[name],
                 style=genre.get("display_name", genre.get("name")),
                 lyric_style=vocal.get("lyric_style"), voice=vocal.get("voice"),
             )
-            out[name] = text or FALLBACK_LYRICS
+            lg = "ok" if variants.get("long") else "FALLBACK"
+            sh = "ok" if variants.get("short") else "FALLBACK"
+            print(f"[lyrics {i}/{len(vocal_names)}] {name}: long={lg} short={sh}", flush=True)
+            out[name] = {k: (v or FALLBACK_LYRICS) for k, v in variants.items()}
     finally:
         lyrics_llm.unload_model()
     return out
 
 
-def generate_one(dit, llm, genre: dict, lyrics: str, out_dir: Path, seed: int, *,
+def _select_lyrics(lyrics, duration_sec: int) -> str:
+    """Resolve a lyrics entry for a track of `duration_sec`. write_lyrics returns a
+    {"long","short"} variant dict for generated vocals — pick the long arc only for 2:40+
+    tracks, else the short arc (falling back across variants if one is missing). A plain
+    string (instrumental token, fixed `vocal.lyrics`, or --lyrics-file) passes through."""
+    if isinstance(lyrics, dict):
+        key = "long" if duration_sec >= lyrics_llm.LONG_STRUCTURE_MIN_SEC else "short"
+        return lyrics.get(key) or lyrics.get("long") or lyrics.get("short") or FALLBACK_LYRICS
+    return lyrics
+
+
+def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
                  caption_override: str | None = None, cover: str | None = None,
                  cover_noise: float = 0.2, cover_strength: float = 0.7,
                  force_instrumental: bool = False) -> Path:
@@ -159,6 +178,9 @@ def generate_one(dit, llm, genre: dict, lyrics: str, out_dir: Path, seed: int, *
         # to the source (trimmed upstream). Key is left to the source (keyscale="").
         # cover_noise_strength: 0 = diverge hard from the source (most destructive),
         # 1 = stay faithful.
+        # Cover duration is locked to the (full-length) source; pick the long arc. Cover is
+        # usually instrumental anyway, so the variant choice rarely matters here.
+        lyrics = _select_lyrics(lyrics, lyrics_llm.LONG_STRUCTURE_MIN_SEC)
         print(f"[ace15][seed {seed}] COVER noise={cover_noise} strength={cover_strength}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(
@@ -172,6 +194,7 @@ def generate_one(dit, llm, genre: dict, lyrics: str, out_dir: Path, seed: int, *
         )
     else:
         duration = pick_duration(genre, rng, instrumental=inst)
+        lyrics = _select_lyrics(lyrics, duration)  # long arc for 2:40+, short otherwise
         keyscale = vocal_keyscale(genre)   # pinned (not "") so vocals stop drifting high/atonal
         print(f"[ace15][seed {seed}] {duration}s {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")

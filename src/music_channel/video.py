@@ -202,7 +202,7 @@ def _eq_segments(audio_in: str, w: int, h: int) -> tuple[list[str], str]:
 
 def compile_video(image: Path, tracks: list[Path], out: Path,
                   xfade: float = CROSSFADE_SEC, res: str = DEFAULT_RES,
-                  codec: str = DEFAULT_CODEC, eq: bool = True, zoom: bool = True,
+                  codec: str = DEFAULT_CODEC, eq: bool = False, zoom: bool = True,
                   zoom_focus: tuple[float, float] | None = None) -> Path:
     ff, fp = _ffmpeg(), _ffprobe()
     w, h = RES_MAP[res]
@@ -284,7 +284,7 @@ def main() -> None:
                     help="output resolution; 4k/2160 gets YouTube's better audio tier (default 4k)")
     ap.add_argument("--codec", choices=sorted(CODEC_ARGS), default=DEFAULT_CODEC,
                     help="video codec; h265 ~halves the file at equal quality, no audio impact (default h265)")
-    ap.add_argument("--no-eq", action="store_true", help="disable the reactive bottom EQ overlay")
+    ap.add_argument("--eq", action="store_true", help="enable the reactive bottom EQ overlay")
     ap.add_argument("--no-zoom", action="store_true", help="disable the soft zoom-in/out background")
     ap.add_argument("--zoom-focus", default=None,
                     help="override the auto-detected zoom focal point as 'fx,fy' fractions "
@@ -297,7 +297,7 @@ def main() -> None:
         focus = (fx, fy)
     compile_video(Path(args.image), [Path(t) for t in args.tracks], Path(args.out),
                   xfade=args.crossfade, res=args.res, codec=args.codec,
-                  eq=not args.no_eq, zoom=not args.no_zoom, zoom_focus=focus)
+                  eq=args.eq, zoom=not args.no_zoom, zoom_focus=focus)
 
 
 if __name__ == "__main__":
