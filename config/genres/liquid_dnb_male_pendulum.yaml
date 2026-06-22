@@ -16,3 +16,9 @@ vocal:
   # Lyric THEMES/subject-world distilled from the 25 training songs (NOT band-named) — feeds
   # lyrics_llm.generate_lyrics so generated lyrics land in the same emotional territory.
   lyric_style: "Dark, defiant anthems of inner conflict and survival: the war between two sides of the self, rebellion against forces that try to control or crush you, alienation and standing apart, escape and transformation. Charged with paranoia, adrenaline and hard-won catharsis, drawn in vivid elemental and dystopian nocturnal imagery — fire, storms, drowning waves, neon nights on the edge of an apocalypse. Emotive and powerful, restless and intense."
+# Own Pendulum-trained LoRA (rank 64, In Silico + 4 Immersion, epoch 400 / loss 0.7746,
+# 2026-06-22). Overrides the inherited base liquid_dnb LoRA so this profile renders the
+# rock-infused Pendulum sound it was trained on. Vocal scale 0.403 (this is a vocal profile).
+lora:
+  path: 'D:\ai-music\lora\pendulum\final'
+  scale: 0.403
