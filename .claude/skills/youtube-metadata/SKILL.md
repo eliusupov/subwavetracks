@@ -74,10 +74,13 @@ uploading (no upload automation exists yet — this only produces the text).
     or anything that reads like a lyric (first-pass LLM output for Vol 1 was
     `"I kept the bass warm and the spaces between notes wide so you could finally feel what's been settling under your ribs. 🌊"` — exactly what to avoid).
   - Emoji: one per blurb, inferred by the LLM from her personality — **can vary between volumes**.
-    Should fit *her* (warm, soft, calm), not the music genre — Mira Vol 1 = 🌸. No trailing period
-    after the emoji. Not 🌊 or anything genre-coded.
+    Should fit *her* (warm, soft, calm), not the music genre — Mira Vol 1 = 🌸. Not 🌊 or anything
+    genre-coded.
+  - **Emoji placement (changed 2026-06-22, user hand-edit):** the emoji sits at the **end of the
+    why-she-shared beat (the middle sentence)**, NOT at the very end of the blurb. The closing line
+    comes *after* the emoji and ends on a **plain period** — the blurb no longer ends on the emoji.
   - **Locked reference — Mira, Vol 1 (the user's hand-finalized blurb; match this register):**
-    `It's Mira — Vol. 1 is finally out. I almost kept this one to myself — but a mix is how I say the things I don't say out loud. Put it on for the late nights when you'd rather feel something than explain it 🌸`
+    `It's Mira — Vol. 1 is finally out. I almost kept this one to myself — but a mix is how I say the things I don't say out loud 🌸 Put it on for the late nights when you'd rather feel something than explain it.`
 - **Support note — every video, every time, as two separate lines.** Right after the
   blurb: `metadata.SUBSCRIBE_NOTE` ("Subscribe if you enjoyed the vibe!") then a blank
   line then `metadata.SUPPORT_NOTE` ("Support the channel: https://ko-fi.com/subwavetracks",
