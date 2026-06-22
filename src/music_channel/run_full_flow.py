@@ -180,8 +180,11 @@ def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
              f'--privacy {params["privacy"]}')
     else:
         emit(f"=== upload (privacy={params['privacy']}) ===")
+        # Always set the framed cover as the custom thumbnail (youtube_upload downscales it to a
+        # compliant 1280x720 PNG). YouTube never samples frame 0, so without this it auto-picks a
+        # mid-video frame.
         _run([PYTHON, "src/music_channel/youtube_upload.py", "--video", str(mp4),
-              "--privacy", params["privacy"]], emit, timeout=7200)
+              "--privacy", params["privacy"], "--thumbnail", str(frame)], emit, timeout=7200)
 
     emit(f"=== DONE -> {mp4} ===")
     return mp4

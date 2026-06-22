@@ -71,6 +71,26 @@ def parse_metadata(md_path: Path) -> tuple[str, str, list[str]]:
     return blocks["Title"], blocks["Description"], tags
 
 
+def _prepare_thumbnail(src: Path) -> Path:
+    """Make a YouTube-compliant thumbnail and return its path. YouTube caps thumbnails at
+    **1280x720** (its max SERVED size — it re-encodes/downscales anything larger, so 4K gives
+    NO displayed gain), **2 MB**, and accepts **JPG/PNG/GIF/BMP only (WebP is REJECTED)**. A 4K
+    `framed_cover.png` is ~5 MB → `thumbnails().set` fails outright. So we ALWAYS downscale to a
+    **1280x720 lossless PNG** — lossless at the exact display resolution and always well under
+    2 MB (~0.7 MB for our covers). Returns the source unchanged only if it's already a small PNG.
+    (A 4K JPEG q96 4:4:4 also fits ~1.8 MB and is accepted, but YouTube downscales it anyway, so
+    720p PNG is the simpler, max-display-quality choice.)"""
+    from PIL import Image
+    if src.suffix.lower() == ".png" and src.stat().st_size < 2_000_000:
+        with Image.open(src) as im:
+            if im.size == (1280, 720):
+                return src
+    out = src.with_name(f"{src.stem}_yt720.png")
+    with Image.open(src) as im:
+        im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(out, "PNG", optimize=True)
+    return out
+
+
 def upload(video_path: Path, title: str, description: str, tags: list[str],
            privacy: str, category_id: str, thumbnail: Path | None = None) -> str:
     youtube = build("youtube", "v3", credentials=get_credentials())
@@ -95,11 +115,12 @@ def upload(video_path: Path, title: str, description: str, tags: list[str],
     # a thumbnail failure must not lose the already-uploaded video.
     if thumbnail and thumbnail.exists():
         try:
+            thumb = _prepare_thumbnail(thumbnail)   # downscale to compliant 1280x720 PNG
             youtube.thumbnails().set(
                 videoId=video_id,
-                media_body=MediaFileUpload(str(thumbnail), mimetype="image/png"),
+                media_body=MediaFileUpload(str(thumb), mimetype="image/png"),
             ).execute()
-            print(f"[youtube_upload] set custom thumbnail -> {thumbnail.name}")
+            print(f"[youtube_upload] set custom thumbnail -> {thumb.name}")
         except Exception as e:  # noqa: BLE001 -- surface but don't fail the upload
             print(f"[youtube_upload] thumbnail upload failed ({e}); set it manually in Studio")
     return video_id
