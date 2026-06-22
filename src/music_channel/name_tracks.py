@@ -57,6 +57,57 @@ def sanitize(name: str) -> str:
     return name[:60] or "untitled"
 
 
+_MAX_RETRIES = 20  # safety cap against infinite loops
+
+
+def _resolve_names(
+    tracks: list[tuple[str, str, Path]],
+    used_names: set[str],
+    style: str,
+) -> list[str]:
+    """Generate names, retrying only the conflicting slots until every name is
+    unique across the registry and the current batch. Raises RuntimeError if
+    still unresolved after _MAX_RETRIES attempts (rather than silently degrading)."""
+    vibes = [vibe_for(profile) for profile, _seed, _path in tracks]
+    raw: list[str | None] = lyrics_llm.generate_names(
+        vibes,
+        length_hint="mostly one word, two at most",
+        style=style,
+        exclude=used_names,
+    )
+
+    for attempt in range(_MAX_RETRIES):
+        accepted: dict[int, str] = {}
+        in_batch: set[str] = set()
+        retry: list[int] = []
+
+        for i, r in enumerate(raw):
+            name = sanitize(r or "")
+            if name and name not in used_names and name not in in_batch:
+                accepted[i] = name
+                in_batch.add(name)
+            else:
+                retry.append(i)
+
+        if not retry:
+            return [accepted[i] for i in range(len(tracks))]
+
+        print(f"[name_registry] {len(retry)} conflict(s) — retrying slots {retry} (attempt {attempt + 1})")
+        retry_raw = lyrics_llm.generate_names(
+            [vibes[i] for i in retry],
+            length_hint="mostly one word, two at most",
+            style=style,
+            exclude=used_names | in_batch,
+        )
+        for idx, r in zip(retry, retry_raw):
+            raw[idx] = r
+
+    raise RuntimeError(
+        f"[name_registry] could not resolve unique names after {_MAX_RETRIES} attempts — "
+        f"still conflicting: {[sanitize(raw[i] or '') for i in retry]}"
+    )
+
+
 def find_tracks(out_dir: Path, baked_only: bool) -> list[tuple[str, str, Path]]:
     """Mastered tracks to name, as (profile, seed, path). Handles both freshly
     mastered files and ones already named (so this script is re-runnable).
@@ -87,25 +138,17 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
 
     tracks = find_tracks(out_dir, baked_only)
 
+    style = style_for(tracks[0][0]) if tracks else "liquid drum and bass"
     used_names = name_registry.load_names()
     if used_names:
         print(f"[name_registry] excluding {len(used_names)} previously used names")
 
     lyrics_llm.load_model()
-    # ONE pass: name every track in a single LLM call (naming is cheap, so batching beats
-    # one request per track). Falls back to the profile name for any title the model didn't
-    # return; the `[profile_seed]` suffix keeps filenames unique regardless.
-    names = lyrics_llm.generate_names(
-        [vibe_for(profile) for profile, _seed, _path in tracks],
-        length_hint="mostly one word, two at most",
-        style=style_for(tracks[0][0]) if tracks else "liquid drum and bass",
-        exclude=used_names,
-    )
+    resolved = _resolve_names(tracks, used_names, style)
     lyrics_llm.unload_model()
 
     rows = []
-    for (profile, seed, path), raw_name in zip(tracks, names):
-        name = sanitize(raw_name or profile)
+    for (profile, seed, path), name in zip(tracks, resolved):
         new = path.with_name(f"{prefix}{name} [{profile}_{seed}].wav")
         if new != path:
             path.rename(new)
