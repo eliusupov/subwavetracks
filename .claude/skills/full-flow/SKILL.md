@@ -43,6 +43,30 @@ pick-your-own-volume path is two steps:
 - **`--mode assemble --session output/<ts> --volume N`** → reads `tracklist/*.wav` + the
   prepared cover → frame → video → metadata → upload (the same `_finish` stages).
 
+## Pick-your-own COVER + ANIMATIONS, non-blocking (user direction 2026-06-22)
+
+The user hand-picks the **cover image** AND the **cover animations** themselves — same as picking
+the tracklist. So `prepare` should produce ALL the pickable pools and **never block on a human
+choice**; do every part that doesn't need a pick, ask for the picks, and keep working. Build the
+parts SEPARATELY (each is its own skill) and assemble once the picks land:
+
+- **Songs** — already the prepare/assemble model (copy keepers into `tracklist/`).
+- **Cover image** — generate a pool of the recurring girl in ~10 scenarios (`character-scenarios`
+  skill) into `<session>/cover_candidates/`; the user copies their pick to `<session>/cover.png`.
+  (Replaces auto_cover's single auto-built still when a recurring character is the cover.)
+- **Cover animations** — generate **4–6 candidate idle clips** per type (`create-cover-animation`
+  skill) into `<session>/anim_candidates/`; the user picks → loopify + `upscale-frames` → composite
+  the alive cover.
+- **Everything else proceeds meanwhile** (frame palette prep, metadata blurb draft, etc.). When a
+  pick is still missing, surface a clear "pick needed: <what> in <folder>" and continue other parts;
+  assemble the final video only once songs + cover + (optional) animations are chosen.
+
+Status: the modular **parts exist as skills** (`character-scenarios`, `create-cover-animation`,
+`upscale-frames`, plus `loopify.py`, `cover_art.py --tagline`, `youtube_upload.py --thumbnail`). The
+`run_full_flow.py` wiring to emit these pools + run non-blocking is the **next integration step** —
+until then, drive the parts via their skills and assemble manually (the prepare/assemble tracklist
+flow already works this way). See `cover-idle-composite` + `full-flow-orchestrator` memories.
+
 ## Run it
 
 Always use `--foreground` with `run_in_background: true` (Bash tool) — the detached Task

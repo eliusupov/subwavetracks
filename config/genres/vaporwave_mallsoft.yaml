@@ -4,6 +4,9 @@ name: vaporwave_mallsoft
 base: vaporwave
 display_name: "Mallsoft Vaporwave"
 prompt_add: "mallsoft dead-shopping-mall ambience, hyper-reverbed elevator Muzak and lounge piano heard from far away, vast cavernous empty-atrium reverb, distant and lonely, muffled PA-system tone, extremely slow and spacious, faint crowd murmur and escalator hum"
+# Own ACE caption descriptor (overrides the base's) — mallsoft's defining quality is the
+# cavernous, distant, washed-out empty-mall space, slower and lonelier than base vaporwave.
+ace_style: "cavernous and distant, hyper-reverbed empty-mall muzak heard from far away, extremely slow, lonely and washed-out, hazy and liminal"
 # Slowest end of vaporwave.
 bpm_range: [60, 72]
 prompt_variations:

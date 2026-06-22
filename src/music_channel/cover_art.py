@@ -269,12 +269,15 @@ def generate_art(prompt: str, out: Path, seed: int, *, engine: str = "flux",
 
 
 def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], out: Path,
-                  palette: dict | None = None) -> Path:
+                  palette: dict | None = None, tagline: str = TAGLINE) -> Path:
     """Wrap the art still + this video's tracklist in the fixed retro frame template.
 
     `palette` selects the frame's colors (see STATIC_PALETTE for the role keys). Default
     (None) derives an accents-only palette from the cover art via palette_from_image, so the
     frame's blue/red/yellow accents harmonize with the image while card/ink stay fixed.
+
+    `tagline` is the left-edge vertical strip. Convention: the cover GIRL names the series,
+    e.g. "MIRA SOUND SERIES" (see the create-character skill). Defaults to the generic constant.
     """
     if palette is None:
         palette = palette_from_image(art_path)
@@ -333,7 +336,7 @@ def compose_frame(art_path: Path, volume: int, title: str, tracks: list[Path], o
                  panel_color=red, align="right")
 
     # left-edge vertical tagline strip
-    _paste_rotated_text(canvas, TAGLINE, _font(FONT_MONO, 26 * S), blue, angle=90,
+    _paste_rotated_text(canvas, tagline, _font(FONT_MONO, 26 * S), blue, angle=90,
                         center=(card[0] + 24 * S, (card[1] + card[3]) // 2))
 
     # big rotated mix title along the card's right edge (the brand wordmark already lives in
@@ -402,6 +405,9 @@ def main() -> None:
                           "for renders that want legible text/branding to actually render")
     ap.add_argument("--static-frame", action="store_true",
                      help="use the original fixed frame colors instead of deriving accents from the art")
+    ap.add_argument("--tagline", default=TAGLINE,
+                     help="left-edge vertical series tagline; convention is '<GIRL> SOUND SERIES' "
+                          f"(e.g. 'MIRA SOUND SERIES'). Default '{TAGLINE}'")
     ap.add_argument("tracks", nargs="+", help="mastered WAVs in play order (same order as video.py)")
     args = ap.parse_args()
     if not args.art and not args.art_prompt:
@@ -416,7 +422,7 @@ def main() -> None:
         generate_art(args.art_prompt, art_png, seed, engine=args.engine, allow_text=args.allow_text)
     palette = STATIC_PALETTE if args.static_frame else None
     compose_frame(art_png, args.volume, args.title, [Path(t) for t in args.tracks], out,
-                  palette=palette)
+                  palette=palette, tagline=args.tagline)
 
 
 if __name__ == "__main__":

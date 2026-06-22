@@ -58,6 +58,28 @@ subtle motion: motion-first, no back description.
   (dancing, spinning, big gestures), warn that the 5B will likely distort it and offer
   the subtle version; reserve big motion for a deliberate one-off, not the default loop.
 
+## Cover-idle presets (VALIDATED 2026-06-22 — use these for the alive-cover loops)
+
+The channel's alive cover (see the `create-cover-animation` skill) is built from THREE short
+idle clips of the cover girl. Use these exact prompt shapes:
+
+- **Wind / "alive"** — *"A gentle breeze drifts through the scene: her hair and the fabric of her
+  clothing sway slightly and slowly, and **her chest jiggles gently with the wind**. She stays
+  completely still and does not move from her position; her pose and body do not change; **her eyes
+  do NOT move and her face does not change** — only her hair, clothes and chest move. Fixed locked
+  camera, stable composition, no camera motion."* (chest jiggle replaced the old "breathes slowly";
+  eyes/face MUST be locked out — they drifted otherwise.)
+- **Blink (both eyes)** — *"She blinks slowly and naturally with both eyes, then her eyes stay open.
+  She stays completely still; body, head and pose do not change; only her eyelids move. Soft natural
+  expression, fixed locked camera, no other movement."*
+- **Flirty wink (one eye)** — *"She gives a single slow, flirty wink: one eye closes slowly and
+  playfully, holds a beat, then opens, with a soft flirty smile. Only her eyelid moves; body, head
+  and pose do not change. Alluring, playful, fixed locked camera, no other movement."*
+
+All idle clips render best at **1.0 s (25f)** for winks/blinks and **~2.5 s** for wind, and are
+**boomerang-looped + upscaled in post** (`loopify.py`, `upscale-frames` skill) — don't try to make
+Wan close the loop. Generate **4–6 variants** so the user can pick (see `create-cover-animation`).
+
 ## Base 5B (CFG) vs the negative prompt
 
 The production engine is the **base 5B @ 50 steps**, which uses CFG + a negative prompt

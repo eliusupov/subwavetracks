@@ -6,8 +6,15 @@ display_name: "Vaporwave"            # ACE caption anchor (build_caption keys of
 
 # Module A — SA3 instrumental core prompt. Broad + atmospheric, NOT prescriptive about
 # energy/structure (the pools + variations carry that, per the anti-sameness design).
-music_prompt: "vaporwave, slowed-down nostalgic 80s and 90s sample-based music, lush chorus-drenched electric pianos and warm analog synth pads, smooth city-pop and smooth-jazz textures, tape warble with wow-and-flutter and vinyl warmth, gated-reverb drums and slow laid-back grooves, dreamy hazy reverb-soaked atmosphere, plunderphonic and surreal, lo-fi retro fidelity, mallsoft nostalgia"
-negative_prompt: "harsh, distorted, aggressive, fast tempo, modern EDM drop, clipping, muddy, thin weak bass, sterile digital brightness, noisy, off-key"
+music_prompt: "vaporwave, slowed-down chopped-and-screwed 80s and 90s sample-based music (sources slowed 20-40% and pitched down for that hazy analog feel), lush chorus-drenched electric pianos and warm analog synth pads, smooth city-pop and smooth-jazz textures, jazzy major-7th, 9th and 11th extended chords, tape warble with wow-and-flutter and vinyl warmth, soft brushed gated-reverb drums and slow laid-back grooves, hall and plate reverb with long decay, highs rolled off for a muffled lo-fi sheen, dreamy hazy reverb-soaked atmosphere, hypnotic and repetitive, plunderphonic and surreal, mallsoft nostalgia"
+negative_prompt: "harsh, distorted, aggressive, fast tempo, modern EDM drop, clipping, muddy, thin weak bass, sterile digital brightness, noisy, off-key, busy, over-produced"
+
+# Compact genre-character descriptor for the ACE-Step caption (build_caption). ACE IGNORES
+# music_prompt and keys its caption off display_name + this + bpm + bass_pool, so an empty
+# ace_style left ACE with no vaporwave character at all. Kept short and WITHOUT a lead-instrument
+# menu (the DnB lesson: naming leads pulls ACE off-genre) — just the core researched qualities:
+# slowed/hazy/nostalgic, lush chorus + reverb, tape-warm, jazzy. Forks override with their own.
+ace_style: "slowed, hazy and nostalgic, lush chorus and reverb-soaked, tape-warm and woozy, jazzy and dreamy"
 
 # Base vaporwave is INSTRUMENTAL-ONLY (user, 2026-06-21: 2 instrumental profiles + 1 vocal).
 # The vocal-capable strain is the city-pop fork (vaporwave_citypop). NOTE: the LoRA DATASET
@@ -30,11 +37,12 @@ key_pool:
   - "built on lush major-7th and 9th city-pop chords"
   - "in a dreamy major key, warm and nostalgic"
   - "in a wistful minor key, melancholic and hazy"
-  - "with smooth-jazz extended chords and gentle key changes"
+  - "with smooth-jazz extended 11th and 13th chords and gentle key changes"
   - "in a bittersweet Lydian-tinged major, floating"
   - "with chorus-detuned suspended chords, washed and dreamy"
   - "in a mellow Dorian groove, soulful and laid-back"
   - "with a slow ii-V-I jazz turnaround feel"
+  - "borrowing chords from the parallel minor for wistful colour"
 # Lead instrument — the sampled-sounding voice carrying the melody.
 lead_pool:
   - "led by a chorus-drenched DX7 electric piano"
@@ -72,8 +80,10 @@ effects_pool:
   - "vinyl crackle, tape hiss and cassette warmth"
   - "slowed and pitched-down sample chops"
   - "tape-stop and reel-rewind transitions"
-  - "dub-style delay throws on the lead"
+  - "dub-style stereo delay throws on the lead, long feedback trails"
   - "lo-fi bitcrush and sample-rate reduction haze"
+  - "muffled lowpass filtering, highs rolled off above ~15 kHz"
+  - "slow pitch wobble and detuned chorus drift, woozy and seasick"
 
 prompt_variations:
   - "a slowed pitched-down sample hook woven through"

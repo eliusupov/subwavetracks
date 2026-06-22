@@ -170,7 +170,7 @@ def main() -> None:
             lyrics_llm.unload_model(model)
     if not blurb:
         mood_s = ", ".join(moods[:2]).lower() or "atmospheric"
-        blurb = f"{total} of {mood_s} {display.lower()}."
+        blurb = f"I made this one for the late nights — {total} of {mood_s} {display.lower()}."
 
     tags = build_tags(primary, moods, themes)
 

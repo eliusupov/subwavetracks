@@ -72,7 +72,7 @@ def parse_metadata(md_path: Path) -> tuple[str, str, list[str]]:
 
 
 def upload(video_path: Path, title: str, description: str, tags: list[str],
-           privacy: str, category_id: str) -> str:
+           privacy: str, category_id: str, thumbnail: Path | None = None) -> str:
     youtube = build("youtube", "v3", credentials=get_credentials())
     body = {
         "snippet": {"title": title, "description": description, "tags": tags,
@@ -86,7 +86,21 @@ def upload(video_path: Path, title: str, description: str, tags: list[str],
         status, response = request.next_chunk()
         if status:
             print(f"[youtube_upload] {int(status.progress() * 100)}% uploaded")
-    return response["id"]
+    video_id = response["id"]
+
+    # Custom thumbnail = the ONLY reliable way to control the thumbnail (YouTube's auto-picks
+    # sample ~1/4,1/2,3/4 of the video, never frame 0). Needs a verified channel. Best-effort:
+    # a thumbnail failure must not lose the already-uploaded video.
+    if thumbnail and thumbnail.exists():
+        try:
+            youtube.thumbnails().set(
+                videoId=video_id,
+                media_body=MediaFileUpload(str(thumbnail), mimetype="image/png"),
+            ).execute()
+            print(f"[youtube_upload] set custom thumbnail -> {thumbnail.name}")
+        except Exception as e:  # noqa: BLE001 -- surface but don't fail the upload
+            print(f"[youtube_upload] thumbnail upload failed ({e}); set it manually in Studio")
+    return video_id
 
 
 def main() -> None:
@@ -95,6 +109,8 @@ def main() -> None:
     ap.add_argument("--metadata", help="defaults to <video>.youtube.md (metadata.py's output)")
     ap.add_argument("--privacy", choices=["private", "unlisted", "public"], default="private")
     ap.add_argument("--category-id", default="10", help="YouTube category ID, 10 = Music")
+    ap.add_argument("--thumbnail", help="custom thumbnail image (e.g. the framed cover PNG); the "
+                                        "reliable way to control the thumbnail vs YouTube's auto-pick")
     args = ap.parse_args()
 
     video_path = Path(args.video)
@@ -103,7 +119,8 @@ def main() -> None:
         sys.exit(f"[youtube_upload] {md_path} not found -- run metadata.py first")
 
     title, description, tags = parse_metadata(md_path)
-    video_id = upload(video_path, title, description, tags, args.privacy, args.category_id)
+    thumb = Path(args.thumbnail) if args.thumbnail else None
+    video_id = upload(video_path, title, description, tags, args.privacy, args.category_id, thumb)
     print(f"Uploaded video id {video_id} (privacy={args.privacy})")
     print(f"Studio link: https://studio.youtube.com/video/{video_id}/edit")
 

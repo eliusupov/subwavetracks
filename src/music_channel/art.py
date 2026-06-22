@@ -99,7 +99,7 @@ FLUX_STEPS = 30
 FLUX_GUIDANCE = 3.5         # FLUX.1-dev's own distilled guidance_scale
 FLUX_TRUE_CFG_SCALE = 4.0   # >1 activates real negative-prompt CFG (2nd pass/step -- cheap now that
                             # the transformer/T5 are NF4 and GPU-resident, no offload thrashing)
-SDXL_STEPS = 35
+SDXL_STEPS = 50
 SDXL_GUIDANCE = 7.0
 SDXL_HIGH_NOISE_FRAC = 0.8  # base handles steps [0, 0.8), refiner finishes [0.8, 1.0)
 ANIME_STEPS = 50            # wai: DPM++ 2M Karras, 50 steps per user
@@ -175,6 +175,49 @@ def _apply_upscale(model, image, device: str = "cuda"):
             gc.collect()
             torch.cuda.empty_cache()
     return Image.fromarray(out)
+
+
+def _apply_upscale_group(model, images, device: str = "cuda"):
+    """Upscale several SAME-SIZE images in one tiled sweep, stacking the tile at each grid
+    position across all N images into a SINGLE batched forward pass (N,3,th,tw). Same tiling
+    and stitching as _apply_upscale -- output is bit-identical per image -- but N frames share
+    each forward and each cuda sync, so the per-tile launch + empty_cache overhead is paid once
+    per N frames instead of once per frame. The optimization for upscaling many frames of one
+    video (all frames share dims). VRAM scales with N * one tile, so keep N small (2-4). Falls
+    back to per-image _apply_upscale if the group isn't uniform-size or N==1."""
+    import torch
+    from PIL import Image
+
+    if len(images) == 1:
+        return [_apply_upscale(model, images[0], device)]
+    scale = int(getattr(model, "scale", 4))
+    arrs = [np.array(im.convert("RGB")).astype(np.float32) / 255.0 for im in images]
+    if any(a.shape != arrs[0].shape for a in arrs):
+        return [_apply_upscale(model, im, device) for im in images]  # mixed sizes -> no batching
+    h, w, _ = arrs[0].shape
+    outs = [np.zeros((h * scale, w * scale, 3), dtype=np.uint8) for _ in arrs]
+
+    for y in range(0, h, UPSCALE_TILE):
+        for x in range(0, w, UPSCALE_TILE):
+            x0, y0 = max(0, x - UPSCALE_OVERLAP), max(0, y - UPSCALE_OVERLAP)
+            x1, y1 = min(w, x + UPSCALE_TILE + UPSCALE_OVERLAP), min(h, y + UPSCALE_TILE + UPSCALE_OVERLAP)
+            batch = torch.stack(
+                [torch.from_numpy(a[y0:y1, x0:x1]).permute(2, 0, 1) for a in arrs]
+            ).to(device)
+            with torch.no_grad():
+                up = model(batch)
+            up = up.clamp(0, 1).mul(255).byte().permute(0, 2, 3, 1).cpu().numpy()
+
+            rx1, ry1 = min(w, x + UPSCALE_TILE), min(h, y + UPSCALE_TILE)
+            ox0, oy0 = (x - x0) * scale, (y - y0) * scale
+            ox1, oy1 = ox0 + (rx1 - x) * scale, oy0 + (ry1 - y) * scale
+            for i in range(len(arrs)):
+                outs[i][y * scale:ry1 * scale, x * scale:rx1 * scale] = up[i][oy0:oy1, ox0:ox1]
+
+            del batch, up
+            gc.collect()
+            torch.cuda.empty_cache()
+    return [Image.fromarray(o) for o in outs]
 
 
 def _upscale(image, device: str = "cuda"):
@@ -268,14 +311,18 @@ def _load_sdxl():
     base = StableDiffusionXLPipeline.from_pretrained(
         MODEL_SDXL, torch_dtype=torch.float16, variant="fp16", use_safetensors=True,
     ).to("cuda")
-    base.vae.to(torch.float32)
+    # Keep the VAE in fp16 and rely on diffusers' force_upcast: the pipeline upcasts the
+    # VAE to fp32 *and* casts the fp16 latents to match only during decode. Manually
+    # forcing vae.to(float32) breaks this -- diffusers then sees vae.dtype==float32, skips
+    # the upcast/latent-cast path (which only auto-fixes the mismatch on MPS), and fp16
+    # latents hit a fp32 VAE -> "Input type (Half) and bias type (float) should be the same".
+    base.vae.config.force_upcast = True
     base.enable_vae_tiling()
 
     refiner = StableDiffusionXLImg2ImgPipeline.from_pretrained(
         REFINER_SDXL, text_encoder_2=base.text_encoder_2, vae=base.vae,
         torch_dtype=torch.float16, variant="fp16", use_safetensors=True,
     ).to("cuda")
-    refiner.vae.to(torch.float32)
     refiner.enable_vae_tiling()
     return (base, refiner)
 
@@ -498,23 +545,31 @@ def _build_jobs(prompts, outs, seeds, count):
 
 
 def _upscale_only_batch(inputs: list[Path], outs: list[Path],
-                        out_res: tuple[int, int] | None = None) -> None:
+                        out_res: tuple[int, int] | None = None, batch: int = 1) -> None:
     """Real-ESRGAN x4 a batch of already-rendered stills, no generation. Loads the
     upscaler ONCE for the whole batch, same load-once discipline as generation. The model
     is a fixed 4x; pass out_res=(w, h) to Lanczos-resize each 4x result to an exact target
     resolution afterward (the upscale still runs first so the resize works from sharpened,
-    detail-rich pixels rather than the raw input)."""
+    detail-rich pixels rather than the raw input).
+
+    batch>1 upscales N inputs per tiled sweep (one batched forward per tile across the N
+    frames, via _apply_upscale_group) -- ~Nx fewer cuda syncs, the speedup for upscaling many
+    same-size video frames. VRAM scales with batch; 2-4 fits the 16GB 4080 with headroom."""
     from PIL import Image
     upscaler = _load_upscaler()
     try:
-        for inp, out in zip(inputs, outs):
-            image = _apply_upscale(upscaler, Image.open(inp).convert("RGB"))
-            if out_res:
-                image = image.resize(out_res, Image.LANCZOS)
-            out.parent.mkdir(parents=True, exist_ok=True)
-            image.save(out)
-            print(f"Wrote {out}")
-            del image
+        for i in range(0, len(inputs), batch):
+            chunk_in, chunk_out = inputs[i:i + batch], outs[i:i + batch]
+            imgs = [Image.open(p).convert("RGB") for p in chunk_in]
+            ups = (_apply_upscale_group(upscaler, imgs) if batch > 1
+                   else [_apply_upscale(upscaler, imgs[0])])
+            for out, image in zip(chunk_out, ups):
+                if out_res:
+                    image = image.resize(out_res, Image.LANCZOS)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                image.save(out)
+                print(f"Wrote {out}")
+            del imgs, ups
             gc.collect()
     finally:
         import torch
@@ -535,6 +590,7 @@ def _parse_res(ap, flag: str, s: str) -> tuple[int, int]:
 
 
 def main() -> None:
+    global ANIME_STEPS
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt", action="append")
     ap.add_argument("--out", action="append", required=True)
@@ -569,6 +625,17 @@ def main() -> None:
     ap.add_argument("--no-upscale", action="store_true",
                      help="skip the Real-ESRGAN x4 upscale pass -- quick draft; saves the raw "
                           "render at its generation resolution")
+    ap.add_argument("--upscale-batch", type=int, default=1, metavar="N",
+                     help="upscale-only (--input) mode: process N same-size frames per batched "
+                          "forward pass (one forward per tile across the N frames). ~Nx fewer "
+                          "cuda syncs -- speeds up upscaling many video frames. VRAM scales with "
+                          "N; 2-4 fits the 16GB 4080. Default 1 (one frame at a time)")
+    ap.add_argument("--steps", type=int,
+                     help=f"override the inference step count for the wai/anime SDXL engines "
+                          f"(default {ANIME_STEPS}); no effect on flux/sdxl")
+    ap.add_argument("--negative",
+                     help="extra negative-prompt terms, prepended to the engine's default "
+                          "negative (works for all engines incl. wai)")
     ap.add_argument("--init-image",
                      help="img2img: refine this existing image instead of generating from "
                           "scratch (flux-only). One init image; use --count N (or repeat "
@@ -577,6 +644,11 @@ def main() -> None:
                      help="how far to drift from the init image: 0 = identical, 1 = ignore it. "
                           "Default 0.35 (keeps composition, cleans/sharpens)")
     args = ap.parse_args()
+
+    if args.steps is not None:
+        if args.steps < 1:
+            ap.error("--steps must be >= 1")
+        ANIME_STEPS = args.steps
 
     render_res = _parse_res(ap, "--render-res", args.render_res) if args.render_res else None
     out_res = _parse_res(ap, "--out-res", args.out_res) if args.out_res else None
@@ -590,7 +662,10 @@ def main() -> None:
             ap.error("--render-res is generation-only; in upscale-only (--input) mode use --out-res")
         if len(args.input) != len(args.out):
             ap.error("--input and --out counts must match")
-        _upscale_only_batch([Path(i) for i in args.input], [Path(o) for o in args.out], out_res)
+        if args.upscale_batch < 1:
+            ap.error("--upscale-batch must be >= 1")
+        _upscale_only_batch([Path(i) for i in args.input], [Path(o) for o in args.out],
+                            out_res, batch=args.upscale_batch)
         return
     if not args.prompt:
         ap.error("either --prompt (generate) or --input (upscale-only) is required")
@@ -614,6 +689,8 @@ def main() -> None:
 
     jobs = _build_jobs(args.prompt, args.out, args.seed, args.count)
     negative = NEGATIVE_CORE if args.allow_text else NEGATIVE
+    if args.negative:
+        negative = f"{args.negative}, {negative}"
 
     if args.init_image:
         # img2img -- one init applied to every job, so the model loads ONCE for all

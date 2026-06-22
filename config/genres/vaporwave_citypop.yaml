@@ -5,6 +5,9 @@ name: vaporwave_citypop
 base: vaporwave
 display_name: "City Pop Vaporwave"
 prompt_add: "Japanese city-pop-leaning vaporwave, brighter and more melodic, warm late-70s/80s city-pop chords, expressive sax and Rhodes leads, gentle funky groove, chorus-soaked guitars, sophisticated jazzy harmony, slowed and tape-warm but songful and uplifting, neon-city nostalgia"
+# Own ACE caption descriptor (overrides the base's) — the city-pop strain is brighter, warmer
+# and more songful than base vaporwave while staying within the slowed, tape-warm LoRA range.
+ace_style: "bright nostalgic Japanese city-pop, warm melodic and groovy, chorus-soaked and jazzy, slowed and tape-warm but songful and uplifting"
 # THE vocal-capable vaporwave profile (user, 2026-06-21). Overrides the base's instrumental
 # flag with a voice + lyric character. City pop is the vocal-bearing strain — its "vocals" are
 # the chopped/slowed 80s-90s city-pop/R&B samples. Sings only when vocals are enabled
