@@ -26,8 +26,10 @@ Use her locked render recipe. For **Mira** (`characters/mira.md`):
 - **Brightness control:** negatives `overexposed, blown out highlights, high key, washed out, bright`
   + positive `soft natural lighting`. **C-cup:** `medium breasts` + negatives `large breasts, huge breasts`.
   **No hard abs:** `slim stomach, slight tone` + negatives `six pack, defined abs, muscular`.
-- (The `--character` flag for `art.py` is planned but not built yet — until then use the standalone
-  load-UNet-only pattern in `characters/_test/`, or `art.py --engine wai` + her LoRA/recipe.)
+- ⚠️ **`art.py --engine wai` is off-recipe**: it hardcodes CFG 8 and loads **no** character LoRA
+  (the `--character` flag *is* built now, but it only appends her *text* `image_tags` — it does
+  NOT load her LoRA). Render her via the standalone **UNet-only LoRA** load at her sheet's recipe
+  — ready example: `src/music_channel/render_mira_pool.py` (or the `characters/_test/` scripts).
 
 ## The 10 scenarios
 

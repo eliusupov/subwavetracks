@@ -29,7 +29,14 @@ animation, naming), optimize for *both*: the music has to be genuinely good, and
 front-and-center and consistently *herself*.
 
 - Each girl lives in `characters/<name>.md` (single source of truth: `image_tags`, `dj_voice`,
-  `name`, `hashtags`). See the **Characters** section + `characters/CHARACTER_PLAYBOOK.md`.
+  `name`, `hashtags`, **+ her locked render recipe** — LoRA path/scale, CFG, steps/sampler,
+  trigger, UNet-only load). See `characters/CHARACTER_PLAYBOOK.md`.
+- **Before rendering, animating, or writing copy for a girl, READ her `characters/<name>.md`
+  first** — her render recipe is per-character and load-bearing (Mira = `bwtgirl` LoRA
+  **UNet-only @ 1.5**, **CFG 7**, 50 steps DPM++ Karras). ⚠️ `art.py --engine wai` is
+  **off-recipe**: it hardcodes CFG 8 and loads **no** character LoRA (`--character` only appends
+  her *text* tags). Render a girl via her sheet's recipe through the standalone UNet-only pattern
+  (`src/music_channel/render_mira_pool.py`, or `characters/_test/`), **not** bare `--engine wai`.
 - **Per-girl hashtags brand each video to her.** Every girl carries `hashtags: <slug>, <slug>smix`
   (e.g. Mira → `#mira #mirasmix`). `metadata.py --character <name>` prepends them *ahead* of the
   genre tags so the girl leads the tag list; `run_full_flow.py --character <name>` plumbs it
