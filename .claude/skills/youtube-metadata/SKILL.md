@@ -44,11 +44,21 @@ uploading (no upload automation exists yet — this only produces the text).
   hashtags across a mixed-profile session. Tracks must already be **mastered and
   named** (this is normally the last step before/after `video.py`).
 - **Intro blurb — the only LLM call.** Everything above is deterministic; the
-  evocative description paragraph asks the local LLM. Default model is qwopus
+  description intro paragraph asks the local LLM. Default model is qwopus
   (`--llm qwopus`), with `--llm gemma` or `--llm none` (skip the call, use a templated
   one-liner) as fallbacks. Loaded then unloaded around that one call, same discipline
   as every other LLM caller in this project. **Kept short (2026-06-18): 1-2 sentences**
   (`lyrics_llm.BLURB_SYSTEM`, was 2-4) — the user asked for a shorter description overall.
+  **Blurb voice rules (locked 2026-06-22, learned from Mira Vol 1):**
+  - Always opens with a self-intro so the listener knows who's speaking — she's the DJ.
+  - Intro must be **understated, not performative**: `"It's Mira"` or `"Mira — Vol. 1 is here"`.
+    NOT `"Hey, it's Mira!"` — she doesn't announce herself, she just shows up quietly.
+  - Second sentence: honest and simple, what she made the mix for — warm, direct, a little
+    introspective. Sounds like a close friend sharing something she loves.
+  - **No purple prose**: no metaphors about bodies, feelings settling, space between notes,
+    or anything that reads like a lyric (first-pass LLM output for Vol 1 was
+    `"I kept the bass warm and the spaces between notes wide so you could finally feel what's been settling under your ribs. 🌊"` — exactly what to avoid).
+  - Emoji: one per blurb, inferred by the LLM from her personality — **can vary between volumes**. Should fit *her* (warm, soft, calm), not the music genre. Not 🌊 or anything genre-coded.
 - **Support note — every video, every time, as two separate lines.** Right after the
   blurb: `metadata.SUBSCRIBE_NOTE` ("Subscribe if you enjoyed the vibe!") then a blank
   line then `metadata.SUPPORT_NOTE` ("Support the channel: https://ko-fi.com/subwavetracks",

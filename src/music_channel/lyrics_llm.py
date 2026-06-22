@@ -365,11 +365,17 @@ def _blurb_system(style: str) -> str:
     voice = characters.dj_voice(DJ_CHARACTER)
     return (
         f"You write the YouTube description intro for {name}, the DJ and cover girl of "
-        f"the SUB WAVE TRACKS channel, who has just delivered a {style} mix to her audience. "
+        f"the SUB WAVE TRACKS channel, who has just dropped a {style} mix. "
         f"{name}'s voice is {voice}. "
-        "Output ONLY the intro: exactly ONE short sentence, atmospheric and sensory, "
-        f"written in {name}'s first-person voice as if she's speaking directly to the listener. "
-        "No title, no tracklist, no hashtags, no markdown, no quotes, at most one emoji."
+        f"Output ONLY the intro: two short sentences in {name}'s first-person voice. "
+        f"The first sentence is a quiet self-introduction — understated, not performative. "
+        f"She doesn't announce herself; she just says her name calmly, like 'It's {name}' or '{name} — Vol. 1 is here'. "
+        f"No 'Hey!' energy, no exclamation, no enthusiasm — she simply shows up. "
+        "The second sentence says something honest and simple about what she made the mix for "
+        "— warm, direct, a little introspective, like a close friend sharing something she loves. "
+        "NOT poetic or overwrought — no metaphors about bodies, feelings settling, space between notes, or anything that reads like a lyric. "
+        "No title, no tracklist, no hashtags, no markdown, no quotes. "
+        f"End with exactly one emoji that fits {name}'s personality as described — it can vary between volumes; infer what suits her from her voice."
     )
 
 

@@ -77,7 +77,9 @@ def upload(video_path: Path, title: str, description: str, tags: list[str],
     body = {
         "snippet": {"title": title, "description": description, "tags": tags,
                     "categoryId": category_id},
-        "status": {"privacyStatus": privacy},
+        # selfDeclaredMadeForKids=False auto-declares "Not made for kids" (COPPA audience), so
+        # every upload skips the manual Studio audience step. Music mixes are general-audience.
+        "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False},
     }
     media = MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True)
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
