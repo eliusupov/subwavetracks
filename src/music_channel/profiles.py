@@ -138,11 +138,6 @@ def build_caption(genre: dict, rng: random.Random) -> str:
     bpm = pick_bpm(genre, rng)
     if bpm:
         parts.append(f"{bpm} bpm")
-    bass_pool = genre.get("bass_pool")
-    if bass_pool:
-        # Unlike lead_pool, bass character is core to the genre rather than an
-        # off-genre instrument risk, so it's safe to include in the short caption too.
-        parts.append(rng.choice(bass_pool))
     if is_instrumental(genre):
         # No sung voice: appending a singer descriptor here fights the instrumental
         # flag and produces the unwanted high vocals. INSTRUMENTAL_ONLY forces this

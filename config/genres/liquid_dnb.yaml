@@ -8,7 +8,7 @@ display_name: "Liquid Drum & Bass"
 # Core prompt is deliberately atmospheric/melodic and NOT over-prescriptive about
 # energy — the heavier "driving/relentless" feel is just one option in mood_pool,
 # so tracks span calm-to-driving instead of all sounding the same.
-music_prompt: "melodic liquid drum and bass, smooth soulful and atmospheric, lush jazzy chord progressions, crisp rolling breakbeats with intricate hi-hats and ghost snares, emotive evolving lead melodies, deep dreamy pads, wide stereo image and spacious reverb, warm analog character, organic, musical and high fidelity"
+music_prompt: "melodic liquid drum and bass, smooth soulful and atmospheric, lush jazzy chord progressions, crisp rolling breakbeats with intricate hi-hats and ghost snares, emotive evolving lead melodies, deep dreamy pads, warm sub bass with a deep rolling low-end and punchy present mid-bass, wide stereo image and spacious reverb, warm analog character, organic, musical and high fidelity"
 negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin weak bass, quiet, autotuned, robotic, sterile, lifeless, cluttered, out of tune"
 
 # Compact genre-character descriptor for the ACE-Step caption (build_caption);
@@ -16,7 +16,7 @@ negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin weak 
 # lead instruments — ACE follows a focused caption far better, and naming
 # off-genre leads (sax, grand piano) pulled the sound off-genre. Just the core
 # liquid quality from the research: soulful, atmospheric, jazzy, deep, emotive.
-ace_style: "soulful, atmospheric and jazzy, deep and emotive"
+ace_style: "soulful, atmospheric and jazzy, deep and emotive, warm sub-bass and rolling mid-bass"
 
 # Vocal engine (ACE-Step 1.5) — instrumental SA3 ignores this block.
 # `voice` is appended to the caption; lyrics are auto-written per run by the
@@ -61,18 +61,6 @@ lead_pool:
   - "led by a sweeping string section"
   - "led by a warm muted trumpet, jazzy and intimate"
   - "led by an ethereal wordless female-vocal-like lead (no lyrics, vocal-style synth)"
-# bass_pool varies the bass character each run (was a single fixed "warm rounded sub
-# bass" phrase, which made every track's low end sound the same). Spans the 20-200ish
-# Hz bass/sub-bass range with distinct flavors instead of repeating one.
-bass_pool:
-  - "deep weighty sub bass, felt more than heard"
-  - "warm rounded sub bass with a smooth round low end"
-  - "punchy mid-bass with a growling analog character"
-  - "wide modulated reese-style bassline"
-  - "wobbling LFO-modulated bass"
-  - "plucky melodic bass that sits higher for clarity on small speakers"
-  - "rolling fingered-bass-style groove with audible note movement"
-  - "deep sub bass layered under a present, articulate mid-bass"
 # effects_pool — classic NON-VOCAL DnB production effects (the channel is instrumental-
 # only now, so no vocal-chop/vocal-throw effects). Tuned to apply on EVERY run, 2-3 at a
 # time (see profiles.pick_effects, 2026-06-19) — tracks were boring without them. We just
