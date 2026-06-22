@@ -52,6 +52,16 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    temperament plausibly do this? (Mira: film photography + vinyl collecting — both private and
    analog, matching her introspective, unhurried nature.) Use `characters/mira.md → Pastimes` as
    the format template.
+6. **Every girl's wardrobe is documented in three distinct looks** — home, going out, and social
+   occasions. Write all three under `### Wardrobe` in her sheet (right after `### Pastimes`). Each
+   look must be:
+   - Derived from her personality (not generic or bolted-on).
+   - Effortlessly sexy in a way consistent with her character — never flashy or performed; the
+     sexiness comes from her confidence and silhouette, not from the outfit's intention.
+   - Described with **specific prompt tags** so renders can draw from it directly.
+   Include variants per look where the scene calls for it (e.g. lazy morning vs. post-run at
+   home; cooler weather vs. summer going out). Use `characters/mira.md → Wardrobe` as the
+   format template.
 7. **The personality must come through in written copy too** — via the **same profile block**,
    not code. The character-profile block carries a `dj_voice` field (+ `name`); when a character
    is the channel's DJ voice, `lyrics_llm._blurb_system()` pulls `dj_voice` + `name` live (set the

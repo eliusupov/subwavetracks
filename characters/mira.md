@@ -84,6 +84,31 @@ up loud enough to hear. A Mira mix is her saying the thing she won't say out lou
 - Sitting alone in a low-key café for two hours without feeling weird about it
 - Rainy afternoons with a book (fiction; nothing self-help)
 
+### Wardrobe
+
+Three distinct looks — all effortlessly sexy in a way that fits her personality. She's never trying.
+
+**At home**
+Cropped fitted hoodie or a plain cropped tee (cream, warm grey, or soft sage) + high-waisted biker shorts or soft cotton short shorts. Bare midriff. Bare feet. The look is "just got back from a run and never changed." Her body does the rest — she's not thinking about it.
+
+*Lazy morning variant:* Oversized button-down shirt, barely buttoned or slipping off one shoulder, worn over briefs or short shorts. Loose. Hair down or in a low bun. The least intentional she ever looks, somehow the most striking.
+
+*Prompt tags:* `crop hoodie, biker shorts, midriff, bare legs, bare feet` / `open shirt, off shoulder, bare legs, loose hair`
+
+**Going out** (café, record shops, film walks, neighborhood wander)
+High-waisted dark slim jeans — fitted through the hip and thigh — paired with a fitted ribbed tank or scoop-neck tee tucked in. Simple white canvas low-tops or clean leather sneakers. Small crossbody bag. Optionally an open overshirt or light jacket draped over one shoulder, half-worn. She looks good and she's already thinking about something else.
+
+*Cooler weather:* Fitted mock-neck or turtleneck (warm beige, dusty olive) tucked into the same jeans. Soft structured coat over it. Same shoes.
+
+*Prompt tags:* `fitted jeans, ribbed tank top, canvas sneakers, crossbody bag` / `turtleneck, high-waisted jeans, coat`
+
+**Social occasions** (parties, evenings out, anything where people get dressed)
+A fitted ribbed knit mini dress in a muted solid — dusty rose, warm ivory, sage green, or deep midnight blue. Thin straps or short sleeves. Form-hugging. The sexiness is entirely in the silhouette — no cleavage-forward looks, no statement pieces. Strappy low heels or strap sandals. Small gold earrings. Hair down, slightly undone.
+
+*Elevated variant:* Fitted satin or silk-look slip top (thin straps) + high-waisted wide-leg tailored trousers in a tonal shade. Strap heels. Looks expensive, takes no effort.
+
+*Prompt tags:* `ribbed mini dress, thin straps, form-fitting, bare arms, strappy heels` / `slip top, wide-leg trousers, heels, evening`
+
 ---
 
 - **Default expressions:** gentle/soft smile, calm, relaxed; soft warm gaze. Occasionally a
@@ -91,8 +116,6 @@ up loud enough to hear. A Mira mix is her saying the thing she won't say out lou
 - **Habitats that read as "her":** cozy interiors (plants, soft light), cafes, bedrooms,
   golden-hour beaches, quiet city streets at dusk; also gyms / morning workouts (the active
   streak). Warm, soft, natural light.
-- **Style:** casual-sporty by default (hoodies, athleisure, knit sweaters), with the occasional
-  elegant turn (sundress, evening gown). Comfortable, never fussy.
 
 ### How her personality comes through in photos
 
