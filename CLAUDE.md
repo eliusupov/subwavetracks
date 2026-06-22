@@ -51,7 +51,7 @@ front-and-center and consistently *herself*.
 - **NEVER use C: for project I/O** — all caches pinned to D:/E: NVMe. Enforced via `src/music_channel/cache_env.py` (import BEFORE any torch/transformers) + inline guard atop `profile_baker/clap_util.py`. Import order is load-bearing.
 - Workspace data on D:, junctioned into repo: `profile_baker/{refs,candidates,reports}` and `output/` → `D:\ai-music\yt-workspace\*`. Don't `rm` and recreate as real dirs on C:.
 - `.env` (gitignored): `HF_TOKEN`, `HF_HOME`. `PIP_CACHE_DIR=D:\ai-music\pip-cache` (setx).
-- LLM: LM Studio (`http://localhost:1234`) serves `gpt-oss-20b` — the project-wide **text** default (`GPT_OSS`/`DEFAULT_MODEL`: lyrics, naming, metadata blurb, profile baker; ~11.6 GB, fast, fits 16 GB easily; user 2026-06-22 — replaced the slower qwen MoE). `QWOPUS` (`qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive`) is retained ONLY as the **vision** model for `auto_cover.py` (gpt-oss is text-only). CLIs expose `--llm gptoss|qwopus|qwopus_fallback|gemma|none` (default `gptoss`); fallback `google/gemma-4-e4b`. See `lmstudio-models-and-baker-llm` memory.
+- LLM: LM Studio serves `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (the `QWOPUS`/`DEFAULT_MODEL`, text generation, lyrics, naming, metadata; ~19.6 GB, GUI "Remember settings" w/ MoE-CPU-offload so it fits 16 GB); fallback `google/gemma-4-e4b` on `http://localhost:1234`. See `lmstudio-models-and-baker-llm` memory (load is fragile — verify it loaded).
 - **Claude Code model (qwen3.6-35b-a3b-mtp, 15.86 GB) contends with `art.py` for 16 GB** — image gen must run detached via `gen_image.py` (unload → generate → reload via Task Scheduler). Logs: `output/gen_image_logs/`.
 
 ### Generation Pipeline

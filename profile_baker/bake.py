@@ -260,7 +260,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=4, help="seeds per round (per engine)")
     ap.add_argument("--target-pass", type=int, default=3, help="stop an engine when this many pass")
     ap.add_argument("--max-rounds", type=int, default=6)
-    ap.add_argument("--llm", choices=["gptoss", "qwopus", "qwopus_fallback", "gemma", "none"], default="gptoss")
+    ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
     ap.add_argument("--time-budget-min", type=float, default=120.0, help="budget PER engine")
     ap.add_argument("--analysis", default=None, help="reference analysis json (default refs/analysis.json)")
     args = ap.parse_args()
@@ -271,8 +271,7 @@ def main() -> None:
 
     agg = scoring.load_reference(Path(args.analysis) if args.analysis else None)
     model = None if args.llm == "none" else {
-        "gptoss": llm.GPT_OSS, "qwopus": llm.QWOPUS,
-        "qwopus_fallback": llm.QWOPUS_FALLBACK, "gemma": llm.GEMMA,
+        "qwopus": llm.QWOPUS, "qwopus_fallback": llm.QWOPUS_FALLBACK, "gemma": llm.GEMMA,
     }[args.llm]
     results = []
     for engine in engines:

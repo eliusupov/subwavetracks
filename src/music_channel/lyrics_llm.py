@@ -7,13 +7,12 @@ hand the LLM a guideline plus the instrumental's *measured* key and BPM, so the
 words are shaped by real properties of the track. Different every run (sampled),
 but reproducible when a seed is passed.
 
-Default text model is `gpt-oss-20b` (the `GPT_OSS` name) — the project-wide default for ALL
-text generation (lyrics, naming, metadata blurb): ~11.6 GB, fits the 16 GB 4080 comfortably and
-is MUCH faster than the old qwen MoE (user 2026-06-22). `QWOPUS`
-(`qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive`) is retained ONLY as the VISION model for
-`auto_cover.py` (gpt-oss is text-only and can't see images); `GEMMA` (gemma-4-e4b) is the
-fallback. Every call budgets a generous `max_tokens` (see MAX_TOKENS) so a reasoning/thinking
-tail can't consume the whole window and leave content empty.
+Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (the `QWOPUS` name —
+the "main" role profile_baker also uses); `GEMMA` (gemma-4-e4b) is kept as a fallback.
+The 35B MoE is bigger/better at coherent, on-format lyrics; it's ~19.6 GB so LM Studio
+partial-offloads to CPU during the LLM-only lyric phase (slower, but unloaded before ACE).
+Every call budgets a generous `max_tokens` (see MAX_TOKENS) so a reasoning/thinking tail
+can't consume the whole window and leave content empty.
 
 Returns None on any failure so the caller can fall back to pooled/fixed lyrics.
 """
@@ -25,8 +24,7 @@ import urllib.error
 import urllib.request
 
 BASE_URL = "http://localhost:1234/v1"
-GPT_OSS = "gpt-oss-20b"  # project default for ALL text gen — fast, fits 16GB easily (user 2026-06-22)
-QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive"  # VISION model only now (auto_cover cover QC)
+QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive"  # default everywhere (user 2026-06-22)
 QWOPUS_FALLBACK = "google/gemma-4-e4b"  # fallback when the default is unavailable
 GEMMA = "google/gemma-4-e4b"
 # mythos-nano is a REASONING model: it spends ~1400+ hidden reasoning_tokens before the
@@ -36,7 +34,7 @@ GEMMA = "google/gemma-4-e4b"
 # Doubled to 16384 (user 2026-06-22): the single-call BOTH-arcs request emits more output, and
 # we have context headroom — the model's context easily fits prompt + both versions + reasoning.
 MAX_TOKENS = 16384
-DEFAULT_MODEL = GPT_OSS
+DEFAULT_MODEL = QWOPUS
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 # The channel's current DJ / cover girl -- whose voice narrates the YouTube description.
 # Her name + voice are read from characters/<name>.md (single source of truth); see _blurb_system.
@@ -172,11 +170,10 @@ def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
         "evokes what the song is about. Order them best first; the channel keeps a registry of "
         "names already used on past tracks and takes the first of your candidates that's still "
         "free, so make the four DISTINCT from one another. "
-        "Each is evocative and short. PREFER a SINGLE word; use TWO words when one doesn't quite "
-        "capture it; go up to four words only when they form a natural phrase (e.g. "
-        "'walking to the moon'). Put normal spaces between words; NEVER glue two words into one "
-        "(e.g. 'holding on', not 'holdingon'). All lowercase, no quotes, no punctuation, ONE "
-        "candidate per line. Use the section tags [verse], [chorus], [inst] on "
+        "Each is evocative and short — PREFER one or two words, but up to four is fine when they "
+        "form a natural phrase (e.g. 'walking to the moon'). Put normal spaces between words; "
+        "NEVER glue two words into one (e.g. 'holding on', not 'holdingon'). All lowercase, no "
+        "quotes, no punctuation, ONE candidate per line. Use the section tags [verse], [chorus], [inst] on "
         "their own lines, with long [inst] sections dominating, and keep each sung line under 8 "
         "words. Output EXACTLY this and nothing else:\n"
         "=== TITLES ===\n<candidate>\n<candidate>\n<candidate>\n<candidate>\n"

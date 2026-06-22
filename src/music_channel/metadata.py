@@ -7,13 +7,13 @@ metadata (moods/themes/hashtags/title_template) from each track's profile via
 profiles.load_genre. The title is templated (Jinja2: profile's `title_template`
 + a sampled mood/theme — deterministic, no LLM needed); the tracklist and tags
 are fully deterministic too. Only the evocative intro paragraph asks the local
-LLM (gpt-oss-20b by default, `--llm qwopus`/`gemma`/`none` to switch/fall back) — loaded then
+LLM (qwopus by default, `--llm gemma`/`none` to fall back) — loaded then
 unloaded around that one call, same discipline as lyrics_llm's other callers.
 
 Usage (same track list + crossfade you gave video.py, plus its --out path):
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/metadata.py \
       --out videos/Liquid_DnB_Mix_Vol1.mp4 --volume 1 [--crossfade 0.25] [--seed N] \
-      [--character mira] [--llm gptoss|qwopus|qwopus_fallback|gemma|none] \
+      [--character mira] [--llm qwopus|qwopus_fallback|gemma|none] \
       "Track A [profile_seed].wav" "Track B [...].wav" ...
 """
 import argparse
@@ -136,7 +136,7 @@ def main() -> None:
                     help="volume number for the title (e.g. 1 -> '... | Vol 1'), same as cover_art.py's --volume")
     ap.add_argument("--title-theme", default=None,
                     help="pin the title's theme/'mix name' (matches cover_art.py's --title)")
-    ap.add_argument("--llm", choices=["gptoss", "qwopus", "qwopus_fallback", "gemma", "none"], default="gptoss")
+    ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
     ap.add_argument("--character", default=None,
                     help="featured cover girl (e.g. 'mira'); prepends her personal hashtags "
                          "(#mira #mirasmix) ahead of the genre tags — the girl is the brand")
@@ -167,8 +167,7 @@ def main() -> None:
 
     blurb = None
     if args.llm != "none":
-        model = {"gptoss": lyrics_llm.GPT_OSS, "qwopus": lyrics_llm.QWOPUS,
-                 "qwopus_fallback": lyrics_llm.QWOPUS_FALLBACK,
+        model = {"qwopus": lyrics_llm.QWOPUS, "qwopus_fallback": lyrics_llm.QWOPUS_FALLBACK,
                  "gemma": lyrics_llm.GEMMA}[args.llm]
         lyrics_llm.load_model(model)
         try:
