@@ -1,6 +1,8 @@
 """Build the Mira Vol 1 "alive cover" video: the static framed cover with ONLY its art window
-animated (wind continuous + ~7 blinks/min + a flirty wink every 3 min, static open), muxed to the
-14-track crossfaded mix. Formalized from output/anim_test/_framed_idle2.py (validated 2026-06-22).
+animated (wind continuous + ~7 blinks/min + a gaze glance every ~45s + a flirty wink every 3 min,
+static open), muxed to the 14-track crossfaded mix. The gaze glance (eye_glance_4k.mp4) is OPTIONAL
+-- if absent the build falls back to wind+blink+wink. Formalized from output/anim_test/_framed_idle2.py
+(validated 2026-06-22).
 """
 import os
 import random
@@ -33,7 +35,9 @@ ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv4
 WIND1, WIND2 = A / "wind_rand_1_4k.mp4", A / "wind_rand_2_4k.mp4"
 BLINK = A / "wink_flirty_1p0s_b_4k.mp4"                   # both-eyes blink
 WINK = A / "wink_flirty_1p0s_4k.mp4"                      # one-eye flirty wink
+GAZE = A / "eye_glance_4k.mp4"                            # subtle eye-movement; boomeranged -> gaze drifts to the side and eases back to center
 WINK_EVERY = 180.0
+GAZE_EVERY = 45.0
 
 
 def run(cmd):
@@ -65,7 +69,11 @@ seg_files, DUR = {}, {}
 for name, src in (("blink", BLINK), ("wink", WINK)):     # one-shot (no reverse)
     f = WORK / f"{name}.mp4"; run([FF, "-y", "-i", str(src), "-vf", VF, *ENC, str(f)])
     seg_files[name] = f; DUR[name] = dur(f)
-for name, src in (("wind1", WIND1), ("wind2", WIND2)):   # boomerang (forward+reverse)
+# Boomerang (forward+reverse) clips: wind, and -- if present -- the gaze glance (eyes drift to the
+# side, the reverse eases them back to center). Gaze is optional so older sessions still build.
+HAS_GAZE = GAZE.exists()
+boomerang_srcs = [("wind1", WIND1), ("wind2", WIND2)] + ([("gaze", GAZE)] if HAS_GAZE else [])
+for name, src in boomerang_srcs:
     f = WORK / f"{name}.mp4"
     fc = f"[0:v]{VF},split[a][b];[b]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[r];[a][r]concat=n=2:v=1[v]"
     run([FF, "-y", "-i", str(src), "-filter_complex", fc, "-map", "[v]", *ENC, str(f)])
@@ -76,16 +84,20 @@ seg_files["start"] = sf; DUR["start"] = dur(sf)
 print("seg durations:", {k: round(v, 3) for k, v in DUR.items()}, flush=True)
 
 total = sum(dur(s) for s in SONGS) - XF * (len(SONGS) - 1)
-order, t, wtog, next_wink, n_blink, n_wink = ["start"], DUR["start"], 0, WINK_EVERY, 0, 0
+order, t, wtog = ["start"], DUR["start"], 0
+next_wink, next_gaze = WINK_EVERY, GAZE_EVERY
+n_blink = n_wink = n_gaze = 0
 while t < total + 6:
-    for _ in range(random.choice([1, 2])):               # 1-2 wind boomerangs between blinks
+    for _ in range(random.choice([1, 2])):               # 1-2 wind boomerangs between facial beats
         w = "wind1" if wtog % 2 == 0 else "wind2"; wtog += 1
         order.append(w); t += DUR[w]
-    if t >= next_wink:
+    if t >= next_wink:                                    # flirty wink wins (rarest); every 3 min
         order.append("wink"); t += DUR["wink"]; next_wink += WINK_EVERY; n_wink += 1
+    elif HAS_GAZE and t >= next_gaze:                     # gaze glance every ~45 s
+        order.append("gaze"); t += DUR["gaze"]; next_gaze += GAZE_EVERY; n_gaze += 1
     else:
         order.append("blink"); t += DUR["blink"]; n_blink += 1
-print(f"{total:.0f}s mix: {n_blink} blinks (~{n_blink/(t/60.0):.1f}/min), {n_wink} winks, {len(order)} segs", flush=True)
+print(f"{total:.0f}s mix: {n_blink} blinks (~{n_blink/(t/60.0):.1f}/min), {n_gaze} gazes, {n_wink} winks, {len(order)} segs", flush=True)
 
 listf = WORK / "list.txt"
 listf.write_text("".join(f"file '{seg_files[n].as_posix()}'\n" for n in order), encoding="utf-8")

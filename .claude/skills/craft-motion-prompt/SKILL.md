@@ -75,10 +75,20 @@ idle clips of the cover girl. Use these exact prompt shapes:
 - **Flirty wink (one eye)** — *"She gives a single slow, flirty wink: one eye closes slowly and
   playfully, holds a beat, then opens, with a soft flirty smile. Only her eyelid moves; body, head
   and pose do not change. Alluring, playful, fixed locked camera, no other movement."*
+- **Eye-movement / gaze glance (boomeranged)** — *"She slowly shifts her gaze to the side, her eyes
+  drifting gently and naturally as if glancing at something nearby, while her head, body, pose and
+  expression stay completely still. Only her eyes move — her face, head, hair and shoulders do not
+  change. Slow, subtle, smooth eye movement, fixed locked camera, no other movement."* This is the
+  one facial beat that is ALSO boomerang-looped: the raw Wan clip drifts the eyes to one side, and
+  `loopify.py` reverses it so the gaze eases back to center (a there-and-back glance, no snap) — same
+  trick as wind, **not** a re-generation to close the loop. **Don't promise a specific side** (Wan
+  ignores left/right reliably — let it pick). Renders well at **~1.5 s (37f)**.
 
-All idle clips render best at **1.0 s (25f)** for winks/blinks and **~2.5 s** for wind, and are
-**boomerang-looped + upscaled in post** (`loopify.py`, `upscale-frames` skill) — don't try to make
-Wan close the loop. Generate **4–6 variants** so the user can pick (see `create-cover-animation`).
+Winks/blinks render best at **1.0 s (25f)**, wind and the gaze glance at **~1.5–2.5 s**. **Wind and
+the gaze glance are boomerang-looped** (`loopify.py`) so they ease back to rest; **winks/blinks stay
+one-shot** (a reversed wink/blink reads wrong). All are **upscaled in post** (`upscale-frames` skill)
+— don't try to make Wan close the loop. Generate **4–6 variants** so the user can pick (see
+`create-cover-animation`).
 
 ## Base 5B (CFG) vs the negative prompt
 

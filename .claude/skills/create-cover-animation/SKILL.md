@@ -18,13 +18,16 @@ background: the `cover-idle-composite` + `cover-animation-wan` memories.
 - **The pipeline is non-blocking**: if the user hasn't picked yet, keep doing other work and the
   other parts; ask for the pick but continue. Build the parts separately.
 
-## The three idle clips (roles)
+## The four idle clips (roles)
 
-Animate the SAME cover image into three short Wan loops (use `craft-motion-prompt`'s validated
+Animate the SAME cover image into four short Wan loops (use `craft-motion-prompt`'s validated
 presets — wind has the **"chest jiggles gently with the wind, eyes do NOT move"** cue):
-- **Wind** (~2.5 s) — hair + clothing sway + chest jiggle. Plays continuously.
-- **Blink** (~1.0 s) — both eyes, slow natural. ~7×/min.
-- **Flirty wink** (~1.0 s) — one eye, playful. Every ~3 min.
+- **Wind** (~2.5 s, boomerang) — hair + clothing sway + chest jiggle. Plays continuously.
+- **Blink** (~1.0 s, one-shot) — both eyes, slow natural. ~7×/min.
+- **Eye-movement / gaze glance** (~1.5 s, boomerang) — eyes drift slightly to the side; `loopify.py`
+  reverses it so the gaze eases back to center (there-and-back glance). **Every ~45 s.** Loop closed
+  by OUR boomerang, not by Wan — the same trick as wind. (Don't promise a specific side.)
+- **Flirty wink** (~1.0 s, one-shot) — one eye, playful. Every ~3 min.
 
 ## Process
 
@@ -37,8 +40,10 @@ needed; relay progress. (Winks "work great at 1.0 s"; wind 2.5 s is comfortable 
 ### 2. Loopify (boomerang) — close the loop in POST, not at generation
 Raw Wan clips don't close the loop (first-vs-last diff ~6.5 → a jarring end-snap). **`loopify.py
 <in> <out>`** makes a forward+reverse pendulum loop (eases back to rest, no snap) in seconds of CPU
-ffmpeg — far cheaper + more reliable than re-generating. Loopify the **wind** clips. Keep
-**winks/blinks one-shot** (a reversed wink reads wrong).
+ffmpeg — far cheaper + more reliable than re-generating. Loopify the **wind** clips **and the
+gaze-glance clip** (eyes drift out → the boomerang eases them back to center — exactly the "loop
+back by encoding our own" the user asked for). Keep **winks/blinks one-shot** (a reversed wink/blink
+reads wrong).
 
 ### 3. Upscale to 4K — `upscale-frames` skill
 Each picked clip → 4K via the `upscale-frames` skill (`art.py --upscale-batch 2`, then reassemble +
@@ -52,8 +57,11 @@ there for the whole video; the frame stays static.
 - **Crop every clip to the window AR keeping the RIGHT side** (`crop=2930:2160:910:0,scale=2496:1840`)
   — identical crop for EVERY segment so there's no size "pop".
 - **Idle schedule** (the "final" version, user spec): wind plays continuously (boomerangs back-to-back,
-  NO static rests); insert **1–2 wind boomerangs between blinks** so blinks land **~7/min**; replace a
-  blink with the **flirty wink every 3 min**; open on a **single static frame** (clean cover at t=0).
+  NO static rests); insert **1–2 wind boomerangs between facial beats**; the facial beat is normally a
+  **blink** (~7/min), becomes a **gaze glance every ~45 s** (`GAZE_EVERY`), and a **flirty wink every
+  3 min** (`WINK_EVERY`; wink wins if both are due); open on a **single static frame** (clean cover at
+  t=0). The gaze clip is the 4K boomeranged `animation/eye_glance_4k.mp4` — `build_idle_video.py`
+  builds it like wind and falls back to wind+blink+wink if the file is absent.
 - Mux the crossfaded song audio (mirror `video.py`'s acrossfade); `-shortest` to the audio length.
 Use the production builder **`build_idle_video.py`** (repo root, formalized from the
 `output/anim_test/_framed_idle2.py` throwaway): points at a session (`framed_cover.png` +
@@ -75,6 +83,7 @@ These stages generate **gigabytes** of cache — delete it as you go, keep only 
 
 ## Notes
 - No new venv — all `.venv` + ffmpeg.
-- Clip role reminder: `wink_flirty_1p0s` = ONE-eye wink; `wink_flirty_1p0s_b` = BOTH-eyes blink.
+- Clip role reminder: `wink_flirty_1p0s` = ONE-eye wink; `wink_flirty_1p0s_b` = BOTH-eyes blink;
+  `eye_glance` = gaze glance (eyes drift to the side; boomeranged → eases back to center).
 - Related skills: `craft-motion-prompt` (the prompts), `upscale-frames` (the 4K pass),
   `create-cover-art` (the still + frame), `character-scenarios` (generating the cover image itself).
