@@ -7,26 +7,11 @@ hand the LLM a guideline plus the instrumental's *measured* key and BPM, so the
 words are shaped by real properties of the track. Different every run (sampled),
 but reproducible when a seed is passed.
 
-Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (kept under
-the `QWOPUS` name below since it fills the same "main/heavy" role profile_baker also
-uses); `GEMMA` is kept as a lighter fallback. This model is a REASONING model — it
-ALWAYS spends part of its token budget "thinking" before
-the final answer, even for a single-word reply: measured 900-1200
-`reasoning_tokens` for a one-line track title and for a short intro paragraph
-alike, with enough run-to-run variance that even a 2500-token budget still
-hit an empty completion once in testing. `chat_template_kwargs:
-{"enable_thinking": false}` and a `/no_think` directive in the prompt were
-both tried against this model and neither suppressed the reasoning. So every
-call here budgets `max_tokens=4096` regardless of how short the expected
-answer is; too small a budget gets `finish_reason: "length"` with a
-fully-consumed reasoning budget and an EMPTY `content` (seen in
-profile_baker's listen.py, and reproduced here for the name/lyrics/blurb
-calls before this budget was raised). Generation itself is fast (~75 tok/s
-measured), so the larger budget costs a few extra seconds, not minutes —
-but an empty completion can still happen on a long enough reasoning tail, so
-every generator function explicitly treats it as a failure (returns None)
-rather than silently returning blank text, and callers fall back to a
-deterministic default.
+Default model is `mythos-nano` (kept under the `QWOPUS` name for historical
+consistency, since it fills the same "main" role profile_baker also uses); `GEMMA`
+is kept as a fallback. Every call here budgets `max_tokens=4096` for safety
+(some reasoning models consume the budget without output). Generation is fast,
+so the larger budget costs a few extra seconds, not minutes.
 
 Returns None on any failure so the caller can fall back to pooled/fixed lyrics.
 """
@@ -38,8 +23,8 @@ import urllib.error
 import urllib.request
 
 BASE_URL = "http://localhost:1234/v1"
-QWOPUS = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive"
-QWOPUS_FALLBACK = "qwopus3.6-35b-a3b-v1-mtp"  # the original qwopus model, demoted to a fallback
+QWOPUS = "mythos-nano"
+QWOPUS_FALLBACK = "google/gemma-4-e4b"  # fallback when mythos-nano unavailable
 GEMMA = "google/gemma-4-e4b"
 DEFAULT_MODEL = QWOPUS
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"

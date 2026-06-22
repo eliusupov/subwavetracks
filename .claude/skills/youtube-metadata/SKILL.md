@@ -81,9 +81,8 @@ D:/ai-music/.venv/Scripts/python.exe src/music_channel/metadata.py \
 #                         (not "Volume N" -- the user corrected this 2026-06-18)
 # --crossfade 0.25        match video.py's value for this mix (default already matches)
 # --seed N                pin the mood/theme/blurb pick (default: stable hash of --out's filename)
-# --llm qwopus|qwopus_fallback|gemma|none default qwopus; qwopus_fallback is the older
-#                         qwopus3.6-35b-a3b-v1-mtp model, gemma a lighter non-reasoning
-#                         fallback, none skips the blurb call
+# --llm qwopus|qwopus_fallback|gemma|none default qwopus (mythos-nano); qwopus_fallback is gemma,
+#                         gemma is the lighter non-reasoning fallback, none skips the blurb call
 ```
 
 Writes `<out>.youtube.md` (same stem as the mp4, `.youtube.md` suffix) with `# Title`,

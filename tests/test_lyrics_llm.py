@@ -187,7 +187,7 @@ class TestAlreadyLoaded:
         return FakeResp()
 
     def test_returns_true_when_model_loaded(self):
-        model = "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive"
+        model = "mythos-nano"
         resp = self._mock_models_response([model, "other-model"])
         with patch("urllib.request.urlopen", return_value=resp):
             assert lyrics_llm._already_loaded(model) is True

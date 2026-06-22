@@ -121,7 +121,7 @@ venvs for generation (exactly like `../src/music_channel/run_full_generation.py`
 | SA3 engine | `D:\ai-music\.venv\Scripts\python.exe` `../src/music_channel/music.py` |
 | ACE 1.5 engine | `D:\ai-music\.venv-ace15\Scripts\python.exe` `../src/music_channel/ace15.py` |
 | mastering | parent `../src/music_channel/master.py` (engine-agnostic) |
-| LLM | **LM Studio** `http://localhost:1234`. Baker default is the `QWOPUS` constant in `llm.py`, now `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs` (2026-06-18; load→synthesize→unload, monopolizes the GPU so we free it before generating). `--llm qwopus_fallback` falls back to the older `qwopus3.6-35b-a3b-v1-mtp`; `--llm gemma` falls back further to `google/gemma-4-e4b`. Reuses the `../src/music_channel/lyrics_llm.py` HTTP/load/unload pattern. |
+| LLM | **LM Studio** `http://localhost:1234`. Baker default is the `QWOPUS` constant in `llm.py`, now `mythos-nano` (2026-06-22; load→synthesize→unload, monopolizes the GPU so we free it before generating). `--llm qwopus_fallback` falls back to `google/gemma-4-e4b`; `--llm gemma` uses the lighter model. Reuses the `../src/music_channel/lyrics_llm.py` HTTP/load/unload pattern. |
 | ffmpeg | winget (`C:\Users\elius\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe`) or PATH |
 
 The bake loop covers SA3 + ACE-Step 1.5 (the only two engines; YuE was removed 2026-06-20).

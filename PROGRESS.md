@@ -56,17 +56,15 @@ Two small user-directed changes to the shared LLM layer (`src/music_channel/lyri
 + `profile_baker/llm.py`, which already shared identical `QWOPUS`/`GEMMA` constants and a
 load/unload pattern):
 
-- **Default/primary model swapped**: `QWOPUS` now points at
-  `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs` (confirmed present via `lms ls`,
-  19.63 GB) instead of the original `qwopus3.6-35b-a3b-v1-mtp` — per the user, "is the model
-  we should use for everything." Kept the `QWOPUS` constant name since it's already wired
-  into every `--llm qwopus` CLI default across the project; only the underlying model id
-  changed. Smoke-tested directly (`lyrics_llm.load_model()` → `generate_name(...)` →
-  `unload_model()`): loaded, returned a clean 2-word name ("midnight jazz"), unloaded
-  cleanly — no reasoning-loop runaway.
-- **Old qwopus demoted to an explicit fallback**, per the user: "qwopus3.6-35b-a3b-v1-mtp
-  can be fallback alongside gemma." Added a new `QWOPUS_FALLBACK` constant (both modules)
-  and a third `--llm qwopus_fallback` CLI choice everywhere `--llm` already existed
+- **Default/primary model swapped to mythos-nano (2026-06-22)**: `QWOPUS` now points at
+  `mythos-nano` instead of `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive@iq4_xs` — per the user,
+  "change qwopus to be 'mythos-nano' its the new model we will use." Kept the `QWOPUS` constant name
+  since it's already wired into every `--llm qwopus` CLI default across the project; only the
+  underlying model id changed.
+- **Fallback chain simplified** (2026-06-22): `QWOPUS_FALLBACK` now points at `google/gemma-4-e4b`
+  (was `qwopus3.6-35b-a3b-v1-mtp`). All three tier constants: `QWOPUS` (mythos-nano), `QWOPUS_FALLBACK`
+  (gemma), `GEMMA` (gemma). Selectable via `--llm` choices everywhere (metadata.py, profile_baker/bake.py,
+  etc.)
   (`metadata.py`, `profile_baker/bake.py`, `profile_synth.py`, `listen.py`) — the old
   two-way ternary (`QWOPUS if choice=="qwopus" else GEMMA`) became a 3-entry dict lookup in
   each.

@@ -33,7 +33,7 @@ Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 - **NEVER use C: for project I/O** — all caches pinned to D:/E: NVMe. Enforced via `src/music_channel/cache_env.py` (import BEFORE any torch/transformers) + inline guard atop `profile_baker/clap_util.py`. Import order is load-bearing.
 - Workspace data on D:, junctioned into repo: `profile_baker/{refs,candidates,reports}` and `output/` → `D:\ai-music\yt-workspace\*`. Don't `rm` and recreate as real dirs on C:.
 - `.env` (gitignored): `HF_TOKEN`, `HF_HOME`. `PIP_CACHE_DIR=D:\ai-music\pip-cache` (setx).
-- LLM: LM Studio serves `google/gemma-4-e4b` on `http://localhost:1234`.
+- LLM: LM Studio serves `mythos-nano` (text generation, naming, metadata); fallback `google/gemma-4-e4b` on `http://localhost:1234`.
 - **Claude Code model (qwen3.6-35b-a3b-mtp, 15.86 GB) contends with `art.py` for 16 GB** — image gen must run detached via `gen_image.py` (unload → generate → reload via Task Scheduler). Logs: `output/gen_image_logs/`.
 
 ### Generation Pipeline
@@ -89,7 +89,7 @@ One profile drives both engines: SA3 → `build_prompt`; ACE-Step 1.5 → `build
 
 ### Profile Baker
 
-`profile_baker/`: derives profiles from a reference mix. Flow: download → segment → analyze (librosa + LAION-CLAP → `refs/analysis.json`) → `profile_synth.py` → bake loop (generate → score → tweak per engine). Output: `profile_baker/baked_profiles/*.yaml` — excluded from orchestrator until promoted to `config/genres/`. Venv: `.venv-baker`. LLM: qwopus. **See `profile_baker/CLAUDE.md` for full commands + resume-here state.**
+`profile_baker/`: derives profiles from a reference mix. Flow: download → segment → analyze (librosa + LAION-CLAP → `refs/analysis.json`) → `profile_synth.py` → bake loop (generate → score → tweak per engine). Output: `profile_baker/baked_profiles/*.yaml` — excluded from orchestrator until promoted to `config/genres/`. Venv: `.venv-baker`. LLM: mythos-nano (fallback: gemma). **See `profile_baker/CLAUDE.md` for full commands + resume-here state.**
 
 ### New Genre
 
