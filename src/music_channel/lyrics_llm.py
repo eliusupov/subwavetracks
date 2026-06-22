@@ -164,15 +164,23 @@ def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
     return (
         f"You are a lyricist for {style} tracks. {lyric_style}{v} "
         "Write TWO versions of the SAME song — a LONG and a SHORT version, both built on the "
-        "SAME hook and theme so they're interchangeable. Use the section tags [verse], "
-        "[chorus], [inst] on their own lines, with long [inst] sections dominating, and keep "
-        "each sung line under 8 words. Output EXACTLY this and nothing else:\n"
+        "SAME hook and theme so they're interchangeable. Also propose FOUR candidate TITLES for "
+        "the song, each drawn STRAIGHT FROM THE LYRICS — the hook line itself or a vivid phrase "
+        "from the words — so the title reflects what the song actually sings. Order them best "
+        "first; the channel keeps a registry of names already used on past tracks and takes the "
+        "first of your candidates that's still free, so make the four DISTINCT from one another. "
+        "Each is evocative and very short: PREFER a SINGLE word, two at most; all lowercase, no "
+        "quotes, no punctuation, ONE per line. Use the section tags [verse], [chorus], [inst] on "
+        "their own lines, with long [inst] sections dominating, and keep each sung line under 8 "
+        "words. Output EXACTLY this and nothing else:\n"
+        "=== TITLES ===\n<candidate>\n<candidate>\n<candidate>\n<candidate>\n"
         "=== LONG ===\n<long version>\n=== SHORT ===\n<short version>"
     )
 
 
-# Split a combined reply into its long/short halves (the marker's own trailing `=` is eaten by
-# the final `=+`, so capture starts at the lyrics). Case-insensitive, DOTALL so tags span lines.
+# Split a combined reply into its titles/long/short parts (the marker's own trailing `=` is eaten
+# by the `=+`, so capture starts after it). Case-insensitive, DOTALL so tags span lines.
+_VARIANT_RE_TITLES = re.compile(r"=+\s*TITLES?\s*=+(.*?)(?==+\s*LONG\s*=+|\Z)", re.DOTALL | re.IGNORECASE)
 _VARIANT_RE_LONG = re.compile(r"=+\s*LONG\s*=+(.*?)(?==+\s*SHORT\s*=+|\Z)", re.DOTALL | re.IGNORECASE)
 _VARIANT_RE_SHORT = re.compile(r"=+\s*SHORT\s*=+(.*)\Z", re.DOTALL | re.IGNORECASE)
 
@@ -182,10 +190,14 @@ def generate_lyrics_variants(guideline: str, bpm: int | None = None, key: str | 
                              lyric_style: str | None = None, voice: str | None = None,
                              model: str = DEFAULT_MODEL,
                              base_url: str = BASE_URL, timeout: float = 180.0) -> dict:
-    """Write BOTH the long and short vocal arc in ONE LLM call (the context window easily fits
-    both) and split the reply. One call is cheaper than two and guarantees both arcs share the
-    same hook/theme. Returns {"long": str|None, "short": str|None}; an entry is None if the call
-    failed or that marker was missing, so the caller can fall back per-variant."""
+    """Write BOTH the long and short vocal arc — plus a few lyrics-derived title candidates — in
+    ONE LLM call (the context window easily fits all of it) and split the reply. One call is
+    cheaper than separate ones and guarantees both arcs share the same hook/theme and the titles
+    come from those very words. We ask for SEVERAL titles because the name registry rejects names
+    already used on past tracks, so a single suggestion would often collide; name_tracks takes the
+    first candidate that's still free. Returns {"long": str|None, "short": str|None,
+    "titles": list[str]}; an arc is None if the call failed or its marker was missing (caller
+    falls back per-field), and `titles` is [] if none were parsed."""
     details = []
     if bpm:
         details.append(f"~{bpm} BPM")
@@ -202,7 +214,8 @@ def generate_lyrics_variants(guideline: str, bpm: int | None = None, key: str | 
         "Write BOTH versions on the same hook and theme. "
         f"LONG version structure: {LYRIC_STRUCTURE_LONG} "
         f"SHORT version structure: {LYRIC_STRUCTURE_SHORT} "
-        "Put the long version after '=== LONG ===' and the short version after '=== SHORT ==='."
+        "List four distinct title candidates (best first, one per line) after '=== TITLES ===', "
+        "the long version after '=== LONG ===', and the short version after '=== SHORT ==='."
     )
     body = {
         "model": model,
@@ -226,21 +239,32 @@ def generate_lyrics_variants(guideline: str, bpm: int | None = None, key: str | 
         text = data["choices"][0]["message"]["content"].strip()
     except (urllib.error.URLError, KeyError, TimeoutError, json.JSONDecodeError) as e:
         print(f"[lyrics_llm] variants fallback (LLM unavailable): {e}")
-        return {"long": None, "short": None}
+        return {"long": None, "short": None, "titles": []}
     if not text:
         print("[lyrics_llm] variants fallback (empty completion — model ran out of budget thinking)")
-        return {"long": None, "short": None}
+        return {"long": None, "short": None, "titles": []}
 
+    mt = _VARIANT_RE_TITLES.search(text)
     ml = _VARIANT_RE_LONG.search(text)
     ms = _VARIANT_RE_SHORT.search(text)
     long_ = _clean(ml.group(1)) if ml else None
     short_ = _clean(ms.group(1)) if ms else None
+    # One candidate per line; drop blanks and any stray bullet/number prefixing. name_tracks
+    # sanitizes + dedups these against the registry, so keep them raw-ish here.
+    titles: list[str] = []
+    if mt:
+        for ln in mt.group(1).splitlines():
+            # Strip only an explicit list marker ("1. ", "2) ", "- ", "* "), never a leading
+            # digit that's part of the title itself (e.g. "2am").
+            t = re.sub(r"^\s*(?:[-*•]\s+|\d+[.)]\s+)", "", ln).strip()
+            if t:
+                titles.append(t)
     if not long_ and not short_:
         # Model ignored the === format — don't discard usable lyrics; treat the whole reply as
         # the long arc, short falls back downstream.
         print("[lyrics_llm] variants: no === markers found, using whole reply as long")
         long_ = _clean(text)
-    return {"long": long_, "short": short_}
+    return {"long": long_, "short": short_, "titles": titles}
 
 
 def _name_system(style: str) -> str:
@@ -377,7 +401,9 @@ def _blurb_system(style: str) -> str:
         "Then a closing line, honest and simple — warm, direct, a little introspective, like a close friend sharing something she loves. "
         "NOT poetic or overwrought — no metaphors about bodies, feelings settling, space between notes, or anything that reads like a lyric. "
         "No title, no tracklist, no hashtags, no markdown, no quotes. "
-        f"End with exactly one emoji that fits {name}'s personality as described — it can vary between volumes; infer what suits her from her voice."
+        f"Place exactly one emoji that fits {name}'s personality as described — it can vary between volumes; infer what suits her from her voice. "
+        "The emoji goes at the END of the WHY-she-shared beat (the middle sentence), NOT at the very end. "
+        "The closing line comes AFTER the emoji and ends with a plain period — do NOT end the blurb on the emoji."
     )
 
 

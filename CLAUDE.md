@@ -99,6 +99,8 @@ One profile drives both engines: SA3 → `build_prompt`; ACE-Step 1.5 → `build
 
 **Lyric structure by length:** vocal lyrics are written in TWO arcs and the right one is picked per track by its chosen duration. Short arc = 1 verse + 1 repeated-hook chorus; long arc = +1 verse +1 chorus-repeat. Threshold `lyrics_llm.LONG_STRUCTURE_MIN_SEC` = 154s (2:34 = 112 bars): ≥ uses long, < uses short. `write_lyrics` generates BOTH; `generate_one._select_lyrics` picks by `pick_duration`. ACE only (vocals).
 
+**Vocal track names come from the lyrics:** the same `generate_lyrics_variants` call that writes both arcs also returns FOUR title candidates drawn from the hook/words (best-first; several because the name registry rejects already-used names). `ace15.generate_one` drops them in `<profile>_<seed>.lyrictitle` beside the wav; `name_tracks._resolve_names` takes the first candidate still free in the registry+batch, falling back to vibe-based `generate_names` only if all collide (and for instrumentals, which have no lyrics). Same `sanitize` + "mostly one word, lowercase" guideline as before; sidecars deleted after naming.
+
 **Per-profile LoRA:** each `config/genres/<genre>.yaml` carries a `lora: {path, scale}` block → `profiles.lora_for` → `ace15.py`. Never mix genres in one ACE call.
 
 **Active profiles:**

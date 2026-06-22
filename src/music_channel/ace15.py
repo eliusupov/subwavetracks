@@ -140,8 +140,15 @@ def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) ->
             )
             lg = "ok" if variants.get("long") else "FALLBACK"
             sh = "ok" if variants.get("short") else "FALLBACK"
-            print(f"[lyrics {i}/{len(vocal_names)}] {name}: long={lg} short={sh}", flush=True)
-            out[name] = {k: (v or FALLBACK_LYRICS) for k, v in variants.items()}
+            titles = variants.get("titles") or []
+            print(f"[lyrics {i}/{len(vocal_names)}] {name}: long={lg} short={sh} "
+                  f"titles={titles or 'none'}", flush=True)
+            # Keep the arcs (falling back per-arc) and carry the lyrics-derived title candidates
+            # alongside so name_tracks can name the track after what it actually sings.
+            entry = {k: (variants.get(k) or FALLBACK_LYRICS) for k in ("long", "short")}
+            if titles:
+                entry["titles"] = titles
+            out[name] = entry
     finally:
         lyrics_llm.unload_model()
     return out
@@ -166,6 +173,9 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
 
     rng = random.Random(seed)
     inst = force_instrumental or is_instrumental(genre)
+    # Lyrics-derived title candidates (vocal tracks only) — capture now, before `lyrics` is
+    # reassigned to the chosen arc string below, and persist next to the wav for name_tracks.
+    title_cands = lyrics.get("titles") if isinstance(lyrics, dict) else None
     # A remix supplies its own DnB target caption; otherwise build it from the profile.
     caption = caption_override or build_caption(genre, rng)
     bpm = pick_bpm(genre, rng)
@@ -213,6 +223,10 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
     src = Path(result.audios[0]["path"])           # ACE writes a uuid filename
     dst = out_dir / f"{genre['name']}_{seed}.wav"  # rename to our convention
     src.replace(dst)
+    # Drop the lyric-title candidates beside the track (keyed by the same profile_seed stem) so
+    # name_tracks names this track after its own words. Consumed + deleted there.
+    if title_cands:
+        dst.with_suffix(".lyrictitle").write_text("\n".join(title_cands), encoding="utf-8")
     return dst
 
 

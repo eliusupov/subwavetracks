@@ -64,25 +64,49 @@ def _resolve_names(
     tracks: list[tuple[str, str, Path]],
     used_names: set[str],
     style: str,
+    candidates: list[list[str]],
 ) -> list[str]:
-    """Generate names, retrying only the conflicting slots until every name is
-    unique across the registry and the current batch. Raises RuntimeError if
-    still unresolved after _MAX_RETRIES attempts (rather than silently degrading)."""
+    """Name every track uniquely across the registry and the current batch.
+
+    `candidates` is aligned to `tracks`: each entry is a list of lyrics-derived title
+    candidates (best-first) for a vocal track, or [] for an instrumental (no lyrics).
+    For vocal tracks we honor the words the song actually sings — taking the first
+    candidate still free in the registry; we ask the lyric LLM for several precisely
+    because the registry rejects already-used names. Instrumental tracks (and any vocal
+    slot whose candidates all collided) fall back to vibe-based LLM naming, deduped with
+    the same retry loop. Raises RuntimeError if still unresolved after _MAX_RETRIES."""
     vibes = [vibe_for(profile) for profile, _seed, _path in tracks]
-    raw: list[str | None] = lyrics_llm.generate_names(
-        vibes,
-        length_hint="mostly one word, two at most",
-        style=style,
-        exclude=used_names,
-    )
+    accepted: dict[int, str] = {}
+    in_batch: set[str] = set()
+
+    leftover: list[int] = []
+    for i, cands in enumerate(candidates):
+        chosen = next(
+            (s for c in cands
+             if (s := sanitize(c)) and s not in used_names and s not in in_batch),
+            None,
+        )
+        if chosen:
+            accepted[i] = chosen
+            in_batch.add(chosen)
+        else:
+            leftover.append(i)
+
+    # Vibe-name whatever's left (instrumentals + exhausted-candidate vocal slots).
+    raw: dict[int, str | None] = {}
+    if leftover:
+        named = lyrics_llm.generate_names(
+            [vibes[i] for i in leftover],
+            length_hint="mostly one word, two at most",
+            style=style,
+            exclude=used_names | in_batch,
+        )
+        raw = dict(zip(leftover, named))
 
     for attempt in range(_MAX_RETRIES):
-        accepted: dict[int, str] = {}
-        in_batch: set[str] = set()
         retry: list[int] = []
-
-        for i, r in enumerate(raw):
-            name = sanitize(r or "")
+        for i in leftover:
+            name = sanitize(raw.get(i) or "")
             if name and name not in used_names and name not in in_batch:
                 accepted[i] = name
                 in_batch.add(name)
@@ -101,10 +125,11 @@ def _resolve_names(
         )
         for idx, r in zip(retry, retry_raw):
             raw[idx] = r
+        leftover = retry
 
     raise RuntimeError(
         f"[name_registry] could not resolve unique names after {_MAX_RETRIES} attempts — "
-        f"still conflicting: {[sanitize(raw[i] or '') for i in retry]}"
+        f"still conflicting: {[sanitize(raw.get(i) or '') for i in retry]}"
     )
 
 
@@ -130,6 +155,15 @@ def find_tracks(out_dir: Path, baked_only: bool) -> list[tuple[str, str, Path]]:
     return tracks
 
 
+def _title_candidates(out_dir: Path, profile: str, seed: str) -> list[str]:
+    """Lyrics-derived title candidates ace15.generate_one dropped beside a vocal track
+    (`<profile>_<seed>.lyrictitle`, one per line). [] for instrumentals / when absent."""
+    f = out_dir / f"{profile}_{seed}.lyrictitle"
+    if not f.exists():
+        return []
+    return [ln.strip() for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip()]
+
+
 def main(out_dir: Path, baked_only: bool = False) -> None:
     # Baker takes carry a `baker_` filename prefix and log to their own file, so
     # baker-produced names stay distinct from the orchestrator's.
@@ -143,8 +177,12 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
     if used_names:
         print(f"[name_registry] excluding {len(used_names)} previously used names")
 
+    # Vocal tracks carry lyrics-derived title candidates (written at generation); prefer those so
+    # the name reflects what the song sings. Instrumentals have none and get vibe-based names.
+    candidates = [_title_candidates(out_dir, profile, seed) for profile, seed, _ in tracks]
+
     lyrics_llm.load_model()
-    resolved = _resolve_names(tracks, used_names, style)
+    resolved = _resolve_names(tracks, used_names, style, candidates)
     lyrics_llm.unload_model()
 
     rows = []
@@ -165,6 +203,10 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
         md += f"| {name} | {profile} | {seed} | {fn} |\n"
     (out_dir / log_name).write_text(md, encoding="utf-8")
     print(f"Wrote {out_dir / log_name} ({len(rows)} tracks)")
+
+    # The title candidates were intermediate inputs to naming — drop them now they're consumed.
+    for f in out_dir.glob("*.lyrictitle"):
+        f.unlink()
 
 
 if __name__ == "__main__":
