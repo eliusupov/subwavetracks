@@ -13,7 +13,8 @@ unloaded around that one call, same discipline as lyrics_llm's other callers.
 Usage (same track list + crossfade you gave video.py, plus its --out path):
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/metadata.py \
       --out videos/Liquid_DnB_Mix_Vol1.mp4 --volume 1 [--crossfade 0.25] [--seed N] \
-      [--llm qwopus|qwopus_fallback|gemma|none] "Track A [profile_seed].wav" "Track B [...].wav" ...
+      [--character mira] [--llm qwopus|qwopus_fallback|gemma|none] \
+      "Track A [profile_seed].wav" "Track B [...].wav" ...
 """
 import argparse
 import random
@@ -26,6 +27,7 @@ from pathlib import Path
 import jinja2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from music_channel import characters
 from music_channel import lyrics_llm
 from music_channel import profiles as profiles_mod
 from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
@@ -135,6 +137,9 @@ def main() -> None:
     ap.add_argument("--title-theme", default=None,
                     help="pin the title's theme/'mix name' (matches cover_art.py's --title)")
     ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
+    ap.add_argument("--character", default=None,
+                    help="featured cover girl (e.g. 'mira'); prepends her personal hashtags "
+                         "(#mira #mirasmix) ahead of the genre tags — the girl is the brand")
     ap.add_argument("tracks", nargs="+")
     args = ap.parse_args()
 
@@ -147,7 +152,10 @@ def main() -> None:
     primary, genres = aggregate_profiles(track_meta)
     moods = _dedup([m for g in genres for m in (g.get("moods") or [])])
     themes = _dedup([t for g in genres for t in (g.get("themes") or [])])
-    hashtags = _dedup([h for g in genres for h in _hashtags_for(g)])[:12]
+    # The girl is the brand: her personal tags (#mira #mirasmix) lead, ahead of the genre tags,
+    # so they survive the 12-tag cap and show first on the video.
+    char_tags = characters.hashtags(args.character) if args.character else []
+    hashtags = _dedup(char_tags + [h for g in genres for h in _hashtags_for(g)])[:12]
 
     fp = _ffprobe()
     durs = [_duration(fp, tm["path"]) for tm in track_meta]

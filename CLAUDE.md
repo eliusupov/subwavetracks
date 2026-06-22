@@ -18,6 +18,24 @@
 Fully-local pipeline: generate music → AI cover art → compile MP4 → upload YouTube.
 Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 
+### ⭐ Brand focus — the girls + the music
+
+**Our brand is the cover girls and the music. That's the whole strategy.** Anyone can post AI
+DnB; what makes this channel different is that each volume is *fronted by a recurring, named
+character girl* with her own look, personality, and voice — she is the face, the mascot, and the
+vehicle for the channel's growth. **Great music is the product; the girls are how people find,
+remember, and come back to it.** When weighing any decision (covers, titles, thumbnails, metadata,
+animation, naming), optimize for *both*: the music has to be genuinely good, and the girl has to be
+front-and-center and consistently *herself*.
+
+- Each girl lives in `characters/<name>.md` (single source of truth: `image_tags`, `dj_voice`,
+  `name`, `hashtags`). See the **Characters** section + `characters/CHARACTER_PLAYBOOK.md`.
+- **Per-girl hashtags brand each video to her.** Every girl carries `hashtags: <slug>, <slug>smix`
+  (e.g. Mira → `#mira #mirasmix`). `metadata.py --character <name>` prepends them *ahead* of the
+  genre tags so the girl leads the tag list; `run_full_flow.py --character <name>` plumbs it
+  through. New girls get the same `<slug>, <slug>smix` pair (slug = lowercase, alphanumeric only —
+  no apostrophes; YouTube truncates a hashtag at the first non-alphanumeric char).
+
 ### Environment (venvs on D:)
 
 | venv | Interpreter | Purpose |
@@ -152,6 +170,6 @@ All modes dispatch detached (Task Scheduler). Logs: `output/full_flow_logs/`.
 
 **`cover_art.py`**: retro HUD frame (white/blue/red/yellow, chamfered, Gundam-influenced). Renders 4K natively (`RENDER_SCALE=2`). Accents from cover pixels (`palette_from_image`; `--static-frame` for fixed). Flex-start tracklist: row spacing anchored to `REF_TRACKS=14`; divider+runtime pinned to column bottom. Outer BG: pure black `(0,0,0)`.
 
-**`metadata.py`**: Jinja2 title (`… | Vol {{ volume }}`), tracklist + timestamps, hashtags, tags. One qwopus LLM call (intro blurb). See `youtube-metadata` skill.
+**`metadata.py`**: Jinja2 title (`… | Vol {{ volume }}`), tracklist + timestamps, hashtags, tags. One qwopus LLM call (intro blurb). `--character <name>` prepends the featured girl's personal hashtags (`#mira #mirasmix` + her personality-fit tags) ahead of the genre tags — the girls are the brand. See `youtube-metadata` skill.
 
 **`youtube_upload.py`**: OAuth2 (`client_secret.json`/`token.json`, gitignored). Always `--privacy private` by default. Vol 1 current: **`B8rLP5-55r4`** (private, 3840×2160, 34:12). Stale dupes to delete in Studio: `NvWhiKOvEOI`, `I5coDMkqJb0`, `ZgKWu_2P1Ds`, `Pme0S8T7fwU`, `CTlh_dCV59g`, `iJSY4hHJEvs`.

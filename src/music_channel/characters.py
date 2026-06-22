@@ -5,6 +5,8 @@ flat `key: value` lines. This module pulls those values so her personality is ma
 place (the .md) and reused everywhere:
   - `image_tags` -> appended to every image prompt by `art.py --character <name>`
   - `dj_voice` + `name` -> the YouTube description voice (`lyrics_llm._blurb_system`)
+  - `hashtags` -> her personal YouTube hashtags, prepended ahead of the genre tags by
+    `metadata.py --character <name>` (the girl is the brand, so her tags lead)
 
 Edit a value in the sheet and every render / description reflects it -- no values are duplicated
 in code. **Personality drives images + description text ONLY; it never touches music generation.**
@@ -59,6 +61,20 @@ def image_tags(name: str) -> str:
 def dj_voice(name: str) -> str:
     """Voice descriptor for her YouTube-description first-person blurb."""
     return profile(name).get("dj_voice", "").strip()
+
+
+def hashtags(name: str) -> list[str]:
+    """Her personal YouTube hashtag slugs (lowercased, deduped), e.g. ['mira', 'mirasmix'].
+    [] if the sheet sets none. The girl is the brand: metadata prepends these ahead of the
+    genre hashtags so they lead on every video she fronts."""
+    raw = profile(name).get("hashtags", "")
+    seen, out = set(), []
+    for t in raw.split(","):
+        slug = re.sub(r"[^a-z0-9]", "", t.strip().lower())
+        if slug and slug not in seen:
+            seen.add(slug)
+            out.append(slug)
+    return out
 
 
 def display_name(name: str) -> str:

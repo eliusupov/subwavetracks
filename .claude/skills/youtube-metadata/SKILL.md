@@ -38,6 +38,12 @@ uploading (no upload automation exists yet — this only produces the text).
   (genre, mood/theme phrases, BPM) is meant for **manual paste into YouTube Studio's
   Tags field** — there's no API for that field without an authenticated upload, which
   isn't built yet.
+- **`--character <name>` — the girls are the brand.** Pass the featured cover girl
+  (e.g. `--character mira`) and her personal hashtags from `characters/<name>.md`'s
+  profile block (`mira` → `#mira #mirasmix` + her personality-fit tags) are **prepended
+  ahead of** the genre hashtags, so the girl leads the tag list and her tags survive the
+  12-tag cap. `run_full_flow.py --character <name>` passes this through automatically.
+  Each girl has her own tags; see the `create-character` skill / `CHARACTER_PLAYBOOK.md`.
 - **Per-track profile lookup** — parses the `[profile_seed]` suffix already embedded
   in mastered/named filenames (e.g. `Inner Bloom [liquid_dnb_more_melody_898518331].wav`)
   and loads each distinct profile via `profiles.load_genre` to aggregate moods/themes/

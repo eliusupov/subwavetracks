@@ -15,6 +15,11 @@ managed **here, in one place** — edit a value and every render / description u
   set gets truncated or fights the scene. Draw from the fuller menu in *"How her personality
   comes through in photos"* below per-render when a scene calls for it.
 - `dj_voice` + `name` → the YouTube **description** voice (`lyrics_llm._blurb_system`).
+- `hashtags` → her **personal** YouTube hashtags, prepended (ahead of the genre tags) on every
+  video she fronts via `metadata.py --character mira`. **The girl is the brand**, so her tags lead
+  — `#mira` brands her, `#mirasmix` brands her series. Comma-separated, slug form (lowercase,
+  letters/digits only; no `#`, no spaces, no apostrophes — YouTube truncates a hashtag at the
+  first non-alphanumeric, so "Mira's Mix" → `mirasmix`). **Every girl gets `<slug>, <slug>smix`.**
 
 **Images + description text only — this never touches music generation.**
 
@@ -22,6 +27,7 @@ managed **here, in one place** — edit a value and every render / description u
 name: Mira
 image_tags: gentle smile, soft expression, calm, serene, dreamy, soft natural lighting
 dj_voice: calm, warm and grounded — soft-spoken, quietly confident, mellow and a little introspective; she sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious
+hashtags: mira, mirasmix, cozyvibes, latenightdnb, lofivibes, dreamy
 ```
 
 ## Identity / appearance (baked into the `bwtgirl` trigger)

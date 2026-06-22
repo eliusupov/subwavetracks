@@ -91,13 +91,18 @@ LoRA learns her *vibe*, not just a face.
   tags, **pose** tags, **wardrobe** leanings. Write these down — they go into both the dataset
   prompts AND the final render scaffold.
 - **Character-profile block (SINGLE SOURCE OF TRUTH — code reads it).** Add a fenced ```yaml block
-  near the top of `characters/<name>.md` with `name`, `image_tags`, `dj_voice`. Code pulls these
-  via `src/music_channel/characters.py`: `image_tags` → `art.py --character <name>` appends them to
-  every image prompt; `dj_voice` + `name` → the YouTube description (`lyrics_llm._blurb_system`, set
-  the active girl via `lyrics_llm.DJ_CHARACTER`). Manage personality in this ONE place — **nothing
-  is duplicated in code**, edit the sheet and renders + descriptions update. Keep `image_tags`
-  **short (~5–6) & scene-agnostic** (`wai` = SDXL 77-token CLIP limit). **Images + description text
-  only — never music generation.**
+  near the top of `characters/<name>.md` with `name`, `image_tags`, `dj_voice`, `hashtags`. Code
+  pulls these via `src/music_channel/characters.py`: `image_tags` → `art.py --character <name>`
+  appends them to every image prompt; `dj_voice` + `name` → the YouTube description
+  (`lyrics_llm._blurb_system`, set the active girl via `lyrics_llm.DJ_CHARACTER`); `hashtags` →
+  `metadata.py --character <name>` prepends them ahead of the genre tags. Manage personality in this
+  ONE place — **nothing is duplicated in code**, edit the sheet and renders + descriptions update.
+  Keep `image_tags` **short (~5–6) & scene-agnostic** (`wai` = SDXL 77-token CLIP limit). **Images +
+  description text only — never music generation.**
+- **Her hashtags (the girl is the brand).** Every girl carries `hashtags: <slug>, <slug>smix`
+  (e.g. Mira → `mira, mirasmix` → `#mira #mirasmix`). These brand each video to *her* and lead the
+  tag list. **slug = lowercase, alphanumeric only** — no apostrophes/spaces: YouTube truncates a
+  hashtag at the first non-alphanumeric char, so "Mira's Mix" must be written `mirasmix`.
 
 Write all of this into `characters/<name>.md` now (appearance + personality + the planned
 recipe). Mira is the template.

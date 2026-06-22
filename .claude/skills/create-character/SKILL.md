@@ -51,6 +51,20 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious").
    Do NOT reuse one girl's voice for another; each gets her own `dj_voice`. Edit the sheet and the
    description voice updates — no voice string is hardcoded in `lyrics_llm`.
+6. **Every girl gets her own hashtags — the girls ARE the brand.** This is how the channel is
+   different from every other AI-music channel: each volume is fronted by a recurring named girl,
+   so her hashtags brand the video to *her*. The profile block carries a `hashtags` field that
+   `metadata.py --character <name>` prepends **ahead of** the genre tags (they lead the list and
+   survive the 12-tag cap). Two parts:
+   - **Brand pair (always):** `<slug>` + `<slug>smix` — her name and her series (Mira →
+     `mira, mirasmix` → `#mira #mirasmix`).
+   - **Personality-fit tags (think these up per girl):** a few extra hashtags that match HER
+     vibe/genre, not generic channel tags — they should read as *her* taste. (Mira, the calm
+     lo-fi "comfort girl" who makes liquid DnB, fits things like `#cozyvibes`, `#latenightdnb`,
+     `#chillbeats`, `#dreamy`.) Derive them from the personality you just wrote, the same way
+     `dj_voice` and `image_tags` are derived.
+   - **slug rule:** lowercase, alphanumeric only — no apostrophes/spaces (YouTube truncates a
+     hashtag at the first non-alphanumeric char, so "Mira's Mix" must be `mirasmix`).
 
 ## The stages (see playbook for detail)
 

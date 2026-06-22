@@ -167,8 +167,10 @@ def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
         return None
 
     emit("=== youtube metadata ===")
+    # The girls are the brand: if a cover girl fronts this volume, her tags (#mira #mirasmix) lead.
+    char_args = ["--character", params["character"]] if params.get("character") else []
     _run([PYTHON, "src/music_channel/metadata.py", "--out", str(mp4),
-          "--volume", str(volume), "--title-theme", mix_name, *named], emit, timeout=1800)
+          "--volume", str(volume), "--title-theme", mix_name, *char_args, *named], emit, timeout=1800)
     if not mp4.with_suffix(".youtube.md").exists():
         emit("WARNING: metadata sidecar missing (upload would have no title/description)")
 
@@ -361,7 +363,7 @@ def dispatch(args) -> None:
               "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
               "no_upload": args.no_upload, "reuse_report": args.reuse_report,
-              "cover_strength": args.cover_strength,
+              "cover_strength": args.cover_strength, "character": args.character,
               "out_dir": str(out_dir.resolve()), "task_name": task_name,
               "log": str(log_path), "restore_models": loaded_models()}
     params_path.write_text(json.dumps(params), encoding="utf-8")
@@ -453,7 +455,7 @@ def run_foreground(args) -> None:
               "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
               "no_upload": args.no_upload, "reuse_report": args.reuse_report,
-              "cover_strength": args.cover_strength,
+              "cover_strength": args.cover_strength, "character": args.character,
               "out_dir": str(out_dir.resolve()), "task_name": None,
               "log": str(LOG_DIR / f"FullFlow_fg_{ts}.log"), "restore_models": loaded_models()}
     params_path = LOG_DIR / f"FullFlow_fg_{ts}.json"
@@ -487,6 +489,9 @@ def main() -> None:
     ap.add_argument("--cover-strength", type=float, default=None, dest="cover_strength",
                     help="pass source audio to ACE as cover reference with this strength (0–1); "
                          "default None = pure text2music inspiration mode")
+    ap.add_argument("--character", default=None,
+                    help="featured cover girl (e.g. 'mira') — the girls are the brand: her personal "
+                         "hashtags (#mira #mirasmix) lead the video's tags. See characters/<name>.md")
     ap.add_argument("--params-file", help="internal: invoked by the scheduled task")
     args = ap.parse_args()
 
