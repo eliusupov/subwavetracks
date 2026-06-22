@@ -13,11 +13,11 @@ REPO = Path(__file__).resolve().parent
 
 profiles = [
     "liquid_dnb",
-    "more_melody",
-    "less_melody",
-    "vocal",
-    "breakdown",
-    "psychedelic",
+    "liquid_dnb_more_melody",
+    "liquid_dnb_less_melody",
+    "liquid_dnb_vocal",
+    "liquid_dnb_breakdown",
+    "liquid_dnb_psychedelic",
     "liquid_dnb_male_pendulum"
 ]
 
