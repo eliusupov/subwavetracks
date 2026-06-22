@@ -1,3 +1,7 @@
 name: liquid_dnb_more_melody
 base: liquid_dnb
 prompt_add: "rich layered lead melodies and memorable, hummable melodic hooks, melody-forward arrangement with interweaving call-and-response counter-melodies, bright, expressive and emotionally soaring"
+# ACE caption character (overrides base ace_style). Vivid + energetic like the pendulum
+# profile, but anchored to liquid DnB and free of off-genre lead instruments (which pull
+# ACE off-genre — see base note). This is what makes the fork render DISTINCTLY on ACE.
+ace_style: "lush, soulful and atmospheric with soaring, anthemic lead melodies, rich interweaving counter-melodies and bright emotive hooks that lift and resolve, deeply melodic, expressive and uplifting"

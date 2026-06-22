@@ -1,3 +1,6 @@
 name: liquid_dnb_less_melody
 base: liquid_dnb
 prompt_add: "minimal melody, stripped-back and spacious, groove- and bass-focused, hypnotic rolling momentum, deep and meditative with restraint and plenty of negative space"
+# ACE caption character (overrides base ace_style) — vivid + character-led like pendulum,
+# anchored to liquid DnB, no off-genre lead instruments. Makes the fork render distinctly on ACE.
+ace_style: "deep, stripped-back and hypnotic, a rolling sub-heavy groove with spacious atmosphere and restrained melody, dark, meditative and relentless, built on momentum, weight and negative space"

@@ -4,6 +4,9 @@
 name: liquid_dnb_psychedelic
 base: liquid_dnb
 prompt_add: "unpredictable psychedelic arrangement in the style of Infected Mushroom and psytrance, twisted morphing leads, hypnotic rolling psytrance basslines, squelchy acid 303 arpeggios, layered psytrance FX sweeps and zaps, abrupt switches between half-time and double-time, glitchy neuro bass, trippy evolving sound design, constantly mutating and surprising"
+# ACE caption character (overrides base ace_style) — vivid + character-led like pendulum,
+# anchored to liquid DnB; acid/neuro are on-genre electronic textures (not off-genre instruments).
+ace_style: "twisted and psychedelic, morphing acid leads and squelchy 303 arpeggios riding hypnotic rolling neuro bass, glitchy and trippy with abrupt half-time and double-time switch-ups, dark, mutating and relentless"
 # Pinned to 174 like the rest; the half-time/double-time feel comes from the
 # arrangement (prompt), not a different global tempo.
 bpm_range: [174, 174]

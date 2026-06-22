@@ -35,7 +35,7 @@ bpm_range: [170, 180]
 # so behavior is unchanged. A new genre points this at its OWN trained adapter.
 lora:
   path: 'D:\ai-music\lora\liquid_dnb\final'
-  scale: 0.35
+  scale: 0.353   # instrumental sweet spot (user 2026-06-22); vocals use 0.403 via orchestrator
 
 # --- Per-run musical variation (music.py samples ONE from each *_pool) -------
 # key_pool varies the tonality/harmony so melodies differ run-to-run; liquid is

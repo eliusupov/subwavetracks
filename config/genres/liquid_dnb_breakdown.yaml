@@ -4,4 +4,7 @@
 name: liquid_dnb_breakdown
 base: liquid_dnb
 prompt_add: "arranged around dramatic dynamics, extended atmospheric half-time breakdown sections that erupt into emotive double-time drops, big melodic build-ups with cinematic risers and reverse-reverb swells into each drop, constant tension and release, an ever-changing structure that keeps shifting"
+# ACE caption character (overrides base ace_style) — vivid + character-led like pendulum,
+# anchored to liquid DnB, no off-genre lead instruments. Makes the fork render distinctly on ACE.
+ace_style: "dramatic and cinematic, atmospheric build-ups erupting into heavy emotive drops, extended half-time breakdowns slamming back into rolling double-time, tense, explosive and widescreen, all release and impact"
 length_range_sec: [180, 240]   # max +30s in line with the base (user 2026-06-21)

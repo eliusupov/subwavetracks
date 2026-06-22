@@ -26,6 +26,11 @@ BASE_URL = "http://localhost:1234/v1"
 QWOPUS = "mythos-nano"
 QWOPUS_FALLBACK = "google/gemma-4-e4b"  # fallback when mythos-nano unavailable
 GEMMA = "google/gemma-4-e4b"
+# mythos-nano is a REASONING model: it spends ~1400+ hidden reasoning_tokens before the
+# answer even for a one-line reply, and the complex lyric prompt pushes that higher. Budget
+# generously so the reasoning tail can't consume the whole window and leave content EMPTY
+# (which silently drops us to FALLBACK_LYRICS — every vocal track then sings the same words).
+MAX_TOKENS = 8192
 DEFAULT_MODEL = QWOPUS
 LMS_FALLBACK = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 
@@ -91,7 +96,7 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
     body = {
         "model": model,
         "temperature": 1.0,
-        "max_tokens": 4096,
+        "max_tokens": MAX_TOKENS,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
@@ -134,7 +139,7 @@ def generate_name(vibe: str, seed: int | None = None, length_hint: str = "1 to 2
     body = {
         "model": model,
         "temperature": 1.0,
-        "max_tokens": 4096,
+        "max_tokens": MAX_TOKENS,
         "messages": [
             {"role": "system", "content": _name_system(style)},
             {"role": "user", "content": f"Name an instrumental {style} track. Use {length_hint}, all lowercase. Vibe: {vibe}"},
@@ -188,7 +193,7 @@ def generate_names(vibes: list[str], length_hint: str = "1 to 2 words",
     body = {
         "model": model,
         "temperature": 1.0,
-        "max_tokens": 8192,
+        "max_tokens": MAX_TOKENS,
         "messages": [
             {"role": "system", "content": _names_system(style)},
             {"role": "user", "content": user},
@@ -255,7 +260,7 @@ def generate_description_blurb(display_name: str, moods: list[str], themes: list
     body = {
         "model": model,
         "temperature": 0.9,
-        "max_tokens": 4096,
+        "max_tokens": MAX_TOKENS,
         "messages": [
             {"role": "system", "content": _blurb_system(style or display_name or DEFAULT_STYLE)},
             {"role": "user", "content": user},

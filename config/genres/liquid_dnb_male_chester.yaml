@@ -8,6 +8,10 @@ base: liquid_dnb
 vocal:
   voice: "strictly male high-tenor vocal, no female voices, gritty and raw yet clear and bright, huge dynamics from hushed near-whisper verses to soaring powerful belted hooks with controlled raspy distortion, raw and cathartic emotion, riding the liquid drum and bass groove"
   language: en
+  # Lyric THEMES/subject-world in the same vivid register as the pendulum profile, fitted to
+  # Chester's cathartic/raw character — feeds lyrics_llm.generate_lyrics so words land in the
+  # right emotional territory (NOT band-named).
+  lyric_style: "Raw, cathartic anthems of inner struggle and release: clawing out of numbness back to feeling, breaking free from what holds you down, turning scars into resilience, screaming into the dark and finding the light. Charged with anguish, defiance and hard-won hope, drawn in visceral, intimate imagery — shattered glass, cold empty rooms, the first breath after drowning, dawn after the longest night. Emotive and powerful, vulnerable yet defiant."
 # Emotive lyric themes/moods (fed to the regular-flow lyric LLM via vocal_guideline).
 moods: ["cathartic", "anguished", "defiant", "yearning", "resolute", "raw"]
 themes: ["inner struggle and release", "breaking free", "numbness and feeling again", "holding on through the dark", "scars and resilience", "screaming into the night"]

@@ -4,6 +4,9 @@
 name: liquid_dnb_vocal
 base: liquid_dnb
 prompt_add: "fronted by an ethereal wordless female-vocal-like melody as the lead, soft airy sung 'oohs' and 'aahs', chopped soulful vocal-style textures and angelic vocal pads woven through, emotive and intimate (vocal-style synth timbres, no intelligible lyrics)"
+# ACE caption character (overrides base ace_style) — vivid + character-led like pendulum,
+# anchored to liquid DnB, vocal-forward and atmospheric. Makes the fork render distinctly on ACE.
+ace_style: "fronted by ethereal, airy wordless female vocal-like melodies and angelic vocal pads, soulful, intimate and emotive, lush, atmospheric, dreamy and warm"
 prompt_variations:
   - "sustained airy female-vocal-like pad holding long emotive notes"
   - "chopped and pitched vocal-style stabs answering the lead"
