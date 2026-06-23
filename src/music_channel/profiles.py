@@ -145,7 +145,13 @@ def build_caption(genre: dict, rng: random.Random) -> str:
         # ALLOW_VOCALS=1 escape hatch (see is_instrumental) flips it for vocal tests.
         parts.append("instrumental, no vocals")
     else:
-        parts.append("mostly instrumental")
+        # A sung LEAD vocal — not a textural one. Do NOT say "mostly instrumental"
+        # here: it directly contradicts the lyrics we feed in, and ACE-Step's own
+        # docs warn that a caption fighting the lyrics confuses the model and
+        # collapses the voice down into the instrumental bed — exactly the "vocals
+        # are part of the music, not a vocal line" defect. Emphasize a clear,
+        # up-front lead instead (gender comes from the profile `voice`/DEFAULT_VOICE).
+        parts.append("with a clear lead vocal, vocals mixed up front and present")
         parts.append(vocal.get("voice", DEFAULT_VOICE))
     parts += pick_effects(genre, rng)   # variable DnB effects (stutter, chops, …)
     return ", ".join(parts)
