@@ -62,6 +62,23 @@ mv "tracklist/12 bar.wav" "tracklist/11 bar.wav"
 
 The `video.py._title` strip removes the `NN ` prefix from display names automatically.
 
+## After ordering: master before building the video
+
+Once the order is locked, **master every `tracklist/*.wav` in place** with
+`src/music_channel/master_tracklist.py` — a MANDATORY step before any video is compiled (standing
+user rule). Do it after renaming (so the `NN ` prefixes are already set) and before the
+assemble/`video.py` step:
+
+```bash
+D:/ai-music/.venv/Scripts/python.exe src/music_channel/master_tracklist.py \
+  --src output/<session>/tracklist --out output/<session>/tracklist
+```
+
+This fixes the harsh ACE/SA3 resonance defect (multiband dynamic de-resonance), applies a measured
+tone correction, and levels every track to −12 LUFS so the volume is matched. The `assemble` mode
+of `run_full_flow.py` runs it automatically. See the **`master-tracklist`** skill +
+**`MASTERING_PLAYBOOK.md`** + CLAUDE.md "Pre-video mastering".
+
 ## Reporting back to the user
 
 1. Show the raw analysis table first — let the user see the data.

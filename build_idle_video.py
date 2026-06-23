@@ -21,9 +21,18 @@ FP = shutil.which("ffprobe") or r"C:\Users\elius\AppData\Local\Microsoft\WinGet\
 S = REPO / "output/mira_vol1"
 COVER = S / "cover/framed_cover.png"
 A = S / "animation"
-OUT = S / "video/SubWaveTracks_Vol1.mp4"
+# Optional CLI: --songs <dir> (audio source, default tracklist/) and --out <path>. Lets the build
+# read mastered copies (e.g. tracklist_eq/) without touching the protected originals in tracklist/.
+import argparse
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--songs", default="tracklist")
+_ap.add_argument("--out", default="video/SubWaveTracks_Vol1.mp4")
+_args, _ = _ap.parse_known_args()
+_songs_dir = Path(_args.songs); _songs_dir = _songs_dir if _songs_dir.is_absolute() else S / _songs_dir
+OUT = Path(_args.out); OUT = OUT if OUT.is_absolute() else S / _args.out
+OUT.parent.mkdir(parents=True, exist_ok=True)
 WORK = S / "video/_idle_work"; WORK.mkdir(parents=True, exist_ok=True)
-SONGS = sorted((S / "tracklist").glob("*.wav"))          # all 14, NN-prefix order
+SONGS = sorted(_songs_dir.glob("*.wav"))                 # all 14, NN-prefix order
 XF = 0.25
 random.seed(7)
 

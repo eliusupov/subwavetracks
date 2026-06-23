@@ -163,12 +163,45 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
 ```
 
 - **`prepare`**: generates 28 candidates (14 instr + 14 vocal) + cover → empty `tracklist/` dir → stops.
-- **`assemble`**: reads `tracklist/*.wav` (filename sort = running order) → frame → video → metadata → upload. Custom order: prefix files with `NN ` (`01 sunbeam.wav`, …); `video.py._title` strips prefix for display.
+- **`assemble`**: **master the tracklist first** (see "Pre-video mastering" below — mandatory), then reads `tracklist/*.wav` (filename sort = running order) → frame → video → metadata → upload. Custom order: prefix files with `NN ` (`01 sunbeam.wav`, …); `video.py._title` strips prefix for display.
 - **`remix --url`**: one-URL end-to-end inspiration flow (analyze style → generate original → upload). Copyright-safe (chroma-sim ~0.56); `--cover-strength` ≈0.85 chroma-sim → keep private.
 
 Multi-source: `remix.py --input xN` → `build_combined_report.py --out x.md --src <wav>…` → `run_full_flow --reuse-report x.md`. Use `PYTHONUTF8=1`.
 
 All modes dispatch detached (Task Scheduler). Logs: `output/full_flow_logs/`.
+
+### Pre-video mastering (MANDATORY before ANY video)
+
+**Before compiling a video from a set of songs, master every track in the tracklist, replacing the
+originals in place** (standing user rule). This is a *per-volume, pre-video* gate, not a
+generation-time step. Use **`src/music_channel/master_tracklist.py`** (`.venv`) — it fixes the
+harsh/piercing upper-mid+high resonance defect of ACE-Step/SA3 output, applies a measured tone
+correction, and levels every track identically. See **`MASTERING_PLAYBOOK.md`** + the
+**`master-tracklist`** skill for the full reasoning; **`master.py`** is now standalone-only legacy.
+
+```bash
+PY=D:/ai-music/.venv/Scripts/python.exe
+$PY src/music_channel/master_tracklist.py --src output/<ts>/tracklist --out output/<ts>/tracklist
+$PY ... --trim "02 resonance:8:3"   # one-off: cut 8s from END + 3s fade
+$PY ... --no-tone                   # de-resonance + leveling only;  --lufs -14 for project std
+```
+
+The chain (per track, 48 kHz/24-bit): **HPF 30 → measured tone (`+2@45, -2@70, -2.5@300,
++2@2.5k`) → multiband DYNAMIC de-resonance 2.2–12k → `treble -2.5@10k` → limiter (−1 dBFS) →
+loudnorm I=−12:TP=−1:LRA=11 (two-pass)**.
+
+- **The de-resonance is the key fix:** narrow independent bands (`acrossover` 2200…12000, 8th
+  order) each `acompressor`- duck *only when a resonance spikes through them*, so steady air
+  survives (a static notch can't catch the **sweep**; a treble cut goes **dark**). **Only ≥2.2 kHz
+  is treated** — below that, prominent peaks are the *music* (melody/vocal), not artifacts.
+- **Tone is ON by default** (it beat the `--no-tone` clean version in an A/B). **−12 LUFS** by user
+  preference (denser; YT still normalizes to ~−14); `--lufs -14` for the conservative standard.
+- Keep `-ar 48000` explicit (loudnorm's 192 kHz analysis rate else leaks out). Tool prints
+  `harshIN/harshOUT/dAir` per track to verify; harshOUT target ≤ ~3.5 dB. Mastering is **polish,
+  not repair** — a take that stays harsh needs **regeneration** (higher steps), not more EQ.
+- **Wired into `run_full_flow.py --mode assemble`** (`master_tracklist_inplace`, `.mastered`
+  sentinel = no double-process). `build_idle_video.py` / `video.py` read `tracklist/*.wav`
+  directly, so the master runs in place *first*, then the video builds.
 
 ### Video + Cover
 

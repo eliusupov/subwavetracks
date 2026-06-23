@@ -315,9 +315,26 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
     return out_dir
 
 
+def master_tracklist_inplace(tracklist: Path, emit) -> None:
+    """MANDATORY pre-video master (de-resonance + measured tone + -12 LUFS leveling), replacing
+    each tracklist/*.wav in place. Idempotent via a `.mastered` sentinel so re-running assemble
+    can't double-process. See master_tracklist.py + MASTERING_PLAYBOOK.md."""
+    sentinel = tracklist / ".mastered"
+    if sentinel.exists():
+        emit("=== master: tracklist already mastered (.mastered present) — skipping ===")
+        return
+    emit("=== master: de-resonance + tone + -12 LUFS, in place (originals = your picks) ===")
+    r = _run([PYTHON, "src/music_channel/master_tracklist.py",
+              "--src", str(tracklist), "--out", str(tracklist)], emit, timeout=3600)
+    if r.returncode != 0:
+        emit("WARNING: master step returned nonzero — building video from tracks as-is")
+        return
+    sentinel.write_text("mastered by master_tracklist.py\n", encoding="utf-8")
+
+
 def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
     """ASSEMBLE phase: take the tracks the user copied into <session>/tracklist/ and finish the
-    volume — frame -> video -> metadata -> upload — reusing the cover built in PREPARE."""
+    volume — master -> frame -> video -> metadata -> upload — reusing the cover built in PREPARE."""
     prep_path = out_dir / "prepare.json"
     if not prep_path.exists():
         emit(f"FAILED: {prep_path} not found — run --mode prepare on this session first")
@@ -339,6 +356,8 @@ def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
     emit(f"=== assembling {len(named)} selected track(s) (order = filename, NN-prefix aware) ===")
     for n in named:
         emit(f"  {Path(n).name}")
+
+    master_tracklist_inplace(tracklist, emit)
 
     candidate = Path(prep["cover"])
     if not candidate.exists():
