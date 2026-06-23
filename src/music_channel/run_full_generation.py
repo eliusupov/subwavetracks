@@ -213,7 +213,14 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
         # the last VOCAL_TAKES takes per profile sing (e.g. takes=4, VOCAL_TAKES=2 -> takes 3,4)
         is_vocal = (engine == "ace15" and take > takes - VOCAL_TAKES)
         kind = "vocal" if is_vocal else "instr"
-        scale = 0.403   # unified vocals+instrumentals default (user 2026-06-21, was 0.4/0.35)
+        # Per-kind LoRA scale. The liquid-DnB LoRA was trained on atmospheric /
+        # chopped-vocal-texture DnB (its profile even lists "chopped soulful
+        # vocal-like textures" as a variation), so a HIGH scale on a SUNG take
+        # biases the model toward treating the voice as instrumental texture —
+        # the vocal gets baked into the bed instead of riding on top as a lead.
+        # Pull the LoRA back for vocal takes so the base ACE-Step model's clean
+        # lead-vocal capability comes through; instrumentals keep 0.403.
+        scale = 0.30 if is_vocal else 0.403
         # distinct seed per take so takes differ; None => engine draws a fresh random seed.
         seed = None if base_seed is None else base_seed + take - 1
         print(f"  [{engine}] take {take}/{takes} ({kind}, lora {scale}) — {len(profiles)} profile(s)")
