@@ -286,24 +286,3 @@ class TestVocalKeyscale:
     def test_returns_default_when_missing(self, genre_dir):
         g = profiles.load_genre("test_base")
         assert profiles.vocal_keyscale(g) == profiles.DEFAULT_KEYSCALE
-
-
-class TestVocalGuideline:
-    def test_returns_string_with_mood_and_theme(self, genre_dir):
-        g = profiles.load_genre("test_base")
-        guideline = profiles.vocal_guideline(g, random.Random(0))
-        assert "Mood:" in guideline
-        assert "Theme:" in guideline
-
-    def test_samples_from_genre_moods_and_themes(self, genre_dir):
-        g = profiles.load_genre("test_base")
-        for seed in range(10):
-            guideline = profiles.vocal_guideline(g, random.Random(seed))
-            assert any(m in guideline for m in g["moods"])
-            assert any(t in guideline for t in g["themes"])
-
-    def test_fallback_when_no_moods(self):
-        g = {"music_prompt": "test"}
-        guideline = profiles.vocal_guideline(g, random.Random(0))
-        assert "Mood:" in guideline
-        assert "Theme:" in guideline

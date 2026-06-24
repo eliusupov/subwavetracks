@@ -42,7 +42,7 @@ from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches 
 from music_channel import lyrics_llm, session
 from music_channel.profiles import (
     build_caption, is_instrumental, load_genre, lora_for, pick_bpm, pick_duration,
-    vocal_guideline, vocal_keyscale,
+    vocal_keyscale,
 )
 
 # Turbo is the PROVEN-WORKING render (~34s/track, comprehensible music). Switching to 2B SFT
@@ -132,8 +132,9 @@ def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) ->
             print(f"[lyrics {i}/{len(vocal_names)}] {name}: writing both arcs...", flush=True)
             # Generate both arcs (long ≥2:34, short otherwise) in ONE call; generate_one picks by
             # the track's chosen length. Fall back per-variant so a single failed arc can't blank.
+            # Craft + genre world come from the system prompt; brief = target tempo + arc (the old
+            # random mood/theme driver is gone — see lyrics/ + TRACK_TO_BRIEF.md).
             variants = lyrics_llm.generate_lyrics_variants(
-                vocal_guideline(genre, rng),
                 bpm=pick_bpm(genre, rng), seed=seeds[name],
                 style=genre.get("display_name", genre.get("name")),
                 lyric_style=vocal.get("lyric_style"), voice=vocal.get("voice"),

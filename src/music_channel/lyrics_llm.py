@@ -92,10 +92,17 @@ LONG_STRUCTURE_MIN_SEC = 154
 def _lyrics_system(style: str, lyric_style: str, voice: str | None) -> str:
     v = f" The voice is {voice}." if voice else ""
     return (
-        f"You are a lyricist for {style} tracks. {lyric_style}{v} "
-        "Output ONLY the lyrics using the section tags [verse], [chorus], [inst] on their "
-        "own lines, with long [inst] sections dominating. Keep each sung line under 8 words. "
-        "No title, no commentary, no explanation, no markdown."
+        f"You are a world-class lyricist for {style} — soulful, atmospheric, mostly instrumental "
+        f"music where the voice is a sparse, emotive accent over an instrumental bed, not "
+        f"wall-to-wall.{v} {lyric_style} "
+        "Craft: ONE central emotion every line serves; one first-person voice to ONE 'you' in ONE "
+        "moment, each line following the last and building to the hook; SHOW don't tell (concrete "
+        "action + image + detail, never naming the feeling) except the hook may state it once; "
+        "sparse, singable, vowel-heavy short lines; one hook line (the [chorus]). NEVER use neon / "
+        "neon-city imagery, rave tropes, or cliche love pairs (fire/desire, heart/apart). "
+        "Output ONLY the lyrics using the section tags [verse], [chorus], [inst] on their own "
+        "lines, with long [inst] sections dominating. Keep each sung line under 8 words. No title, "
+        "no commentary, no explanation, no markdown."
     )
 
 
@@ -160,9 +167,29 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
 
 
 def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
+    # Distilled from lyrics/GUIDELINE_PROMPT.md (craft rules) + the genre's lyric_style (its world).
+    # When a craft/genre rule changes there, re-distill these lines. The OUTPUT CONTRACT below must
+    # stay identical (the response parser keys on the === markers).
     v = f" The voice is {voice}." if voice else ""
     return (
-        f"You are a lyricist for {style} tracks. {lyric_style}{v} "
+        f"You are a world-class lyricist for {style} — soulful, atmospheric, mostly instrumental "
+        f"music where the voice is a sparse, emotive accent floating over an instrumental bed, NOT "
+        f"wall-to-wall.{v} {lyric_style} "
+        "WRITE LIKE THIS: ONE central emotion every line serves (a song is one feeling delivered, "
+        "not a list of images); COHERENT — one first-person voice singing to ONE 'you' in ONE "
+        "moment, each line following from the line before and building toward the hook, a single "
+        "connected thought; SHOW DON'T TELL in the verses — convey feeling through one concrete "
+        "action + image + detail, never by naming the emotion (the hook MAY state the feeling "
+        "once); CONCRETE and SENSORY — ground it in ONE small real physical moment between two "
+        "people, a loose suggestion not a checklist of pretty nouns; SPARSE and SINGABLE — very "
+        "short lines, few syllables, open vowel-heavy words, lots of space; ONE hook line (the "
+        "[chorus]) that is short, vowel-forward and repeatable. Rhyme only when it serves the "
+        "meaning — a fresh near-rhyme or no rhyme beats a forced perfect rhyme; NEVER bend a line "
+        "into nonsense to rhyme. "
+        "NEVER USE (generic AI/EDM filler): neon / neon lights / neon city; rave tropes ('hands "
+        "up', 'feel the bass', 'the drop', 'we are one', 'all night long', 'lose control', "
+        "'dancefloor'); cliche love pairs (fire/desire, heart/apart, 'broken heart', 'dancing in "
+        "the rain', 'forever and always'); strings of abstract nouns standing in for a real feeling. "
         "Write TWO versions of the SAME song — a LONG and a SHORT version, both built on the "
         "SAME hook and theme so they're interchangeable. Also propose FOUR candidate TITLES for "
         "the song, each INFERRED FROM the lyrics — capturing the theme, mood and feeling the "
@@ -189,7 +216,7 @@ _VARIANT_RE_LONG = re.compile(r"=+\s*LONG\s*=+(.*?)(?==+\s*SHORT\s*=+|\Z)", re.D
 _VARIANT_RE_SHORT = re.compile(r"=+\s*SHORT\s*=+(.*)\Z", re.DOTALL | re.IGNORECASE)
 
 
-def generate_lyrics_variants(guideline: str, bpm: int | None = None, key: str | None = None,
+def generate_lyrics_variants(bpm: int | None = None, key: str | None = None,
                              seed: int | None = None, style: str = DEFAULT_STYLE,
                              lyric_style: str | None = None, voice: str | None = None,
                              model: str = DEFAULT_MODEL,
@@ -201,21 +228,23 @@ def generate_lyrics_variants(guideline: str, bpm: int | None = None, key: str | 
     already used on past tracks, so a single suggestion would often collide; name_tracks takes the
     first candidate that's still free. Returns {"long": str|None, "short": str|None,
     "titles": list[str]}; an arc is None if the call failed or its marker was missing (caller
-    falls back per-field), and `titles` is [] if none were parsed."""
-    details = []
-    if bpm:
-        details.append(f"~{bpm} BPM")
-    if key:
-        details.append(f"in {key}")
-    meta = (" (" + ", ".join(details) + ")") if details else ""
+    falls back per-field), and `titles` is [] if none were parsed.
 
+    The old random "Mood: X. Theme: Y." driver is gone (see lyrics/ + TRACK_TO_BRIEF.md). The
+    craft + the genre's emotional world live in the system prompt (`_variants_system` + lyric_style);
+    here the per-track brief is the target tempo (phrasing) + the arc structure. `key` is unused
+    while vocals render free-key, but kept for the deferred audio-derived (instrumental→re-render)
+    path, where the chosen track's measured key/brightness/energy fill a fuller brief."""
     g = (voice or "").lower()
-    persp = (" Write the lyrics from a woman's first-person perspective." if "female" in g
-             else " Write the lyrics from a man's first-person perspective." if "male" in g
+    persp = (" Write from a woman's first-person perspective." if "female" in g
+             else " Write from a man's first-person perspective." if "male" in g
              else "")
+    tempo = (f" This track is ~{bpm} BPM — phrase the vocal SPARSE and half-time, long held vowels "
+             f"with space for the beat (the drums are fast; the voice moves slow)." if bpm else "")
     user = (
-        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline}{persp} "
-        "Write BOTH versions on the same hook and theme. "
+        f"Write the lyrics for this {style} track.{persp}{tempo} "
+        "Choose ONE concrete controlling image and stay inside it. Write BOTH versions on the same "
+        "hook and theme. "
         f"LONG version structure: {LYRIC_STRUCTURE_LONG} "
         f"SHORT version structure: {LYRIC_STRUCTURE_SHORT} "
         "List four distinct title candidates inferred from the lyrics' theme and mood (best "

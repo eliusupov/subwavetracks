@@ -34,7 +34,15 @@ so the model-facing prompt stays in sync.
 ## Status
 
 - **Docs + prompt: done.** This is the research-backed knowledge base.
-- **Wiring: follow-up.** Removing the `moods`/`themes` lyric driver (`profiles.vocal_guideline`),
-  generating lyrics *after* track selection from the per-track brief, and inferring the mix's
-  title/description/tags from the chosen songs — all happen in the wiring step. The signals the brief
-  needs are already extracted today (`analyze_tracklist.py`, `profile_baker/features.py`).
+- **Lyrics: WIRED (now-path).** `profiles.vocal_guideline` (the random `Mood:X. Theme:Y.` driver) is
+  removed; `lyrics_llm` now writes from the craft prompt (`_variants_system`, distilled from
+  `GUIDELINE_PROMPT.md`) with a per-track brief of **target tempo + arc**. Because vocals render
+  free-key and lyrics are written *before* the audio exists, the now-path brief can't use measured
+  key/brightness/energy — the genre's emotional world carries that, via `lyric_style` in the system
+  prompt.
+- **Full audio-derived brief: deferred.** Using a chosen track's *measured* key→valence,
+  brightness→imagery, energy→arc (the full `TRACK_TO_BRIEF.md` mapping) needs lyrics written *after*
+  selection + an ACE re-render of the picked instrumental — the deferred instrumental→lyrics→generate
+  path. The signals are already extracted (`analyze_tracklist.py`, `profile_baker/features.py`).
+- **Mix metadata inference: in progress.** Inferring the YouTube title/description/tags from the
+  chosen songs (replacing `metadata.py`'s `moods`/`themes` reads) — see `TRACK_TO_BRIEF.md` §5.

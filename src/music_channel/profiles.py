@@ -207,10 +207,3 @@ def lora_for(genre: dict) -> tuple[str | None, float | None]:
 def vocal_keyscale(genre: dict) -> str:
     """The key to pin for ACE-Step (profile `vocal.keyscale` or a low-minor default)."""
     return (genre.get("vocal") or {}).get("keyscale", DEFAULT_KEYSCALE)
-
-
-def vocal_guideline(genre: dict, rng: random.Random) -> str:
-    """A mood/theme hint for the lyric LLM, sampled from the profile's metadata."""
-    moods = genre.get("moods") or ["warm", "emotive", "nocturnal"]
-    themes = genre.get("themes") or ["late night", "city lights", "longing"]
-    return f"Mood: {rng.choice(moods)}. Theme: {rng.choice(themes)}."
