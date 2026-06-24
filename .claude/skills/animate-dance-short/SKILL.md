@@ -123,7 +123,7 @@ oversampled frame → crop 9:16). It's **content-aware**, driven by the dance, n
   **piped** `src/music_channel/shorts/upscale_4k.py` (decode mp4 in-process → upscale → pipe raw
   frames to ffmpeg's NVENC HEVC encoder + source audio; **no PNG round-trip, no temp frames** — the
   old frame-file flow left the GPU idle waiting on 4K PNG encode). NVENC keeps the pipe drained so
-  ffmpeg doesn't buffer raw 4K frames in **system RAM** (sw libx265 couldn't keep up → ~9 GB RSS; the
+  ffmpeg's RAM stays **bounded** rather than buffering raw 4K frames unbounded in **system RAM** (sw libx265 couldn't keep up → ~9 GB RSS; the
   spill was system memory, not VRAM). `BATCH=2` mandatory. Masters go
   to `output/mira_vol1/shorts/mira_short_NN_4k.mp4`.
 - **Trimming a move's peak removes 2× the frames** (the peak is traversed out AND back) — keep that

@@ -51,7 +51,7 @@ Claude Code CLI if you need it verbatim). Ordered roughly as discovered.
   temp frames left at all. **NVENC is load-bearing:** software libx265 can't encode 4K as fast as the
   upscaler produces frames, so ffmpeg buffered the raw frames in **system RAM** (~9 GB RSS) — *that*
   was the spill, NOT VRAM. NVENC's hardware encoder drains the pipe in real-time → ffmpeg RAM stays
-  flat (~0.8 GB). `BATCH=2` mandatory (`BATCH=3` = more in-flight frames = more system RAM).
+  **bounded** (≈0.8 GB on short clips; a longer one plateaus at a steady few GB, ~8 GB on the 33 s short — not libx265's runaway). `BATCH=2` mandatory (`BATCH=3` = more in-flight frames = more system RAM).
 - 60 fps output (build moves at `-r 60` or it just duplicates). Masters → `output/mira_vol1/shorts/`.
 
 ## The virtual camera (the big arc — see SHORTS_CAMERA_SCENARIOS.md for the model)

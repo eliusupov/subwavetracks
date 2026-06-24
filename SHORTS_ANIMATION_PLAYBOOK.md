@@ -350,7 +350,7 @@ mira_short_NN_4k.mp4`.
   encode 4K as fast as the upscaler produces frames, so ffmpeg **buffers the raw 4K frames in SYSTEM
   RAM** (ffmpeg RSS hit ~9 GB) — *that* was the spill (**system memory, not VRAM**; an early
   `nvidia-smi` misread blamed VRAM). NVENC runs on the GPU's dedicated encoder block in real-time,
-  drains the pipe, and keeps ffmpeg RAM flat (~0.8 GB).
+  drains the pipe, and keeps ffmpeg RAM **bounded** (≈0.8 GB on short clips; a longer one plateaus at a steady few GB — ~8 GB on the 33 s short — vs libx265's unbounded climb past 9 GB).
 - **`BATCH=2` is mandatory** (constant at top) — `BATCH=3` keeps more frames in flight = more system
   RAM (the original "leaking into system mem" finding). Don't raise it even with the lighter anime6b. (Frame-by-frame `art.py --upscale-batch 2 --out-res
   2160x3840 --input … --out …` in ~100-frame chunks is the older fallback — see the `upscale-frames`

@@ -28,7 +28,7 @@ must fit the composition.
   x4 (anime6b, loaded once) → resize to 2160×3840 → pipe raw frames straight to one ffmpeg **NVENC** H.265 +
   source-audio process. **No PNG round-trip, no temp frames** (the GPU was idle waiting on 4K PNG
   encode in the old frame-file flow). NVENC (hardware HEVC) encodes 4K in real-time so the pipe stays
-  drained and ffmpeg RAM stays flat (~0.8 GB) — software libx265 couldn't keep up and buffered raw 4K
+  drained and ffmpeg RAM stays **bounded** (≈0.8 GB on short clips; a longer one plateaus at a steady few GB, ~8 GB on the 33 s short) — software libx265 couldn't keep up and buffered raw 4K
   frames in **system RAM** (~9 GB RSS); that was the spill, NOT VRAM. `BATCH=2` mandatory (3 = more
   in-flight frames = more system RAM). No-args = the 3 Mira finals (3→1→2); or `python upscale_4k.py IN.mp4 OUT.mp4`.
 - **`_evolution/`** — the camera as it was built up (keyframed handheld → content-aware → loop-aware),
