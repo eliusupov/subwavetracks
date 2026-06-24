@@ -39,7 +39,7 @@ ENABLE_EFFECTS = False
 
 # Default sung-vocal descriptor appended to a profile's prompt for vocal engines
 # when the profile's `vocal:` block doesn't specify one. (Inert while INSTRUMENTAL_ONLY.)
-DEFAULT_VOICE = "natural relaxed female vocal, breathy and emotive, live studio take"
+DEFAULT_VOICE = "natural relaxed female vocal, breathy and emotive"
 
 # Pin the vocal key so ACE stops drifting high / into the wrong key (the original
 # "" let ACE auto-detect, which is what caused the high/atonal vocal complaint).
@@ -131,7 +131,7 @@ def build_caption(genre: dict, rng: random.Random) -> str:
     # Optional compact genre-character descriptor (profile `ace_style`). Kept short
     # and free of specific lead instruments on purpose: ACE follows a focused
     # caption far better than the rich SA3 prompt, so this only adds the genre's
-    # core *quality* (soulful, atmospheric, jazzy) and lets ACE supply the rest.
+    # core *quality* (soulful, atmospheric, emotive) and lets ACE supply the rest.
     ace_style = genre.get("ace_style")
     if ace_style:
         parts.append(ace_style)

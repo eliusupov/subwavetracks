@@ -8,27 +8,26 @@ display_name: "Liquid Drum & Bass"
 # Core prompt is deliberately atmospheric/melodic and NOT over-prescriptive about
 # energy — the heavier "driving/relentless" feel is just one option in mood_pool,
 # so tracks span calm-to-driving instead of all sounding the same.
-music_prompt: "melodic liquid drum and bass, smooth soulful and atmospheric, lush jazzy chord progressions, crisp rolling breakbeats with intricate hi-hats and ghost snares, emotive evolving lead melodies, deep dreamy pads, warm sub bass with a deep rolling low-end and punchy present mid-bass, wide stereo image and spacious reverb, warm analog character, organic, musical and high fidelity"
+music_prompt: "melodic liquid drum and bass, smooth soulful and atmospheric, lush extended chord progressions, crisp rolling breakbeats with intricate hi-hats and ghost snares, emotive evolving lead melodies, deep dreamy pads, warm sub bass with a deep rolling low-end and punchy present mid-bass, wide stereo image and spacious reverb, warm analog character, organic, musical and high fidelity"
 negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin weak bass, quiet, autotuned, robotic, sterile, lifeless, cluttered, out of tune"
 
 # Compact genre-character descriptor for the ACE-Step caption (build_caption);
 # SA3 ignores it (it uses music_prompt). Deliberately short and WITHOUT specific
 # lead instruments — ACE follows a focused caption far better, and naming
 # off-genre leads (sax, grand piano) pulled the sound off-genre. Just the core
-# liquid quality from the research: soulful, atmospheric, jazzy, deep, emotive.
-ace_style: "soulful, atmospheric and jazzy, deep and emotive, warm sub-bass and rolling mid-bass"
+# liquid quality from the research: soulful, atmospheric, deep, emotive.
+ace_style: "soulful, atmospheric, deep and emotive, warm sub-bass and rolling mid-bass"
 
 # Vocal engine (ACE-Step 1.5) — instrumental SA3 ignores this block.
 # `voice` is appended to the caption; lyrics are auto-written per run by the
 # local LLM (lyrics_llm) themed from moods/themes, unless `lyrics` is set here.
 vocal:
-  voice: "natural relaxed female vocal, breathy and emotive, live studio take"
+  voice: "natural relaxed female vocal, breathy and emotive"
   language: en
 
-# Common DnB tempo range (core 170-180, centered on the canonical 174) — gives natural
-# tempo variety instead of locking every track to 174. All liquid forks inherit this
-# (pendulum overrides to its LoRA's 136-184; psychedelic widens to 165-180).
-bpm_range: [170, 180]
+# Locked to the canonical liquid-DnB tempo, 174 BPM (user 2026-06-24). Liquid forks inherit
+# this unless they override (pendulum overrides to its LoRA's 136-184; psychedelic widens).
+bpm_range: [174, 174]
 
 # Per-genre style LoRA (ace15.py loads the FIRST profile's adapter; forks inherit this).
 # Resolved by profiles.lora_for -> ace15. Matches the previous hardcoded channel default,
@@ -42,13 +41,13 @@ lora:
 # usually minor (F minor most common) but Dorian/Lydian and major-7th colour
 # keep it from getting monotonous.
 key_pool:
-  - "in a warm minor key with lush modal-jazz harmony"
+  - "in a warm minor key with lush modal harmony"
   - "in F minor, deep and emotive"
   - "in A minor with bright major-key lifts"
   - "in Dorian mode, bittersweet and hopeful"
   - "in Lydian mode, dreamy and floating"
   - "in a melancholic Aeolian minor"
-  - "built on rich major-7th and 9th jazzy chords"
+  - "built on rich major-7th and 9th extended chords"
   - "with a minor-to-major chord shift for an optimistic resolve"
 # lead_pool varies the melody-carrying instrument each run.
 lead_pool:
@@ -59,7 +58,7 @@ lead_pool:
   - "led by shimmering bell and mallet melodies"
   - "led by soft bright synth plucks"
   - "led by a sweeping string section"
-  - "led by a warm muted trumpet, jazzy and intimate"
+  - "led by a warm muted trumpet, smooth and intimate"
   - "led by an ethereal wordless female-vocal-like lead (no lyrics, vocal-style synth)"
 # effects_pool — classic NON-VOCAL DnB production effects (the channel is instrumental-
 # only now, so no vocal-chop/vocal-throw effects). Tuned to apply on EVERY run, 2-3 at a
@@ -91,7 +90,7 @@ prompt_variations:
   - "wordless airy female-vocal-like 'oohs' and 'aahs' woven through (vocal-style synth, no lyrics)"
   - "chopped soulful vocal-like textures and vocal pads"
   - "memorable catchy lead hook"
-  - "warm jazzy rhodes and piano solo"
+  - "warm rhodes and piano solo"
   - "shimmering bell and mallet counter-melody"
   - "gentle build then a warm emotive drop"
   - "stripped-back atmospheric breakdown of just pads and reverb, then the beat rolls back in"

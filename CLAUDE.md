@@ -94,7 +94,7 @@ D:/ai-music/.venv/Scripts/python.exe        src/music_channel/name_tracks.py [ou
 **Vocals — mixed volumes:** prepare run = **14 instrumental @ LoRA 0.35 + 14 vocal @ LoRA 0.4**
 (4 takes/profile × 7 profiles; last 2 takes sing via `ALLOW_VOCALS=1`, `VOCAL_TAKES=2`).
 `INSTRUMENTAL_ONLY` stays True. `qc_report.md` tags `kind` (instr/vocal).
-Voice: "natural relaxed female vocal, breathy and emotive, live studio take"; turbo 8 steps.
+Voice: "natural relaxed female vocal, breathy and emotive"; turbo 8 steps.
 **DO NOT switch to SFT DiT** — PQ~6.0/CE~3.7 when tested; turbo XL is correct.
 
 **ACE-Step 1.5 defaults:** XL turbo (4B `acestep-v15-xl-turbo`); LoRA `D:\ai-music\lora\liquid_dnb\final` @ 0.35 (vocals @ 0.4); free key (`DEFAULT_KEYSCALE=""`). `--no-lora` to disable.
