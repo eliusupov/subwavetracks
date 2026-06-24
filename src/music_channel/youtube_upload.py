@@ -92,14 +92,21 @@ def _prepare_thumbnail(src: Path) -> Path:
 
 
 def upload(video_path: Path, title: str, description: str, tags: list[str],
-           privacy: str, category_id: str, thumbnail: Path | None = None) -> str:
+           privacy: str, category_id: str, thumbnail: Path | None = None,
+           synthetic_media: bool = False) -> str:
     youtube = build("youtube", "v3", credentials=get_credentials())
     body = {
         "snippet": {"title": title, "description": description, "tags": tags,
                     "categoryId": category_id},
         # selfDeclaredMadeForKids=False auto-declares "Not made for kids" (COPPA audience), so
         # every upload skips the manual Studio audience step. Music mixes are general-audience.
-        "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False},
+        # containsSyntheticMedia=False = the "altered/synthetic content" disclosure, set OFF: our
+        # content is clearly-animated anime art + AI-PRODUCED music, which falls under YouTube's
+        # animation/unrealistic + production-tool EXEMPTIONS (the disclosure is only required for
+        # REALISTIC synthetic media that could mislead). Pass --synthetic-media to flip it True for
+        # the rare realistic case (photoreal AI humans, an AI voice imitating a real person).
+        "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False,
+                    "containsSyntheticMedia": synthetic_media},
     }
     media = MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True)
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
@@ -134,6 +141,10 @@ def main() -> None:
     ap.add_argument("--category-id", default="10", help="YouTube category ID, 10 = Music")
     ap.add_argument("--thumbnail", help="custom thumbnail image (e.g. the framed cover PNG); the "
                                         "reliable way to control the thumbnail vs YouTube's auto-pick")
+    ap.add_argument("--synthetic-media", action="store_true",
+                    help="set the altered/synthetic-content disclosure ON (containsSyntheticMedia=True). "
+                         "Default OFF: our anime art + AI-produced music is exempt (animation/unrealistic "
+                         "+ production-tool). Flip this on only for REALISTIC synthetic media.")
     args = ap.parse_args()
 
     video_path = Path(args.video)
@@ -143,7 +154,8 @@ def main() -> None:
 
     title, description, tags = parse_metadata(md_path)
     thumb = Path(args.thumbnail) if args.thumbnail else None
-    video_id = upload(video_path, title, description, tags, args.privacy, args.category_id, thumb)
+    video_id = upload(video_path, title, description, tags, args.privacy, args.category_id, thumb,
+                      synthetic_media=args.synthetic_media)
     print(f"Uploaded video id {video_id} (privacy={args.privacy})")
     print(f"Studio link: https://studio.youtube.com/video/{video_id}/edit")
 

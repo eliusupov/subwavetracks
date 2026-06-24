@@ -22,9 +22,12 @@ set **every** dimension of the caption — this is the part that's easy to get w
   cadence, not Mira. Cutting to two quiet lines is what fit.)
 - **Call-to-action** — quiet characters *offer*, never push: "Vol 1's up, if you want it" beats
   "Go listen now!". Match the pressure level to her personality.
-- **Emoji** — pick one she would actually use, from her vibe; drop ones that don't fit even if
-  they fit the scene. (Mira = 🤍 only — soft, understated; 🌊 was scene-right but too generic/loud
-  for her. Use sparingly: one is quieter than two.)
+- **Emoji — INFER it per post, do NOT hardcode one.** Choose the emoji *fresh for each short* from
+  the character's personality + THIS post's mood/scene (her sheet's "Emoji voice" palette is the
+  guide, not a single fixed glyph). Pick one she'd genuinely use; **drop scene-literal ones that
+  don't read as *her*** even if they fit the scene; use sparingly (one is quieter than two). The
+  same girl will use different emoji across posts — that's correct. (Mira leans soft/understated —
+  e.g. 🤍 / 🤎 / 🌙 / a gentle one — never loud `🔥💯😍`; `🌊` was scene-right but too generic for her.)
 - **Exclamation / hype words** — usually none for a calm girl.
 - **Flirtiness — at her level (per `### Flirtiness` in her sheet).** Every girl's caption can carry
   a little flirty warmth (the brand), scaled to her. A calm "comfort" girl = a *warm, gently teasing
@@ -98,7 +101,7 @@ Tags are a **minor** signal here; resist the urge to pile them on:
 # Description
 <line 1: the scene/moment + her enjoying it (in her register)>
 
-<line 2: the mix offer + 🤍 (or her emoji)>
+<line 2: the mix offer + her per-post inferred emoji>
 
 ▶ <Girl>'s Mix · <Genre> · Vol N: https://youtu.be/<id>
 
@@ -117,6 +120,12 @@ PYTHONUNBUFFERED=1 $PY src/music_channel/youtube_upload.py \
 ```
 
 - Shorts don't need `--thumbnail` (YouTube uses an in-video frame).
+- **There is NO API flag to mark a video as a Short.** YouTube auto-classifies from the file alone:
+  **vertical/square aspect + duration ≤ 3 min** (our shorts are 2160×3840 / ≤30s, so they qualify).
+  Classification happens during processing and can lag — let it finish before assuming it failed.
+  **`#Shorts` in the title did NOT force it** (tried 2026-06-24, no effect) and just clutters the
+  title — don't add it; rely on the file meeting the criteria. If a qualifying video still won't
+  classify after processing, the remaining lever is re-encoding H.265→**H.264** (last resort).
 - **Editing a caption after upload = re-upload.** Our OAuth scope is `youtube.upload` only — it
   can't `videos.update`. To change a published caption, edit the sidecar and re-run the upload (new
   video id), then delete the old id in Studio (the scope can't delete it either). Or edit manually

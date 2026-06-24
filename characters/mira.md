@@ -97,6 +97,14 @@ be a little flirty, not a flirt.
 - **In copy/captions:** a warm, gently teasing *closeness* ("come spend the afternoon with me",
   "if you want it") — an invitation, never an explicit come-on or a hard sell.
 
+### Emoji voice
+
+Her emoji is **inferred per post** from that post's mood/scene — **not a fixed glyph** (don't default
+to one every time). Always soft and understated, matching her calm warmth. Palette she'd reach for:
+🤍 / 🤎 (warmth, closeness), 🌙 (late-night, dreamy), ☕ (cozy mornings), 🌅 (golden hour) — pick the
+one that fits *that* short/video, and usually just one. **Never** loud/hype (🔥 💯 😍), and avoid
+scene-literal filler (🌊 on a beach post reads generic, not *her*).
+
 ### Pastimes
 
 **Hobbies:**
