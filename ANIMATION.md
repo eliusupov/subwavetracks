@@ -106,6 +106,28 @@ TMP/TEMP to D:, but it **cannot** move the Windows pagefile — that's the one t
 
 ---
 
+## `--gguf` / `--4bit` — a second 5B (GGUF), added 2026-06-23
+
+`--gguf`/`--4bit` load an **additional** TI2V-5B alongside the bf16/bnb one: a **GGUF** transformer
+from `QuantStack/Wan2.2-TI2V-5B-GGUF` in `D:\ai-music\wan-gguf\`. It's the **same TI2V-5B =
+image-to-video** model, just a different quant (a GGUF k-quant, generally better fidelity-per-byte than
+bitsandbytes). Loaded via `WanTransformer3DModel.from_single_file` +
+`GGUFQuantizationConfig(compute_dtype=torch.bfloat16)`, with the architecture `config=` pointed at the
+diffusers MODEL repo's `transformer` subfolder. The **UMT5 text encoder + fp32 VAE still come from the
+diffusers repo** (the GGUF repo ships only the transformer), so the two-phase load and the rest of the
+pipeline are unchanged. Requires the `gguf` pip package (0.19.0, installed in `.venv`).
+
+- **`--gguf` → Q8_0** (`Wan2.2-TI2V-5B-Q8_0.gguf`, 5.4 GB, ~int8-class VRAM, near-lossless).
+- **`--4bit` → Q4_K_M** (`Wan2.2-TI2V-5B-Q4_K_M.gguf`, 3.4 GB, ~nf4-class VRAM) — the **best Q4**
+  (k-quant medium beats legacy Q4_0/Q4_1 and Q4_K_S). `--4bit` implies the GGUF engine on its own.
+- Each follows the matching quant's placement/ceiling rules below (q8≈int8, q4≈nf4: resident by
+  default; `--offload` for a full 121-frame clip). Don't combine with `--nf4`/`--int8`.
+- Wired through both the foreground `animate()` and the detached `--dispatch`/`work()` path
+  (`GGUF_DIR` + `GGUF_FILES={q8,q4}`; main() resolves `q4 if --4bit else q8 if --gguf else None`).
+- Q8 load-verified on CPU (5.31B params, `from_single_file` parses the GGUF + config); a real render
+  still goes through the GPU/detached flow (loading Wan evicts the resident LLM — never foreground it
+  from a session whose own LM would be evicted).
+
 ## Quantization axis — `--nf4` / `--int8` / bf16 `--resident` (resident frame ceiling per quant)
 
 The transformer's precision sets how much VRAM the **weights** eat, which sets how many **frames**

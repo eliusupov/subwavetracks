@@ -37,6 +37,8 @@ def main() -> int:
     ap.add_argument("--adapter", choices=["lora", "lokr"], default="lora")
     ap.add_argument("--rank", type=int, default=64)
     ap.add_argument("--interval", type=int, default=60, help="progress print interval (s)")
+    ap.add_argument("--resume-from", default=None,
+                    help="checkpoint dir to resume from (e.g. .../liquid_dnb_v2/checkpoints/epoch_150_loss_0.76)")
     args = ap.parse_args()
 
     cmd = [
@@ -48,6 +50,8 @@ def main() -> int:
         "--adapter-type", args.adapter, "--rank", str(args.rank),
         "--epochs", str(args.epochs), "--save-every", str(args.save_every),
     ]
+    if args.resume_from:
+        cmd += ["--resume-from", args.resume_from]
     runs = str(Path(args.output_dir) / "runs")
     print(f"[tuner] launching training ({args.adapter}, {args.epochs} epochs) -> {LOG}")
     with open(LOG, "w", encoding="utf-8") as logf:

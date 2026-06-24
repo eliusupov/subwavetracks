@@ -28,7 +28,16 @@ name: Mira
 image_tags: gentle smile, soft expression, calm, serene, dreamy, soft natural lighting
 dj_voice: calm, warm and grounded — soft-spoken, quietly confident, mellow and a little introspective; she sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious
 hashtags: mira, mirasmix, cozyvibes, latenightdnb, lofivibes, dreamy
+lora_path: D:\ai-music\lora\bwtgirl\bwtgirl.safetensors
+lora_scale: 1.5
+cfg: 7
+steps: 50
 ```
+
+> The `lora_*` / `cfg` / `steps` keys above are her **locked render recipe** — `art.py --character
+> mira --engine wai` now reads them and loads her LoRA **UNet-only @ her scale** (not just her text
+> tags), so the `--character` path renders her as *herself*. Trigger `bwtgirl` still goes in the
+> prompt. (A girl with no `lora_path` = tags-only, the old behavior.)
 
 ## Identity / appearance (baked into the `bwtgirl` trigger)
 
@@ -70,6 +79,23 @@ personality swap.)
 day-to-day Mira holds more feeling than she lets show, and a liquid DnB mix is where that comes
 out. The music isn't a different side of her; it's the same emotion she always carries, turned
 up loud enough to hear. A Mira mix is her saying the thing she won't say out loud.
+
+### Flirtiness — subtle (dial: low–moderate)
+
+Mira is quietly **alluring, never overt**. Her flirtiness is the same *"effortlessly sexy, never
+trying"* energy as her wardrobe: a soft knowing smile, holding the viewer's gaze a beat longer than
+she needs to, a touch of playful shyness, an occasional slow flirty wink. It's **warm and
+inviting**, never crude, performed, or attention-seeking — she draws you in by being comfortable in
+herself, not by working for it. It never overrides her calm: she's the comfort girl who *happens* to
+be a little flirty, not a flirt.
+
+- **In photos** (sparingly, on top of her calm defaults): `soft smile`, `inviting gaze`,
+  `looking at viewer`, occasionally `faint blush`, `coy`, `playful` — keep it restrained; one cue,
+  not a stack. Avoid `seductive`, `sultry`, `come hither`, anything overt.
+- **In motion:** the slow flirty wink + soft gaze glance (already her cover-idle beats — see
+  `create-cover-animation`); nothing more aggressive.
+- **In copy/captions:** a warm, gently teasing *closeness* ("come spend the afternoon with me",
+  "if you want it") — an invitation, never an explicit come-on or a hard sell.
 
 ### Pastimes
 
@@ -129,7 +155,9 @@ A fitted ribbed knit mini dress in a muted solid — dusty rose, warm ivory, sag
 Express the personality in the prompt — don't rely on the LoRA alone:
 
 - **Mood/expression tags:** `gentle smile`, `soft expression`, `calm`, `relaxed`, `serene`,
-  `dreamy`, occasionally `shy smile` / `playful`. Avoid `angry`, `shouting`, `dramatic`.
+  `dreamy`, occasionally `shy smile` / `playful`, and a **subtle** flirty beat (`inviting gaze`,
+  `looking at viewer`, `coy`, rare `faint blush`) — see `### Flirtiness`, keep it low-key, one cue
+  not a stack. Avoid `angry`, `shouting`, `dramatic`, and overt come-ons (`seductive`, `sultry`).
 - **Setting/lighting tags:** `soft natural lighting`, `golden hour`, `cozy`, `warm light`,
   `lo-fi aesthetic`. Calm, warm scenes over harsh/chaotic ones.
 - **Pose tags:** `relaxed`, `sitting`, `leaning`, `looking at viewer` — settled, unhurried

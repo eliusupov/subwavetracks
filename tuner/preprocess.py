@@ -64,6 +64,7 @@ def main() -> int:
         "--preprocess",
         "--dataset-json", str(dataset / "dataset.json"),
         "--tensor-output", str(tensors),
+        "--dataset-dir", str(tensors),    # required by `fixed` argparse; unused in preprocess mode
         "--output-dir", r"D:\ai-music\lora\liquid_dnb",   # required by `fixed`; unused (exits after preprocess)
         "--checkpoint-dir", str(ACE_ROOT / "checkpoints"),
         "--model-variant", "acestep-v15-xl-turbo", "--base-model", "xl_turbo",

@@ -3,13 +3,26 @@ name: upscale-frames
 description: Upscale a SHORT video clip to 4K by extracting its frames, Real-ESRGAN x4-ing them (art.py --upscale-batch), and reassembling — then deleting the intermediate frames. Use when the user wants to upscale/sharpen an animation clip, a Wan cover loop, or any short mp4 to 4K. NOT for single still images (that's art.py --input / gen_image.py --upscale-input directly) and NOT a generative re-render.
 ---
 
-# Upscale a video clip to 4K (frame-by-frame Real-ESRGAN)
+# Upscale a video clip to 4K (Real-ESRGAN x4)
 
 Upscales a short clip by running each frame through the same **Real-ESRGAN x4** pass `art.py`
 uses on stills, then rebuilding the video. Deterministic sharpening (no hallucinated content),
 no generative re-render. Runs in `.venv`, CPU-light + GPU for the upscale; **no LM Studio
 conflict** (the upscaler is tiny, but still check the GPU is free — see notes). Validated
 2026-06-22 on the Mira cover animations.
+
+## PREFERRED for a whole 9:16 short → `src/music_channel/shorts/upscale_4k.py` (PIPED, 2026-06-24)
+
+If you're finishing a **dance/motion short** to 4K vertical, use the piped tool instead of the
+manual frame loop below — it decodes the mp4 in-process, upscales each frame group (anime6b model
+loaded once), and **pipes raw frames straight to ffmpeg H.265 + the source audio**. **No PNG
+round-trip and no temp frames** (the disk I/O, not the upscale, was the bottleneck — the GPU was
+idle waiting on 4K PNG encode). No-args runs the 3 Mira finals; `python upscale_4k.py IN OUT` for one.
+It encodes with **NVENC** (hardware HEVC) so the pipe stays drained — software libx265 couldn't keep
+up and buffered raw 4K frames in **system RAM** (~9 GB RSS; the spill was system memory, not VRAM).
+`BATCH=2` is mandatory (`BATCH=3` = more in-flight frames = more system RAM). The
+frame-by-frame method below is the older, slower, frame-littering fallback (use it for odd one-offs
+or non-9:16 crops the piped script doesn't handle).
 
 ## When to use
 

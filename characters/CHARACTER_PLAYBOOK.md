@@ -90,6 +90,15 @@ LoRA learns her *vibe*, not just a face.
 - **How the personality shows in photos:** default **expression** tags, **setting/lighting**
   tags, **pose** tags, **wardrobe** leanings. Write these down — they go into both the dataset
   prompts AND the final render scaffold.
+- **Flirtiness — a personality-SCALED dial (required).** Every girl is a little flirty (the girls
+  are an attractive draw — the brand), **but the degree and flavor are set by HER personality** —
+  some more, some less. Document a `### Flirtiness` subsection in her sheet stating her **level**
+  (subtle / moderate / overt) and **how it shows** across photos (expression/gaze/pose tags),
+  motion (winks/glances), and copy (tone) — always at her level. Derive it from her temperament,
+  never bolt on more than fits: a calm comfort girl is subtly, warmly alluring ("never trying"),
+  not sultry; a bolder girl can be overtly playful/teasing. **Never override a girl's character to
+  force flirt.** (Mira = subtle/low–moderate — soft knowing smile, gaze held a beat, occasional
+  flirty wink; see `mira.md → ### Flirtiness`.)
 - **Character-profile block (SINGLE SOURCE OF TRUTH — code reads it).** Add a fenced ```yaml block
   near the top of `characters/<name>.md` with `name`, `image_tags`, `dj_voice`, `hashtags`. Code
   pulls these via `src/music_channel/characters.py`: `image_tags` → `art.py --character <name>`

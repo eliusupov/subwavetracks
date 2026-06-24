@@ -63,6 +63,16 @@ Keep the result **one dense paragraph**, not a list — FLUX/SDXL read it as con
 text. Long enough to cover every applicable role above, short enough that no clause is
 dead weight (roughly 2-4 sentences).
 
+## Rendering a character girl? Dial in her flirtiness (per her sheet)
+
+When the subject is a recurring character (Mira or any girl), read `characters/<name>.md` first and
+layer in her personality — including her **`### Flirtiness` level**. Every girl is a little flirty
+(it's the brand), but **scaled to her personality**: a calm "comfort" girl gets a *subtle* cue
+(`soft smile`, `inviting gaze`, `looking at viewer`, rare `coy`/`faint blush`) — one, not a stack,
+never overt (`seductive`, `sultry`); a bolder girl can carry overtly playful/teasing tags. Use her
+documented level and her expression/wardrobe tags — don't invent a flirt level that isn't hers, and
+don't strip flirtiness out either. (Mira = subtle/low–moderate.)
+
 ## Pull genre context for a mix's cover/background
 
 If the image is for a specific genre profile's video (not a one-off), check

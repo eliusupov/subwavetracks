@@ -90,6 +90,16 @@ one-shot** (a reversed wink/blink reads wrong). All are **upscaled in post** (`u
 — don't try to make Wan close the loop. Generate **4–6 variants** so the user can pick (see
 `create-cover-animation`).
 
+## Flirtiness in motion — scaled to her personality
+
+Animating a recurring girl? Match the motion's flirtiness to her `characters/<name>.md`
+**`### Flirtiness` level** — every girl is a little flirty (the brand), but *how much* is hers. The
+flirty wink and soft gaze glance presets above are the **subtle** end (right for a calm "comfort"
+girl like Mira); a bolder girl could justify a more playful look-back or a teasing over-the-shoulder
+beat. Never push a flirty motion past her documented level, and keep all the hard motion
+constraints (hands down, subtle ≫ big, locked frame) regardless — flirtiness is in the *gaze/smile*,
+not in big gestures. (Mira = subtle: wink + gaze glance, nothing more aggressive.)
+
 ## Base 5B (CFG) vs the negative prompt
 
 The production engine is the **base 5B @ 50 steps**, which uses CFG + a negative prompt

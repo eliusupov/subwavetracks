@@ -43,6 +43,19 @@ pick-your-own-volume path is two steps:
 - **`--mode assemble --session output/<ts> --volume N`** → reads `tracklist/*.wav` + the
   prepared cover → frame → video → metadata → upload (the same `_finish` stages).
 
+> **MANDATORY pre-video mastering.** Before ANY video is compiled from a tracklist, master every
+> `tracklist/*.wav` with `HPF → limiter → loudnorm`, **replacing the originals in place** (standing
+> user rule, 2026-06-22). Run this right before the video step (`video.py` / `build_idle_video.py`
+> read the wavs directly). Same chain for every track so the volume is level-matched:
+> ```bash
+> ffmpeg -y -i "<track>.wav" \
+>   -af "highpass=f=40,alimiter=limit=0.891:attack=5:release=50:level=false,loudnorm=I=-14:TP=-1:LRA=11" \
+>   -ar 48000 -c:a pcm_s24le "__tmp.wav" && mv -f "__tmp.wav" "<track>.wav"
+> ```
+> HPF@40Hz (cut sub-rumble) → limiter −1 dBFS (`limit=0.891`, tame peaks) → loudnorm −14 LUFS / −1 dBTP
+> (YouTube loudness). Keep `-ar 48000` explicit or loudnorm leaks its 192 kHz analysis rate into the output.
+> See CLAUDE.md "Pre-video mastering" + the `mastering-removed-from-pipeline` memory.
+
 ## Pick-your-own COVER + ANIMATIONS, non-blocking (user direction 2026-06-22)
 
 The user hand-picks the **cover image** AND the **cover animations** themselves — same as picking

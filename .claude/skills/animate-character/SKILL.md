@@ -1,0 +1,235 @@
+---
+name: animate-character
+description: Turn a STILL image of a recurring character girl (e.g. Mira) into a short, clean, in-character anime animation clip via animate_cover.py (Wan 2.2 TI2V-5B). Use when the user wants to animate a character photo/selfie/pose into a Short/loop — needs an input image AND the character's personality. Covers prompt-building (personality-aligned), the proven render settings, how much movement to ask for, and what a good result looks like. NOT for plain cover-frame "alive cover" (create-cover-animation), and NOT just the prompt text (craft-motion-prompt).
+---
+
+# Animate a character from a still image
+
+Goal: take **one still image of a character girl** + **her personality** and produce a short
+(~2–3 s) **anime** clip where she comes alive *as herself*, with motion that fits who she is —
+clean, undistorted, the right amount of movement, ready to become a Short. This skill is the
+end-to-end method (inputs → prompt → settings → render → review). For just the prompt *text*,
+see `craft-motion-prompt`; for the retro cover-frame "alive cover", see `create-cover-animation`.
+
+Tool: `src/music_channel/animate_cover.py` (Wan 2.2 **TI2V-5B**, image-to-video). The `--image`
+locks identity/outfit/scene via the VAE latent; the **prompt steers motion**.
+
+---
+
+## The two required inputs
+
+1. **An image** — a character still (selfie, pose, beach shot…). Its content (who, outfit, scene)
+   is already locked by the model; you do **not** re-describe it in the prompt.
+2. **A personality** — **READ `characters/<name>.md` FIRST** (project rule). The motion, demeanor,
+   and expression you write MUST match her character. This is the single biggest quality lever and
+   the thing people get wrong. Example — **Mira** is *calm, warm, grounded, soft-spoken, quietly
+   confident, "effortlessly sexy, never trying."* So her motion = **gentle, unhurried, soft,
+   genuine** — NOT playful peace-signs, NOT performative "look-at-me" bounces. A character's sexy
+   must be *her* kind of sexy (for Mira: effortless and understated, the allure is in the silhouette
+   and the natural movement, never flashy).
+
+> If there's no character sheet, ask for the personality before writing the prompt. A
+> personality-blind prompt produces generic, off-character motion.
+
+---
+
+## Building the prompt (in this order)
+
+1. **Anime-lock prefix** (keeps it 2D, kills realism bleed):
+   `Anime style, 2D cel-shaded anime illustration, clean anime lineart.`
+2. **Subject + demeanor, in-character.** One short clause anchoring her vibe — e.g. for Mira:
+   "…calm and quietly confident, a soft inviting expression." Pull the demeanor from her sheet.
+3. **The motion — ONE clear action, concrete, with body mechanics + speed words.** Name *what
+   moves* and *how* ("her left knee rolls open and her foot slides down across the sand"; "she
+   slowly lowers her raised hand with a soft sensual sway"). Always include speed/smoothness words:
+   **slowly, smoothly, gently, gradually, continuous from the first frame to the last.** One action
+   per clip — Wan averages multi-beat sequences into mush.
+4. **Locks — say explicitly what must NOT move, and front-load them.** "Her head, face and upper
+   body stay still and upright; her hips stay planted." Token order matters: **locks placed late
+   get under-weighted** (we watched the mouth open when the lock was at the end). Put the critical
+   locks early.
+   - **EYES MUST STAY PERFECT — this is non-negotiable.** Eyes are the #1 uncanny/identity-breaking
+     zone in I2V (drift, cross, melt, change color/shape, or go lazy in a single frame and the whole
+     clip is ruined). Always lock them explicitly and early: **"her eyes stay perfect, fixed and
+     unchanged — they do not move, shift, cross, or distort; her gaze holds steady; perfectly drawn
+     consistent eyes the entire clip."** Eyes are also why head movement is dangerous — the more the
+     head turns, the more the eyes warp, so keep the head still (another reason to lock it).
+5. **The body life — breast jiggle PHYSICS.** Standing rule for these girls: her chest moves with
+   believable soft-body physics, not a rigid attachment. Prompt it with **weight + momentum +
+   follow-through + settle**, e.g.:
+   `her soft full breasts bounce and jiggle with natural weight and momentum, the soft tissue
+   swaying and following through with each movement and breath, a gentle secondary motion that lags
+   slightly behind her body and settles under gravity`.
+   Useful physics cues: **weight, momentum, follow-through, secondary motion, lag/delay behind the
+   body, bounce, sway, settle, soft jiggle, under gravity, natural softness.** Scale the amplitude
+   to (a) her vibe and (b) the motion's energy — Mira = soft and understated; a bigger body move
+   (lean, sway, sit-down) drives more visible jiggle than quiet breathing. Keep it **natural, not
+   rigid and not cartoonishly exaggerated** (over-the-top reads fake and triggers distortion — that's
+   why `exaggerated` stays in the negative; the goal is *realistic* soft-tissue motion).
+6. **Quality tail.** `undistorted face, clean correct anatomy, sharp and stable. Static shot, fixed
+   locked-off camera, background still.`
+
+### Negative prompt (always)
+Anti-realism + anti-distortion + anti-freeze, e.g.:
+`realistic, photorealistic, 3d render, photograph, real person, realistic skin, distorted anatomy,
+bad anatomy, deformed feet, fused legs, extra limbs, head turning, leaning forward, exaggerated,
+flashy, static, no motion, frozen, blurry, low quality, flickering, jitter, fast motion, camera
+shake, zoom` (+ scene-specific blocks like `water on legs, cropped feet`).
+**Always include eye blocks:** `deformed eyes, distorted eyes, shifting eyes, crossed eyes, lazy
+eye, asymmetric eyes, wandering gaze, melting eyes, extra pupils, changing eye color, googly eyes`.
+
+---
+
+## How I2V models actually read a prompt (the principles behind the method)
+
+These are general image-to-video prompting truths (researched + confirmed on Wan 2.2) — they're
+*why* the method above is shaped the way it is. They apply to any I2V model, not just our girls.
+
+- **Token order is load-bearing.** I2V models are trained on captions that go
+  **subject → motion → camera → scene**, and they weight the **front of the prompt most**. Lead
+  with the subject + the motion (and the critical locks); trailing words get partially ignored.
+  We *watched* this: a lock placed at the end of the prompt failed (the mouth opened) and worked
+  once moved to the front.
+- **Describe motion as body mechanics, not adjectives.** "her left foot slides and drags across
+  the sand, the knee rolling open" beats "she opens her legs." Give the model a concrete verb +
+  direction + what physically moves — that's what it can execute. Vague adjectives ("sexy",
+  "graceful") don't drive motion.
+- **The input image already carries the scene** — re-describing it (outfit, background, lighting)
+  **wastes prompt budget and fights the image**. The prompt's real job is **motion + locks**. (We
+  proved this: a bare "she opens her legs" with no scenery still produced the full beach scene from
+  the image.) Exception: if the motion reveals something unseen (a turn showing her back), you
+  *do* describe the unseen part.
+- **Sweet spot ≈ 25–80 words.** Under ~25 = too little direction; over ~80–100 = the tail gets
+  ignored. Be dense and specific, not long.
+- **"Lock some, animate others" is the core control technique.** Explicitly freeze the parts that
+  must hold ("head and shoulders stay still") and explicitly drive the one part that moves. This
+  is how you get "only her legs move" instead of the whole body drifting.
+- **State the camera** ("static, fixed locked-off camera") or the model invents drift/zoom/shake.
+- **Negative prompts materially reduce** morphing, warping, face/limb deformation, and flicker —
+  this is the single biggest under-used lever. Always include one; weight it toward the failure
+  modes of *your* motion (legs/feet for a leg move, hands for a hand gesture).
+- **Keep clips ≤ 5 s** (≤ ~120 frames) — quality degrades on longer single generations; chain
+  segments for longer.
+- **Pacing words tune the motion** ("slowly, steadily, continuous from first to last frame" =
+  even/linear; "only in the final moment" = end-loaded). But beware: stacking *stop/settle/small*
+  language onto a locked subject collapses it to static — pace it without freezing it.
+
+Sources (Wan/I2V prompting): wan27.org Wan 2.2 prompt guide; VEED Wan 2.2 prompting guide; ViewComfy
+Wan 2.2 guide; MimicPC Wan2.2 examples; Stable-Diffusion-Art / SECourses TeaCache notes.
+
+---
+
+## How much movement (the calibration)
+
+The hard part is **amount**. There's a real tension:
+- **Too much motion language / big gestures →** drift, the subject leaves frame, hands/legs distort.
+- **Too much locking ("stay still", "small", "moderate", "comes to rest") →** the WHOLE clip
+  freezes (near-static). "Moderate" in particular reads to the model as "barely move."
+
+**Sweet spot = subtle-to-moderate, definite motion + targeted locks.** Use **strong, *definite*
+motion verbs** ("clearly and visibly slides the whole time") on the ONE thing that should move, and
+**lock everything else**. To commit an end pose without freezing, name the **destination inside the
+frame** ("…to the lower-center of the frame, staying well inside frame"), not a "stop/rest" verb.
+
+**Verify objectively, don't trust still frames** (motion is temporal — eyeballing strips misled us
+repeatedly). Use the frame-difference motion score (`output/mira_shorts_pool/cache_test/verify_clip.py`):
+- **overall motion** should be clearly > ~1.0 (≈0.2–0.6 = basically frozen).
+- **head region** should be LOW and **legs/body region** HIGH — proves "she moves, her head stays"
+  (a head:body ratio < ~0.35 is good).
+- For a one-way reveal, check the END frame: the moving part landed **in-frame**, not drifted off.
+
+---
+
+## Proven render settings (the recipe)
+
+```bash
+PY=D:/ai-music/.venv/Scripts/python.exe
+$PY src/music_channel/animate_cover.py \
+  --image "<still>.png" --out "<name>.mp4" \
+  --prompt "<built above>" --negative "<built above>" \
+  --gguf --max-side 1280 --frames 65 --steps 30 --cfg 6 --count 5
+```
+
+| Flag | Value | Why |
+|------|-------|-----|
+| `--gguf` | Q8_0 GGUF base 5B | lean (~5.4 GB), near-lossless; the standard base |
+| `--max-side` | **1280** | render at **720p vertical = 720×1280 (9:16), the YouTube Shorts spec.** Wan rounds to the /32 grid so the true render is **704×1280** — the 5B's *native portrait bucket*. **Feed a 9:16 image** (or crop to 9:16) so `--max-side 1280` yields 704×1280; a wider crop (e.g. 832×1216) gives 864×1280 — fine to render but **scale/crop the output to 720×1280 for the actual Short**. Never go below 720p (see gotchas). |
+| `--frames` | **65** (or 49) | VRAM-safe; **73+ spills to system RAM and thrashes** (one 73f took 36 min) |
+| `--steps` | **30** | base wants ~30–50; 20 also works. Steps are *not* the reliability lever |
+| `--cfg` | **6** | sweet spot for base. 7–10 = tighter adherence but can over-cook/over-still; FastWan distill = cfg 1 |
+| `--count N` | 5–12 | **render N seeds in ONE model load** — the real speed win (amortizes the ~50 s load) |
+| `--interpolate` | **omit (off)** | render RAW at 24 fps; **RIFE in POST after picking keepers** (don't burn it on rejects) |
+| loop | default = seamless loop; `--no-loop` | use `--no-loop` for one-way reveals that end in a new pose; default loop for motion that returns |
+
+Output of a `--count N` run is `<name>_0.mp4 … <name>_(N-1).mp4`, fresh random seed each.
+
+---
+
+## The result we're looking for
+
+A clip is a **keeper** when ALL of these hold:
+- **Anime style** — clean 2D/cel-shaded, no realism bleed.
+- **Identity = her** — the character renders as *herself* (the input image carries this; verify it
+  didn't drift).
+- **In-character motion** — the movement and expression fit her personality (Mira: gentle,
+  effortless, soft genuine smile — not performative).
+- **Right amount of movement** — clearly alive, not frozen; not so much it distorts or drifts.
+- **Locks held** — head/upper-body (and any anchored limb) stay put while the intended part moves.
+- **No distortion** — clean hands/feet/legs/face, no melting, no extra limbs.
+- **Subtle natural breast jiggle** consistent with the motion.
+
+---
+
+## Workflow
+
+1. **Read** `characters/<name>.md` for personality.
+2. **Look at the image** — note pose and what can plausibly move; pick ONE motion.
+3. **Build** the prompt + negative (sections above), personality-aligned.
+4. **Render a seed sweep**: `--count 5–12` (one load) at the recipe settings, **no RIFE**.
+5. **Review the RAW clips** in playback (motion is temporal — the score/strips only catch
+   frozen/broken ones; you/the user judge the feel). Pick keepers.
+6. **Interpolate the keepers in post** (`--interpolate 2` → 48 fps, or RIFE-v4.6 to 60 fps; YouTube
+   caps at 60). Then they're Short-ready.
+
+---
+
+## Hard-won technical gotchas (do not relearn these)
+
+- **720p ONLY, and 720p vertical = 720×1280 (9:16) for Shorts.** TI2V-5B is trained at
+  704×1280 / 1280×704; the on-/32-grid render for a 9:16 image is **704×1280** (≈720×1280). That's
+  both the Shorts spec AND the model's native bucket — use a 9:16 input. Rendering **below ~720p
+  makes motion chaotic** (the head churns; head-region motion blows up). For a 480p *file*, render
+  720p and **downscale the output** — never generate at 480p.
+- **Frame ceiling 65** (49 fine). 73+ spills to system RAM → severe thrash. Use 4n+1 counts.
+- **Quant ≠ speed.** At 720p the step time is attention-bound, so int8/nf4/Q8/Q4 all render at ~the
+  same s/it — quant only changes VRAM/fidelity. So **iterate on Q8, not Q4** (no speed gain from Q4).
+- **TeaCache (`--teacache`) is a no-op at ≤20 steps** and at strict thresholds; it only triggers
+  around threshold ~0.2 + 30+ steps, and *then it tames motion ~30%*. Since motion is the goal,
+  leave it OFF. The real speed lever is **`--count`** (amortize the model load) and fewer steps.
+- **Seeds are a lottery.** Same prompt + different seeds → very different motion/quality. Always
+  sweep seeds (`--count`); a bad take is usually the seed, not the prompt.
+- **Token order matters** — front-load the subject + the critical locks.
+- **Don't trust still-frame QC for motion.** Use playback + the objective motion score
+  (`cache_test/verify_clip.py`: overall / head-region / body-region / end-stillness).
+- **FastWan distill** (`D:\ai-music\fastwan`, run via `output/mira_shorts_pool/cache_test/fastwan_gen.py`
+  `--model fastwan`) renders in 4–6 steps @ cfg 1 (UniPC, flow_shift 5) — fast, but the project's
+  earlier verdict was distill quality < base; use base (`--gguf`) for final quality.
+
+---
+
+## Example (Mira, sitting → slow leg-open, this session's recipe)
+
+Prompt (anime-locked, Mira-aligned, effortless-sexy, definite motion + locks + jiggle):
+> Anime style, 2D cel-shaded anime illustration, clean anime lineart. An anime girl sits upright on
+> dry beach sand, knees raised and drawn together, calm and quietly confident with a soft inviting
+> expression. Slowly and sensually she lets her knees relax and part open into a comfortable spread,
+> an unhurried alluring continuous movement from the first frame to the last, her bare feet sliding a
+> short way apart and settling flat. Effortlessly sexy without trying. Her head, face and upper body
+> stay calm and still, her hips planted; her eyes stay perfect, fixed and unchanged — they do not
+> move, shift, cross or distort, her gaze holds steady. Only her legs move, slow and graceful. Her
+> soft full breasts bounce and jiggle with natural weight and momentum, the soft tissue swaying and
+> following through with each movement and breath and settling under gravity. Warm
+> grounded sensual mood, undistorted face, clean correct anatomy, sharp and stable. Static shot,
+> fixed locked-off camera, background still.
+
+Settings: `--gguf --max-side 1280 --frames 65 --steps 30 --cfg 6 --count 5` (no `--interpolate`).

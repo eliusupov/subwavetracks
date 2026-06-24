@@ -38,15 +38,20 @@ PROFILES = [
 VOCAL_LORA_SCALE = 0.403   # vocal sweet spot (instrumental uses yaml lora.scale = 0.353)
 
 
-def run_take(profile: str, kind: str, seed: int, out_dir: Path, idx: int, total: int) -> bool:
+def run_take(profile: str, kind: str, seed: int, out_dir: Path, idx: int, total: int, no_lora: bool = False) -> bool:
     cmd = [PY_ACE15, ACE15, profile, "--seed", str(seed), "--out-dir", str(out_dir)]
     env = os.environ.copy()
     env["PYTHONUTF8"] = "1"
     if kind == "instrumental":
         cmd.append("--instrumental")                       # force instrumental @ yaml scale (0.353)
+        if no_lora:
+            cmd.append("--no-lora")                        # base DiT only
     else:
         env["ALLOW_VOCALS"] = "1"                          # let the profile sing
-        cmd += ["--lora-scale", str(VOCAL_LORA_SCALE)]     # vocal sweet spot 0.403
+        if no_lora:
+            cmd.append("--no-lora")                        # base DiT only (overrides scale)
+        else:
+            cmd += ["--lora-scale", str(VOCAL_LORA_SCALE)] # vocal sweet spot 0.403
     print(f"[{idx:2d}/{total}] {profile:28s} {kind:12s} seed={seed}", flush=True)
     return subprocess.run(cmd, cwd=str(REPO), env=env).returncode == 0
 
@@ -56,6 +61,7 @@ def main() -> None:
     ap.add_argument("--instr", type=int, default=2, help="instrumental takes per profile")
     ap.add_argument("--vocal", type=int, default=2, help="vocal takes per profile")
     ap.add_argument("--out-dir", default="output/mira_vol1")
+    ap.add_argument("--no-lora", action="store_true", help="disable the style LoRA (base DiT only) for ALL takes")
     args = ap.parse_args()
 
     out_dir = REPO / args.out_dir
@@ -66,7 +72,10 @@ def main() -> None:
 
     total = len(PROFILES) * (args.instr + args.vocal)
     print(f"Mira volume: {args.instr} instr + {args.vocal} vocal x {len(PROFILES)} profiles = {total} tracks")
-    print(f"Instrumental LoRA: yaml (0.353)  |  Vocal LoRA: {VOCAL_LORA_SCALE}")
+    if args.no_lora:
+        print("LoRA: DISABLED (base DiT only) for all takes")
+    else:
+        print(f"Instrumental LoRA: yaml (0.353)  |  Vocal LoRA: {VOCAL_LORA_SCALE}")
     print(f"Output: {out_dir}/ (instrumental/ + vocal/)\n")
 
     def have(d: Path, profile: str) -> int:
@@ -84,7 +93,7 @@ def main() -> None:
             need = max(0, target - have(d, profile))
             for _ in range(need):
                 idx += 1
-                if not run_take(profile, kind, random.randint(0, 2**31 - 1), d, idx, total):
+                if not run_take(profile, kind, random.randint(0, 2**31 - 1), d, idx, total, no_lora=args.no_lora):
                     print(f"FAILED [{idx}] {profile} {kind}", file=sys.stderr)
                     sys.exit(1)
 

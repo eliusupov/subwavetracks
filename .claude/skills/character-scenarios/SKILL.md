@@ -16,6 +16,10 @@ The user reviews and chooses (see hard rule); this skill produces the pool and s
 - **Non-blocking**: if they haven't picked yet, continue other pipeline work and ask for the pick.
 - **Personality must come through** — the scenarios + expression/lighting tags express HER vibe
   (per `characters/<name>.md`), not generic poses. (See the create-character skill's rules.)
+- **Flirtiness scaled to her** — work in her documented `### Flirtiness` level (every girl is a
+  little flirty; the degree is hers). For a subtle girl, a few of the 10 can carry one low-key
+  flirty cue (`inviting gaze`, `looking at viewer`, soft smile) — restrained, never overt; a bolder
+  girl can lean more playful/teasing. Don't make the whole pool flirty, and don't strip it out.
 
 ## Recipe (per character — read `characters/<name>.md`)
 

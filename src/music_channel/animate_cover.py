@@ -15,6 +15,13 @@ the higher-quality 14B (A14B) I2V because:
 Graduate to `Wan-AI/Wan2.2-I2V-A14B-Diffusers` (FP8 + offload) later if more motion fidelity
 is wanted and the VRAM is babysat.
 
+`--gguf` / `--4bit` load a SECOND 5B in addition: the GGUF transformer from
+`QuantStack/Wan2.2-TI2V-5B-GGUF` (same TI2V-5B architecture) via `from_single_file` +
+`GGUFQuantizationConfig`. `--gguf` = Q8_0 (~5.4 GB, ~int8-class VRAM, near-lossless); `--4bit` =
+Q4_K_M (~3.4 GB, ~nf4-class VRAM, best Q4 k-quant) and implies the GGUF engine on its own. The UMT5
+text encoder + fp32 VAE still come from the diffusers `MODEL` repo (the GGUF repo ships only the
+transformer). VRAM follows the matching bnb class for placement (resident; `--offload` for 121f).
+
 **Feed the RAW (pre-upscale) cover, not the x4 `_enhanced` PNG.** Wan renders at <=720p and
 just downscales anything bigger, so the Real-ESRGAN upscale is wasted before video; this hooks
 into the cover flow at the raw render stage. A huge input still works (it's resized here) -- it
@@ -72,6 +79,16 @@ MODEL = "Wan-AI/Wan2.2-TI2V-5B-Diffusers"
 # bf16 transformer produced by convert_wan_bf16.py -- loads ~10 GB instead of casting 19 GB of
 # fp32 on every run (which spiked RAM -> C: pagefile -> PC freeze). Falls back to the fp32 repo.
 BF16_TRANSFORMER = Path(r"D:\ai-music\wan-bf16\transformer")
+
+# GGUF TI2V-5B transformers (QuantStack/Wan2.2-TI2V-5B-GGUF). A SECOND 5B in addition to the bf16/bnb
+# one above -- the SAME TI2V-5B architecture, just a different quant. Loaded via `--gguf [q8|q4]`
+# through WanTransformer3DModel.from_single_file + GGUFQuantizationConfig; the UMT5 text encoder + fp32
+# VAE still come from the diffusers MODEL repo (the GGUF repo ships only the transformer).
+#   q8 = Q8_0   (~5.4 GB, ~int8-class VRAM)  -- near-lossless; default.
+#   q4 = Q4_K_M (~3.4 GB, ~nf4-class VRAM)   -- best Q4 (k-quant medium beats legacy Q4_0/Q4_1 + Q4_K_S).
+# VRAM follows the matching bnb class (q8->int8, q4->nf4) for placement (resident; --offload for 121f).
+GGUF_DIR = Path(r"D:\ai-music\wan-gguf")
+GGUF_FILES = {"q8": "Wan2.2-TI2V-5B-Q8_0.gguf", "q4": "Wan2.2-TI2V-5B-Q4_K_M.gguf"}
 
 # --- 14B (A14B) dual-expert I2V ----------------------------------------------------------------
 # Wan2.2-I2V-A14B: two ~14B experts (transformer=high-noise, transformer_2=low-noise), switched at
@@ -182,12 +199,20 @@ def _apply_cadence(frames: list, cadence: int) -> list:
     return [frames[(i // cadence) * cadence] for i in range(len(frames))]
 
 
+def _numbered(path: str, n: int) -> str:
+    """out.mp4 -> out_0.mp4 (suffix _N on the stem), matching art.py --count naming."""
+    p = Path(path)
+    return str(p.with_name(f"{p.stem}_{n}{p.suffix}"))
+
+
 def animate(image_path: str, out_path: str, prompt: str, seed: int | None, loop: bool,
             steps: int = STEPS, frames: int = NUM_FRAMES, max_side: int = MAX_SIDE,
             pingpong: bool = False, cadence: int = 1, interpolate: int = 1,
             negative: str | None = None, nf4: bool = False, int8: bool = False,
-            resident: bool = False, chain: int = 1, offload: bool = False) -> str:
-    guidance = GUIDANCE
+            resident: bool = False, chain: int = 1, offload: bool = False,
+            cfg: float | None = None, gguf: str | None = None,
+            teacache: bool = False, teacache_thresh: float = 0.03, count: int = 1):
+    guidance = GUIDANCE if cfg is None else cfg
     image = load_image(image_path)
     w, h = _fit_dims(*image.size, max_side=max_side)
     image = image.resize((w, h))
@@ -213,25 +238,48 @@ def animate(image_path: str, out_path: str, prompt: str, seed: int | None, loop:
 
     # --- Phase B: denoise with the bf16 transformer + fp32 VAE, no text encoder ---------------
     print("[animate_cover] phase B: loading transformer + vae, denoising...", flush=True)
-    if (BF16_TRANSFORMER / "config.json").exists():
-        src = str(BF16_TRANSFORMER)
+    if gguf:
+        # GGUF transformer (the second 5B). from_single_file reads the GGUF weights; the architecture
+        # config comes from the diffusers MODEL repo's transformer subfolder, and GGUFQuantizationConfig
+        # dequantizes each block to bf16 on the fly at compute time.
+        from diffusers import GGUFQuantizationConfig  # noqa: E402
+        gguf_path = GGUF_DIR / GGUF_FILES[gguf]
+        if not gguf_path.exists():
+            raise FileNotFoundError(
+                f"GGUF transformer not found at {gguf_path} -- download "
+                f"QuantStack/Wan2.2-TI2V-5B-GGUF ({GGUF_FILES[gguf]}) there first")
+        print(f"[animate_cover] loading GGUF transformer ({gguf}): {gguf_path.name}", flush=True)
+        transformer = WanTransformer3DModel.from_single_file(
+            str(gguf_path),
+            quantization_config=GGUFQuantizationConfig(compute_dtype=torch.bfloat16),
+            config=MODEL, subfolder="transformer", torch_dtype=torch.bfloat16)
     else:
-        src = MODEL
-    load_kw = {"torch_dtype": torch.bfloat16}
-    if nf4:
-        # 4-bit NF4 (bitsandbytes) -> transformer ~3 GB instead of ~10 GB, so full 720p x 121 frames
-        # (5 s) fits 16 GB VRAM and runs RESIDENT (no spill to system RAM). Same pattern as art.py/FLUX.
-        from diffusers import BitsAndBytesConfig  # noqa: E402
-        load_kw["quantization_config"] = BitsAndBytesConfig(
-            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16)
-    elif int8:
-        # 8-bit (bitsandbytes LLM.int8) -> transformer ~5 GB. Higher fidelity than NF4, still small
-        # enough to run RESIDENT and fit a full ~121-frame (5 s) 720p clip in 16 GB.
-        from diffusers import BitsAndBytesConfig  # noqa: E402
-        load_kw["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
-    transformer = (WanTransformer3DModel.from_pretrained(src, **load_kw)
-                   if src != MODEL else
-                   WanTransformer3DModel.from_pretrained(MODEL, subfolder="transformer", **load_kw))
+        if (BF16_TRANSFORMER / "config.json").exists():
+            src = str(BF16_TRANSFORMER)
+        else:
+            src = MODEL
+        load_kw = {"torch_dtype": torch.bfloat16}
+        if nf4:
+            # 4-bit NF4 (bitsandbytes) -> transformer ~3 GB instead of ~10 GB, so full 720p x 121 frames
+            # (5 s) fits 16 GB VRAM and runs RESIDENT (no spill to system RAM). Same pattern as art.py/FLUX.
+            from diffusers import BitsAndBytesConfig  # noqa: E402
+            load_kw["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16)
+        elif int8:
+            # 8-bit (bitsandbytes LLM.int8) -> transformer ~5 GB. Higher fidelity than NF4, still small
+            # enough to run RESIDENT and fit a full ~121-frame (5 s) 720p clip in 16 GB.
+            from diffusers import BitsAndBytesConfig  # noqa: E402
+            load_kw["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
+        transformer = (WanTransformer3DModel.from_pretrained(src, **load_kw)
+                       if src != MODEL else
+                       WanTransformer3DModel.from_pretrained(MODEL, subfolder="transformer", **load_kw))
+    if teacache:
+        # First Block Cache (TeaCache family): reuse the cached block residual when the first
+        # transformer block's relative change between steps < threshold. Lower thresh = STRICTER
+        # (fewer skips, higher fidelity). Native in diffusers; no model-specific coeffs needed.
+        from diffusers import FirstBlockCacheConfig  # noqa: E402
+        transformer.enable_cache(FirstBlockCacheConfig(threshold=teacache_thresh))
+        print(f"[animate_cover] TeaCache (FirstBlockCache) ON, relative threshold={teacache_thresh}", flush=True)
     vae = AutoencoderKLWan.from_pretrained(MODEL, subfolder="vae", torch_dtype=torch.float32)
     vae.enable_tiling()  # tile the fp32 VAE encode+decode so 720p x 81 frames fits 16 GB VRAM
     pipe = WanImageToVideoPipeline.from_pretrained(
@@ -249,8 +297,8 @@ def animate(image_path: str, out_path: str, prompt: str, seed: int | None, loop:
         # spills gracefully to system RAM instead (slow, but completes). bnb-quant + offload works
         # (proven on the 14B dual-expert). The 5B is small, so the activation spill won't freeze RAM.
         pipe.enable_model_cpu_offload()
-    elif nf4 or int8 or resident:
-        # quantized (NF4/int8) or explicitly-resident bf16: keep the whole pipe on the GPU (faster,
+    elif nf4 or int8 or gguf or resident:
+        # quantized (NF4/int8/GGUF) or explicitly-resident bf16: keep the whole pipe on the GPU (faster,
         # no CPU<->GPU shuttle). Frame ceiling is the VRAM limit per quant -- OOM => lower --frames.
         pipe.to("cuda")
     else:
@@ -268,54 +316,66 @@ def animate(image_path: str, out_path: str, prompt: str, seed: int | None, loop:
     if negative_prompt_embeds is not None:
         base_kw["negative_prompt_embeds"] = negative_prompt_embeds.to("cuda")
     pe = prompt_embeds.to("cuda")
-    gen = None if seed is None else torch.Generator(device="cuda").manual_seed(seed)
-
-    # Chaining: render `chain` back-to-back segments, each starting from the PREVIOUS segment's last
-    # frame, to exceed the single-gen ~5 s frame ceiling. The FINAL (or only) segment conditions its
-    # last frame back to the cover (last_image=cover) so the concatenated clip still loops. Identity
-    # can drift across segments (each re-generates from a generated frame) -- the cost of going past
-    # one gen. chain=1 == the original single-clip behaviour.
+    # --count N: render N clips back-to-back reusing the LOADED pipe (no model reload between),
+    # each a fresh random seed -> the right way to sweep seeds (the ~50s model load dominates a
+    # single render). count==1 keeps the exact original behaviour + output name.
+    n_frames = frames  # preserve the int frame count; `frames` gets reused as the list below
     cover = image
-    seg_frames_all: list = []
-    cur_init = cover
-    for seg in range(chain):
-        seg_kw = dict(base_kw)
-        if loop and not pingpong and seg == chain - 1:
-            seg_kw["last_image"] = cover  # close the loop on the last (or only) segment
-        out = pipe(
-            image=cur_init,
-            prompt_embeds=pe,
-            height=h,
-            width=w,
-            num_frames=frames,
-            guidance_scale=guidance,
-            num_inference_steps=steps,
-            generator=gen,
-            output_type="pil",
-            **seg_kw,
-        ).frames[0]
-        seg_frames_all.extend(out if seg == 0 else out[1:])  # drop dup first frame on later segs
-        cur_init = out[-1]
-        if chain > 1:
-            print(f"[animate_cover] chain seg {seg + 1}/{chain}: +{len(out)} frames "
-                  f"(total {len(seg_frames_all)})", flush=True)
-    frames = seg_frames_all
+    outputs: list[str] = []
+    for c in range(count):
+        if count == 1:
+            cur_seed = seed
+        else:
+            cur_seed = (seed + c) if seed is not None else (torch.seed() & 0x7FFFFFFF)
+        gen = None if cur_seed is None else torch.Generator(device="cuda").manual_seed(cur_seed)
+
+        # Chaining: render `chain` back-to-back segments, each starting from the PREVIOUS segment's
+        # last frame, to exceed the single-gen ~5 s frame ceiling. The FINAL (or only) segment
+        # conditions its last frame back to the cover (last_image=cover) so the clip still loops.
+        seg_frames_all: list = []
+        cur_init = cover
+        for seg in range(chain):
+            seg_kw = dict(base_kw)
+            if loop and not pingpong and seg == chain - 1:
+                seg_kw["last_image"] = cover  # close the loop on the last (or only) segment
+            out = pipe(
+                image=cur_init,
+                prompt_embeds=pe,
+                height=h,
+                width=w,
+                num_frames=n_frames,
+                guidance_scale=guidance,
+                num_inference_steps=steps,
+                generator=gen,
+                output_type="pil",
+                **seg_kw,
+            ).frames[0]
+            seg_frames_all.extend(out if seg == 0 else out[1:])  # drop dup first frame on later segs
+            cur_init = out[-1]
+            if chain > 1:
+                print(f"[animate_cover] chain seg {seg + 1}/{chain}: +{len(out)} frames "
+                      f"(total {len(seg_frames_all)})", flush=True)
+        clip_frames = seg_frames_all
+
+        if pingpong:
+            # mirror: forward + reverse (minus shared endpoints) -> seamless gesture loop, free.
+            clip_frames = list(clip_frames) + list(clip_frames[-2:0:-1])
+        clip_frames = _apply_cadence(clip_frames, cadence)  # anime on-twos/threes stepping
+
+        out_c = out_path if count == 1 else _numbered(out_path, c)
+        Path(out_c).parent.mkdir(parents=True, exist_ok=True)
+        export_to_video(clip_frames, out_c, fps=FPS)
+        outputs.append(out_c)
+        tag = f" (seed {cur_seed})" if cur_seed is not None else ""
+        print(f"[animate_cover] clip {c + 1}/{count} -> {out_c}{tag}", flush=True)
 
     del pipe, vae, transformer
     _free()
 
-    if pingpong:
-        # mirror: forward + reverse (minus the shared endpoints) -> seamless gesture loop, no
-        # extra generation cost (just frame duplication at export time).
-        frames = list(frames) + list(frames[-2:0:-1])
-
-    frames = _apply_cadence(frames, cadence)  # anime on-twos/threes stepping (post-process)
-
-    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    export_to_video(frames, out_path, fps=FPS)
-    rife_interpolate(out_path, interpolate)  # optional RIFE smoothing (no-op if interpolate<=1)
-    print(f"Wrote {out_path}", flush=True)
-    return out_path
+    for out_c in outputs:  # RIFE after the pipe is freed (clean VRAM for the Vulkan interpolator)
+        rife_interpolate(out_c, interpolate)  # no-op if interpolate<=1
+        print(f"Wrote {out_c}", flush=True)
+    return outputs[0] if count == 1 else outputs
 
 
 def animate_14b(image_path: str, out_path: str, prompt: str, seed: int | None, loop: bool,
@@ -432,7 +492,8 @@ def loaded_models() -> list[str]:
 
 def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
              steps: int = STEPS, frames: int = NUM_FRAMES, max_side: int = MAX_SIDE,
-             pingpong: bool = False, cadence: int = 1, interpolate: int = 1) -> None:
+             pingpong: bool = False, cadence: int = 1, interpolate: int = 1,
+             gguf: str | None = None) -> None:
     """Fire a detached one-shot Task Scheduler job (evict LLM -> animate -> reload), like
     gen_image.py. Survives this session dying when its LLM unloads ~1s after dispatch."""
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -443,7 +504,7 @@ def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
     params = {"image": str(Path(image).resolve()), "out": str(Path(out).resolve()),
               "prompt": prompt, "seed": seed, "loop": loop,
               "steps": steps, "frames": frames, "max_side": max_side, "pingpong": pingpong,
-              "cadence": cadence, "interpolate": interpolate,
+              "cadence": cadence, "interpolate": interpolate, "gguf": gguf,
               "task_name": task_name, "log": str(log_path)}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
@@ -493,7 +554,8 @@ def work(params_file: str) -> None:
                     params["seed"], loop=params["loop"],
                     steps=params.get("steps", STEPS), frames=params.get("frames", NUM_FRAMES),
                     max_side=params.get("max_side", MAX_SIDE), pingpong=params.get("pingpong", False),
-                    cadence=params.get("cadence", 1), interpolate=params.get("interpolate", 1))
+                    cadence=params.get("cadence", 1), interpolate=params.get("interpolate", 1),
+                    gguf=params.get("gguf"))
             ok = Path(params["out"]).exists()
         except Exception:
             import traceback
@@ -526,9 +588,18 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--no-loop", action="store_true", help="open-ended forward clip (no first==last loop)")
     ap.add_argument("--steps", type=int, default=STEPS, help=f"denoise steps (default {STEPS})")
+    ap.add_argument("--cfg", type=float, default=None,
+                    help=f"classifier-free guidance scale for the 5b path (default {GUIDANCE})")
     ap.add_argument("--frames", type=int, default=NUM_FRAMES, help=f"frame count (default {NUM_FRAMES})")
     ap.add_argument("--max-side", type=int, default=MAX_SIDE,
                     help=f"long-side render resolution (default {MAX_SIDE}; lower = faster test)")
+    ap.add_argument("--count", type=int, default=1,
+                    help="render N clips in one run, each a fresh random seed, WITHOUT reloading the "
+                         "model between them (out.mp4 -> out_0.mp4, out_1.mp4 ...). Best for seed sweeps")
+    ap.add_argument("--teacache", action="store_true",
+                    help="enable First Block Cache (TeaCache family) to skip redundant steps -> faster")
+    ap.add_argument("--teacache-thresh", type=float, default=0.03,
+                    help="relative threshold for TeaCache; lower = STRICTER (fewer skips, higher fidelity)")
     ap.add_argument("--pingpong", action="store_true",
                     help="mirror-loop (forward+reverse) instead of first==last conditioning -- use "
                          "for one-way gestures (hair-play) that don't return to the start on their own")
@@ -544,6 +615,14 @@ def main() -> None:
     ap.add_argument("--int8", action="store_true",
                     help="8-bit (bitsandbytes) quantize the transformer (~10GB->5GB) -- higher fidelity "
                          "than --nf4, still fits a full ~121-frame 5s clip resident. Don't combine with --nf4")
+    ap.add_argument("--gguf", action="store_true",
+                    help="5b only: load the Q8_0 GGUF transformer (QuantStack/Wan2.2-TI2V-5B-GGUF, "
+                         f"{GGUF_FILES['q8']}) instead of the bf16/bnb one -- a separate 5B in addition, "
+                         "~int8-class VRAM (resident, --offload for full 121f). Don't combine with --nf4/--int8")
+    ap.add_argument("--4bit", dest="gguf_q4", action="store_true",
+                    help="5b only: load the Q4_K_M GGUF transformer (best Q4 k-quant, "
+                         f"{GGUF_FILES['q4']}) -- implies the GGUF engine at 4-bit, ~nf4-class VRAM. "
+                         "Smaller/faster than --gguf (Q8) at some fidelity cost. Don't combine with --nf4/--int8")
     ap.add_argument("--resident", action="store_true",
                     help="force the (unquantized bf16) pipe fully onto the GPU instead of CPU offload "
                          "-- faster, but only ~49-61 frames fit at 720p; pair with --chain for longer clips")
@@ -573,10 +652,15 @@ def main() -> None:
         return
     if not args.image or not args.out:
         ap.error("--image and --out are required")
+    # --4bit implies the GGUF engine at Q4_K_M; --gguf alone = Q8_0. None = the bf16/bnb path.
+    gguf = "q4" if args.gguf_q4 else ("q8" if args.gguf else None)
+    if gguf and (args.nf4 or args.int8):
+        ap.error("--gguf/--4bit is its own quant; don't combine with --nf4/--int8")
     if args.dispatch:
         dispatch(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                  steps=args.steps, frames=args.frames, max_side=args.max_side,
-                 pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate)
+                 pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate,
+                 gguf=gguf)
     elif args.arch == "14b":
         animate_14b(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                     steps=(args.steps if args.steps != STEPS else None), frames=args.frames,
@@ -589,7 +673,9 @@ def main() -> None:
                 steps=args.steps, frames=args.frames, max_side=args.max_side,
                 pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate,
                 negative=args.negative, nf4=args.nf4,
-                int8=args.int8, resident=args.resident, chain=args.chain, offload=args.offload)
+                int8=args.int8, resident=args.resident, chain=args.chain, offload=args.offload,
+                cfg=args.cfg, gguf=gguf, teacache=args.teacache, teacache_thresh=args.teacache_thresh,
+                count=args.count)
 
 
 if __name__ == "__main__":

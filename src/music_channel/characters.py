@@ -77,6 +77,25 @@ def hashtags(name: str) -> list[str]:
     return out
 
 
+def render_recipe(name: str) -> dict:
+    """Her locked render recipe for `art.py --character <name> --engine wai`:
+    {lora_path, lora_scale, cfg, steps} parsed from the sheet's profile block. Returns {} if the
+    sheet sets no `lora_path` (then --character only appends image_tags, the original behavior).
+    Loading her LoRA at her scale is what makes --character render her as HERSELF, not just tagged."""
+    p = profile(name)
+    path = p.get("lora_path", "").strip()
+    if not path:
+        return {}
+    recipe: dict = {"lora_path": path}
+    if p.get("lora_scale", "").strip():
+        recipe["lora_scale"] = float(p["lora_scale"])
+    if p.get("cfg", "").strip():
+        recipe["cfg"] = float(p["cfg"])
+    if p.get("steps", "").strip():
+        recipe["steps"] = int(p["steps"])
+    return recipe
+
+
 def display_name(name: str) -> str:
     """Her display name (the `name:` field; falls back to the capitalized slug)."""
     return profile(name).get("name", name.capitalize()).strip()

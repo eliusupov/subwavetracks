@@ -79,8 +79,14 @@ LORA_ANIME = "alfredplpl/flux.1-dev-modern-anime-lora"
 LORA_ANIME_FILE = "modern-anime-lora_diffusers.safetensors"
 LORA_NSFW = "Heartsync/Flux-NSFW-uncensored"
 LORA_NSFW_FILE = "lora.safetensors"
-UPSCALE_REPO = "Comfy-Org/Real-ESRGAN_repackaged"
-UPSCALE_FILE = "RealESRGAN_x4plus.safetensors"
+# Real-ESRGAN upscaler models (spandrel auto-detects the architecture from the file).
+# DEFAULT = anime6b: purpose-built for anime line art, ~3.7x fewer params than the general x4plus
+# -> better quality on our anime girls AND faster. 'general' kept for photographic content.
+UPSCALE_MODELS = {
+    "anime6b": ("ximso/RealESRGAN_x4plus_anime_6B", "RealESRGAN_x4plus_anime_6B.pth"),
+    "general": ("Comfy-Org/Real-ESRGAN_repackaged", "RealESRGAN_x4plus.safetensors"),
+}
+UPSCALE_MODEL = "anime6b"   # project-wide default (override per-run with --upscale-model)
 # SDXL renders at 720p 1280x720 (16:9, divisible by 8) -- ~0.92MP, just UNDER SDXL's
 # 1024x1024 (~1.05MP) native area, so it sidesteps the duplicated/stretched-subject
 # native-bucket artifacts AND keeps the generation-time VRAM peak low (SDXL holds
@@ -105,6 +111,10 @@ SDXL_GUIDANCE = 7.0
 SDXL_HIGH_NOISE_FRAC = 0.8  # base handles steps [0, 0.8), refiner finishes [0.8, 1.0)
 ANIME_STEPS = 50            # wai: DPM++ 2M Karras, 50 steps per user
 WAI_GUIDANCE = 8.0          # wai-specific CFG (kept separate so sdxl/DreamShaper stays at SDXL_GUIDANCE)
+# Set by main() when --character names a girl whose sheet carries a render recipe (lora_path[+
+# lora_scale]); read by _load_wai() to attach her LoRA UNet-only. Empty => plain wai (default,
+# unchanged for cover_art/auto_cover). cfg/steps from the recipe override WAI_GUIDANCE/ANIME_STEPS.
+_CHAR_RECIPE: dict = {}
 # Animagine XL 3.1 recommended negatives (quality tags + anatomy); applied by _run_sdxl in
 # addition to NEGATIVE_CORE. The generic SDXL refiner is NOT used -- it degrades quality on
 # fine-tuned checkpoints like Animagine.
@@ -119,13 +129,15 @@ NEGATIVE = f"{NEGATIVE_TEXT}, {NEGATIVE_CORE}"
 NEGATIVE_SDXL = f"{NEGATIVE_CORE}, {SDXL_NEGATIVE_EXTRA}"
 
 
-def _load_upscaler(device: str = "cuda"):
-    """Load the Real-ESRGAN model (spandrel). Cheap (~67MB) but still worth doing ONCE
-    per batch rather than per image -- see _apply_upscale."""
+def _load_upscaler(device: str = "cuda", model: str | None = None):
+    """Load the Real-ESRGAN model (spandrel auto-detects the arch). Cheap but worth doing ONCE
+    per batch rather than per image -- see _apply_upscale. `model` -> a key of UPSCALE_MODELS
+    (default UPSCALE_MODEL = anime6b)."""
     from huggingface_hub import hf_hub_download
     from spandrel import ModelLoader
 
-    weights = hf_hub_download(UPSCALE_REPO, UPSCALE_FILE)
+    repo, fname = UPSCALE_MODELS[model or UPSCALE_MODEL]
+    weights = hf_hub_download(repo, fname)
     model = ModelLoader(device=device).load_from_file(weights)
     model.eval()
     return model
@@ -364,6 +376,25 @@ def _load_anime(model_id: str):
     return pipe
 
 
+def _load_wai():
+    """wai-engine loader. Loads WAI, then -- if a character recipe is active (`art.py --character`
+    with a `lora_path` in her sheet) -- attaches HER trained LoRA UNet-only at her scale, so
+    --character renders her as herself (her trained identity), not merely her text tags. This is
+    what makes the --character path on-recipe. No active recipe => plain WAI (unchanged)."""
+    pipe = _load_anime(MODEL_WAI)
+    lora = _CHAR_RECIPE.get("lora_path")
+    if lora:
+        from safetensors.torch import load_file
+        sd = load_file(lora)
+        # UNet-only: kohya SDXL LoRAs with a trained text encoder crash diffusers (char playbook).
+        unet = {k: v for k, v in sd.items() if k.startswith("lora_unet")}
+        scale = _CHAR_RECIPE.get("lora_scale", 1.5)
+        pipe.load_lora_weights(unet, adapter_name="char")
+        pipe.set_adapters(["char"], adapter_weights=[scale])
+        print(f"[art][wai] character LoRA UNet-only @ {scale} ({len(unet)}/{len(sd)} keys) <- {lora}")
+    return pipe
+
+
 def _load_flux_anime():
     """FLUX.1-dev + modern anime LoRA + NSFW unlock LoRA, stacked via PEFT adapter API.
     Reuses _load_flux() (NF4 transformer + T5 already GPU-resident), then loads both LoRAs."""
@@ -406,7 +437,7 @@ ENGINES = {
     "flux":       (_load_flux,       _run_flux,       FLUX_WIDTH, FLUX_HEIGHT),
     "flux-anime": (_load_flux_anime, _run_flux_anime, FLUX_WIDTH, FLUX_HEIGHT),
     "sdxl":       (_load_sdxl,       _run_sdxl,       WIDTH, HEIGHT),
-    "wai":        (lambda: _load_anime(MODEL_WAI),    _run_anime, WIDTH, HEIGHT),
+    "wai":        (_load_wai,                         _run_anime, WIDTH, HEIGHT),
 }
 
 
@@ -591,7 +622,7 @@ def _parse_res(ap, flag: str, s: str) -> tuple[int, int]:
 
 
 def main() -> None:
-    global ANIME_STEPS
+    global ANIME_STEPS, WAI_GUIDANCE, _CHAR_RECIPE, UPSCALE_MODEL
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt", action="append")
     ap.add_argument("--out", action="append", required=True)
@@ -631,6 +662,9 @@ def main() -> None:
                           "forward pass (one forward per tile across the N frames). ~Nx fewer "
                           "cuda syncs -- speeds up upscaling many video frames. VRAM scales with "
                           "N; 2-4 fits the 16GB 4080. Default 1 (one frame at a time)")
+    ap.add_argument("--upscale-model", choices=sorted(UPSCALE_MODELS), default=UPSCALE_MODEL,
+                     help=f"Real-ESRGAN model for the x4 upscale (default {UPSCALE_MODEL}: best for "
+                          "anime line art + faster; 'general' = RealESRGAN_x4plus for photos)")
     ap.add_argument("--steps", type=int,
                      help=f"override the inference step count for the wai/anime SDXL engines "
                           f"(default {ANIME_STEPS}); no effect on flux/sdxl")
@@ -651,6 +685,7 @@ def main() -> None:
                      help="how far to drift from the init image: 0 = identical, 1 = ignore it. "
                           "Default 0.35 (keeps composition, cleans/sharpens)")
     args = ap.parse_args()
+    UPSCALE_MODEL = args.upscale_model   # all upscale call sites read this global
 
     if args.steps is not None:
         if args.steps < 1:
@@ -695,8 +730,24 @@ def main() -> None:
         ap.error("--out-res does not apply to img2img (--init-image)")
 
     if args.character:
-        # Append the character's personality tags to every prompt. Pulled live from her
-        # characters/<name>.md profile -- the single source of truth, no copy in this file.
+        # The girl is the brand: load her actual identity, not just her words. If her sheet carries
+        # a render recipe (lora_path[, lora_scale, cfg, steps]) AND we're on the wai engine, attach
+        # her LoRA (UNet-only @ her scale) and apply her cfg/steps so --character renders her as
+        # HERSELF. No recipe, or a non-wai engine, => tags-only (the original behavior, preserved).
+        recipe = characters.render_recipe(args.character)
+        if recipe.get("lora_path") and args.engine == "wai":
+            _CHAR_RECIPE = recipe                       # _load_wai() reads this to attach the LoRA
+            if "cfg" in recipe:
+                WAI_GUIDANCE = recipe["cfg"]            # her CFG overrides the wai default (8 -> her 7)
+            if "steps" in recipe and args.steps is None:
+                ANIME_STEPS = recipe["steps"]           # explicit --steps still wins
+            print(f"[art] --character {args.character}: LoRA @ {recipe.get('lora_scale', 1.5)} "
+                  f"UNet-only, cfg {WAI_GUIDANCE}, steps {ANIME_STEPS}")
+        elif recipe.get("lora_path"):
+            print(f"[art] note: --character {args.character} has a LoRA recipe but --engine "
+                  f"{args.engine} can't use it; appending her text tags only "
+                  f"(use --engine wai to render her identity)")
+        # Always append her personality tags too (single source of truth in her sheet).
         tags = characters.image_tags(args.character)
         if tags:
             args.prompt = [f"{p}, {tags}" for p in args.prompt]

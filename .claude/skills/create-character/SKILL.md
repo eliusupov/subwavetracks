@@ -92,6 +92,17 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    recipe is a lost recipe (you'll re-tune from scratch). Also record there that
    `art.py --engine wai` is **off-recipe** (hardcodes CFG 8, loads no LoRA) so future renders use
    her sheet's recipe, not bare `--engine wai`.
+10. **Every girl is a little flirty — but SCALED to her personality (some more, some less).** The
+    girls are an attractive draw; that's the brand. So each girl carries flirtiness, but the
+    **degree and flavor are derived from her temperament**, never bolted on uniformly. Document a
+    `### Flirtiness` subsection in her sheet: her **level** (subtle / moderate / overt) and **how it
+    shows** across (a) photos — expression/gaze/pose tags, (b) motion — winks/glances, (c)
+    copy/captions — tone. A calm "comfort" girl is **subtly, warmly alluring** ("never trying," a
+    soft knowing smile, gaze held a beat, the occasional flirty wink) — NOT sultry/explicit; a
+    bolder girl can be overtly playful/teasing. **Never push a girl past her character to force more
+    flirt.** This dial then flows into every render (`craft-image-prompt`, `character-scenarios`),
+    animation (`craft-motion-prompt`), and caption (`caption-character-short`) — at HER level. (Mira
+    = subtle/low–moderate; see `characters/mira.md → ### Flirtiness`.)
 
 ## The stages (see playbook for detail)
 

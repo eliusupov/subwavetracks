@@ -42,6 +42,12 @@ front-and-center and consistently *herself*.
   genre tags so the girl leads the tag list; `run_full_flow.py --character <name>` plumbs it
   through. New girls get the same `<slug>, <slug>smix` pair (slug = lowercase, alphanumeric only —
   no apostrophes; YouTube truncates a hashtag at the first non-alphanumeric char).
+- **Every girl is a little flirty — SCALED to her personality** (some more, some less; the girls
+  are an attractive draw, that's part of the brand). Each `characters/<name>.md` documents a
+  `### Flirtiness` level (subtle / moderate / overt) + how it shows in photos/motion/copy; it flows
+  into every render, animation, and caption **at her level** — derived from her temperament, never
+  bolted on uniformly or pushed past her character. Mira = subtle/low–moderate (soft knowing smile,
+  gaze held a beat, the occasional flirty wink).
 
 ### Environment (venvs on D:)
 
@@ -133,7 +139,7 @@ First genre: **vaporwave** — trained + validated (LoRA `D:\ai-music\lora\vapor
 - **`flux`** (default): FLUX.1-dev NF4-quantized, GPU-resident, 28 steps, `true_cfg_scale=4.0`, ~90-100s/image. Render: 1920×1088. Gated HF repo (accept license once).
 - **`sdxl`**: DreamShaper XL + refiner. Faster, ungated. Render: 1280×720.
 
-Both pass through Real-ESRGAN x4 upscale (tiled 512px — VRAM-capped, ~3.5GB peak). Generator must be freed before upscaler loads — they can't co-reside in 16GB.
+Both pass through Real-ESRGAN x4 upscale (tiled 512px — VRAM-capped, ~3.5GB peak). Generator must be freed before upscaler loads — they can't co-reside in 16GB. **Upscaler model default = `anime6b` (`RealESRGAN_x4plus_anime_6B`, repo `ximso/...`) — purpose-built for our anime art + ~3.7× lighter (faster) than the general model; `--upscale-model {anime6b,general}` to switch (`general` = `RealESRGAN_x4plus`, kept for photos). spandrel auto-detects the arch; registry `UPSCALE_MODELS` in art.py.**
 
 Key flags: `--square` (1024² for covers), `--render-res WxH`, `--out-res WxH` (post-upscale Lanczos resize), `--no-upscale`, `--input <path>` (upscale-only mode), `--upscale-batch N` (N=2 optimum for frame sequences, ~2× faster), `--init-image <path> --strength 0.35` (FLUX img2img, flux-only).
 
@@ -211,6 +217,48 @@ loudnorm I=−12:TP=−1:LRA=11 (two-pass)**.
 - `--no-zoom` / `--no-eq` to disable
 
 **`cover_art.py`**: retro HUD frame (white/blue/red/yellow, chamfered, Gundam-influenced). Renders 4K natively (`RENDER_SCALE=2`). Accents from cover pixels (`palette_from_image`; `--static-frame` for fixed). Flex-start tracklist: row spacing anchored to `REF_TRACKS=14`; divider+runtime pinned to column bottom. Outer BG: pure black `(0,0,0)`.
+
+### Character animation (still image → clip) — `animate_cover.py`
+
+Animate a character still into a short in-character anime clip (Wan 2.2 **TI2V-5B**, I2V). **Full
+method + all prompting knowledge: the `animate-character` skill** (prompt-text-only helper:
+`craft-motion-prompt`). The invaluable, hard-won essentials:
+
+- **Two inputs: an image + the character's PERSONALITY.** READ `characters/<name>.md` first and make
+  the motion/demeanor/expression fit her (Mira = calm/effortless/never-trying → gentle unhurried
+  motion, *her* kind of sexy is understated). Personality-blind prompts = generic, off-character.
+- **Render at 720p vertical = 720×1280 (9:16, the Shorts spec).** Wan rounds to the /32 grid →
+  **704×1280**, the 5B's *native portrait bucket*. Feed a **9:16 image** (`--max-side 1280`).
+  **The 5B is 720p-NATIVE — below ~720p motion goes chaotic** (head churns). 480p *file* = downscale
+  a 720p render, never generate at 480p.
+- **Proven recipe:** `--gguf` (Q8 base) `--max-side 1280 --frames 65 --steps 30 --cfg 6 --count N`,
+  **no `--interpolate`** (render raw; RIFE the keepers in post). `--frames` ceiling **65** (73+ spills
+  to RAM and thrashes). `--count N` = N seeds in ONE model load (the real speed win).
+- **Prompt construction:** (1) anime-lock prefix `Anime style, 2D cel-shaded anime illustration`;
+  (2) in-character demeanor; (3) ONE concrete motion as *body mechanics* + speed words; (4) **locks,
+  front-loaded** — head/upper-body/hips, the **mouth**, and **EYES MUST STAY PERFECT** ("eyes stay
+  perfect, fixed and unchanged, do not move/shift/cross/distort, gaze holds steady" — eyes are the #1
+  uncanny/identity-breaker; head movement warps them, so keep the head still); (5) **breast jiggle PHYSICS** — soft-body weight
+  + momentum + follow-through + settle ("soft full breasts bounce and jiggle with natural weight and
+  momentum, soft tissue following through and settling under gravity"), natural not exaggerated,
+  amplitude scaled to her vibe + the move's energy; (6) anti-realism + anti-distortion +
+  **eye-distortion** + anti-freeze negative.
+  The init image already carries the scene — **prompt only motion + locks**, don't re-describe.
+- **Movement amount:** subtle-to-moderate. Tension — big motion drifts/distorts; over-locking
+  ("stay still / small / moderate / comes to rest") FREEZES the whole clip. Fix: **definite** motion
+  verbs on the ONE moving part + **targeted locks** + name an **in-frame destination** (not "stop").
+  Verify objectively (frame-diff motion score: overall clearly >1, head-region LOW vs body HIGH) —
+  don't trust still frames (motion is temporal).
+- **Findings:** quant ≠ render speed at 720p (attention-bound; Q8 = best base, Q4 no faster);
+  **TeaCache is a no-op at ≤20 steps** (triggers ~0.2 + 30 steps, then tames motion ~30% — skip it);
+  **seeds are a lottery** (sweep with `--count`); token order is weighted (front-load); CFG 6 sweet
+  spot (7–10 over-stills, distilled FastWan = cfg 1, but distill quality < base).
+
+### Shorts (clip → alive dancing Short)
+
+**`clip_to_short.py`** (`.venv`, ffmpeg/ffprobe + librosa, CPU): turn ONE tiny Wan clip (~2.7s) into a full-length **dancing** YouTube Short by *editing* (Wan render is expensive — manufacture length/life from a clip we already have). Locked 2026-06-24 (Mira `selfie8_07_0`, "my-call @30%", 60fps). **Techniques reusable for any character-motion Short, not just dance.** Full doc: **`SHORTS_ANIMATION_PLAYBOOK.md`**; skill: **`animate-dance-short`**. Five locked ideas: (1) **interpolate to 96fps BEFORE speeding up** (`minterpolate=blend`; mci warps); (2) move = ease-in → slow bloom OUT → **accelerating SHARP thrust IN → hard stop** (sharp finish = powerful, not floaty; forward ≠ reverse); (3) **off-beat humanity** (durations off the beat grid + "lazy" variants, never a metronome); (4) **bigger/fewer motions**, tune count via wind-up speed (`--density`, 30%≈sweet spot) **NOT global speed**; (5) camera = **sub-pixel handheld drift** (2× oversample so it glides) + slow 5% push-in. Never design with global speed-up; `--speed` is a post-effect only. Output **60fps** (build moves at `-r 60`). **RENDER WAN AT TRUE 9:16** (720×1280 / 1080×1920) so no cropping is ever needed — 864×1280 is 27:40, NOT 9:16, and forces a crop/blur/bars hack. Finish at **4K vertical 2160×3840 via Real-ESRGAN x4** (YouTube tiers encode quality by resolution → cleaner playback even upscaled; beats Lanczos) using the **PIPED** `src/music_channel/shorts/upscale_4k.py` — decode mp4 in-process → upscale (anime6b, loaded once) → pipe raw frames to ffmpeg, **encoded by NVENC** (hardware HEVC) + source audio; **no PNG round-trip, no temp frames** (the old frame-file flow left the GPU idle waiting on 4K PNG encode). **NVENC is load-bearing:** software libx265 can't encode 4K as fast as the upscaler feeds it, so ffmpeg buffers the raw frames in **system RAM** (~9 GB RSS — *that* was the spill, NOT VRAM); NVENC's real-time hardware encoder drains the pipe so ffmpeg RAM stays flat (~0.8 GB). `BATCH=2` mandatory (`BATCH=3` = more in-flight frames = more system RAM). Masters → `output/mira_vol1/shorts/mira_short_NN_4k.mp4`. `--audio-start auto` picks the hottest section (RMS+onset). A move's peak is traversed twice (cut N off a peak = 2N motion frames). mci interp for fast clips, blend for slow.
+
+**Virtual camera (content-aware) + shot scenarios:** the camera is simulated in post (`src/music_channel/shorts/camera.py` — per-frame OpenCV affine: dolly/pan/roll + handheld tremor → crop 9:16), driven by the dance not a timeline: reframe ON POSE-ENDS; frequency by a LIKELIHOOD/restlessness model (not a hardcoded count; start/end padding; min-hold); framing by pose DEPTH (deep→full, shallow→tight); LOOP-AWARE (zoom in on forward / out on reverse); SNAP-MASKING (mask jarring boomerang reversals; island-fill bare ones). **Camera MUST fit composition** (never hang a still camera over a frozen subject). Same engine + knobs = different shots (selfie/model/performance/candid). Full module: `src/music_channel/shorts/` (build_dance.py, camera.py, upscale_4k.py, README, SESSION_KNOWLEDGE.md); docs: **`SHORTS_CAMERA_SCENARIOS.md`** + `SHORTS_ANIMATION_PLAYBOOK.md`.
 
 **`metadata.py`**: Jinja2 title (`… | Vol {{ volume }}`), tracklist + timestamps, hashtags, tags. One qwopus LLM call (intro blurb). `--character <name>` prepends the featured girl's personal hashtags (`#mira #mirasmix` + her personality-fit tags) ahead of the genre tags — the girls are the brand. See `youtube-metadata` skill.
 

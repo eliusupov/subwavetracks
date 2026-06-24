@@ -83,6 +83,7 @@ def download(ws: Path, redownload: bool):
         cmd = [
             sys.executable, "-m", "yt_dlp", "-f", "bestaudio",
             "-x", "--audio-format", "wav", "--no-playlist",
+            "--force-overwrites",   # else yt-dlp keeps an existing .wav (slice) instead of the full song
             "-o", str(out_dir / f"{stem}.%(ext)s"), f"ytsearch1:{query}",
         ]
         print(f"[build] {n:02d}/{len(TRACKS)} downloading: {query}")
