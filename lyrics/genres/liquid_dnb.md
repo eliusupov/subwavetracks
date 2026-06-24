@@ -38,6 +38,12 @@ Liquid lyrics live in **soul and longing**. The reliable, genre-true territory:
 The register is **yearning but not maudlin** — emotive and open, never whiny or melodramatic.
 Liquid earns its feeling through restraint. One true ache, sung simply, beats five dramatic ones.
 
+> **These themes are the emotional *world*, not a substitute for a real moment.** "Late-night
+> longing" is a mood, not a song. The song still has to be about ONE specific, recognizable human
+> experience inside that world — *texting an ex good morning out of habit; keeping their hoodie;
+> being the one who loves more* — said in plain, conversational language (see `LYRIC_CRAFT.md` §1–§2).
+> Atmosphere without a real, relatable experience is exactly the "pretty but pointless" trap.
+
 **Default stance:** first-person **woman to a "you"** — intimate, warm, a little exposed. Subtle
 flirtiness = a soft, knowing closeness, never a come-on.
 
