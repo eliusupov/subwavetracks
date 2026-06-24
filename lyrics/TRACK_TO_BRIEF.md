@@ -140,9 +140,16 @@ from YAML moods/themes. The same analysis powers it:
   are about, in the DJ girl's voice.
 - **Tags** → drawn from the inferred feel + genre, not from the static `moods`/`themes` lists.
 
-> **Scope now:** this file *documents* the metadata inference so it's designed-in. The code change to
-> `metadata.py` / `run_full_flow.py` (removing the `moods`/`themes` reads, sourcing from the
-> aggregate brief instead) happens in the wiring step alongside the lyrics wiring.
+> **Status:**
+> - **Description — WIRED (simple form).** `metadata.generate_description_blurb` now infers the
+>   YouTube description from the finished mix's **song titles** (each already lyric-derived) + genre +
+>   runtime, via QWOPUS — not the YAML `moods`/`themes`. Song titles are already per-song
+>   lyrics-derived (`name_tracks`).
+> - **Audio-feel aggregation — deferred (richer form).** Folding the *measured* aggregate feel
+>   (dominant key-mode → valence, mean brightness → texture, energy → intensity) into the
+>   description/title, and a fully song-inferred overall **title** + **tags**, is the richer version
+>   documented above. It needs the librosa aggregation wired into `metadata.py` and a decision on the
+>   cover↔title-word coupling. Left as a follow-up.
 
 ---
 

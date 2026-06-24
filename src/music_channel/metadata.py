@@ -9,6 +9,8 @@ profiles.load_genre. The title is templated (Jinja2: profile's `title_template`
 are fully deterministic too. Only the evocative intro paragraph asks the local
 LLM (qwopus by default, `--llm gemma`/`none` to fall back) — loaded then
 unloaded around that one call, same discipline as lyrics_llm's other callers.
+The blurb is inferred from the FINISHED mix's vibe — its actual songs (their
+lyric-derived titles) — not the profile's mood/theme lists (user, 2026-06-24).
 
 Usage (same track list + crossfade you gave video.py, plus its --out path):
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/metadata.py \
@@ -165,6 +167,10 @@ def main() -> None:
                          theme_override=args.title_theme)
     display = primary.get("display_name", primary.get("name", "music"))
 
+    # The intro blurb is inferred from the FINISHED mix's vibe — its actual songs (their
+    # lyric-derived titles) — not the profile's mood/theme lists (user, 2026-06-24). The song
+    # titles already come from each track's own lyrics (name_tracks), so they carry the mix's feel.
+    track_titles = [tm["title"] for tm in track_meta]
     blurb = None
     if args.llm != "none":
         model = {"qwopus": lyrics_llm.QWOPUS, "qwopus_fallback": lyrics_llm.QWOPUS_FALLBACK,
@@ -172,13 +178,12 @@ def main() -> None:
         lyrics_llm.load_model(model)
         try:
             blurb = lyrics_llm.generate_description_blurb(
-                display, moods, themes, total, len(tracks), seed=seed, model=model,
+                display, track_titles, total, len(tracks), seed=seed, model=model,
             )
         finally:
             lyrics_llm.unload_model(model)
     if not blurb:
-        mood_s = ", ".join(moods[:2]).lower() or "atmospheric"
-        blurb = f"I made this one for the late nights — {total} of {mood_s} {display.lower()}."
+        blurb = f"I made this one for the late nights — {total} of {display.lower()}."
 
     tags = build_tags(primary, moods, themes)
 

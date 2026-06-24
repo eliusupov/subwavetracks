@@ -44,5 +44,11 @@ so the model-facing prompt stays in sync.
   brightness→imagery, energy→arc (the full `TRACK_TO_BRIEF.md` mapping) needs lyrics written *after*
   selection + an ACE re-render of the picked instrumental — the deferred instrumental→lyrics→generate
   path. The signals are already extracted (`analyze_tracklist.py`, `profile_baker/features.py`).
-- **Mix metadata inference: in progress.** Inferring the YouTube title/description/tags from the
-  chosen songs (replacing `metadata.py`'s `moods`/`themes` reads) — see `TRACK_TO_BRIEF.md` §5.
+- **Mix description: WIRED.** The YouTube description blurb is now inferred from the *finished mix's
+  songs* — their lyric-derived titles — via QWOPUS, not the YAML `moods`/`themes`
+  (`metadata.generate_description_blurb`). Song titles were already lyric-derived (`name_tracks`), so
+  per-song title ← its own lyrics is already true.
+- **Left unchanged (by scope).** The overall video **title** and **tags** still read `moods`/`themes`,
+  and the cover↔title-word coupling is untouched. Richer inference (the description/title also using
+  the mix's *audio feel* per `TRACK_TO_BRIEF.md` §5, and a fully song-inferred overall title) is an
+  optional follow-up.

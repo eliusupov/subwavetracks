@@ -441,18 +441,20 @@ def _blurb_system(style: str) -> str:
     )
 
 
-def generate_description_blurb(display_name: str, moods: list[str], themes: list[str],
+def generate_description_blurb(display_name: str, track_titles: list[str],
                                runtime: str, track_count: int, seed: int | None = None,
                                style: str | None = None,
                                model: str = DEFAULT_MODEL, base_url: str = BASE_URL,
                                timeout: float = 180.0) -> str | None:
-    """Ask the local LLM for a short YouTube-description intro paragraph.
-    `style` (the genre) defaults to `display_name` so the blurb isn't genre-locked."""
-    mood_s = ", ".join(moods[:4]) or "atmospheric"
-    theme_s = ", ".join(themes[:4]) or "late night"
+    """Ask the local LLM for a short YouTube-description intro paragraph, inferred from the
+    FINISHED mix's vibe — i.e. the actual songs in it (their lyric-derived titles) — instead of a
+    profile's static mood/theme lists. `style` (the genre) defaults to `display_name` so the blurb
+    isn't genre-locked."""
+    titles_s = ", ".join(t for t in track_titles[:14] if t) or "untitled tracks"
     user = (
         f"Mix: {track_count} tracks, {runtime} of {display_name}. "
-        f"Moods: {mood_s}. Themes: {theme_s}. Write the intro paragraph."
+        f"The songs in it are: {titles_s}. Infer the overall mood and vibe of the mix from these "
+        f"song titles, and write the intro paragraph reflecting that feel."
     )
     body = {
         "model": model,
