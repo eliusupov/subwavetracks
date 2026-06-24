@@ -1,0 +1,135 @@
+# genres/liquid_dnb.md — lyric context for liquid drum & bass
+
+> Layers **on top of** `lyrics/LYRIC_CRAFT.md` (the universal rules). This file only adds what is
+> *specific to liquid DnB* — the sound's emotional world, how the voice behaves at 170–175 BPM, the
+> themes that fit, and the clichés we ban. Read the under file first.
+
+---
+
+## 1. What liquid DnB *is*, and what the voice is for
+
+Liquid (a.k.a. liquid funk) is the **warm, soulful, melodic, atmospheric** end of drum & bass:
+fast smooth breakbeats (≈170–175 BPM) under lush pads, Rhodes/piano, strings, and jazz/soul
+harmony (7ths, 9ths, 11ths). It's built to **invoke emotion**, not aggression.
+
+**The vocal is an accent, not the engine.** In our tracks the music leads and the voice is a
+**sparse, soulful, emotive thread** that floats *over the breakdown and the rolling sections* — it
+enters, says something true, and leaves. It is never wall-to-wall. The instrumental is the product;
+the voice is the cherry that makes a passage land in the chest.
+
+Our channel's voice: a **breathy, close, "girlfriend-like" female singer** — intimate, a little
+vulnerable, sung as if close to the mic. (Brand: every girl is flirty *scaled to her personality*;
+our default girl Mira is **subtle / low–moderate** — warmth and a knowing softness, never explicit.
+Her flirtiness shows as *closeness and a held gaze in the words*, not as content.)
+
+---
+
+## 2. The emotional world (what these songs are about)
+
+Liquid lyrics live in **soul and longing**. The reliable, genre-true territory:
+
+- **Love and closeness** — desire, missing someone, falling and holding on, the ache of someone
+  who's near but not *yours*.
+- **Escape and motion** — driving at night, getting away, being carried somewhere by the music.
+- **Lost love / bittersweet** — the beautiful sadness that is liquid's signature: hope wrapped in
+  melancholy, euphoria with a tear in it.
+- **Late-night intimacy** — the small hours, a quiet room, a held breath, skin and warmth.
+
+The register is **yearning but not maudlin** — emotive and open, never whiny or melodramatic.
+Liquid earns its feeling through restraint. One true ache, sung simply, beats five dramatic ones.
+
+**Default stance:** first-person **woman to a "you"** — intimate, warm, a little exposed. Subtle
+flirtiness = a soft, knowing closeness, never a come-on.
+
+---
+
+## 3. Phrasing at 170–175 BPM — the voice moves *slow*
+
+This is the genre-specific craft point most worth internalizing: **the drums are fast, so the voice
+must be sparse.** Writing lines as if the tempo were the syllable rate produces a breathless,
+crammed, un-singable vocal that fights the beat.
+
+- **Half-time / quarter-time feel.** Phrase as if the song were ~85 BPM. Sit the voice in a slow
+  pulse *over* the fast breaks. The drums skitter; the melody glides.
+- **Few syllables, long vowels.** Short lines, lots of held open vowels, lots of **space**. A line
+  can be 3–5 words and breathe across a whole bar.
+- **Leave gaps for the beat.** The drum roll and the bassline *are* part of the song. Silence in the
+  vocal is not absence — it's where the track speaks. Write *into* the gaps, not over them.
+- **Onset-aware:** the busier the drums in a section, the *fewer* words the voice should add (don't
+  fight a dense roller); the more stripped the breakdown, the more the voice can carry.
+
+> Rule of thumb: if you'd struggle to sing the line slowly and still feel it lands every word
+> clearly inside one bar, it's too many words. Cut.
+
+---
+
+## 4. Section feel in our [inst]-dominant format
+
+- **Long [inst] intro** — the track establishes itself before any voice. The first sung line should
+  feel like an *entrance*, not a start.
+- **[verse]** — one short, sparse 2-line idea. *Show* a single small moment (§3 of the under file).
+- **[inst] break** — the voice steps back and lets the music roll.
+- **[chorus]** — ONE short, repeated **hook** line: the emotional centre, vowel-forward, the line a
+  listener hums after one play. (Longer tracks may take a 2nd verse + a repeat of the chorus.)
+- **Long [inst] outro** — the track rides out instrumentally.
+
+The arc to feel: **instrumental world → a voice enters and aches → the music carries it out.**
+
+---
+
+## 5. Banned clichés (hard rules for this channel)
+
+These read as generic AI/EDM filler and are **not allowed**:
+
+- **NO neon / neon lights / neon city** imagery (explicit standing project ban — it's the single
+  most overused liquid/synthwave cliché).
+- **No rave/EDM tropes:** "hands up", "feel the bass", "drop", "we are one", "lose control on the
+  dancefloor", "turn it up", "all night long" as a hook crutch.
+- **No tired love clichés:** fire/desire and heart/apart rhyme pairs, "broken heart", "dancing in
+  the rain", "you complete me", "shooting stars", "forever and always".
+- **No aesthetic checklists** — strings of pretty nouns (rain, city, lights, stars, smoke) standing
+  in for an actual feeling or moment.
+
+When you reach for one of these, that's the signal to find the **one fresh, concrete, specific**
+image from *this* song's world instead (let the track's brief pick the world — §6).
+
+---
+
+## 6. Let the track choose the imagery (ties to TRACK_TO_BRIEF.md)
+
+Because we write lyrics **after** the song exists, the *track itself* tells you where to point:
+
+- **Minor key** (most liquid) → longing, bittersweet, the ache. **Major** → warmth, hope, a lighter
+  closeness.
+- **Bright / airy** track (high spectral centroid, shimmering pads) → **open** imagery: sky, water,
+  distance, light, breath, getting away.
+- **Warm / dark** track (low centroid, deep sub, Rhodes) → **close** imagery: a room, skin, a held
+  hand, the small hours, staying.
+- **Big dynamic build → drop** → a lyric with a *turn*: a held-back verse that opens into the hook.
+- **Steady, hypnotic roller** (high repetition, flat dynamics) → a **single-mood** piece: one image,
+  one hook, meditative — don't force a narrative the music doesn't have.
+
+See `lyrics/TRACK_TO_BRIEF.md` for the full feature→brief mapping.
+
+---
+
+## 7. North-star references (for *vibe*, not for copying words)
+
+The soulful-vocal liquid lineage to calibrate tone against — study the *feel*, never reproduce
+lyrics: **London Elektricity, High Contrast, Calibre, LSB, Netsky, Hospital/Med School roster**, and
+on the songwriting/MC side **DRS** and **Inja**. The throughline: *real emotion, soulful restraint,
+intimate human warmth* — adult, sincere, a little melancholy. That is the bar.
+
+---
+
+## 8. Quick genre checklist (in addition to the under file's gate)
+
+- [ ] Voice is **sparse** — phrased half-/quarter-time, few syllables, long vowels, gaps left for
+      the beat.
+- [ ] Sits in liquid's emotional world (love / longing / escape / bittersweet), **yearning not
+      maudlin**.
+- [ ] First-person **woman to a "you"**, intimate; flirtiness (if any) is *subtle warmth*, not
+      explicit.
+- [ ] Imagery world matches the **track's** key/brightness/energy (§6), not a default.
+- [ ] **Zero** banned clichés — especially **no neon**.
+- [ ] The hook is one hummable, vowel-forward line that floats over the roller.
