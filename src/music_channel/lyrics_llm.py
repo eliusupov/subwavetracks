@@ -71,15 +71,15 @@ DEFAULT_LYRIC_STYLE = (
 # per track by its chosen length at generation (see ace15.write_lyrics + generate_one).
 LYRIC_STRUCTURE_LONG = (
     "The track is instrumental-led but carries a slightly fuller vocal arc: open with an "
-    "[inst] section, then a short 2-line [verse], an [inst] break, a second short "
-    "2-line [verse], a short 2-line [chorus], an [inst] break, then repeat the [chorus], "
-    "and end on an [inst] section. Keep the sung lines short and sparse over the "
+    "[Intro] instrumental section, then a short 2-line [Verse], an [Instrumental] break, a "
+    "second short 2-line [Verse], a short 2-line [Chorus], an [Instrumental] break, then repeat "
+    "the [Chorus], and end on an [Outro] section. Keep the sung lines short and sparse over the "
     "instrumental bed."
 )
 LYRIC_STRUCTURE_SHORT = (
-    "The track is instrumental-led: open with an [inst] section, then ONE short "
-    "2-line [verse], an [inst] break, then a [chorus] of ONE short repeated hook "
-    "line (the song's emotional centre), and end on an [inst] section. Vocals "
+    "The track is instrumental-led: open with an [Intro] instrumental section, then ONE short "
+    "2-line [Verse], an [Instrumental] break, then a [Chorus] of ONE short repeated hook "
+    "line (the song's emotional centre), and end on an [Outro] section. Vocals "
     "are sparse, soulful accents floating over an instrumental bed."
 )
 # Tracks at/above this length (seconds) use the long arc; shorter use the short arc. 154s = 2:34
@@ -103,11 +103,12 @@ def _lyrics_system(style: str, lyric_style: str, voice: str | None) -> str:
         "tell in verses but for a CLEAR meaning (concrete action + specific detail, not vague "
         "imagery); the hook states the true thing plainly. Meaning before imagery — no stacked "
         "metaphors, no decorative filler. Sparse, singable, vowel-heavy short lines; one hook line "
-        "(the [chorus]). NEVER use neon / neon-city imagery, rave tropes, or cliche love pairs "
+        "(the [Chorus]). NEVER use neon / neon-city imagery, rave tropes, or cliche love pairs "
         "(fire/desire, heart/apart). "
-        "Output ONLY the lyrics using the section tags [verse], [chorus], [inst] on their own "
-        "lines, with long [inst] sections dominating. Keep each sung line under 8 words. No title, "
-        "no commentary, no explanation, no markdown."
+        "Output ONLY the lyrics using ONLY these exact section tags on their own lines — [Intro], "
+        "[Verse], [Chorus], [Instrumental], [Outro] (capitalized exactly so) — with long "
+        "[Instrumental] sections dominating. Keep each sung line under 8 words. No title, no "
+        "commentary, no explanation, no markdown."
     )
 
 
@@ -220,8 +221,9 @@ def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
         "capture it; go up to four words only when they form a natural phrase (e.g. "
         "'walking to the moon'). Put normal spaces between words; "
         "NEVER glue two words into one (e.g. 'holding on', not 'holdingon'). All lowercase, no "
-        "quotes, no punctuation, ONE candidate per line. Use the section tags [verse], [chorus], [inst] on "
-        "their own lines, with long [inst] sections dominating, and keep each sung line under 8 "
+        "quotes, no punctuation, ONE candidate per line. Use ONLY these exact section tags on their "
+        "own lines — [Intro], [Verse], [Chorus], [Instrumental], [Outro] (capitalized exactly so) — "
+        "with long [Instrumental] sections dominating, and keep each sung line under 8 "
         "words. Output EXACTLY this and nothing else:\n"
         "=== TITLES ===\n<candidate>\n<candidate>\n<candidate>\n<candidate>\n"
         "=== LONG ===\n<long version>\n=== SHORT ===\n<short version>"

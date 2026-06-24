@@ -190,12 +190,15 @@ class TestBuildCaption:
         caption = profiles.build_caption(g, random.Random(0))
         assert "test base" in caption.lower()
 
-    def test_caption_includes_bpm(self, genre_dir, monkeypatch):
+    def test_caption_excludes_bpm(self, genre_dir, monkeypatch):
+        # Tempo is passed as the `bpm` generation PARAM (generate_one), NOT baked into the caption
+        # text — ACE's tutorial: "fix metadata in parameters, not in Caption text". Baking it in
+        # also conflicted with the param (separate pick_bpm draws).
         monkeypatch.setattr(profiles, "INSTRUMENTAL_ONLY", True)
         monkeypatch.delenv("ALLOW_VOCALS", raising=False)
         g = profiles.load_genre("test_base")
         caption = profiles.build_caption(g, random.Random(0))
-        assert "bpm" in caption
+        assert "bpm" not in caption.lower()
 
 
 # ---------------------------------------------------------------------------

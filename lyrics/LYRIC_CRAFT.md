@@ -133,7 +133,7 @@ the feeling — a loose suggestion from the actual experience, never a checklist
 
 ## 7. The hook — the one true line they remember
 
-The hook (our repeated **[chorus]** line) is the song's thesis: the single truest, plainest statement
+The hook (our repeated **[Chorus]** line) is the song's thesis: the single truest, plainest statement
 of the central experience.
 
 - **Say the true thing, plainly.** This is where telling is right. *"I'd still pick up if you called."*
@@ -174,14 +174,16 @@ unresolved).
 
 ## 10. Structure & section function
 
-Each section does a different job (our format leans on long **[inst]** sections; the sung parts are
-sparse accents between them).
-- **[verse]** — situate and advance the real situation; new information each time. *Show* here (§4).
-- **pre-chorus / lift** (optional) — build into the hook so its arrival feels earned.
-- **[chorus]** — the emotional centre; **same words each time**; the hook/thesis/title (§7).
-- **[bridge]** — a turn: a new angle or admission; re-engages before a final chorus. Often omitted in
+Each section does a different job (our format leans on long instrumental sections; the sung parts are
+sparse accents between them). **Use ACE's canonical tags, capitalized exactly:** `[Intro]`, `[Verse]`,
+`[Chorus]`, `[Instrumental]`, `[Outro]` (and `[Pre-Chorus]`/`[Bridge]` if needed) — NOT `[inst]`.
+- **[Verse]** — situate and advance the real situation; new information each time. *Show* here (§4).
+- **[Pre-Chorus]** (optional) — build into the hook so its arrival feels earned.
+- **[Chorus]** — the emotional centre; **same words each time**; the hook/thesis/title (§7).
+- **[Bridge]** — a turn: a new angle or admission; re-engages before a final chorus. Often omitted in
   sparse songs.
-- **[inst]** — the instrumental lead breathes; design for the voice to enter and leave it, not fight it.
+- **[Intro] / [Instrumental] / [Outro]** — the instrumental lead breathes (opening, mid-song break,
+  ending); design for the voice to enter and leave it, not fight it.
 
 ---
 

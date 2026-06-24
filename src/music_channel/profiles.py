@@ -135,9 +135,10 @@ def build_caption(genre: dict, rng: random.Random) -> str:
     ace_style = genre.get("ace_style")
     if ace_style:
         parts.append(ace_style)
-    bpm = pick_bpm(genre, rng)
-    if bpm:
-        parts.append(f"{bpm} bpm")
+    # Tempo is NOT baked into the caption text. ACE-Step's tutorial: "fix metadata in PARAMETERS,
+    # not in Caption text" — generate_one passes the `bpm` generation param. We used to append a
+    # `pick_bpm` draw here, but that was a SEPARATE draw from the param's, so the caption advertised
+    # a different BPM than the param requested (a self-conflicting prompt the model has to reconcile).
     if is_instrumental(genre):
         # No sung voice: appending a singer descriptor here fights the instrumental
         # flag and produces the unwanted high vocals. INSTRUMENTAL_ONLY forces this

@@ -64,8 +64,9 @@ DEFAULT_LORA = r"D:\ai-music\lora\liquid_dnb\final"
 DEFAULT_LORA_SCALE = 0.403   # unified vocals+instrumentals default (user 2026-06-21)
 
 FALLBACK_LYRICS = (
-    "[verse]\nLate night city glow\nWhispers come and go\n\n"
-    "[chorus]\nHold on, don't let go\nFloating on the radio\n\n[verse]\nDrifting soft and slow\n"
+    "[Intro]\n[Verse]\nLate night city glow\nWhispers come and go\n\n"
+    "[Chorus]\nHold on, don't let go\nFloating on the radio\n\n[Instrumental]\n[Verse]\n"
+    "Drifting soft and slow\n[Outro]\n"
 )
 
 
@@ -199,7 +200,7 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
             caption=caption, lyrics=lyrics, instrumental=inst,
             src_audio=str(cover), audio_cover_strength=cover_strength,
             cover_noise_strength=cover_noise,
-            bpm=bpm, keyscale="", timesignature="4",
+            bpm=bpm, keyscale="", timesignature="4/4",
             vocal_language=lang,
             inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
         )
@@ -212,7 +213,7 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
         params = GenerationParams(
             task_type="text2music", thinking=True,
             caption=caption, lyrics=lyrics, instrumental=inst,
-            bpm=bpm, keyscale=keyscale, timesignature="4",
+            bpm=bpm, keyscale=keyscale, timesignature="4/4",
             vocal_language=lang, duration=duration,
             inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
         )

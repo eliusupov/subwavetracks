@@ -69,15 +69,18 @@ crammed, un-singable vocal that fights the beat.
 
 ---
 
-## 4. Section feel in our [inst]-dominant format
+## 4. Section feel in our instrumental-dominant format
 
-- **Long [inst] intro** — the track establishes itself before any voice. The first sung line should
+Use ACE's canonical tags (capitalized): `[Intro]`, `[Verse]`, `[Chorus]`, `[Instrumental]`, `[Outro]`.
+
+
+- **Long [Intro]** — the track establishes itself before any voice. The first sung line should
   feel like an *entrance*, not a start.
-- **[verse]** — one short, sparse 2-line idea. *Show* a single small moment (§3 of the under file).
-- **[inst] break** — the voice steps back and lets the music roll.
-- **[chorus]** — ONE short, repeated **hook** line: the emotional centre, vowel-forward, the line a
+- **[Verse]** — one short, sparse 2-line idea. *Show* a single small moment (§3 of the under file).
+- **[Instrumental] break** — the voice steps back and lets the music roll.
+- **[Chorus]** — ONE short, repeated **hook** line: the emotional centre, vowel-forward, the line a
   listener hums after one play. (Longer tracks may take a 2nd verse + a repeat of the chorus.)
-- **Long [inst] outro** — the track rides out instrumentally.
+- **Long [Outro]** — the track rides out instrumentally.
 
 The arc to feel: **instrumental world → a voice enters and aches → the music carries it out.**
 

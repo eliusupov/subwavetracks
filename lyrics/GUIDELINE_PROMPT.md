@@ -67,7 +67,8 @@ All lowercase. PREFER ONE word; two when one can't capture it; up to four only a
 === SHORT ===
 <the short version>
 
-Use the section tags [verse], [chorus], [inst] on their own lines, with long [inst] sections
+Use ONLY these exact section tags on their own lines — [Intro], [Verse], [Chorus], [Instrumental],
+[Outro] (capitalized exactly so — ACE's canonical tags) — with long [Instrumental] sections
 dominating. Both versions share the SAME hook and theme so they are interchangeable.
 ```
 
@@ -108,7 +109,7 @@ List four distinct title candidates inferred from the lyrics (best first, one pe
 ### User-prompt fill fields (all from the TRACK BRIEF)
 `{valence}`, `{key}`, `{bpm}`, `{imagery_world}`, `{energy_arc}`, `{texture}`, `{arc_hint}` —
 resolved by the feature→decision mapping in `TRACK_TO_BRIEF.md` §3. `{LYRIC_STRUCTURE_LONG/SHORT}`
-reuse the existing constants in `lyrics_llm.py` (the [inst]-dominant arcs).
+reuse the existing constants in `lyrics_llm.py` (the [Instrumental]-dominant arcs).
 
 ---
 
@@ -128,37 +129,41 @@ reuse the existing constants in `lyrics_llm.py` (the [inst]-dominant arcs).
 **Expected-shape output:**
 ```
 === TITLES ===
-stay
-half-light
-the long way home
-almost
+your side
+good morning
+still yours
+not over you
 === LONG ===
-[inst]
-[verse]
-you leave the lamp on low
-I trace the cold side of the bed
-[inst]
-[verse]
-your jacket on the door
-still holding the shape of you
-[chorus]
-stay a little slow
-[inst]
-[chorus]
-stay a little slow
-[inst]
+[Intro]
+[Verse]
+i go to text you good morning
+then i remember we don't talk now
+[Instrumental]
+[Verse]
+your hoodie still smells like you
+i still sleep on your side
+[Chorus]
+i'd still pick up if you called
+i'm not over you like i said
+[Instrumental]
+[Chorus]
+i'd still pick up if you called
+i'm not over you like i said
+[Outro]
 === SHORT ===
-[inst]
-[verse]
-you leave the lamp on low
-I trace the cold side of the bed
-[inst]
-[chorus]
-stay a little slow
-[inst]
+[Intro]
+[Verse]
+i go to text you good morning
+then i remember we don't talk now
+[Instrumental]
+[Chorus]
+i'd still pick up if you called
+i'm not over you like i said
+[Outro]
 ```
 
-(Illustrative — not a fixed template. Note: sparse, concrete, one room, one "you", a hook that's
+(Illustrative — not a fixed template. Note: a real relatable experience, plain conversational lines,
+one "you", canonical ACE tags, a hook that
 short and vowel-forward, no banned clichés.)
 
 ---

@@ -99,6 +99,8 @@ Voice: "natural relaxed female vocal, breathy and emotive, live studio take"; tu
 
 **ACE-Step 1.5 defaults:** XL turbo (4B `acestep-v15-xl-turbo`); LoRA `D:\ai-music\lora\liquid_dnb\final` @ 0.35 (vocals @ 0.4); free key (`DEFAULT_KEYSCALE=""`). `--no-lora` to disable.
 
+**Tuned to the official ACE-Step tutorial (2026-06-24, `docs/en/Tutorial.md`):** turbo is **distilled for 8 steps / no CFG** — `STEPS=8` is correct, don't crank it (16 is off-spec; the CFG+50-step quality path is SFT/base, which broke for us — see `ace-sft-vocal-settings`). **Metadata lives in PARAMS, not caption text** — `build_caption` no longer bakes in BPM (it conflicted with the `bpm` param). **Lyrics use ACE's canonical tags** capitalized — `[Intro] [Verse] [Chorus] [Instrumental] [Outro]` (not lowercase `[inst]`); `lyrics_llm` arcs + prompt emit these. `timesignature="4/4"` (the doc's "most stable" form). Caption: keep it focused, don't over-stack adjectives.
+
 ### Sound Profiles
 
 `config/genres/*.yaml`. Inheritance: `base: <name>` + delta (`prompt_add` appended, other keys override).
