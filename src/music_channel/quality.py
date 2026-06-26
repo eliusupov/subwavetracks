@@ -49,7 +49,7 @@ PQ_MIN = 6.5      # Production Quality floor (noise 4.76 < tone 6.20 < HERE < pr
 CE_MIN = 5.0      # Content Enjoyment floor (noise/tone ~2 < HERE < pro 6.68)
 SILENCE_DB = -45.0
 # NOTE: no clipping gate. The take we score is the MASTERED file, true-peak limited to
-# -1 dBTP by master.py, so it can't clip; and real full-scale music legitimately peaks at
+# -1 dBTP by master_tracklist.py, so it can't clip; and real full-scale music legitimately peaks at
 # 1.0. peak_db is logged for sanity only.
 
 _PREDICTOR = None

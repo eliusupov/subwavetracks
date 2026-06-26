@@ -18,12 +18,15 @@ Usage:
   # Normal use -- dispatches a detached one-shot scheduled task and returns immediately.
   # --engine picks art.py's backend for this whole batch: flux (default, highest
   # quality, slower) or sdxl (faster, ungated). Both get the same Real-ESRGAN upscale.
-  # Generation jobs always render square (art.py --square) -- these stills exist to fill
+  # Generation jobs default to square (art.py --square) -- these stills usually fill
   # cover_art.py's square art window, so they're generated at that aspect ratio directly
-  # instead of a 16:9 render getting center/edge-cropped down to it afterward.
+  # instead of a 16:9 render getting center/edge-cropped down to it afterward. Pass
+  # --render-res WxH for a different aspect (e.g. vertical 832x1216 for a Shorts pool).
+  # --character <name> renders a recurring girl on her locked recipe (with --engine wai
+  # this loads her LoRA UNet-only at her CFG/steps -- the on-recipe way to render her).
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
       --prompt "neon liquid cityscape at night, cinematic" --out output/<ts>/cover.png \
-      [--seed N] [--engine flux|sdxl]
+      [--seed N] [--engine flux|sdxl|wai] [--character mira] [--render-res WxH]
 
   # Batch -- repeat --prompt/--out (1:1, optionally --seed) to render several images
   # through ONE unload/reload cycle instead of paying the swap cost per image.
@@ -76,7 +79,8 @@ def loaded_models() -> list[str]:
 def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None] | None = None,
              engine: str = "flux", allow_text: bool = False, no_upscale: bool = False,
              init_image: str | None = None, strength: float | None = None,
-             upscale_inputs: list[str] | None = None) -> None:
+             upscale_inputs: list[str] | None = None, character: str | None = None,
+             render_res: str | None = None) -> None:
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     task_name = f"GenImage_{ts}"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -92,7 +96,7 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
     params = {"jobs": jobs, "task_name": task_name, "log": str(log_path), "engine": engine,
               "allow_text": allow_text, "no_upscale": no_upscale,
               "init_image": str(Path(init_image).resolve()) if init_image else None,
-              "strength": strength}
+              "strength": strength, "character": character, "render_res": render_res}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
     tr = f'"{PYTHON}" "{SELF}" --params-file "{params_path}"'
@@ -160,9 +164,18 @@ def work(params_file: str) -> None:
                     cmd.extend(["--input", job["input"], "--out", job["out"]])
             else:
                 emit(f"=== running {engine} generation ({len(jobs)} image(s), MODEL KEPT IN MEMORY) ===")
-                # --square: these stills feed cover_art.py's square art window, so generate
-                # at that aspect ratio directly instead of cropping a 16:9 render down to it.
-                cmd = [PYTHON, str(ART_PY), "--engine", engine, "--square"]
+                cmd = [PYTHON, str(ART_PY), "--engine", engine]
+                # --render-res renders at an explicit WxH (e.g. vertical 832x1216 for a Shorts
+                # pool); otherwise default to --square, since the common case is cover stills
+                # that feed cover_art.py's square art window (avoids cropping a 16:9 render to it).
+                if params.get("render_res"):
+                    cmd.extend(["--render-res", params["render_res"]])
+                else:
+                    cmd.append("--square")
+                # --character renders a recurring girl on her locked recipe (with --engine wai,
+                # this loads her LoRA UNet-only at her CFG/steps -- see art.py / characters.py).
+                if params.get("character"):
+                    cmd.extend(["--character", params["character"]])
                 if params.get("allow_text"):
                     cmd.append("--allow-text")
                 if params.get("no_upscale"):
@@ -233,6 +246,13 @@ def main() -> None:
                           "variations of it in one model-load")
     ap.add_argument("--strength", type=float, default=None,
                      help="drift from the init image: 0 = identical, 1 = ignore it. Default 0.35")
+    ap.add_argument("--character",
+                     help="render a recurring character girl on her locked recipe (passed to "
+                          "art.py --character). With --engine wai this loads HER LoRA UNet-only "
+                          "at her CFG/steps, so she renders as herself (e.g. --character mira)")
+    ap.add_argument("--render-res", metavar="WxH",
+                     help="render at an explicit WIDTHxHEIGHT instead of square (e.g. 832x1216 "
+                          "for a vertical Shorts pool); passed straight to art.py --render-res")
     ap.add_argument("--upscale-input", action="append",
                      help="upscale-only mode: Real-ESRGAN x4 an already-rendered still, no "
                           "generation. Pairs 1:1 with --out; mutually exclusive with --prompt")
@@ -275,7 +295,7 @@ def main() -> None:
                     seeds.append(None)
         dispatch(prompts, outs, seeds, engine=args.engine, allow_text=args.allow_text,
                  no_upscale=args.no_upscale, init_image=args.init_image,
-                 strength=args.strength)
+                 strength=args.strength, character=args.character, render_res=args.render_res)
     else:
         ap.error("pass --prompt/--out (normal use, repeatable for a batch) or --params-file (internal, used by the scheduled task)")
 

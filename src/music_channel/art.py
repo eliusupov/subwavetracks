@@ -119,7 +119,7 @@ _CHAR_RECIPE: dict = {}
 # addition to NEGATIVE_CORE. The generic SDXL refiner is NOT used -- it degrades quality on
 # fine-tuned checkpoints like Animagine.
 SDXL_NEGATIVE_EXTRA = (
-    "nsfw, lowres, (bad), error, fewer, extra, missing, worst quality, jpeg artifacts, "
+    "lowres, (bad), error, fewer, extra, missing, worst quality, jpeg artifacts, "
     "bad quality, watermark, unfinished, displeasing, chromatic aberration, "
     "signature, extra digits, artistic error, username, scan, [abstract]"
 )

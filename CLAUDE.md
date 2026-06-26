@@ -29,10 +29,12 @@ music has to be genuinely good, and the girl has to be front-and-center and cons
   trigger, UNet-only load). See `characters/CHARACTER_PLAYBOOK.md`.
 - **Before rendering, animating, or writing copy for a girl, READ her `characters/<name>.md`
   first** — her render recipe is per-character and load-bearing (Mira = `bwtgirl` LoRA **UNet-only
-  @ 1.5**, **CFG 7**, 50 steps DPM++ Karras). ⚠️ `art.py --engine wai` is **off-recipe** (hardcodes
-  CFG 8, loads **no** character LoRA — `--character` only appends her *text* tags). Render a girl
-  through the standalone UNet-only pattern (`src/music_channel/render_mira_pool.py` or
-  `characters/_test/`), **not** bare `--engine wai`.
+  @ 1.5**, **CFG 7**, 50 steps DPM++ Karras). Render a girl on-recipe with **`art.py --character
+  <name> --engine wai`** — that path reads her sheet and loads HER LoRA UNet-only at her scale +
+  CFG/steps (not just her text tags). From Claude Code, dispatch it through the detached LM-swap:
+  **`gen_image.py --engine wai --character <name> [--render-res WxH] [--count N]`**. ⚠️ Bare
+  `art.py --engine wai` *without* `--character` is still **off-recipe** (hardcodes CFG 8, loads
+  **no** character LoRA).
 - **Per-girl hashtags brand each video to her.** Every girl carries `hashtags: <slug>, <slug>smix`
   (Mira → `#mira #mirasmix`). `metadata.py --character <name>` prepends them *ahead* of the genre
   tags; `run_full_flow.py --character <name>` plumbs it through. Slug = lowercase, alphanumeric only
@@ -314,7 +316,7 @@ I=−12:TP=−1:LRA=11 (two-pass)**.
   harshOUT target ≤ ~3.5 dB. **Mastering is polish, not repair** — a take that stays harsh needs
   regeneration, not more EQ.
 - **Wired into `--mode assemble`** (`master_tracklist_inplace`; `.mastered` sentinel prevents
-  double-processing). `master.py` is standalone-only legacy.
+  double-processing).
 
 ### Per-song mastering — `Mastering/` (by-ear + autonomous)
 

@@ -30,10 +30,12 @@ Use her locked render recipe. For **Mira** (`characters/mira.md`):
 - **Brightness control:** negatives `overexposed, blown out highlights, high key, washed out, bright`
   + positive `soft natural lighting`. **C-cup:** `medium breasts` + negatives `large breasts, huge breasts`.
   **No hard abs:** `slim stomach, slight tone` + negatives `six pack, defined abs, muscular`.
-- ⚠️ **`art.py --engine wai` is off-recipe**: it hardcodes CFG 8 and loads **no** character LoRA
-  (the `--character` flag *is* built now, but it only appends her *text* `image_tags` — it does
-  NOT load her LoRA). Render her via the standalone **UNet-only LoRA** load at her sheet's recipe
-  — ready example: `src/music_channel/render_mira_pool.py` (or the `characters/_test/` scripts).
+- ✅ **Render her with `art.py --character <name> --engine wai`** — that path now reads her sheet's
+  recipe and loads HER LoRA **UNet-only at her scale** (Mira: `bwtgirl` @ 1.5, CFG 7, 50 steps), not
+  just her text tags. The prompt still supplies her trigger + identity scaffold
+  (`bwtgirl, 1girl, solo, black hair, medium breasts, large breasts`, `detailed face`, her negatives);
+  `--character` adds her `image_tags` and her LoRA/CFG/steps on top. (Bare `--engine wai` *without*
+  `--character` is still off-recipe: CFG 8, no LoRA.)
 
 ## The 10 scenarios
 
@@ -49,10 +51,12 @@ poolside · snowy balcony. Express her: `gentle smile / soft / calm / relaxed / 
 1. Compose 10 prompts (her locked identity prefix + per-scenario scene/outfit/pose/expression tags).
    Use `craft-image-prompt` if a scenario idea is thin.
 2. Render the pool. WAI runs through `art.py` — **but `art.py` directly evicts the LM model and
-   kills this session**, so dispatch via the detached path (`gen_image.py` for plain stills) OR run
-   when the GPU is free as an in-session bg command and relay progress. Render **square** (`--square`,
-   1024²) since these are cover stills, or 16:9 if a wide cover is wanted; `--no-upscale` for the pool
-   (upscale only the picked one). 10 images, one model-load batch where possible.
+   kills this session**, so dispatch via the detached path **`gen_image.py --engine wai --character
+   <name>`** (it now plumbs `--character` and `--render-res` straight through to art.py, so the girl
+   renders on her LoRA recipe through the LM-swap) OR run when the GPU is free as an in-session bg
+   command and relay progress. Render **square** (the default, 1024²) for square covers, or a vertical
+   pool with `--render-res 832x1216` (Shorts), or 16:9 for a wide cover; `--count N` for N variations
+   per prompt and `--no-upscale` for the pool (upscale only the picked one). One model-load batch.
 3. Surface all 10 (contact sheet / individually) and **stop for the user's pick**.
 4. On their pick: upscale it (`art.py --input`), then it feeds `create-cover-art` (frame) and
    `create-cover-animation` (the alive cover).

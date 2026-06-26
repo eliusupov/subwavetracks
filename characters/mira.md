@@ -193,10 +193,13 @@ Express the personality in the prompt — don't rely on the LoRA alone:
 | Trigger | `bwtgirl` (+ `1girl, solo`) |
 | Cover tagline | **`MIRA SOUND SERIES`** (the girl names the series — `cover_art.py --tagline`) |
 
-> ⚠️ **Do NOT render Mira with bare `art.py --engine wai`** — that path hardcodes **CFG 8** and
-> loads **no LoRA** (`--character` only appends her *text* tags, not her identity). Use the recipe
-> above via the standalone **UNet-only LoRA** load: `src/music_channel/render_mira_pool.py` (the
-> Shorts/cover pool renderer) or the `characters/_test/` scripts.
+> ✅ **Render Mira with `art.py --character mira --engine wai`** — that path reads her recipe above
+> and loads her `bwtgirl` LoRA **UNet-only @ 1.5** at **CFG 7 / 50 steps**, so she renders as
+> herself. From Claude Code, dispatch it through the detached LM-swap:
+> `gen_image.py --engine wai --character mira [--render-res 832x1216] [--count N]`. The prompt still
+> supplies her trigger + identity scaffold (`bwtgirl, 1girl, solo, black hair, medium breasts,
+> large breasts`, `detailed face`, her negatives). ⚠️ **Bare `art.py --engine wai` *without*
+> `--character`** is still off-recipe — it hardcodes **CFG 8** and loads **no LoRA**.
 
 **Prompt scaffold:**
 ```

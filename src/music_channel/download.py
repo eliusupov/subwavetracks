@@ -8,7 +8,7 @@ input-based inspiration flow (callers pass their own `refs` dir).
     $PY src/music_channel/download.py "https://www.youtube.com/watch?v=7j4WQ5qOBZY"
 
 ffmpeg must be on PATH (winget) for the WAV extraction; we add the winget Links
-dir to PATH defensively, mirroring master.py's fallback.
+dir to PATH defensively.
 """
 import argparse
 import json
