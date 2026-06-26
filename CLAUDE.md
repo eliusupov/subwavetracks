@@ -49,16 +49,16 @@ music has to be genuinely good, and the girl has to be front-and-center and cons
 |------|-------------|---------|
 | `D:\ai-music\.venv` | `D:\ai-music\.venv\Scripts\python.exe` | SA3 instrumental + naming |
 | `D:\ai-music\.venv-ace15` | `D:\ai-music\.venv-ace15\Scripts\python.exe` | ACE-Step 1.5 vocals (`pt` backend) |
-| `D:\ai-music\.venv-baker` | `D:\ai-music\.venv-baker\Scripts\python.exe` | Profile Baker (CLAP scoring) |
+| `D:\ai-music\.venv-baker` | `D:\ai-music\.venv-baker\Scripts\python.exe` | CLAP/librosa venv (remix analysis, mastering CLAP scores, dataset annotation) |
 
 - **CRITICAL — never cross-install:** `.venv` torch 2.7.1+cu126; `.venv-ace15` torch 2.7.1+cu128.
 - ACE-Step 1.5: `backend="pt"` — no vllm/nano-vllm needed.
 - Model caches: SA3 → `D:\ai-music\hf-cache`; ACE 1.5 → `D:\ai-music\ACE-Step-1.5\checkpoints`.
 - **NEVER use C: for project I/O** — all caches pinned to D:/E: NVMe, enforced via
   `src/music_channel/cache_env.py` (import BEFORE any torch/transformers) + inline guard atop
-  `profile_baker/clap_util.py`. **Import order is load-bearing.**
-- Workspace data lives on D:, junctioned into the repo: `profile_baker/{refs,candidates,reports}`
-  and `output/` → `D:\ai-music\yt-workspace\*`. Don't `rm` and recreate as real dirs on C:.
+  `src/music_channel/clap_util.py`. **Import order is load-bearing.**
+- Workspace data lives on D:, junctioned into the repo: `output/` → `D:\ai-music\yt-workspace\*`
+  (the remix flow writes under `output/remix/`). Don't `rm` and recreate as real dirs on C:.
 - `.env` (gitignored): `HF_TOKEN`, `HF_HOME`. `PIP_CACHE_DIR=D:\ai-music\pip-cache`.
 - **Text LLM:** LM Studio serves `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (the `QWOPUS` /
   `DEFAULT_MODEL` — lyrics, naming, metadata; ~19.6 GB, MoE-CPU-offload to fit 16 GB; load is
@@ -76,8 +76,8 @@ $PY src/music_channel/run_full_generation.py --engine ace15
 $PY src/music_channel/run_full_generation.py --engine sa3,ace15 --profile liquid_dnb --seed 12345
 ```
 Generates → scores → renames raw to `_master.wav` (passthrough, no processing) → names tracks.
-Output: `output/YYYYMMDD_HHmmss/<engine>/` + `qc_report.md`. `baked_*` profiles are excluded until
-promoted to `config/genres/`.
+Output: `output/YYYYMMDD_HHmmss/<engine>/` + `qc_report.md`. `baked_*` profiles (e.g. remix's
+runtime-derived inspiration profiles) are excluded from the orchestrator until promoted to `config/genres/`.
 
 **Direct engine:**
 ```bash
@@ -216,13 +216,23 @@ block (`voice`, `language`, `lyrics`) — SA3 ignores it.
   Rob Swire tenor. bpm_range 136–184 (LoRA trained range).
 - `vaporwave` + `vaporwave_mallsoft` (instr-only), `vaporwave_citypop` (vocal-capable).
 
-### Profile Baker
+### Remix / inspiration generator (`src/music_channel/remix.py`, `.venv-baker`)
 
-`profile_baker/`: derives a profile from a reference mix. Flow: download → segment → analyze
-(librosa + LAION-CLAP → `refs/analysis.json`) → `profile_synth.py` → bake loop (generate → score →
-tweak per engine) → `profile_baker/baked_profiles/*.yaml` (excluded from the orchestrator until
-promoted to `config/genres/`). Venv: `.venv-baker`. **See `profile_baker/CLAUDE.md` for full
-commands + resume state.**
+Makes NEW, ORIGINAL DnB tracks — from a saved profile, or INSPIRED BY an input song / YouTube URL
+(analyze its style via librosa + LAION-CLAP → write a derived `baked_<name>_ace15.yaml` → generate
+with fresh lyrics; **no source audio enters the output**, so it's copyright-safe — see the
+`remix-songs` skill for the why-not-a-cover detail). Helpers `clap_util.py` / `features.py` /
+`download.py` live alongside it in `src/music_channel/`. All workspace I/O is on D: under
+`output/remix/` (`candidates/`, `reports/`, `inputs/`, and `profiles/` — the inspiration profiles,
+which `profiles.load_genre` resolves as its `baked_*` fallback dir). Wired into `run_full_flow.py
+--mode remix` and the multi-source workflow (`build_combined_report.py`).
+
+```bash
+PY=D:/ai-music/.venv-baker/Scripts/python.exe
+$PY src/music_channel/remix.py --url "https://www.youtube.com/watch?v=XXXX" --tracks 3   # inspired-by
+$PY src/music_channel/remix.py --input a.wav --input b.wav --tracks 3                    # one batch each
+$PY src/music_channel/remix.py --profile liquid_dnb --tracks 4                           # profile-based
+```
 
 ### New Genre
 
@@ -270,8 +280,9 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   (filename sort = running order) → frame → video → metadata → upload. Custom order: prefix files
   `NN ` (`01 sunbeam.wav`); `video.py._title` strips the prefix for display.
 - **`remix --url`**: one-URL inspiration flow (analyze style → generate original → upload).
-  Copyright-safe; keep private. Multi-source: `remix.py --input xN` → `build_combined_report.py
-  --out x.md --src <wav>…` → `run_full_flow --reuse-report x.md` (use `PYTHONUTF8=1`).
+  Copyright-safe; keep private. Multi-source: `src/music_channel/remix.py --input xN` →
+  `src/music_channel/build_combined_report.py --out x.md --src <wav>…` →
+  `run_full_flow --reuse-report x.md` (use `PYTHONUTF8=1`).
 
 All modes dispatch detached. Logs: `output/full_flow_logs/`.
 

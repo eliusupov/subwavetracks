@@ -1,6 +1,6 @@
 ---
 name: write-lyrics
-description: Write good, coherent, track-fitting vocal lyrics for the channel's songs — derived from each chosen track's actual sound (BPM, key/mode, brightness, energy, structure), NOT from a profile's mood/theme list. Use when generating or improving lyrics for a vocal mix, when the user has picked tracks and wants fitting lyrics, or when authoring/tuning the lyric guideline prompt. The local LLM (QWOPUS) does the writing; this skill is the craft knowledge + the analyze→brief→prompt→review procedure. NOT for the music prompt (craft-music-prompt), naming-only/metadata (youtube-metadata), or scoring takes (score-takes).
+description: Write good, coherent, track-fitting vocal lyrics for the channel's songs — derived from each chosen track's actual sound (BPM, key/mode, brightness, energy, structure), NOT from a profile's mood/theme list. Use when generating or improving lyrics for a vocal mix, when the user has picked tracks and wants fitting lyrics, or when authoring/tuning the lyric guideline prompt. The local LLM (QWOPUS) does the writing; this skill is the craft knowledge + the analyze→brief→prompt→review procedure. NOT for the music prompt (craft-music-prompt) or naming-only/metadata (youtube-metadata).
 ---
 
 # Write fitting lyrics (track-driven)
@@ -30,7 +30,7 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
    ```bash
    D:/ai-music/.venv/Scripts/python.exe analyze_tracklist.py <folder>
    ```
-   (or `profile_baker/features.py` for the fuller feature set).
+   (or `src/music_channel/features.py` for the fuller feature set).
 3. **Build the brief** per `TRACK_TO_BRIEF.md` §3–4: map each signal to a decision (valence from
    mode, imagery from brightness, arc from dynamics, phrasing from BPM, arc length from duration),
    and write out the compact `TRACK BRIEF` block.
@@ -67,4 +67,4 @@ model-facing prompt stays in sync. That file is what gets baked into `lyrics_llm
 - **Code wiring: follow-up.** Removing `profiles.vocal_guideline` (the `Mood: X. Theme: Y.` driver),
   feeding the per-track brief into the lyric LLM after track selection, and inferring the mix's
   title/description/tags from the chosen songs (`TRACK_TO_BRIEF.md` §5) are done in the wiring step.
-  The brief's input signals are already extracted by `analyze_tracklist.py` / `profile_baker/features.py`.
+  The brief's input signals are already extracted by `analyze_tracklist.py` / `src/music_channel/features.py`.

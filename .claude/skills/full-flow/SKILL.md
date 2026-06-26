@@ -12,7 +12,7 @@ exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
 
 ## Stages (worker)
 
-1. **Generate (inspiration)** — `profile_baker/remix.py` analyzes the input song's style →
+1. **Generate (inspiration)** — `src/music_channel/remix.py` analyzes the input song's style →
    generates ORIGINAL DnB tracks + master + Audiobox-score; keeps the best `--tracks`.
    (Copyright-safe: original audio, NOT a cover — see the `remix-songs` skill.)
 2. **Name + stage** — staged as `liquid_dnb_<seed>_master.wav` → `name_tracks.py` →

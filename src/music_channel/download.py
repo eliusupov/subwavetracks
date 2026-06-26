@@ -1,11 +1,11 @@
-"""Download a reference mix to refs/mix.wav + its metadata to refs/mix.json.
+"""Download a reference song to <refs>/mix.wav + its metadata to <refs>/mix.json.
 
-Uses yt-dlp (CLI, via the baker venv) to grab bestaudio and extract a WAV, and
-captures the info JSON (title, duration, chapters, description) — segment.py reads
-the chapters/description from there to split the mix into individual songs.
+Uses yt-dlp (CLI, via the .venv-baker venv) to grab bestaudio and extract a WAV, and
+captures the info JSON (title, duration, chapters, description). Helper for remix.py's
+input-based inspiration flow (callers pass their own `refs` dir).
 
     PY=D:/ai-music/.venv-baker/Scripts/python.exe
-    $PY profile_baker/download.py "https://www.youtube.com/watch?v=7j4WQ5qOBZY"
+    $PY src/music_channel/download.py "https://www.youtube.com/watch?v=7j4WQ5qOBZY"
 
 ffmpeg must be on PATH (winget) for the WAV extraction; we add the winget Links
 dir to PATH defensively, mirroring master.py's fallback.
@@ -17,8 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-REFS = HERE / "refs"
+# Default workspace (D: via the output/ junction); remix.py passes its own refs dir.
+REFS = Path(__file__).resolve().parents[2] / "output" / "remix" / "inputs"
 WINGET_LINKS = r"C:\Users\elius\AppData\Local\Microsoft\WinGet\Links"
 
 

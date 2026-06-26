@@ -22,9 +22,9 @@ GPU discipline: CLAP (analysis) is freed before generation; ace15 loads its own 
 + audio model per call; mastering/scoring shell out to .venv. Quality-only gate (Audiobox).
 
     PY=D:/ai-music/.venv-baker/Scripts/python.exe
-    $PY profile_baker/remix.py --url "https://www.youtube.com/watch?v=XXXX" --tracks 3
-    $PY profile_baker/remix.py --input a.wav --input b.wav        # one batch each
-    $PY profile_baker/remix.py --profile liquid_dnb --tracks 4    # profile-based
+    $PY src/music_channel/remix.py --url "https://www.youtube.com/watch?v=XXXX" --tracks 3
+    $PY src/music_channel/remix.py --input a.wav --input b.wav        # one batch each
+    $PY src/music_channel/remix.py --profile liquid_dnb --tracks 4    # profile-based
 """
 import argparse
 import json
@@ -40,8 +40,37 @@ import soundfile as sf
 import clap_util
 import download
 import features as feat
-import profile_synth
-from engine_specs import PY_ACE, PY_SA3, profile_name
+
+# Engine interpreters (formerly profile_baker/engine_specs.py).
+PY_SA3 = r"D:\ai-music\.venv\Scripts\python.exe"
+PY_ACE = r"D:\ai-music\.venv-ace15\Scripts\python.exe"
+
+
+def profile_name(base: str, engine: str) -> str:
+    return f"baked_{base}_{engine}"
+
+
+# Voice/negative knobs the inspired profile is built from (formerly profile_baker/
+# profile_synth.py). DnB is a fixed-tempo genre, so the BPM range is hard-locked.
+DNB_BPM_RANGE = [170, 175]
+NEGATIVE = ("harsh, distorted, muddy, off-beat, noisy, clipping, thin weak bass, quiet, "
+            "shrill piercing high vocals, falsetto, off-key vocals, harsh sibilance")
+EFFECTY = {"reverse reverb swells", "chopped vocal samples", "vinyl crackle and warmth"}
+
+
+def _voice_for(vocals: list) -> dict:
+    """Pick a TUNED sung-voice block from the dominant CLAP vocal tag. All voices are
+    warm + lower-register to avoid the shrill/high vocals ACE produced before."""
+    top = vocals[0][0] if vocals else ""
+    if "male" in top:
+        return {"voice": "warm soulful male vocals, deep low-mid register, mellow and emotive",
+                "language": "en"}
+    if "female" in top:
+        return {"voice": "warm soulful female vocals, deep low alto register, mellow and emotive, "
+                         "no high notes or falsetto", "language": "en"}
+    return {"voice": "soft warm female vocals in a deep low alto register, sparse wordless ooh "
+                     "textures, mellow and dark, sitting low in the mix, no high notes",
+            "language": "en"}
 
 # Windows: force UTF-8 on our own stdout/stderr so re-printing an engine subprocess's output
 # (which can contain non-cp1252 chars) never raises UnicodeEncodeError when stdout is
@@ -53,11 +82,14 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-BAKED_DIR = HERE / "baked_profiles"
-CAND = HERE / "candidates" / "remix"
-REPORTS = HERE / "reports" / "remix"
-INPUT_DIR = HERE / "refs" / "remix_inputs"
+ROOT = HERE.resolve().parents[1]                 # repo root (src/music_channel -> repo)
+# All remix workspace I/O lives on D: via the output/ junction (NVMe rule). The inspired
+# profiles go to PROFILES, which profiles.load_genre resolves as its baked_* fallback dir.
+WORK = ROOT / "output" / "remix"
+BAKED_DIR = WORK / "profiles"
+CAND = WORK / "candidates"
+REPORTS = WORK / "reports"
+INPUT_DIR = WORK / "inputs"
 _WROTE = re.compile(r"Wrote (.+\.wav)\s*$")
 
 SILENCE_DB = -45.0
@@ -143,7 +175,7 @@ def analyze_one(wav: Path) -> dict:
         order = np.argsort(sims)[::-1]
         tags[cat] = [texts[i] for i in order[: (1 if cat == "vocals" else 4)]]
     return {
-        "bpm_range": profile_synth.DNB_BPM_RANGE,
+        "bpm_range": DNB_BPM_RANGE,
         "dominant_keys": [f["key"]],
         "lead_tags": tags["lead"],
         "mood_tags": tags["mood"],
@@ -156,19 +188,19 @@ def input_profile(name: str, agg: dict) -> str:
     """Write an ace15 profile derived from the input's analysis; return its name.
 
     Vocal (NOT instrumental) so ace15 writes COMPLETELY NEW lyrics and sings them.
-    Reuses profile_synth's tuned warm/low voice + negative prompt. The style string is
+    Reuses the tuned warm/low voice (`_voice_for`) + negative prompt. The style string is
     built from the input's CLAP mood/texture tags = the "inspired by this input" essence.
     """
     style = "drum and bass, rolling liquid breakbeats, " + ", ".join(agg["mood_tags"][:2])
     profile = {
         "name": profile_name(name, "ace15"),
         "display_name": style,
-        "_baked_from": "profile_baker remix inspiration (input style analysis)",
+        "_baked_from": "remix inspiration (input style analysis)",
         "music_prompt": f"{style}, warm rounded sub bass, lush jazzy chords, spacious reverb",
-        "negative_prompt": profile_synth.NEGATIVE,
-        "bpm_range": profile_synth.DNB_BPM_RANGE,
-        "vocal": profile_synth._voice_for(agg["vocals"]),   # sings -> new lyrics
-        "effects_pool": [t for t in agg["texture_tags"] if t in profile_synth.EFFECTY]
+        "negative_prompt": NEGATIVE,
+        "bpm_range": DNB_BPM_RANGE,
+        "vocal": _voice_for(agg["vocals"]),   # sings -> new lyrics
+        "effects_pool": [t for t in agg["texture_tags"] if t in EFFECTY]
                         or ["reverse reverb swells", "chopped vocal samples"],
         "length_range_sec": [120, 210],
         "moods": ["Soulful", "Dreamy", "Uplifting", "Late Night", "Emotional"],

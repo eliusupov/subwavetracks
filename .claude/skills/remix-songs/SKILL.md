@@ -1,11 +1,11 @@
 ---
 name: remix-songs
-description: Generate NEW, original drum & bass tracks via profile_baker/remix.py — either from a saved profile, or INSPIRED BY an input song/YouTube URL (analyze its style → make an original track in that style with brand-new lyrics; no source audio in the output, so it's copyright-safe). Use when the user wants to make DnB tracks "based on"/"in the style of" a song or YouTube video, generate a batch of original tracks, or turn reference tracks into new music for the channel. NOT a literal cover/remix of the source audio (that's copyright-unsafe; see below) and NOT profile authoring (craft-music-prompt).
+description: Generate NEW, original drum & bass tracks via src/music_channel/remix.py — either from a saved profile, or INSPIRED BY an input song/YouTube URL (analyze its style → make an original track in that style with brand-new lyrics; no source audio in the output, so it's copyright-safe). Use when the user wants to make DnB tracks "based on"/"in the style of" a song or YouTube video, generate a batch of original tracks, or turn reference tracks into new music for the channel. NOT a literal cover/remix of the source audio (that's copyright-unsafe; see below) and NOT profile authoring (craft-music-prompt).
 ---
 
 # Make original DnB tracks — from a profile, or inspired by input songs
 
-`profile_baker/remix.py` (runs under `.venv-baker`) is the channel's generation front-end.
+`src/music_channel/remix.py` (runs under `.venv-baker`, the CLAP venv) is the channel's generation front-end.
 It produces **fully original** DnB audio with **freshly-written lyrics** — never the source's
 audio or words. Two modes, one generator (ACE-Step 1.5 text2music):
 
@@ -34,11 +34,11 @@ YouTube sources.
 PY=D:/ai-music/.venv-baker/Scripts/python.exe
 
 # inspired by a YouTube song (reuses download.py / yt-dlp)
-$PY profile_baker/remix.py --url "https://www.youtube.com/watch?v=XXXX" --tracks 3
+$PY src/music_channel/remix.py --url "https://www.youtube.com/watch?v=XXXX" --tracks 3
 # multiple inputs -> ONE batch each
-$PY profile_baker/remix.py --input a.wav --input b.wav --tracks 3
+$PY src/music_channel/remix.py --input a.wav --input b.wav --tracks 3
 # profile-based (no input)
-$PY profile_baker/remix.py --profile liquid_dnb --tracks 4
+$PY src/music_channel/remix.py --profile liquid_dnb --tracks 4
 ```
 
 - `--url` / `--input` / `--profile` are all repeatable; each gets its own batch.
@@ -47,10 +47,10 @@ $PY profile_baker/remix.py --profile liquid_dnb --tracks 4
 - `--fallback-profile` — used if an input can't be downloaded/analyzed (default `liquid_dnb`),
   so a run still produces tracks (the "not enough input → profile fallback" path).
 
-Output: mastered + quality-scored takes in `profile_baker/candidates/remix/<name>/`,
-report (PQ/CE, ranked) at `profile_baker/reports/remix/<name>.md`. Per-input batches are
-named from the file stem / URL; an inspired profile is saved to
-`profile_baker/baked_profiles/baked_<name>_ace15.yaml`.
+Output (all on D: via the `output/` junction): mastered + quality-scored takes in
+`output/remix/candidates/<name>/`, report (PQ/CE, ranked) at `output/remix/reports/<name>.md`.
+Per-input batches are named from the file stem / URL; an inspired profile is saved to
+`output/remix/profiles/baked_<name>_ace15.yaml` (which `profiles.load_genre` resolves by name).
 
 > GPU: the script loads/frees its own models (CLAP for analysis → freed → ace15's lyric LLM
 > + audio model per call). Make sure nothing big is already resident (`lms ps`).
@@ -65,6 +65,6 @@ named from the file stem / URL; an inspired profile is saved to
   more `--tracks` for best-of-N. (Instrumental profiles pass cleanly; tune the gate as ACE
   vocals improve.)
 - **Multiple inputs = one batch per input** (per-input style, 1:1).
-- Promotion is manual: a human listens to `candidates/remix/<name>/` and picks winners to
-  compile (`video.py`). Inspired profiles in `baked_profiles/` can be promoted into
+- Promotion is manual: a human listens to `output/remix/candidates/<name>/` and picks winners
+  to compile (`video.py`). Inspired profiles in `output/remix/profiles/` can be promoted into
   `config/genres/` if one becomes a keeper.

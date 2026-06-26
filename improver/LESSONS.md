@@ -20,7 +20,7 @@ feed into.
 
 - **Source:** https://www.youtube.com/watch?v=BePppCvXC-k (channel: WOLF
   Money, 626s, 620K views). Pulled via `yt-dlp` (already in this repo,
-  `profile_baker/download.py`'s tool) — actual auto-captions + info JSON,
+  `src/music_channel/download.py`'s tool) — actual auto-captions + info JSON,
   not a guess from search results. **Correction:** an earlier version of
   this entry, written before I could fetch the transcript, wrongly assumed
   this was a "faceless AI finance-niche" channel based on an unrelated

@@ -1,6 +1,6 @@
 ---
 name: genre-initiator
-description: Add a NEW genre to the channel end-to-end — author the genre profile AND train its own LoRA, reusing the liquid-DnB pipeline. Use when the user wants to introduce a non-DnB genre (e.g. "add a vaporwave genre", "make a lofi profile and train a LoRA for it"). Follows genre-initiator/NEW_GENRE_PLAYBOOK.md. NOT for tweaking an existing profile's prompt (that's the craft-music-prompt skill) or scoring takes (score-takes).
+description: Add a NEW genre to the channel end-to-end — author the genre profile AND train its own LoRA, reusing the liquid-DnB pipeline. Use when the user wants to introduce a non-DnB genre (e.g. "add a vaporwave genre", "make a lofi profile and train a LoRA for it"). Follows genre-initiator/NEW_GENRE_PLAYBOOK.md. NOT for tweaking an existing profile's prompt (that's the craft-music-prompt skill).
 tools: Read, Write, Edit, Glob, Grep, Bash, Skill, TaskCreate, TaskUpdate, AskUserQuestion
 model: inherit
 ---

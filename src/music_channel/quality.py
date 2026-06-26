@@ -13,9 +13,9 @@ baker-derived ones):
    and **CE** (Content Enjoyment — musicality). PC/CU are logged only.
 2. **Sanity** — numpy on the waveform: finite, audible (not silent), not hard-clipped.
 
-The richer librosa "anti-boring" battery + CLAP genre-fit lives in `profile_baker/score.py`
-and needs a reference `analysis.json`; it is intentionally NOT duplicated here so this stays
-a lean dependency (torch/torchaudio/numpy + audiobox) that imports cleanly in `.venv`.
+This is a reference-free quality gate; a richer CLAP genre-fit battery (which needs a
+reference fingerprint) is intentionally NOT duplicated here so this stays a lean dependency
+(torch/torchaudio/numpy + audiobox) that imports cleanly in `.venv`.
 
 Thresholds — CALIBRATION (2026-06-17), incl. real generated takes:
     real pro DnB tracks : PQ 7.06-7.92 (mean 7.54),  CE 6.68-7.35 (mean 6.97)
@@ -50,7 +50,7 @@ CE_MIN = 5.0      # Content Enjoyment floor (noise/tone ~2 < HERE < pro 6.68)
 SILENCE_DB = -45.0
 # NOTE: no clipping gate. The take we score is the MASTERED file, true-peak limited to
 # -1 dBTP by master.py, so it can't clip; and real full-scale music legitimately peaks at
-# 1.0 (same reasoning as profile_baker/score.py). peak_db is logged for sanity only.
+# 1.0. peak_db is logged for sanity only.
 
 _PREDICTOR = None
 

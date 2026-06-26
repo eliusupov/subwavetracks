@@ -88,7 +88,7 @@ the merged single adapter**.
   the loved `2000427540` track (~170–175 BPM atmospheric/soulful/melodic), plus
   Technimatic, Camo & Krooked, Flite/Kairos, Ekko & Sidetrack, etc.
 - Captions: use ACE's built-in Dataset Builder (auto-analyzes + labels), OR reuse our existing
-  CLAP/librosa analysis (`profile_baker/clap_util.py` / `analyze`) to auto-caption.
+  CLAP/librosa analysis (`src/music_channel/clap_util.py` / `features.py`) to auto-caption.
 
 ### Candidate source: a single DJ mix (e.g. `7j4WQ5qOBZY`) — time & risks (added 2026-06-19)
 

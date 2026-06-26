@@ -6,15 +6,15 @@ ordered by mix position. rank_score is rewritten descending by mix index so
 run_full_flow's (passed, rank_score) sort preserves mix order; the real PQ/CE are kept
 under score for reference. Usage:
 
-    python build_combined_report.py --out <path.md> --src <wav> [--src <wav> ...]
+    python src/music_channel/build_combined_report.py --out <path.md> --src <wav> [--src <wav> ...]
 """
 import argparse
 import json
 import re
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-REPORTS = HERE / "reports" / "remix"
+# Mirror remix.py's workspace layout: per-source reports live on D: under output/remix.
+REPORTS = Path(__file__).resolve().parents[2] / "output" / "remix" / "reports"
 
 
 def batch_name(src: str) -> str:

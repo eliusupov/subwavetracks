@@ -10,7 +10,7 @@
 >
 > **Status: design/spec.** This documents *what* the brief contains and *how* features map to it.
 > The code that runs the analysis and fills the prompt is wired in the follow-up step. The signals
-> below are already extracted by the repo today (`analyze_tracklist.py`, `profile_baker/features.py`).
+> below are already extracted by the repo today (`analyze_tracklist.py`, `src/music_channel/features.py`).
 
 ---
 
@@ -28,7 +28,7 @@ Two reasons the words fit better when derived from the audio:
 ## 2. Signals we measure (and where they come from today)
 
 All of these are already computed by `analyze_tracklist.py` (root) and
-`profile_baker/features.py` via **librosa** — no new analysis stack needed:
+`src/music_channel/features.py` via **librosa** — no new analysis stack needed:
 
 | Signal | What it is | Source today |
 |---|---|---|

@@ -18,7 +18,7 @@ of candidates and the user hand-picks the tracklist:
 
 --- remix mode (ONE input song -> a private YouTube upload) chains every stage behind one command:
 
-  1. GENERATE  - profile_baker/remix.py inspiration mode (.venv-baker): analyze the input
+  1. GENERATE  - src/music_channel/remix.py inspiration mode (.venv-baker): analyze the input
                  song's style and generate original DnB tracks (new audio + fresh lyrics,
                  copyright-safe), master + Audiobox-score each. Keep the best --tracks.
   2. NAME      - stage the kept takes as liquid_dnb_<seed>_master.wav and title them with
@@ -68,7 +68,7 @@ from music_channel.auto_cover import build_cover, loaded_models, restore_models 
 from music_channel.lyrics_llm import unload_model  # noqa: E402
 
 PYTHON = r"D:\ai-music\.venv\Scripts\python.exe"      # .venv: master/quality/cover/video/meta/upload
-PY_BAKER = r"D:\ai-music\.venv-baker\Scripts\python.exe"  # remix inspiration generator
+PY_BAKER = r"D:\ai-music\.venv-baker\Scripts\python.exe"  # remix inspiration generator (CLAP venv)
 SELF = Path(__file__).resolve()
 REPO_ROOT = SELF.parents[2]
 LOG_DIR = REPO_ROOT / "output" / "full_flow_logs"
@@ -208,7 +208,7 @@ def run_flow(params: dict, out_dir: Path, emit) -> Path | None:
         report_md = reuse
     else:
         emit(f"=== stage 1: generate {gen} inspired tracks from {params['url']} ===")
-        remix_cmd = [PY_BAKER, "profile_baker/remix.py", "--url", params["url"],
+        remix_cmd = [PY_BAKER, "src/music_channel/remix.py", "--url", params["url"],
                      "--tracks", str(gen)]
         if params.get("cover_strength") is not None:
             remix_cmd += ["--cover-strength", str(params["cover_strength"])]

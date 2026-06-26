@@ -17,11 +17,11 @@ from pathlib import Path
 import yaml
 
 GENRE_DIR = Path(__file__).resolve().parents[2] / "config" / "genres"
-# baked_* profiles live here, NOT in GENRE_DIR, so the orchestrator's default
-# "every config/genres/*.yaml" run never picks them up until a human promotes
-# a winner into config/genres. load_genre still resolves them by name so the
-# baker (and an explicit --profile baked_x) can use them directly.
-BAKED_DIR = Path(__file__).resolve().parents[2] / "profile_baker" / "baked_profiles"
+# remix.py writes its runtime-derived `baked_*` inspiration profiles here (on D: via the
+# output/ junction), OUT of GENRE_DIR so the orchestrator's default "every
+# config/genres/*.yaml" run never picks them up. load_genre still resolves them by name
+# so remix's generated profile (and an explicit --profile baked_x) can be used directly.
+BAKED_DIR = Path(__file__).resolve().parents[2] / "output" / "remix" / "profiles"
 
 # INSTRUMENTAL-ONLY MODE (user, 2026-06-19): the channel no longer ships vocal tracks —
 # ACE's sung vocals were never good enough ("vocals are still junk"). This hard-blocks sung

@@ -1,7 +1,7 @@
 """Mastering — final polish on the mixed track via FFmpeg.
 
 UNWIRED FROM THE PIPELINE (2026-06-19): the orchestrators (run_full_generation.py,
-profile_baker/bake.py + remix.py) no longer master — YouTube re-normalizes loudness on
+src/music_channel/remix.py) no longer master — YouTube re-normalizes loudness on
 playback and the chain below was over-processing/coloring the generator output, which
 already sounds finished. This module is kept only as a STANDALONE manual tool (run it by
 hand on a wav; `--light` does rumble-cut + loudnorm + limiter only, no tone EQ/glue comp).

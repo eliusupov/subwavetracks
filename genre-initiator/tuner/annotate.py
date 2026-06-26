@@ -1,7 +1,7 @@
 """Generic, spec-driven annotation -> dataset.json for the ACE-Step LoRA trainer.
 
 Genre-parameterized port of `tuner/annotate.py`. Per sliced track: BPM + keyscale
-(librosa via profile_baker/features.py), a consistent style caption from the spec's
+(librosa via src/music_channel/features.py), a consistent style caption from the spec's
 `base_style`, and lyrics. Writes `dataset/dataset.json` in the `{"metadata","samples"}`
 format `train.py --preprocess --dataset-json` consumes.
 
@@ -33,9 +33,9 @@ except Exception:
 WHISPER_CACHE = r"D:\ai-music\whisper-models"
 WHISPER_SIZE = "small"      # accuracy is secondary; small is fast + local
 
-# make profile_baker importable for the shared librosa feature code
+# make the shared librosa feature code importable (src/music_channel/features.py)
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "profile_baker"))
+sys.path.insert(0, str(REPO / "src" / "music_channel"))
 import features as feat  # noqa: E402
 
 

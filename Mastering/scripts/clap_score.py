@@ -9,7 +9,7 @@ each candidate's cosine similarity to opposed descriptor pairs:
   muddy                     -> low-end congestion (lower is better)
 
 Optionally also reports similarity to loved REFERENCE tracks (Maduk/Flite) -- "does it sound like
-the good reference." Reuses profile_baker/clap_util.py (loads the music checkpoint once).
+the good reference." Reuses src/music_channel/clap_util.py (loads the music checkpoint once).
 
 USAGE
   BPY=D:/ai-music/.venv-baker/Scripts/python.exe
@@ -19,7 +19,7 @@ import sys, json, argparse
 from pathlib import Path
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "profile_baker"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "music_channel"))
 import clap_util   # noqa: E402
 
 DESCRIPTORS = {

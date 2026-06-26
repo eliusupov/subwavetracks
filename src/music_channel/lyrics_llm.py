@@ -7,8 +7,8 @@ hand the LLM a guideline plus the instrumental's *measured* key and BPM, so the
 words are shaped by real properties of the track. Different every run (sampled),
 but reproducible when a seed is passed.
 
-Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (the `QWOPUS` name —
-the "main" role profile_baker also uses); `GEMMA` (gemma-4-e4b) is kept as a fallback.
+Default model is `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (the `QWOPUS` name);
+`GEMMA` (gemma-4-e4b) is kept as a fallback.
 The 35B MoE is bigger/better at coherent, on-format lyrics; it's ~19.6 GB so LM Studio
 partial-offloads to CPU during the LLM-only lyric phase (slower, but unloaded before ACE).
 Every call budgets a generous `max_tokens` (see MAX_TOKENS) so a reasoning/thinking tail

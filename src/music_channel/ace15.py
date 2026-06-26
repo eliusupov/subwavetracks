@@ -19,7 +19,7 @@ Input-based remix (audio-to-audio): pass `--cover <src.wav>` to run ACE's `cover
 task instead of text2music — it VAE-encodes the source as structural context and
 re-denoises it toward the caption (override the profile caption with `--caption`,
 the DnB "destination"). `--cover-noise` is the destructiveness knob (0 = diverge
-hard from the source, 1 = stay faithful). Driven by profile_baker/remix.py.
+hard from the source, 1 = stay faithful). Driven by src/music_channel/remix.py.
 """
 import argparse
 import os

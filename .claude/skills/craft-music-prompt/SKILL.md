@@ -1,6 +1,6 @@
 ---
 name: craft-music-prompt
-description: Write or improve a genre profile's generation prompt for this project's local music engines (SA3 / ACE-Step 1.5). Use when the user asks to author a new config/genres profile, make an existing profile's prompt richer / more "elaborate" / more varied, fix a profile that sounds same-y or off-genre, or translate a sound they describe (or a reference track) into a profile. NOT for picking the best take (that's score-takes).
+description: Write or improve a genre profile's generation prompt for this project's local music engines (SA3 / ACE-Step 1.5). Use when the user asks to author a new config/genres profile, make an existing profile's prompt richer / more "elaborate" / more varied, fix a profile that sounds same-y or off-genre, or translate a sound they describe (or a reference track) into a profile.
 ---
 
 # Craft a music-generation prompt (profile) for our local engines
@@ -105,7 +105,6 @@ rather than writing prose:
 ## Verify it worked (don't trust the prompt — score the audio)
 
 A good-looking prompt is a hypothesis. Generate a few takes and gate them: a profile's
-prompt is only "good" once its takes pass the quality gate (`quality.py`, PQ/CE) and —
-if derived from a reference — the baker battery (`score-takes` skill). If takes sound
-"off", that's a generation-stage problem the prompt can influence but mastering cannot
+prompt is only "good" once its takes pass the quality gate (`quality.py`, PQ/CE). If takes
+sound "off", that's a generation-stage problem the prompt can influence but mastering cannot
 fix; iterate on pools/voice/keyscale, not on EQ.

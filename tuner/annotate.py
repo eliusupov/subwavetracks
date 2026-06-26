@@ -1,6 +1,6 @@
 """Annotate the sliced training tracks -> dataset.json for the ACE-Step trainer.
 
-Per track: BPM + keyscale (librosa, reusing profile_baker/features.py), a consistent
+Per track: BPM + keyscale (librosa, reusing src/music_channel/features.py), a consistent
 liquid-DnB style caption, and lyrics — transcribed with faster-whisper for the vocal
 tracks, "[Instrumental]" for the rest. Writes `dataset/dataset.json` in the format
 `train.py --preprocess --dataset-json` consumes (a {"metadata", "samples":[...]} dict).
@@ -26,9 +26,9 @@ DATASET = WORKSPACE / "dataset"
 WHISPER_CACHE = r"D:\ai-music\whisper-models"
 WHISPER_SIZE = "small"      # accuracy is secondary; small is fast + local
 
-# make profile_baker importable for the shared librosa feature code
+# make the shared librosa feature code importable (src/music_channel/features.py)
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "profile_baker"))
+sys.path.insert(0, str(REPO / "src" / "music_channel"))
 import features as feat  # noqa: E402
 
 # Instrumental tracks (by slug substring) — everything else is treated as vocal.

@@ -44,7 +44,7 @@ so the model-facing prompt stays in sync.
 - **Full audio-derived brief: deferred.** Using a chosen track's *measured* key→valence,
   brightness→imagery, energy→arc (the full `TRACK_TO_BRIEF.md` mapping) needs lyrics written *after*
   selection + an ACE re-render of the picked instrumental — the deferred instrumental→lyrics→generate
-  path. The signals are already extracted (`analyze_tracklist.py`, `profile_baker/features.py`).
+  path. The signals are already extracted (`analyze_tracklist.py`, `src/music_channel/features.py`).
 - **Mix description: WIRED.** The YouTube description blurb is now inferred from the *finished mix's
   songs* — their lyric-derived titles — via QWOPUS, not the YAML `moods`/`themes`
   (`metadata.generate_description_blurb`). Song titles were already lyric-derived (`name_tracks`), so
