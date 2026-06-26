@@ -212,3 +212,119 @@ class TestBrandConstants:
     def test_static_palette_has_all_roles(self):
         for key in ("card", "ink", "bg", "blue", "red", "yellow"):
             assert key in ca.STATIC_PALETTE
+
+
+# ---------------------------------------------------------------------------
+# vaporwave frame — style registry & palette
+# ---------------------------------------------------------------------------
+
+class TestVaporwaveRegistry:
+    def test_both_styles_registered(self):
+        assert set(ca.STYLE_PROMPTS) == {"boxart", "vaporwave"}
+        assert set(ca.STYLE_COMPOSERS) == {"boxart", "vaporwave"}
+
+    def test_composers_point_at_right_functions(self):
+        assert ca.STYLE_COMPOSERS["boxart"] is ca.compose_frame
+        assert ca.STYLE_COMPOSERS["vaporwave"] is ca.compose_frame_vaporwave
+
+    def test_every_variation_has_all_roles(self):
+        assert len(ca.VAPOR_PALETTES) >= 3
+        assert ca.VAPOR_PALETTE in ca.VAPOR_PALETTES.values()
+        for pal in ca.VAPOR_PALETTES.values():
+            for key in ("bg", "ink", "primary", "secondary", "warm", "chrome_glow"):
+                assert len(pal[key]) == 3
+            assert len(pal["sun"]) >= 2  # gradient stops
+
+    def test_vapor_fonts_exist(self):
+        assert ca.FONT_NEON.exists()
+        assert ca.FONT_TERM.exists()
+
+
+# ---------------------------------------------------------------------------
+# vaporwave drawing helpers (pure, no GPU)
+# ---------------------------------------------------------------------------
+
+class TestVaporHelpers:
+    def test_vgradient_hits_endpoints(self):
+        g = ca._vgradient(4, 100, [(0.0, (0, 0, 0)), (1.0, (255, 255, 255))])
+        assert g.size == (4, 100)
+        assert g.getpixel((0, 0)) == (0, 0, 0)
+        assert g.getpixel((0, 99)) == (255, 255, 255)
+
+    def test_sun_is_rgba_square_with_transparency(self):
+        sun = ca._vapor_sun(60, ca.VAPOR_PALETTE["sun"])
+        assert sun.size == (60, 60) and sun.mode == "RGBA"
+        # corners outside the disc are transparent
+        assert sun.getpixel((0, 0))[3] == 0
+
+    def test_grid_is_full_canvas_rgba(self):
+        layer = ca._vapor_grid(200, 120, 80, (66, 232, 245, 200), spacing=20)
+        assert layer.size == (200, 120) and layer.mode == "RGBA"
+
+    def test_neon_layer_returns_layer_and_positive_pad(self):
+        layer, pad = ca._neon_layer("HI", ca._font(ca.FONT_NEON, 40), (255, 72, 180), blur=6)
+        assert layer.mode == "RGBA" and pad > 0
+
+    def test_chrome_layer_returns_layer_and_positive_pad(self):
+        layer, pad = ca._chrome_layer("HI", ca._font(ca.FONT_DISPLAY, 40), (130, 214, 255), blur=6)
+        assert layer.mode == "RGBA" and pad > 0
+
+
+# ---------------------------------------------------------------------------
+# generate_art style selection & end-to-end vaporwave compose
+# ---------------------------------------------------------------------------
+
+class TestVaporAdaptivePalette:
+    def _solid(self, tmp_path, rgb):
+        p = tmp_path / "art.png"
+        Image.new("RGB", (64, 64), rgb).save(p)
+        return p
+
+    def test_neonize_boosts_sat_and_value(self):
+        import colorsys
+        out = ca._neonize((80, 60, 70))  # dull, dark
+        h, s, v = colorsys.rgb_to_hsv(*[c / 255 for c in out])
+        assert s >= 0.58 and v >= 0.91  # boosted to near-neon (allowing 8-bit rounding)
+
+    def test_keeps_base_and_returns_all_roles(self, tmp_path):
+        pal = ca.vapor_palette_from_image(self._solid(tmp_path, (40, 200, 180)),
+                                          base=ca.VAPOR_PALETTES["ice"])
+        for key in ("bg", "ink", "primary", "secondary", "warm", "chrome_glow", "sun"):
+            assert key in pal
+        # base (non-adaptive) parts are preserved
+        assert pal["bg"] == ca.VAPOR_PALETTES["ice"]["bg"]
+        assert pal["sun"] == ca.VAPOR_PALETTES["ice"]["sun"]
+
+    def test_primary_tracks_image_hue(self, tmp_path):
+        import colorsys
+        # a teal-dominant image -> primary accent should land in the cyan/green hue band
+        pal = ca.vapor_palette_from_image(self._solid(tmp_path, (30, 210, 190)))
+        h, _, _ = colorsys.rgb_to_hsv(*[c / 255 for c in pal["primary"]])
+        assert 0.40 <= h <= 0.60  # cyan-ish
+
+
+class TestVaporGenerateAndCompose:
+    def test_style_picks_prompt_suffix(self, tmp_path, monkeypatch):
+        captured = {}
+
+        def fake_generate(prompt, out, seed, **kw):
+            captured["prompt"], captured["negative"] = prompt, kw.get("negative", "")
+            return out
+
+        monkeypatch.setattr(ca.art, "generate", fake_generate)
+        ca.generate_art("a scene", tmp_path / "a.png", 1, style="vaporwave")
+        assert ca.VAPOR_STYLE in captured["prompt"]
+        assert ca.RETRO_STYLE not in captured["prompt"]
+
+    def test_compose_vaporwave_writes_4k_rgb(self, tmp_path, monkeypatch):
+        art_png = tmp_path / "art.png"
+        Image.new("RGB", (ca.art.COVER_W, ca.art.COVER_H), (180, 60, 160)).save(art_png)
+        monkeypatch.setattr(ca, "_ffprobe", lambda: "ffprobe")
+        monkeypatch.setattr(ca, "_duration", lambda fp, t: 195.0)
+        monkeypatch.setattr(ca, "_title", lambda t: Path(t).stem)
+        tracks = [tmp_path / f"T{i} [vaporwave_{i}].wav" for i in range(6)]
+        out = tmp_path / "vapor.png"
+        ca.compose_frame_vaporwave(art_png, 1, "Sunset Memories", tracks, out)
+        im = Image.open(out)
+        assert im.mode == "RGB"
+        assert im.size == (ca.CANVAS_W, ca.CANVAS_H)
