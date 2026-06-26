@@ -169,6 +169,10 @@ unresolved).
 - **One breath per line.** A sung line is a breath — keep it short enough to sing in one.
 - **Match phrasing density to tempo** (see genre file/brief): faster track → *fewer* syllables, more
   held vowels and space.
+- **Aim ~6–10 syllables per line, and keep same-position lines within ±1–2 of each other.** ACE aligns
+  syllables to the beat grid: a 6-syllable line followed by a 14-syllable one makes the rhythm lurch.
+  Even, similar counts (e.g. every verse's first line roughly equal) let the model place the words
+  cleanly. At our half-time phrasing, lean to the LOW end and hold the vowels.
 
 ---
 

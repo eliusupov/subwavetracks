@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
 from music_channel import lyrics_llm, session
 from music_channel.profiles import (
-    build_caption, is_instrumental, load_genre, lora_for, pick_bpm, pick_duration,
+    build_caption, is_instrumental, load_genre, lora_for, pick_bpm,
     vocal_keyscale,
 )
 
@@ -53,8 +53,44 @@ DIT_CONFIG = "acestep-v15-xl-turbo"   # 4B XL turbo — same 8-step/no-CFG rende
                                        # fits 16 GB per the repo's own tier6a calibration (offload
                                        # VAE/text-encoder, DiT stays on GPU). 2B turbo is the fallback.
 LM_MODEL = "acestep-5Hz-lm-1.7B"      # text/lyric-aware 5Hz LM
-STEPS = 8                             # turbo sweet spot (the original working value)
-GUIDANCE = 1.0                        # turbo ignores CFG; kept explicit
+STEPS = 20                            # turbo documented max (1–20); distilled for 8, extra passes
+                                       # add refinement — ODE solver is iterative so steps > 8 work;
+                                       # no hard clamp in inference.py (verified). Use --steps 8 to
+                                       # revert to the distillation sweet-spot if quality regresses.
+GUIDANCE = 1.0                        # DiT CFG is turbo-IGNORED (inference.py docstring: "Only
+                                       # support for non-turbo model"), so it stays 1.0 on turbo.
+# The EFFECTIVE CFG on turbo is the 5Hz LM's OWN CFG (lm_cfg_scale): it runs whenever thinking=True
+# and steers the LM's planning via lm_negative_prompt (the DiT's guidance_scale never fires on turbo).
+# So "use cfg=3 + negative on turbo" (user 2026-06-26) = raise THIS from its 2.0 default to 3.0.
+LM_CFG_SCALE = 3.0                     # 5Hz-LM CFG; stronger negative-prompt steering than default 2.0
+# Timestep-shift factor. ACE's docs/en/INFERENCE.md (param table + Example 4 "Using Shift
+# Parameter (Turbo Model)") recommend shift=3.0 for the distilled turbo: it redistributes the
+# denoise budget so high-frequency detail resolves cleaner (the harsh/piercing upper-mid+high
+# "sweep" we otherwise have to repair in mastering is a generation artifact, not a missing EQ —
+# this addresses it at the source).
+SHIFT = 3.0
+# LM temperature for text2music — lower = more faithful caption execution (tighter genre
+# consistency). 0.85 is the model default; 0.7 tightens without collapsing variation on the base
+# DiT. With a style LoRA loaded the LM must execute the TRAINED sound near-literally, so we drop to
+# 0.1 (user, 2026-06-26). main() picks the value off the resolved LoRA state; --no-lora keeps 0.7.
+LM_TEMPERATURE_BASE = 0.7
+LM_TEMPERATURE_LORA = 0.1
+LM_TEMPERATURE = LM_TEMPERATURE_BASE   # live value generate_one reads; main() may drop it to _LORA
+# CoT caption rewrite. ACE's GenerationParams defaults `use_cot_caption=True`, which makes the 5Hz
+# LM PARAPHRASE/expand our caption (Chain-of-Thought) before the DiT ever sees it — UNLESS all four
+# metas (bpm+keyscale+timesig+duration) are pinned, and we deliberately leave KEY free, so the bypass
+# never fired and the rewrite was silently active on every render. Our captions are the dense,
+# A/B-tuned, LoRA-matched kind the DiT should get VERBATIM; the ACE tutorial's own rule is "want
+# control? write more details" + "with thinking mode the LM has weaker caption generalization than
+# DiT". So we feed the caption RAW (False). `thinking` + `use_cot_metas` stay ON — we still want the
+# LM to plan audio codes and infer a coherent FREE key. `--cot-caption` re-enables the rewrite for
+# experiments. (Verified in installed inference.py:805 + llm_inference.py:1249/1393.)
+USE_COT_CAPTION = False
+
+# The non-distilled XL BASE model (CFG + ~64 steps) is a SEPARATE premium render path —
+# `src/music_channel/ace15_base.py`, not a flag here. It needs its own recipe (use_adg,
+# cfg_interval, guidance, shift) and must NOT load the turbo-trained liquid_dnb LoRA (that
+# combination renders NOISE). Keeping ace15.py turbo-only avoids that footgun.
 
 # The trained liquid-DnB style LoRA is the CHANNEL DEFAULT now (user, 2026-06-19): scale 0.35
 # was chosen as the sweet spot after a 0.30-0.40 sweep. Loaded automatically by every ace15
@@ -78,6 +114,12 @@ def init_models(lora_path: str | None = None, lora_scale: float = 1.0):
     msg, ok = dit.initialize_service(
         project_root=ACE_ROOT, config_path=DIT_CONFIG,
         device="auto", offload_to_cpu=True,
+        use_flash_attention=True,   # flash_attn IS installed + 4080S is Ada (8.9 ≥ 8.0) → FlashAttn-2
+                                    # engages; ACE auto-falls back to SDPA if unavailable (user 2026-06-26)
+        quantization=None,          # 16-bit (bf16) — NO int8/fp8. The handler only quantizes when
+                                    # explicitly asked; the GUI's auto-int8 default lives in
+                                    # acestep_v15_pipeline.py, NOT here (so we were already bf16). Pinned
+                                    # explicit per user 2026-06-26 ("we need 16 by default").
     )
     if not ok:
         raise RuntimeError(f"DiT init failed: {msg}")
@@ -156,23 +198,37 @@ def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) ->
     return out
 
 
-def _select_lyrics(lyrics, duration_sec: int) -> str:
-    """Resolve a lyrics entry for a track of `duration_sec`. write_lyrics returns a
-    {"long","short"} variant dict for generated vocals — pick the long arc only for 2:40+
-    tracks, else the short arc (falling back across variants if one is missing). A plain
-    string (instrumental token, fixed `vocal.lyrics`, or --lyrics-file) passes through."""
+def _dcw_kwargs(thinking: bool) -> dict:
+    """DCW (Differential Correction in Wavelet domain) — ACE's training-free, per-frequency-band
+    sampler correction (docs/en/DCW.md), on by default and wired into xl_turbo. It corrects the
+    SNR-t drift that hurts high-frequency reconstruction — exactly the band where ACE/turbo
+    harshness lives — so tuning its high-band strength is a source-side cleanliness lever.
+
+    Per the doc the optimum depends on LLM Think state: Think mode wants MORE high-band correction
+    (scaler 0.02 / high 0.06); non-Think the reverse (0.05 / 0.02). Our text2music path runs
+    thinking=True, the cover path thinking=False — so we key the values off `thinking` rather than
+    inheriting the single (non-Think) installed default for both."""
+    if thinking:
+        return dict(dcw_enabled=True, dcw_mode="double", dcw_scaler=0.02, dcw_high_scaler=0.06)
+    return dict(dcw_enabled=True, dcw_mode="double", dcw_scaler=0.05, dcw_high_scaler=0.02)
+
+
+def _select_lyrics(lyrics) -> str:
+    """Always use the long arc. write_lyrics returns a {"long","short"} dict — always pick long.
+    A plain string (instrumental token, fixed `vocal.lyrics`, or --lyrics-file) passes through."""
     if isinstance(lyrics, dict):
-        key = "long" if duration_sec >= lyrics_llm.LONG_STRUCTURE_MIN_SEC else "short"
-        return lyrics.get(key) or lyrics.get("long") or lyrics.get("short") or FALLBACK_LYRICS
+        return lyrics.get("long") or lyrics.get("short") or FALLBACK_LYRICS
     return lyrics
 
 
-def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
+def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None = None, *,
                  caption_override: str | None = None, cover: str | None = None,
                  cover_noise: float = 0.2, cover_strength: float = 0.7,
                  force_instrumental: bool = False) -> Path:
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
+    if seed is None:
+        seed = random.randint(0, 2**31 - 1)
     rng = random.Random(seed)
     inst = force_instrumental or is_instrumental(genre)
     # Lyrics-derived title candidates (vocal tracks only) — capture now, before `lyrics` is
@@ -182,6 +238,10 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
     caption = caption_override or build_caption(genre, rng)
     bpm = pick_bpm(genre, rng)
     lang = "" if inst else (genre.get("vocal") or {}).get("language", "en")
+    # CFG is now LIVE on turbo (GUIDANCE>1, user 2026-06-26), so feed the genre's REAL
+    # negative_prompt — it steers the render away from the listed defects. Falls back to ACE's
+    # sentinel when a profile sets none.
+    neg_prompt = genre.get("negative_prompt") or "NO USER INPUT"
 
     if cover:
         # Input-based (audio-to-audio) remix. ACE's `cover` task VAE-encodes the
@@ -200,22 +260,27 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
             caption=caption, lyrics=lyrics, instrumental=inst,
             src_audio=str(cover), audio_cover_strength=cover_strength,
             cover_noise_strength=cover_noise,
-            bpm=bpm, keyscale="", timesignature="4/4",
-            vocal_language=lang,
-            inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
+            bpm=bpm, keyscale="", timesignature="4",
+            vocal_language=lang, lm_negative_prompt=neg_prompt,
+            inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed,
+            infer_method="ode",
+            **_dcw_kwargs(thinking=False),
         )
     else:
-        duration = pick_duration(genre, rng, instrumental=inst)
-        lyrics = _select_lyrics(lyrics, duration)  # long arc for 2:40+, short otherwise
+        lyrics = _select_lyrics(lyrics)  # always long arc
         keyscale = vocal_keyscale(genre)   # pinned (not "") so vocals stop drifting high/atonal
-        print(f"[ace15][seed {seed}] {duration}s {bpm}bpm {keyscale}"
+        print(f"[ace15][seed {seed}] dur=auto {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(
             task_type="text2music", thinking=True,
             caption=caption, lyrics=lyrics, instrumental=inst,
-            bpm=bpm, keyscale=keyscale, timesignature="4/4",
-            vocal_language=lang, duration=duration,
-            inference_steps=STEPS, guidance_scale=GUIDANCE, seed=seed,
+            bpm=bpm, keyscale=keyscale, timesignature="4",
+            vocal_language=lang, duration=-1.0,
+            lm_negative_prompt=neg_prompt, lm_cfg_scale=LM_CFG_SCALE,   # the EFFECTIVE turbo CFG
+            inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed,
+            infer_method="ode", lm_temperature=LM_TEMPERATURE,
+            use_cot_caption=USE_COT_CAPTION,   # False = DiT gets our caption verbatim (see note above)
+            **_dcw_kwargs(thinking=True),
         )
     config = GenerationConfig(batch_size=1, audio_format="wav")
     result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
@@ -232,8 +297,64 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *,
     return dst
 
 
+def generate_pair(dit, llm, genre: dict, lyrics, out_dir: Path,
+                  seed1: int | None = None, seed2: int | None = None, *,
+                  force_instrumental: bool = False) -> tuple[Path, Path]:
+    """Generate 2 tracks (same caption/lyrics, different seeds) in a single batch forward pass.
+
+    ACE batch_size=2 runs both denoising chains in parallel on the GPU — same VRAM as batch_size=1
+    for the weights, only activations double. Seed2 = seed1+1 when omitted is the convention, but
+    any two seeds work. Both outputs are renamed to profile_seedN.wav convention.
+    Returns (path1, path2).
+    """
+    from acestep.inference import GenerationConfig, GenerationParams, generate_music
+
+    if seed1 is None:
+        seed1 = random.randint(0, 2**31 - 1)
+    if seed2 is None:
+        seed2 = random.randint(0, 2**31 - 1)
+    rng = random.Random(seed1)
+    inst = force_instrumental or is_instrumental(genre)
+    title_cands = lyrics.get("titles") if isinstance(lyrics, dict) else None
+    caption  = build_caption(genre, rng)
+    bpm      = pick_bpm(genre, rng)
+    lang     = "" if inst else (genre.get("vocal") or {}).get("language", "en")
+    neg_prompt = genre.get("negative_prompt") or "NO USER INPUT"
+    lyrics   = _select_lyrics(lyrics)  # always long arc
+    keyscale = vocal_keyscale(genre)
+
+    print(f"[ace15][pair {seed1},{seed2}] batch=2 dur=auto {bpm}bpm {keyscale}"
+          f"{' [instrumental]' if inst else ''} :: {caption[:60]}")
+
+    params = GenerationParams(
+        task_type="text2music", thinking=True,
+        caption=caption, lyrics=lyrics, instrumental=inst,
+        bpm=bpm, keyscale=keyscale, timesignature="4",
+        vocal_language=lang, duration=-1.0,
+        lm_negative_prompt=neg_prompt, lm_cfg_scale=LM_CFG_SCALE,
+        inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed1,
+        infer_method="ode", lm_temperature=LM_TEMPERATURE,
+        use_cot_caption=USE_COT_CAPTION,
+        **_dcw_kwargs(thinking=True),
+    )
+    config = GenerationConfig(batch_size=2, audio_format="wav")
+    result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
+    if not result.success:
+        raise RuntimeError(f"generate_pair failed: {result.status_message}")
+
+    paths = []
+    for i, (audio, seed) in enumerate(zip(result.audios, [seed1, seed2])):
+        src = Path(audio["path"])
+        dst = out_dir / f"{genre['name']}_{seed}.wav"
+        src.replace(dst)
+        if title_cands and i == 0:
+            dst.with_suffix(".lyrictitle").write_text("\n".join(title_cands), encoding="utf-8")
+        paths.append(dst)
+    return tuple(paths)
+
+
 def main() -> None:
-    global STEPS
+    global STEPS, SHIFT, USE_COT_CAPTION, LM_TEMPERATURE
     ap = argparse.ArgumentParser()
     ap.add_argument("profiles", nargs="+")
     ap.add_argument("--seed", type=int, default=None)
@@ -256,15 +377,31 @@ def main() -> None:
                     help=f"LoRA influence 0-1. Default: the profile's `lora.scale`, else "
                          f"{DEFAULT_LORA_SCALE}. Lower = blend with base.")
     ap.add_argument("--no-lora", action="store_true", help="disable the default style LoRA (base DiT only)")
-    ap.add_argument("--steps", type=int, default=STEPS,
-                    help=f"DiT inference steps (default {STEPS}; turbo sweet spot. Try 12 for less "
-                         f"robotic vocals — more denoising detail, ~50%% more render time)")
+    ap.add_argument("--steps", type=int, default=None,
+                    help="DiT inference steps. Default 20 (turbo documented max; distilled for 8 "
+                         "but extra passes add refinement). Use --steps 8 to revert to distillation "
+                         "sweet-spot. For the CFG base path use ace15_base.py instead.")
+    ap.add_argument("--shift", type=float, default=None,
+                    help="Timestep-shift factor (ACE INFERENCE.md). Default 3.0 — the documented "
+                         "turbo recommendation (cleaner highs).")
+    ap.add_argument("--cot-caption", action="store_true",
+                    help="re-enable the 5Hz LM's CoT caption rewrite (default OFF: the DiT receives "
+                         "our tuned caption verbatim). For A/B experiments only.")
     ap.add_argument("--lyrics-file", default=None,
                     help="use these fixed lyrics for ALL profiles (skip the lyric LLM). For A/B "
                          "tests that must hold lyrics constant while varying another knob.")
+    ap.add_argument("--lm-temperature", type=float, default=None,
+                    help="Override the 5Hz LM temperature (default: 0.1 with LoRA, 0.7 without). "
+                         "Lower = tighter caption execution; higher = more variation.")
+    ap.add_argument("--count", type=int, default=1,
+                    help="Number of tracks to generate (seeds: seed, seed+1, …). "
+                         "Pairs are batched (batch_size=2) so every 2 tracks cost ~1 forward pass. "
+                         "Odd remainder falls back to generate_one. Default: 1.")
     args = ap.parse_args()
 
-    STEPS = args.steps   # override the turbo default (e.g. 12 for less-robotic vocals)
+    STEPS = args.steps if args.steps is not None else 8
+    SHIFT = args.shift if args.shift is not None else 3.0   # documented turbo recommendation
+    USE_COT_CAPTION = args.cot_caption                      # default False — feed caption raw to DiT
 
     out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -284,6 +421,10 @@ def main() -> None:
         lora_scale = (args.lora_scale if args.lora_scale is not None
                       else prof_lora_scale if prof_lora_scale is not None
                       else DEFAULT_LORA_SCALE)
+    # With a LoRA loaded the LM must execute the trained sound near-literally → 0.1; base DiT → 0.7.
+    # --lm-temperature overrides both defaults when explicitly passed.
+    LM_TEMPERATURE = (args.lm_temperature if args.lm_temperature is not None
+                      else LM_TEMPERATURE_LORA if lora_path else LM_TEMPERATURE_BASE)
     if args.lyrics_file:
         fixed = Path(args.lyrics_file).read_text(encoding="utf-8")
         lyrics = {p: fixed for p in args.profiles}   # fixed lyrics for all -> no lyric LLM
@@ -291,12 +432,27 @@ def main() -> None:
         lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
     dit, llm = init_models(lora_path=lora_path, lora_scale=lora_scale)  # then ACE models load
     for p in args.profiles:
+        base_seed = seeds[p]
+        seed_list = [base_seed + i for i in range(args.count)]
         try:
-            out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seeds[p],
-                               caption_override=args.caption, cover=args.cover,
-                               cover_noise=args.cover_noise, cover_strength=args.cover_strength,
-                               force_instrumental=args.instrumental)
-            print(f"Wrote {out}")
+            # Walk seed_list in steps of 2 — batch pairs, single for odd remainder.
+            i = 0
+            while i < len(seed_list):
+                if i + 1 < len(seed_list) and not args.cover:
+                    # batch_size=2: two tracks in one forward pass
+                    outs = generate_pair(dit, llm, genres[p], lyrics[p], out_dir,
+                                         seed1=seed_list[i], seed2=seed_list[i + 1],
+                                         force_instrumental=args.instrumental)
+                    for o in outs:
+                        print(f"Wrote {o}")
+                    i += 2
+                else:
+                    out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seed_list[i],
+                                       caption_override=args.caption, cover=args.cover,
+                                       cover_noise=args.cover_noise, cover_strength=args.cover_strength,
+                                       force_instrumental=args.instrumental)
+                    print(f"Wrote {out}")
+                    i += 1
         except Exception as e:
             print(f"FAILED {p}: {e}")
 

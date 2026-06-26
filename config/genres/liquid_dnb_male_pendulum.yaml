@@ -2,23 +2,47 @@
 # Ported from the old config/vocals/vocal_male_pendulum persona.
 name: liquid_dnb_male_pendulum
 base: liquid_dnb
-# Pendulum's MUSIC style as the lead caption token (build_caption uses display_name).
-# Rock-infused electronic drum & bass: heavy live-feel breakbeats, buzzing reese bass,
-# anthemic synth leads — kept anchored to drum & bass so it doesn't drift to plain rock.
-display_name: "Pendulum-style rock-infused liquid drum and bass, heavy breakbeats, buzzing reese bass and anthemic synth leads"
+display_name: "Pendulum-style Drum & Bass"
+# Migrated to SINGLE-PROMPT (ace_style removed) so build_caption uses this music_prompt
+# verbatim, identical to the base liquid_dnb approach. The base music_prompt describes
+# female vocals and is fully overridden here; the vocal.voice block below is kept for
+# lyrics-context use but is no longer appended to the ACE caption in single-prompt mode.
+#
+# Research basis (soundonsound.com, productionadvice.co.uk, gearspace.com):
+# - Bass = pure sine sub doubled with a high-cutting mid-range synth (Z3TA+); very few
+#   high harmonics so it never clutters — the doubling gives full-range club weight.
+# - Drums = Bonham-inspired (26" kick, Ludwig Black Beauty snare), soft transients that
+#   sit naturally in dance contexts; multisampled into Kontakt, mixed with programmed ghosts.
+# - Synths = soaring anthemic leads (often synth-led, sometimes guitar-led); vocals/vocoders
+#   processed through 1176 compressor for a polished sheen. No raw amen loops — programmed.
+# - Rob Swire vocal = commanding melodic tenor, clean and slightly nasal, reaches bright airy
+#   falsetto, always belted as the front-and-centre lead, not a background accent.
+music_prompt: "Pendulum-style rock-infused drum and bass, anthemic and powerful, heavy punchy breakbeats with a kick and sharp Ludwig-snare crack, layered hi-hats and precision-programmed ghost patterns, deep pure sine sub-bass doubled with a high-cutting mid-range synth line for full-range club weight, buzzing reese bass woven in the mid-range, walls of processed electric guitar textured into the electronic mix, dramatic breakdown sections and explosive drops, commanding male tenor riding up front as a belted anthemic lead, clean and slightly nasal with a polished processed sheen, soaring to bright airy falsetto on peaks, emotive and powerful, dark defiant energy, dense layered cinematic production, rock-infused drum and bass"
 # Generate across the tempo range the Pendulum LoRA actually learned (the curated
 # In Silico + 4 Immersion dataset spanned ~136-184 BPM after half-time correction),
 # instead of the base's fixed 174. pick_bpm samples a random value in this range per run.
 bpm_range: [136, 184]
 vocal:
-  voice: "strictly male vocal in the style of Rob Swire of Pendulum, no female voices, a commanding melodic straight-sung tenor (not a screamer) with a high agile range reaching bright airy falsetto, clean and slightly nasal with a polished processed sheen, anthemic stadium hooks soaring over heavy rock-infused drum and bass, emotive, powerful and double-tracked"
+  # Pin the key to A minor (user 2026-06-25). Overrides the base liquid_dnb "F minor".
+  # Applies to BOTH instrumental and vocal text2music takes (ace15.py uses vocal_keyscale
+  # for both): every track renders in A minor instead of a free/auto key, so the volume is
+  # harmonically consistent and the belted tenor stops drifting high/atonal. Must be ACE's
+  # canonical "<Note> minor" (lowercase mode — see acestep/constants.py VALID_KEYSCALES).
+  keyscale: "A minor"
+  voice: "strictly male vocal in the style of Rob Swire of Pendulum, no female voices, a commanding melodic straight-sung tenor (not a screamer) with a high agile range reaching bright airy falsetto, clean and slightly nasal with a polished processed sheen, heavy rock-infused drum and bass, emotive, powerful and double-tracked"
   language: en
-  # Lyric THEMES/subject-world distilled from the 25 training songs (NOT band-named) — feeds
-  # lyrics_llm.generate_lyrics so generated lyrics land in the same emotional territory.
-  lyric_style: "Dark, defiant anthems of inner conflict and survival: the war between two sides of the self, rebellion against forces that try to control or crush you, alienation and standing apart, escape and transformation. Charged with paranoia, adrenaline and hard-won catharsis, drawn in vivid elemental and dystopian nocturnal imagery — fire, storms, drowning waves, neon nights on the edge of an apocalypse. Emotive and powerful, restless and intense."
+  # Lyric world (the genre's lyrical character) — distilled from lyrics/genres/pendulum.md and fed
+  # to lyrics_llm.generate_lyrics_variants as `lyric_style`. NOT band-named. Craft rules
+  # (real experience -> plain sense -> one thought) come from _variants_system; this carries the
+  # WORLD + the genre-specific delivery (vocal-forward belted LEAD) + bans (no neon, no edgelord).
+  lyric_style: "Dark, defiant ANTHEMS of inner conflict and survival, carried by a commanding male voice that rides ON TOP as a belted, anthemic LEAD (not an intimate whisper-accent): the war between two sides of the self, refusing someone or something that tries to control or crush you, alienation turned to resolve, escape and transformation, going under and coming back up for air. Defiant, powerful and restless, with real vulnerability under the bravado — earned, never whiny or emo. Anchor every song in ONE specific, recognizable real fight, shown plainly in the verses, then a short vowel-forward hook belted like a battle cry. Imagery is elemental, dystopian and nocturnal — storms, fire, deep water, a flooded street, a locked door, the edge of an apocalypse — but NEVER neon, and no edgelord stock phrases ('demons inside me', 'my own worst enemy', 'burn it all down'). Never name the artist or band."
 # Own Pendulum-trained LoRA (rank 64, In Silico + 4 Immersion, epoch 400 / loss 0.7746,
 # 2026-06-22). Overrides the inherited base liquid_dnb LoRA so this profile renders the
-# rock-infused Pendulum sound it was trained on. Vocal scale 0.403 (this is a vocal profile).
+# rock-infused Pendulum sound it was trained on. Default scale 0.5 (user 2026-06-26 — the
+# Pendulum LoRA wants a stronger blend than the liquid_dnb default to land the rock character).
+# Pendulum-specific additions — appended to the inherited base negative_prompt.
+negative_add: "female vocals, whispered, breathy, intimate, soulful liquid, screamed, growled, spoken word, ragga, trap, hip hop, reggae, clean melodic not screamed"
+
 lora:
   path: 'D:\ai-music\lora\pendulum\final'
-  scale: 0.403
+  scale: 0.5

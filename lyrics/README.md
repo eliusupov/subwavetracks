@@ -10,6 +10,7 @@ are now derived from the **actual chosen track**, not a random dice roll off the
 |---|---|---|
 | **`LYRIC_CRAFT.md`** | Universal, genre-agnostic lyric craft & rules. The "under" file. | base (all genres) |
 | **`genres/liquid_dnb.md`** | Lyric context specific to liquid drum & bass. | genre (layers on base) |
+| **`genres/pendulum.md`** | Lyric context for the Pendulum-style male-vocal profile (`liquid_dnb_male_pendulum`) — defiant anthems, vocal-forward male lead. | genre (layers on base) |
 | **`TRACK_TO_BRIEF.md`** | How to turn a track's measured sound (BPM, key/mode, brightness, energy, structure) into a per-track lyrical brief — and how the same analysis infers the **mix's** metadata. | inference (the new core) |
 | **`GUIDELINE_PROMPT.md`** | The distilled prompt **QWOPUS** actually receives — built from the three docs above with the brief filled in. The bridge to code. | operational |
 

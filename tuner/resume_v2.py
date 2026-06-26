@@ -1,7 +1,17 @@
 """Resume the paused liquid-DnB LoRA v2 training from the latest checkpoint.
 
-Tensors are already preprocessed (tuner-workspace/tensors_xl), so this jumps straight
-back into training via train.py --resume-from <latest epoch_* checkpoint>.
+Tensors are already preprocessed FULL-LENGTH (tuner-workspace/tensors_xl, max 367s),
+so this jumps straight back into training via train.py --resume-from <latest epoch_*>.
+
+Recommended settings (per ACE-Step's LoRA_Training_Tutorial):
+  - --epochs 800: the tutorial's 10-20 song reference (v1 plateaued ~0.78 @400; this
+    run was already 0.763 @ epoch 100). save-every 50 => plenty of checkpoints to pick
+    the best from by ear + chroma-check.
+  - --optimizer-type adamw: resume reloads the optimizer state dict, so it MUST match
+    the checkpoint's optimizer. The paused run used plain adamw (adamw8bit is the fresh-
+    run default and would mismatch). Full-length already fits 16 GB here, so adamw8bit's
+    only benefit (VRAM) is moot for this resume.
+  - --offload-encoder is inherited (train.py default) for extra headroom.
 
   D:/ai-music/.venv/Scripts/python.exe tuner/resume_v2.py        # auto-pick latest checkpoint
 """
@@ -31,7 +41,9 @@ def main():
         sys.exit(f"no checkpoints in {CKPTS} — nothing to resume")
     print(f"[resume_v2] resuming from epoch {ep}: {ckpt}", flush=True)
     cmd = [PY_ACE15, str(HERE / "train.py"),
-           "--output-dir", str(V2), "--resume-from", str(ckpt)]
+           "--output-dir", str(V2), "--resume-from", str(ckpt),
+           "--epochs", "800",
+           "--optimizer-type", "adamw"]  # MUST match the checkpoint's saved optimizer state
     sys.exit(subprocess.run(cmd, cwd=str(HERE.parent)).returncode)
 
 

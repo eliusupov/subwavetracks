@@ -1,110 +1,59 @@
-# Genre profile — melodic / liquid drum & bass (smooth, soulful, atmospheric).
+# Genre profile — liquid drum & bass (smooth, soulful, atmospheric). North-star base.
 name: liquid_dnb
 display_name: "Liquid Drum & Bass"
 
-# Module A — music generation (Stable Audio 3)
-# Core prompt is always used; prompt_variations are randomly sampled each run
-# to keep tracks less predictable.
-# Core prompt is deliberately atmospheric/melodic and NOT over-prescriptive about
-# energy — the heavier "driving/relentless" feel is just one option in mood_pool,
-# so tracks span calm-to-driving instead of all sounding the same.
-music_prompt: "melodic liquid drum and bass, smooth soulful and atmospheric, lush extended chord progressions, crisp rolling breakbeats with intricate hi-hats and ghost snares, emotive evolving lead melodies, deep dreamy pads, warm sub bass with a deep rolling low-end and punchy present mid-bass, wide stereo image and spacious reverb, warm analog character, organic, musical and high fidelity"
-negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin weak bass, quiet, autotuned, robotic, sterile, lifeless, cluttered, out of tune"
+# --- The one prompt -----------------------------------------------------------
+# ONE self-contained caption drives the model (ACE-Step 1.5), plus the basic
+# generation SETTINGS below (bpm_range, lengths, lora, and the instrumental flag).
+# There is no longer a separate ACE `ace_style` or any random `*_pool` /
+# `prompt_variations` — everything the model needs is in this single prompt
+# (user 2026-06-24: "wire the music via one prompt + basic settings"). The lone
+# `vocal:` field is `keyscale` (below): it only PINS the key for ACE and is NOT
+# read by build_caption's single-prompt path (the prompt itself carries the vocal
+# character).
+# `profiles.build_caption` uses `music_prompt` verbatim when a profile sets no
+# `ace_style`; for an instrumental take it appends "instrumental, no vocals" (the
+# `instrumental=` generation param is the real driver — this just reinforces it,
+# so the prompt's vocal line is dropped). For a vocal take the prompt's own vocal
+# description carries it.
+#
+# DO NOT put a BPM number in the prompt — tempo is a generation PARAM (ACE
+# tutorial: fix metadata in params, not in caption text; it conflicts otherwise).
+#
+# Research-grounded liquid-DnB signatures (edmprod.com / microgenremusic.com):
+# three pillars = pitched-up old-school breakbeats, smooth sub-bass, subdued melodic
+# sounds. Specific additions: canonical two-step rhythm, compositional bassline with
+# silky harmonic content (not a blank sub), driving synth arps, funky guitar licks,
+# chopped vocal samples woven as texture alongside the main vocal. Off-genre SOLO
+# leads (sax, strings, grand-piano) deliberately omitted — they pulled ACE off-genre.
+music_prompt: "melodic liquid drum and bass, smooth soulful and atmospheric, crisp two-step rolling breakbeats with intricate hi-hats, ghost snares, and warm vintage drum break texture, deep rolling sub-bass with silky warm harmonics and compositional low-end movement, lush extended chords on warm Rhodes and electric piano, driving arpeggiated synth patterns weaving through the arrangement, funky vibey guitar licks adding organic groove, expressive evolving lead melodies, chopped soulful vocal samples woven into the texture, spacious reverb-soaked pads and airy dreamy atmosphere, wide stereo depth, soulful emotive female vocals mixed up front, breathy and intimate, warm analog character, organic and musical, high fidelity"
+# Base quality-control tags inherited by all child profiles via negative_add.
+negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt cutoff, incomplete arrangement, silence, dead air, stuck loop, repetitive glitch, off-beat, sloppy timing, bad rhythm, out of tune, pitch drift, atonal, clipping, distortion, audio artifacts, static, noise floor, muddy mix, poor separation, over-compressed, pumping, thin mix, unbalanced, low fidelity, low quality, amateur recording, harsh, piercing, thin weak bass, boomy, cluttered, autotuned, robotic vocals, sterile, lifeless, cheesy, aggressive, neurofunk"
 
-# Compact genre-character descriptor for the ACE-Step caption (build_caption);
-# SA3 ignores it (it uses music_prompt). Deliberately short and WITHOUT specific
-# lead instruments — ACE follows a focused caption far better, and naming
-# off-genre leads (sax, grand piano) pulled the sound off-genre. Just the core
-# liquid quality from the research: soulful, atmospheric, deep, emotive.
-ace_style: "soulful, atmospheric, deep and emotive, warm sub-bass and rolling mid-bass"
-
-# Vocal engine (ACE-Step 1.5) — instrumental SA3 ignores this block.
-# `voice` is appended to the caption; lyrics are auto-written per run by the
-# local LLM (lyrics_llm) themed from moods/themes, unless `lyrics` is set here.
-vocal:
-  voice: "natural relaxed female vocal, breathy and emotive"
-  language: en
-
-# Locked to the canonical liquid-DnB tempo, 174 BPM (user 2026-06-24). Liquid forks inherit
-# this unless they override (pendulum overrides to its LoRA's 136-184; psychedelic widens).
+# Locked to the canonical liquid-DnB tempo, 174 BPM (user 2026-06-24). The pendulum fork
+# overrides this to its LoRA's 136-184 range.
 bpm_range: [174, 174]
 
+# Pin the key to F minor (user 2026-06-25). Applies to BOTH instrumental and vocal
+# text2music takes (ace15.py uses vocal_keyscale for both): every track renders in
+# F minor instead of a free/auto key, so a volume is harmonically consistent (mixable)
+# and vocals stop drifting high/atonal. Format must be ACE's canonical "<Note> minor"
+# (lowercase mode — see acestep/constants.py VALID_KEYSCALES). Pinning the key also
+# means all four metas (bpm+key+timesig+duration) are now set, which is fine: the
+# caption still reaches the DiT verbatim (USE_COT_CAPTION=False) and thinking stays on.
+vocal:
+  keyscale: "F minor"
+
 # Per-genre style LoRA (ace15.py loads the FIRST profile's adapter; forks inherit this).
-# Resolved by profiles.lora_for -> ace15. Matches the previous hardcoded channel default,
-# so behavior is unchanged. A new genre points this at its OWN trained adapter.
+# Resolved by profiles.lora_for -> ace15. A new genre points this at its OWN trained adapter.
 lora:
   path: 'D:\ai-music\lora\liquid_dnb\final'
   scale: 0.353   # instrumental sweet spot (user 2026-06-22); vocals use 0.403 via orchestrator
 
-# --- Per-run musical variation (music.py samples ONE from each *_pool) -------
-# key_pool varies the tonality/harmony so melodies differ run-to-run; liquid is
-# usually minor (F minor most common) but Dorian/Lydian and major-7th colour
-# keep it from getting monotonous.
-key_pool:
-  - "in a warm minor key with lush modal harmony"
-  - "in F minor, deep and emotive"
-  - "in A minor with bright major-key lifts"
-  - "in Dorian mode, bittersweet and hopeful"
-  - "in Lydian mode, dreamy and floating"
-  - "in a melancholic Aeolian minor"
-  - "built on rich major-7th and 9th extended chords"
-  - "with a minor-to-major chord shift for an optimistic resolve"
-# lead_pool varies the melody-carrying instrument each run.
-lead_pool:
-  - "led by warm Rhodes electric-piano melodies"
-  - "led by a soulful grand-piano riff"
-  - "led by a smooth expressive saxophone"
-  - "led by airy plucked guitar licks"
-  - "led by shimmering bell and mallet melodies"
-  - "led by soft bright synth plucks"
-  - "led by a sweeping string section"
-  - "led by a warm muted trumpet, smooth and intimate"
-  - "led by an ethereal wordless female-vocal-like lead (no lyrics, vocal-style synth)"
-# effects_pool — classic NON-VOCAL DnB production effects (the channel is instrumental-
-# only now, so no vocal-chop/vocal-throw effects). Tuned to apply on EVERY run, 2-3 at a
-# time (see profiles.pick_effects, 2026-06-19) — tracks were boring without them. We just
-# name the effect and let the model infer where/how to use it. Inherited by all forks.
-effects_pool:
-  - "reverse reverb swells leading into the drops"
-  - "tape-stop and filtered sweeps as section transitions"
-  - "white-noise riser sweeps building tension into each drop"
-  - "snare rolls and rolling amen-break edits driving into the drop"
-  - "resonant low-pass filter sweeps and LFO filter automation"
-  - "weighty sub-drop hits and boom impacts on the downbeats"
-  - "ping-pong delay and dub echo throws on the lead and percussion"
-  - "gated-reverb stabs and stutter-gated synth edits"
-  - "double-time drum fills and intricate breakbeat edits"
-  - "vinyl crackle, tape hiss and subtle field-recording ambience"
-# mood_pool varies the overall atmosphere/energy.
-mood_pool:
-  - "rainy late-night and introspective"
-  - "sunrise warmth, hopeful and uplifting"
-  - "weightless and deep, drifting through space"
-  - "nostalgic and bittersweet"
-  - "euphoric and emotional"
-  - "calm, meditative and serene"
-  - "driving rolling momentum, hypnotic and relentless"
-  - "cinematic and widescreen"
-
-prompt_variations:
-  - "wordless airy female-vocal-like 'oohs' and 'aahs' woven through (vocal-style synth, no lyrics)"
-  - "chopped soulful vocal-like textures and vocal pads"
-  - "memorable catchy lead hook"
-  - "warm rhodes and piano solo"
-  - "shimmering bell and mallet counter-melody"
-  - "gentle build then a warm emotive drop"
-  - "stripped-back atmospheric breakdown of just pads and reverb, then the beat rolls back in"
-  - "call-and-response between two melodic lines"
-  - "a key change that lifts the final section"
-  - "rolling amen-break fills and ghost notes"
-  - "subtle field-recording ambience and vinyl warmth"
-  - "an evolving arpeggio that morphs over the track"
-
-# Length randomized each run. Split by kind: instrumental takes lean longer; sung-vocal takes
-# shorter so the vocal line stays coherent. Bounds snapped to clean 16-bar phrase boundaries at
-# the canonical 174 BPM (user 2026-06-22): vocal 80 bars (1:50) -> 160 bars (3:41); the long-arc
-# lyric threshold sits at 112 bars (2:34) = LONG_STRUCTURE_MIN_SEC. Instrumental 112 bars (2:34)
-# -> 176 bars (4:02). BPM varies 170-180 so these are sized to 174; ACE isn't strictly bar-locked.
+# Length randomized each run, split by kind (instrumental leans longer; sung-vocal shorter so the
+# vocal line stays coherent). Bounds snapped to clean 16-bar phrase boundaries at the canonical
+# 174 BPM (user 2026-06-22): instrumental 112 bars (2:34) -> 176 bars (4:02); vocal 80 bars (1:50)
+# -> 160 bars (3:41). Long-arc lyric threshold sits at 112 bars (2:34) = LONG_STRUCTURE_MIN_SEC.
 length_range_sec: [154, 243]
 vocal_length_range_sec: [110, 221]
 
@@ -113,11 +62,8 @@ visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm
 visual_negative_prompt: "text, watermark, people, blurry, low quality, harsh"
 
 # Module D — metadata
-# Canonical title format: char name -> genre -> vol
+# Canonical title format: char name -> genre -> vol (no mood/theme placeholder).
 title_template: "Mira Mix | Liquid Drum & Bass | Vol {{ volume }}"
-moods: ["Soulful", "Dreamy", "Uplifting", "Late Night", "Emotional"]
-themes: ["Rainy City", "Midnight Drive", "Ocean Sunrise", "Quiet Distance", "Deep Space"]
-# Curated hashtags for the YouTube description (metadata.py); forks inherit these
-# unless they override. metadata.py falls back to auto-slugged display_name/moods
-# for any profile (e.g. a baked_* one) that doesn't set this.
+# Curated hashtags for the YouTube description (metadata.py); forks inherit these unless they
+# override. metadata.py falls back to auto-slugged display_name for any profile that doesn't set this.
 hashtags: ["liquiddnb", "drumandbass", "dnb", "liquidfunk", "melodicdnb", "atmosphericmusic", "chilldnb", "nightdrive"]

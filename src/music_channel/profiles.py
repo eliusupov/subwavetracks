@@ -62,9 +62,12 @@ def load_genre(name: str) -> dict:
         return cfg
     parent = load_genre(parent_name)
     prompt_add = cfg.pop("prompt_add", None)
+    negative_add = cfg.pop("negative_add", None)
     merged = {**parent, **cfg}
     if prompt_add:
         merged["music_prompt"] = parent["music_prompt"] + ", " + prompt_add
+    if negative_add:
+        merged["negative_prompt"] = parent.get("negative_prompt", "") + ", " + negative_add
     merged.pop("base", None)
     return merged
 
@@ -117,43 +120,52 @@ def pick_effects(genre: dict, rng: random.Random, chance: float = 1.0) -> list[s
 
 
 def build_caption(genre: dict, rng: random.Random) -> str:
-    """Concise, genre-strict caption for ACE-Step (a vocal engine).
+    """Caption for ACE-Step (a vocal engine). Two wirings, chosen by `ace_style`:
 
-    Deliberately SHORT. ACE follows a focused prompt far better than the rich,
-    instrument-laden SA3 prompt — feeding it the full `build_prompt` pulled in
-    off-genre instruments (sax, grand piano, strings) from the `lead_pool`. So we
-    give it only the genre, tempo and a sparse-vocal hint, and let ACE supply the
-    rest from the genre it already knows.
+    * SINGLE-PROMPT (no `ace_style` — the liquid_dnb base, user 2026-06-24): the
+      profile's `music_prompt` is a complete, self-contained caption — it already
+      names the genre, the production AND the vocal character — so ACE is driven by
+      that ONE prompt plus the generation PARAMS (bpm, key, duration, instrumental
+      flag). For an instrumental take we append "instrumental, no vocals" so the
+      prompt's vocal line is dropped (the `instrumental=` param is the real driver;
+      this reinforces it). For a vocal take the prompt's own vocal description carries
+      it — nothing extra is layered on ("one prompt + basic settings").
+
+    * LEGACY (`ace_style` set — forks / other genres): the older, deliberately SHORT
+      caption = display_name + compact `ace_style`, with the vocal/instrumental switch
+      and voice appended here. ACE follows that focused caption well, so it is kept
+      unchanged. (The full instrument-laden SA3 prompt once pulled ACE off-genre via
+      the random `lead_pool`; a single curated `music_prompt` does not, which is why
+      the single-prompt path is safe.)
+
+    Tempo is NEVER baked into the caption text (ACE tutorial: fix metadata in PARAMS,
+    not caption text — generate_one passes the `bpm` param; a text BPM conflicts with it).
     """
-    style = genre.get("display_name", genre["name"]).lower()
-    vocal = genre.get("vocal") or {}
-    parts = [style]
-    # Optional compact genre-character descriptor (profile `ace_style`). Kept short
-    # and free of specific lead instruments on purpose: ACE follows a focused
-    # caption far better than the rich SA3 prompt, so this only adds the genre's
-    # core *quality* (soulful, atmospheric, emotive) and lets ACE supply the rest.
     ace_style = genre.get("ace_style")
-    if ace_style:
-        parts.append(ace_style)
-    # Tempo is NOT baked into the caption text. ACE-Step's tutorial: "fix metadata in PARAMETERS,
-    # not in Caption text" — generate_one passes the `bpm` generation param. We used to append a
-    # `pick_bpm` draw here, but that was a SEPARATE draw from the param's, so the caption advertised
-    # a different BPM than the param requested (a self-conflicting prompt the model has to reconcile).
+    if not ace_style:
+        parts = [genre["music_prompt"]]
+        if is_instrumental(genre):
+            # INSTRUMENTAL_ONLY forces this for every profile (channel is instrumental by
+            # default); the ALLOW_VOCALS=1 escape hatch (see is_instrumental) flips it for
+            # vocal takes, where the prompt's own vocal description does the work instead.
+            parts.append("instrumental, no vocals")
+        parts += pick_effects(genre, rng)
+        return ", ".join(parts)
+
+    style = genre.get("display_name", genre["name"]).lower()
+    parts = [style, ace_style]
     if is_instrumental(genre):
         # No sung voice: appending a singer descriptor here fights the instrumental
-        # flag and produces the unwanted high vocals. INSTRUMENTAL_ONLY forces this
-        # branch for every profile (the channel is instrumental-only now); the
-        # ALLOW_VOCALS=1 escape hatch (see is_instrumental) flips it for vocal tests.
+        # flag and produces the unwanted high vocals.
         parts.append("instrumental, no vocals")
     else:
         # A sung LEAD vocal — not a textural one. Do NOT say "mostly instrumental"
         # here: it directly contradicts the lyrics we feed in, and ACE-Step's own
-        # docs warn that a caption fighting the lyrics confuses the model and
-        # collapses the voice down into the instrumental bed — exactly the "vocals
-        # are part of the music, not a vocal line" defect. Emphasize a clear,
-        # up-front lead instead (gender comes from the profile `voice`/DEFAULT_VOICE).
+        # docs warn that a caption fighting the lyrics collapses the voice down into
+        # the instrumental bed. Emphasize a clear, up-front lead instead (gender
+        # comes from the profile `voice`/DEFAULT_VOICE).
         parts.append("with a clear lead vocal, vocals mixed up front and present")
-        parts.append(vocal.get("voice", DEFAULT_VOICE))
+        parts.append((genre.get("vocal") or {}).get("voice", DEFAULT_VOICE))
     parts += pick_effects(genre, rng)   # variable DnB effects (stutter, chops, …)
     return ", ".join(parts)
 

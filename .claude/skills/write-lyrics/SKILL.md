@@ -48,10 +48,12 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
 
 ## Genre dispatch
 
-Apply the matching `lyrics/genres/<genre>.md` on top of `LYRIC_CRAFT.md`. Today only
-`liquid_dnb.md` exists. A new genre adds its own file (same shape: sound + vocal role, themes,
-phrasing-vs-tempo, section feel, banned clichés, references) — mirroring how the music side adds a
-genre profile.
+Apply the matching `lyrics/genres/<genre>.md` on top of `LYRIC_CRAFT.md`. Existing files:
+`liquid_dnb.md` (default, female sparse-accent) and `pendulum.md` (the `liquid_dnb_male_pendulum`
+profile — defiant male-vocal anthems, vocal-forward). A new genre adds its own file (same shape:
+sound + vocal role, themes, phrasing-vs-tempo, section feel, banned clichés, references) — mirroring
+how the music side adds a genre profile. The genre file is distilled into the profile's
+`vocal.lyric_style` (the runtime injection point read by `lyrics_llm.generate_lyrics_variants`).
 
 ## Authoring / tuning the prompt
 

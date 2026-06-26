@@ -22,12 +22,18 @@ set **every** dimension of the caption — this is the part that's easy to get w
   cadence, not Mira. Cutting to two quiet lines is what fit.)
 - **Call-to-action** — quiet characters *offer*, never push: "Vol 1's up, if you want it" beats
   "Go listen now!". Match the pressure level to her personality.
-- **Emoji — INFER it per post, do NOT hardcode one.** Choose the emoji *fresh for each short* from
-  the character's personality + THIS post's mood/scene (her sheet's "Emoji voice" palette is the
-  guide, not a single fixed glyph). Pick one she'd genuinely use; **drop scene-literal ones that
+- **Emoji — a personality-derived prompt like any other, INFERRED, never hardcoded.** Treat the
+  emoji exactly like her image tags / `dj_voice` / flirtiness / caption voice: **it comes from WHO
+  SHE IS** (her `characters/<name>.md` "Emoji voice" palette is the source of truth), applied to the
+  mood the watched clip shows. Personality picks the emoji; the clip only supplies the context/mood
+  (read it off the sampled frames — see "Tie it to the actual short"). So: read her sheet → take the
+  clip's mood → choose the ONE emoji from her palette that *she* would use for *this* moment. Fresh
+  per post, never a fixed glyph, prefer one she didn't use last time. Pick one she'd genuinely use; **drop scene-literal ones that
   don't read as *her*** even if they fit the scene; use sparingly (one is quieter than two). The
-  same girl will use different emoji across posts — that's correct. (Mira leans soft/understated —
-  e.g. 🤍 / 🤎 / 🌙 / a gentle one — never loud `🔥💯😍`; `🌊` was scene-right but too generic for her.)
+  same girl will use different emoji across posts — that's correct, and **prefer one she didn't use
+  on the last post** (don't let it collapse back to a single favorite). (Mira leans soft/understated
+  and her heart 🤍 is for *genuinely intimate* moments only — friendly/inviting → 😊, content → 😌,
+  dreamy → 🌙, golden hour → 🌅; never loud `🔥💯😍`; `🌊` was scene-right but too generic for her.)
 - **Exclamation / hype words** — usually none for a calm girl.
 - **Flirtiness — at her level (per `### Flirtiness` in her sheet).** Every girl's caption can carry
   a little flirty warmth (the brand), scaled to her. A calm "comfort" girl = a *warm, gently teasing
@@ -52,16 +58,24 @@ Include a beat of her actually *enjoying* where she is — but in **her** regist
 out here all day`, not `SO much fun!!`. It makes her feel real and present in the scene, and warms
 the invite. (Match the intensity to personality — a playful character could read more excited.)
 
-## Tie it to the actual scene (look, don't guess)
+## Tie it to the actual short (WATCH it — don't guess from one frame)
 
-Extract a frame and SEE where she is — the caption should read like she's narrating *that* moment:
+**RULE: sample SEVERAL frames across the whole clip and read what she's actually DOING and her
+EXPRESSION before writing anything.** One frame misleads — a single grab read as a "wave you over"
+when the full 33s clip was actually a held, soft, faintly-blushing **selfie to camera** (2026-06-24);
+the caption and emoji were wrong until the whole short was watched. Sample ~5 frames end-to-end:
 
 ```bash
-ffmpeg -y -ss 2 -i <short>.mp4 -frames:v 1 <scratch>/frame.jpg -loglevel error
+V=<short>.mp4
+for t in 1 8 16 24 31; do ffmpeg -y -ss $t -i "$V" -frames:v 1 <scratch>/f_$t.jpg -loglevel error; done
 ```
 
-Then `Read` the frame. Anchor the first line in the place (beach / café / city street at dusk /
-her room) so the caption feels lived-in, then pivot to the mix in one breath.
+Then `Read` them and note: the **place** (beach / café / street at dusk), what she's **doing** (held
+selfie, walking, lounging, waving), and her **expression/mood across the clip** (soft smile, faint
+blush, shy, content, playful). **Both the caption AND the emoji are inferred from THIS** — anchor the
+first line in the place + what she's doing, write in her voice, and pick the emoji that mirrors the
+mood the clip actually shows (a held shy soft-smile selfie → ☺️; a tender intimate gaze → 🤍; a
+content lounge → 😌). Never pick the caption or emoji from a guess or a single frame.
 
 ## Always advertise the mix — with the live link
 
@@ -144,10 +158,12 @@ Tell the user to do this after every character-Short upload.
 ## Process
 
 1. **Read `characters/<name>.md`** — voice, personality, hashtags.
-2. **Extract + view a frame** of the Short → know the scene.
+2. **WATCH the short** — sample ~5 frames across its full length and read where she is, what she's
+   doing, and her expression/mood across the clip (NOT one frame — it misleads).
 3. **Confirm the live mix id** to link (don't reuse a stale one).
-4. **Draft the caption** — derive voice + length + CTA-pressure + emoji from her personality;
-   anchor to the scene; offer the mix. Justify the length against her character.
+4. **Draft the caption** — derive voice + length + CTA-pressure + emoji from her personality **and
+   the watched clip's mood**; anchor to what she's actually doing; offer the mix. Justify the length
+   against her character.
 5. **Show the user the caption** and confirm privacy before uploading (outward-facing).
 6. **Write the sidecar, upload `--privacy private`.** Report the id + Studio link; note the old id
    to delete if this was a re-upload.

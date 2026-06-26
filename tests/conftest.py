@@ -51,7 +51,21 @@ FORK_GENRE = {
 VOCAL_FORK = {
     "name": "test_vocal",
     "base": "test_base",
+    # Single-prompt wiring: the vocal character lives in the prompt (not a code-appended
+    # voice), so put it in prompt_add for the build_caption vocal test.
+    "prompt_add": "with a soaring soprano vocal up front",
     "vocal": {"voice": "soaring soprano", "keyscale": "", "instrumental": False},
+}
+
+# Legacy wiring: profiles that still set `ace_style` (forks / non-liquid genres) get the
+# short display_name + ace_style caption, with the voice appended in code.
+LEGACY_GENRE = {
+    "name": "test_legacy",
+    "display_name": "Test Legacy",
+    "music_prompt": "a legacy beat",
+    "ace_style": "soulful and atmospheric",
+    "bpm_range": [100, 120],
+    "vocal": {"voice": "warm alto", "language": "en", "instrumental": False},
 }
 
 SIMPLE_GENRE = {
@@ -63,7 +77,7 @@ SIMPLE_GENRE = {
 @pytest.fixture()
 def genre_dir(tmp_path, monkeypatch):
     """Temp directory with minimal genre YAMLs; patches profiles.GENRE_DIR."""
-    for cfg in [BASE_GENRE, FORK_GENRE, VOCAL_FORK, SIMPLE_GENRE]:
+    for cfg in [BASE_GENRE, FORK_GENRE, VOCAL_FORK, LEGACY_GENRE, SIMPLE_GENRE]:
         (tmp_path / f"{cfg['name']}.yaml").write_text(
             yaml.dump(cfg), encoding="utf-8"
         )

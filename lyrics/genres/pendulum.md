@@ -1,0 +1,195 @@
+# genres/pendulum.md — lyric context for Pendulum-style rock-infused DnB (male vocal)
+
+> Layers **on top of** `lyrics/LYRIC_CRAFT.md` (the universal rules). This file only adds what is
+> *specific to the Pendulum-style male-vocal profile* (`liquid_dnb_male_pendulum`) — its emotional
+> world, how the voice behaves, the themes that fit, and the clichés we ban. Read the under file
+> first. The craft rules in `LYRIC_CRAFT.md` (real experience → plain sense → one coherent thought)
+> are **not** relaxed here; an anthem that's about nothing is still about nothing.
+
+---
+
+## 1. What this profile *is*, and what the voice is for
+
+This is the channel's **dark, driving, rock-infused** end of drum & bass — Pendulum / Rob Swire
+territory: heavy live-feel breakbeats, buzzing Reese bass, anthemic synth leads, tempos **136–184
+BPM**. Where liquid is warm and soulful, this is **charged, defiant and intense**.
+
+**The voice here is a LEAD, not a whisper.** Liquid's voice is an intimate, breathy accent; this one
+is a **commanding straight-sung male tenor** that rides *on top* of the heavy bed — clean, slightly
+nasal, reaching a bright airy falsetto, **anthemic and double-tracked**. When it enters it is the
+centrepiece, a rallying cry, not a thread floating in the back. It still obeys the channel's
+instrumental-led arc (long `[Intro]`/`[Instrumental]` sections), but the **sung hook is a stadium
+hook** — built to be shouted back.
+
+> Encode the persona as **traits, never the band name** — the words must never say "Pendulum",
+> "Rob Swire", or any artist. Defiant *character*, original *words*.
+
+---
+
+## 2. The emotional world (what these songs are about)
+
+This profile lives in **defiance and survival**. The reliable, genre-true territory:
+
+- **The war between two sides of the self** — the part that wants to give in vs. the part that won't;
+  fighting your own head, refusing the voice that says stop.
+- **Rebellion against control** — someone or something trying to own, crush, or rewrite you, and the
+  refusal to let it.
+- **Alienation / standing apart** — being the outsider, not belonging, and turning that into resolve
+  rather than self-pity.
+- **Escape and transformation** — breaking out, burning the old self down, the moment you decide to
+  change or run.
+- **Survival and hard-won catharsis** — coming up for air after going under; adrenaline, paranoia,
+  and the release on the other side.
+
+The register is **defiant, powerful, restless** — anthemic, never whiny or emo. This is the energy of
+*standing back up*, not of wallowing. One real fight, sung like a battle cry, beats five dramatic
+abstractions about "demons."
+
+> **These themes are the emotional *world*, not a substitute for a real moment** (§1 of the under
+> file). "Inner war" is a mood, not a song. The song is still about ONE specific, recognizable human
+> experience inside that world — *the night you stopped answering someone who only ever pulled you
+> down; deciding you'd rather be alone than be controlled; the moment you chose to come up instead of
+> sink* — said in plain, conversational language. A defiant mood over nothing real is the same
+> "pretty but pointless" trap, just louder.
+
+**Default stance:** first-person **man to a "you"** (or to himself / to the thing he's fighting) —
+direct, charged, exposed under the bravado. The defiance is *earned*, with a crack of real
+vulnerability under it.
+
+---
+
+## 3. Phrasing at 136–184 BPM — anthemic, but still sparse
+
+The drums are fast and heavy, so the voice must still be **economical** — but the delivery is a
+**belt**, not a hush.
+
+- **Verses carry more syllables than liquid DnB.** Where liquid keeps every line under 8 words,
+  this profile's verses breathe at **8–12 syllables** — near-spoken, lower energy, grounded in the
+  real moment. That density is what makes the hook feel like release when it opens up.
+- **ABCB rhyme in the verse is natural here.** Lines 1 and 3 don't need to rhyme; lines 2 and 4
+  rhyme (or near-rhyme). Never force the rhyme at the cost of sense — a clean unrhymed line beats a
+  contorted perfect one. The pre-chorus and chorus can tighten the rhyme scheme as tension rises.
+- **The hook is short and explodes.** After verses with weight, the chorus hook should feel sudden —
+  short lines, open vowels, a falsetto-friendly rise. It's the one line a crowd yells back. If it
+  can't be belted in one breath, it's too wordy.
+- **Leave room for the drop.** The bassline and the break are part of the anthem; write *into* the
+  gaps so the instrumental hits land. Density still drops when the drums get busy.
+- **Tension lives in restraint, release in the hook.** Verses are lower, tighter, almost spoken;
+  the pre-chorus tightens the screw; the chorus opens up and soars. Match the music's build→drop
+  with a held-back verse → a building pre-chorus → an exploding hook.
+
+> Rule of thumb: if the hook can't be belted in one breath and felt, it's too wordy. Cut to the
+> rallying line.
+
+---
+
+## 4. Section feel and full song structure
+
+Use ACE's canonical tags (capitalized): `[Intro]`, `[Verse]`, `[Pre-Chorus]`, `[Chorus]`,
+`[Instrumental]`, `[Bridge]`, `[Outro]`.
+
+The full arc of a developed track:
+
+```
+[Intro] → [Verse] → [Pre-Chorus] → [Chorus] → [Instrumental]
+        → [Verse] → [Pre-Chorus] → [Chorus]
+        → [Bridge] → [Chorus] → [Outro]
+```
+
+Each section has a distinct job:
+
+- **`[Intro]`** — the heavy bed alone; establishes tension before any voice. The first sung line
+  is an *entrance*, not a start — it arrives charged.
+
+- **`[Verse]`** — 4 lines, ABCB rhyme, lower and near-spoken. *Show* one concrete moment of the
+  real fight (action + specific detail). New information in the second verse; don't repeat the
+  first. Restraint here makes the hook land harder.
+
+- **`[Pre-Chorus]`** — 3–4 lines that tighten the screw. This is where the singer names what's
+  happening — the recognition, the rising pressure — before the hook explodes. Can repeat
+  identically both times. Ends on a line that makes the chorus feel inevitable.
+
+- **`[Chorus]`** — 4–5 lines built around the **hook** (the short, belted, vowel-forward anthem
+  line). The hook is not just one line repeated; it's the payoff of the whole build. The other
+  chorus lines set it up or echo it. The hook itself repeats at the bottom of the chorus and
+  again in the outro.
+
+- **`[Instrumental]`** — the heavy drop; the bed does the talking. No voice here.
+
+- **`[Bridge]`** — a **turn**: a different angle on the same experience, shorter stripped-down
+  lines, sometimes lower and more exposed. It re-engages before the final chorus; it can be an
+  admission, a doubt, or the moment the defiance becomes fully earned. Never restate what the
+  verses already said.
+
+- **`[Outro]`** — the hook repeated, stripped, no build. Let it land three or four times and
+  ride out. The final note of the song.
+
+The arc to feel: **tension builds in the verse → the pre-chorus tightens it → the chorus
+explodes → the drop carries it → the bridge turns it → the chorus comes back harder → the hook
+echoes out.**
+
+---
+
+## 5. Banned clichés (hard rules — this channel)
+
+Everything in `LYRIC_CRAFT.md` §12 still applies, **plus** the channel-wide bans. In particular:
+
+- **NO neon / neon lights / neon city / neon nights** — standing project ban (the old pendulum
+  `lyric_style` violated this; it's fixed). Reach for a *specific, true* image from the song's world
+  instead (a flooded street, a locked door, the first breath above water).
+- **No rave/EDM tropes** — "hands up", "feel the bass", "the drop", "we are one", "lose control",
+  "all night long", "dancefloor".
+- **No edgelord / emo clichés** — "demons inside me", "my own worst enemy", "save me from myself",
+  "falling into the dark", "screaming inside", "break these chains", "burn it all down" as a *generic*
+  flourish. Defiance must attach to a **real, specific** situation, not cosplay angst.
+- **No tired pairs** — fire/desire, heart/apart, broken/spoken, "rise from the ashes", "fight till
+  the end".
+- **No abstraction stacks** — strings of big nouns (war, pain, fire, fate, shadows) standing in for
+  an actual moment.
+
+When you reach for one of these, that's the signal to find the **one fresh, concrete, specific** image
+from *this* song's world instead.
+
+---
+
+## 6. Let the track choose the imagery (ties to TRACK_TO_BRIEF.md)
+
+Because lyrics are written for the track:
+
+- **Minor / dark / heavy** (most of this profile) → defiance, the fight, the going-under-and-coming-up.
+  **Brighter / major** → the *transformation* side: breaking out, the resolve, the air after.
+- **Buzzing, aggressive, dense** section → tighter, harder, more clenched phrasing.
+- **Big dynamic build → drop** → a lyric with a *turn*: a held-back, near-spoken verse that opens into
+  a belted hook on the drop.
+- **Driving, relentless roller** → a single-stance anthem: one refusal, one rallying line, repeated.
+
+See `lyrics/TRACK_TO_BRIEF.md` for the full feature→brief mapping.
+
+---
+
+## 7. North-star references (for *vibe*, not for copying words)
+
+Calibrate tone against the **rock-infused, anthemic DnB** lineage — study the *feel*, never reproduce
+lyrics or name the artists in the song: **Pendulum (In Silico / Immersion era), Rob Swire's
+toplines**, and the broader heavy/anthemic-DnB and electro-rock crossover. The throughline:
+*defiant, charged, anthemic, emotionally real under the bravado* — a battle cry that still means
+something. That is the bar.
+
+---
+
+## 8. Quick genre checklist (in addition to the under file's gate)
+
+- [ ] Voice is a **defiant, belted male LEAD** — anthemic, phrased half-time with big held vowels, the
+      hook a shout-back (not an intimate whisper).
+- [ ] Sits in this profile's world (inner war / rebellion / alienation / escape / survival), **defiant
+      not whiny**.
+- [ ] First-person **man to a "you" or to himself**; real vulnerability **under** the bravado.
+- [ ] About ONE specific, recognizable real fight — not abstract "war within" filler.
+- [ ] **Verses** are 4 lines, ABCB, near-spoken, lower energy — they *show* a real moment.
+- [ ] **Pre-chorus** tightens the screw — names what's happening, makes the chorus feel inevitable.
+- [ ] **Chorus** is 4–5 lines built around the hook; the hook repeats at the bottom of the chorus
+      and again in the outro (3–4 times stripped).
+- [ ] **Bridge** turns the narrative — a new angle or admission, never a restatement of the verse.
+- [ ] **Zero** banned clichés — **no neon**, no edgelord/emo stock phrases, no abstraction stacks.
+- [ ] The artist/band is **never named**; the persona is encoded as traits only.
+- [ ] The hook is short, vowel-forward, belt-it-back — if it can't be felt in one breath, cut it.

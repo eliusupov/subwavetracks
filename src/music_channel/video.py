@@ -6,9 +6,11 @@ mid-transition volume dip), loops the background image under them, and renders a
 better Opus audio tier instead of the crushed ~126k AAC one. Also writes a `<out>.tracklist.md`
 with per-track start timestamps for the video description.
 
-Tracks are given in play order; the on-screen image is static. Default codec is H.265/HEVC
-(--codec, ~half the file of H.264 at the same quality, no audio impact); h264 keeps the
-x264 `-tune stillimage` optimization (x265 has no such tune).
+The output is a STATIC video by default — no zoom, no overlays. Effects (zoom, etc.) are
+for Shorts only, never for full mix videos. Use --zoom to opt in if needed.
+
+Default codec is H.265/HEVC (--codec, ~half the file of H.264 at the same quality, no audio
+impact); h264 keeps the x264 `-tune stillimage` optimization (x265 has no such tune).
 
 Usage:
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/video.py \
@@ -44,30 +46,13 @@ CODEC_ARGS = {
 }
 DEFAULT_CODEC = "h265"
 
-# Animated background + reactive EQ overlay — the channel's "alive cover" look (2026-06-21).
-# BOTH default ON; --no-zoom / --no-eq disable. Reference values are tuned at 1080p and scaled
-# to the output resolution so the look is identical at 1440p/4K.
-#   * zoom = a SOFT zoom-in/out of the still (flat scale of a high-res image -> ZERO distortion).
-#     Pre-rendered ONCE as a short SEAMLESS loop (the (1-cos) curve returns to 0 each period),
-#     supersampled (render big -> downscale) so zoompan's per-frame integer rounding becomes
-#     sub-pixel = no jitter; the main compile -stream_loops it so the long encode stays cheap.
-#   * eq = a full-width bottom audio spectrum (showfreqs) carved into thin lines (line/gap comb),
-#     translucent white, reacting to the FINAL mixed audio. The winning spec from testing:
-#     3px line / 2px gap, 0.35 opacity, 130px tall @1080p.
-EQ_OPACITY = 0.35
-EQ_REF_H = 78           # EQ strip height @1080p (line length, cut 40% from 130)
-EQ_REF_LINE = 3         # bar line width px @1080p
-EQ_REF_GAP = 2          # gap between bars px @1080p
+# Zoom is opt-in (--zoom), never the default. Full mix videos are always static.
+# Effects (zoom, animations) belong in Shorts only.
 ZOOM_AMP = 0.05         # zoom (1-cos) coefficient -> ~+10% peak zoom-in toward the focal point
 ZOOM_PERIOD_SEC = 16    # one smooth zoom-in-and-out cycle (loops seamlessly)
 ZOOM_SS = 1.5           # supersample factor for the zoom render (kills zoompan integer jitter)
 ANIM_FPS = 24           # matches the compile's -r 24
 
-# The zoom converges on the GIRL, not the geometric center. We locate her face per cover with an
-# anime-face cascade (real-photo detectors fail on anime art); the largest detection wins (filters
-# false positives), and we aim a touch below it (chin/neck) for head+upper-body framing. Fallback
-# = center-right, where auto_cover.py consistently frames the subject. Detection is one cheap CPU
-# pass per cover; --zoom-focus fx,fy overrides it.
 ANIME_CASCADE = Path(__file__).resolve().parents[2] / "assets" / "lbpcascade_animeface.xml"
 FOCUS_FALLBACK = (0.60, 0.40)
 
@@ -180,29 +165,9 @@ def _render_zoom_loop(ff: str, image: Path, w: int, h: int, out: Path,
     return out
 
 
-def _eq_segments(audio_in: str, w: int, h: int) -> tuple[list[str], str]:
-    """Reactive-EQ overlay over [bg]. `audio_in` is the (already split) audio pad feeding the
-    spectrum. Returns (filter segments, final video label). showfreqs -> a thin-line comb mask
-    (line/gap, scaled to resolution) -> translucent white -> overlaid flush at the bottom."""
-    s = h / 1080.0
-    eqh = max(2, round(EQ_REF_H * s))
-    line = max(1, round(EQ_REF_LINE * s))
-    period = line + max(1, round(EQ_REF_GAP * s))
-    return [
-        f"{audio_in}showfreqs=s={w}x{eqh}:mode=bar:ascale=log:fscale=log:colors=0xffffff:"
-        f"rate={ANIM_FPS},format=gray[bars]",
-        f"color=c=black:s={w}x{eqh}:r={ANIM_FPS},format=gray,"
-        f"geq=lum='if(lt(mod(X,{period}),{line}),255,0)'[stripe]",
-        "[bars][stripe]blend=all_mode=multiply[mask]",
-        f"color=c=white:s={w}x{eqh}:r={ANIM_FPS},format=rgb24[wh]",
-        f"[wh][mask]alphamerge,colorchannelmixer=aa={EQ_OPACITY}[eqo]",
-        f"[bg][eqo]overlay=0:H-{eqh}[vout]",
-    ], "[vout]"
-
-
 def compile_video(image: Path, tracks: list[Path], out: Path,
                   xfade: float = CROSSFADE_SEC, res: str = DEFAULT_RES,
-                  codec: str = DEFAULT_CODEC, eq: bool = False, zoom: bool = True,
+                  codec: str = DEFAULT_CODEC, zoom: bool = False,
                   zoom_focus: tuple[float, float] | None = None) -> Path:
     ff, fp = _ffmpeg(), _ffprobe()
     w, h = RES_MAP[res]
@@ -239,14 +204,7 @@ def compile_video(image: Path, tracks: list[Path], out: Path,
             f"crop={w}:{h},setsar=1[bg]"]
         if filt:
             segs.append(filt)
-        if eq:
-            asrc = aout if filt else "[1:a]"
-            segs.append(f"{asrc}asplit=2[aud][aeq]")  # one copy to output, one to the spectrum
-            eq_segs, vmap = _eq_segments("[aeq]", w, h)
-            segs += eq_segs
-            amap = "[aud]"
-        else:
-            vmap, amap = "[bg]", aout
+        vmap, amap = "[bg]", aout
 
         cmd += [
             "-filter_complex", ";".join(segs),
@@ -284,8 +242,7 @@ def main() -> None:
                     help="output resolution; 4k/2160 gets YouTube's better audio tier (default 4k)")
     ap.add_argument("--codec", choices=sorted(CODEC_ARGS), default=DEFAULT_CODEC,
                     help="video codec; h265 ~halves the file at equal quality, no audio impact (default h265)")
-    ap.add_argument("--eq", action="store_true", help="enable the reactive bottom EQ overlay")
-    ap.add_argument("--no-zoom", action="store_true", help="disable the soft zoom-in/out background")
+    ap.add_argument("--zoom", action="store_true", help="opt-in: soft zoom-in/out (Shorts only, never for full mix videos)")
     ap.add_argument("--zoom-focus", default=None,
                     help="override the auto-detected zoom focal point as 'fx,fy' fractions "
                          "(e.g. 0.62,0.35); default = anime-face auto-detect")
@@ -297,7 +254,7 @@ def main() -> None:
         focus = (fx, fy)
     compile_video(Path(args.image), [Path(t) for t in args.tracks], Path(args.out),
                   xfade=args.crossfade, res=args.res, codec=args.codec,
-                  eq=args.eq, zoom=not args.no_zoom, zoom_focus=focus)
+                  zoom=args.zoom, zoom_focus=focus)
 
 
 if __name__ == "__main__":

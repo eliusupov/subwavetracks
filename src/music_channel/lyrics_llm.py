@@ -547,12 +547,22 @@ def load_model(model: str = DEFAULT_MODEL) -> None:
 
 
 def unload_model(model: str = DEFAULT_MODEL) -> None:
-    """Free the LLM's VRAM once lyrics are written, before ACE loads its model."""
+    """Free the LLM's VRAM once lyrics are written, before ACE loads its model.
+
+    Uses `lms unload --all` and VERIFIES. A model loaded with a quant suffix (e.g.
+    `…aggressive@iq4_xs` — how the GUI "Remember settings" load registers it) does NOT match
+    `lms unload <base-name>`, so the old targeted unload was a SILENT NO-OP: QWOPUS stayed
+    resident (~4 GB VRAM + 19 GB with CPU offload) straight through the ACE render, risking OOM
+    on a big run (user 2026-06-24). `--all` unloads regardless of identifier; then confirm via
+    /v1/models so a failed unload is surfaced loudly, not assumed. See validate-llm-unload memory."""
     lms = shutil.which("lms") or LMS_FALLBACK
     try:
-        subprocess.run([lms, "unload", model], capture_output=True, timeout=30,
+        subprocess.run([lms, "unload", "--all"], capture_output=True, timeout=30,
                        text=True, encoding="utf-8", errors="replace")
-        print(f"[lyrics_llm] unloaded {model}")
+        if _already_loaded(model):
+            print(f"[lyrics_llm] WARNING: {model} STILL resident after `lms unload --all` — ACE may OOM")
+        else:
+            print("[lyrics_llm] unloaded all models (VRAM freed for ACE)")
     except Exception as e:  # never block generation on an unload hiccup
         print(f"[lyrics_llm] unload skipped: {e}")
 

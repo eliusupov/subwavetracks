@@ -1,0 +1,21 @@
+# Atmospheric liquid DnB — inspired by LTJ Bukem / Good Looking Records and the
+# original 90s atmospheric DnB scene. Cinematic, piano-led, deeply spacious.
+# A melodic counterpart to the bass-forward base liquid_dnb profile.
+#
+# Research basis (drumandbassuk.com, microgenremusic.com):
+# LTJ Bukem / atmospheric DnB pioneers: breakbeats half-buried in reverb tails,
+# piano as the harmonic anchor, slow-bloom ambient pads, minimal arrangement
+# leaving space for the room to breathe, cool introspective mood.
+name: liquid_dnb_atmospheric
+base: liquid_dnb
+display_name: "Atmospheric Liquid Drum & Bass"
+
+# Fully overrides the base music_prompt (female-vocal base is too up-front for this style;
+# atmosphere uses vocals as texture, not as lead). Single-prompt path (no ace_style).
+music_prompt: "atmospheric liquid drum and bass, deeply cinematic and spacious, gentle two-step breakbeats half-submerged in long soft reverb tails, subtle refined sub-bass moving in slow smooth arcs with minimal harmonic content, piano as the primary harmonic anchor with lush extended chord voicings, slow-bloom ambient pads layering into vast open soundscapes, delicate evolving lead melodies that dissolve into reverb space, breathy female vocal textures and soulful chopped vocal pads woven through as atmosphere not lead, airy cool and introspective mood, wide-open mix with deep stereo field, sparse and intentional arrangement, warm organic tonality, refined and high fidelity"
+# Atmospheric-specific additions — appended to the inherited base negative_prompt.
+negative_add: "aggressive, neurofunk, jump-up, heavy hard drops, punchy in-your-face, commercial, overly bright, cluttered busy arrangement, robotic"
+
+# Stays at the canonical liquid-DnB 174 BPM lock (inherited from base).
+
+hashtags: ["atmosphericdnb", "liquiddnb", "drumandbass", "ambientdnb", "chilldnb", "cinematicmusic"]

@@ -1,0 +1,86 @@
+# Mastering
+
+The channel's music-mastering system — knowledge, scripts, and the skill, all in one place.
+Built 2026-06-25 from a full day of hands-on testing. **Workflow: every song picked for a
+mix is mastered manually, by ear, from a measured baseline.**
+
+## What's here
+```
+Mastering/
+  knowledge/
+    DNB_TARGETS.md         DnB loudness + tonal-balance curve + chain order + mono-low-end rule
+    TUNING_PROCESS.md      the by-ear method: knob/band map, question loop, bisection, mono check
+    LESSONS.md             everything we learned (why generic fails, polish-not-repair, AI vs human)
+    ADVANCED_TECHNIQUES.md M/S mastering, multiband, parallel comp, stereo imaging, Ozone deep-dives
+    PLUGIN_TOOLBOX.md      escalation: issue -> specialist Ozone/RX plugin (+ chain position)
+  scripts/
+    master_measure.py   MEASURE a track -> auto-derive a baseline (gets ~80% there)
+    ozone_tune.py       the tunable RIG: every band + punch + loudness + escalation plugins as flags
+    ref_curve.npy       the DnB target curve (avg of Maduk Colours/Company + Flite Kairos)
+    # --- OBJECTIVE autonomous stack: master with NO ears, NO per-track reference (2026-06-26) ---
+    build_reference.py  LEARN the envelope (tonal/harsh/dynamics/noise/punch/width) from a folder of masters
+    learn_vocal_balance.py  demucs the corpus -> learn the vocal-to-backing ratio -> merge into *_stats.json
+    master_grade.py     the STOP CONDITION: PASS/FAIL vs the envelope (+ vocal/punch/stereo gates) + PQ/CE/sharpness
+    auto_master_loop.py the LOOP (2-buss): minimal -> grade -> nudge the failing knob w/ the right specialist -> studio PASS
+    stem_master.py      STEM path (studio, opt-in): ACE-extract every stem -> fix each in isolation -> reassemble (lossless) -> glue -> grade
+    dnb_ref_stats.json          envelope from the v2-LoRA's 20 modern training tracks (+ vocal_ratio/punch/width/noise)
+    dnb_ref_stats_pendulum.json envelope from the LOSSLESS Pendulum In Silico album (auto-picked for pendulum)
+    # --- older auto-master engine (escalation path: demucs + specialist plugins + shortlist) ---
+    auto_master.py      ENGINE: iterate -> judge (perceptual) -> escalate -> diverse shortlist + report
+    master_score.py     DSP cost (harsh/crest/airdev/tonedev) for minimal-touch ranking
+    perceptual.py       .venv: Audiobox PQ/CE + mosqito sharpness + librosa punch/brightness
+    clap_score.py       .venv-baker: CLAP smoothness/vocal-clarity/muddy + reference similarity
+    demucs_tool.py      .venv-demucs: vocal-ratio DETECTOR + stem-rebalance FIX (buried/forward vocal)
+    spectrogram.py      .venv: labeled mel PNG so the agent can SEE the audio (harsh band marked)
+```
+
+## Two paths
+- **By ear (interactive)** — the `master-music` skill: measure -> baseline -> tune band-by-band
+  with the user, one knob/round. Hands-on; verify objectively with `master_grade.py` before lock.
+- **Autonomous + OBJECTIVE (no ears, no per-track reference)** — the `auto-master` agent runs
+  `auto_master_loop.py`: start minimal -> grade vs the learned envelope -> nudge the failing knob with the
+  RIGHT specialist tool -> until `master_grade.py` says **STUDIO PASS**, then **finalize itself**. It masters
+  EVERY dimension a real engineer judges: tonal balance, harshness, dynamics, mono, **vocal-to-backing balance**
+  (demucs pre-seat), **transient punch**, **stereo width**, + Audiobox PQ/CE/sharpness — driving the full
+  Ozone/RX rig: dull-top -> `--air` then `--exciter` (harmonic rebuild) brightening to a **per-song ceiling**,
+  soft-transient -> `--impact`, loose-sub -> `--lowendfocus`, forward-vocal -> demucs, rough-source -> RX
+  `--declip`/`--denoise` (auto). The envelope (`*_stats.json`, learned ONCE per genre by `build_reference.py`
+  + `learn_vocal_balance.py`) IS the reference — zero input song. Escalate to `auto_master.py` only when the
+  loop can't pass. Truths it encodes: DnB bass +14..+20 is CORRECT; woody 1-4k to +7.5 is NORMAL; punch/stereo/
+  sub are already commercial-grade (measure-first — only the dull-top needed fixing). See `.claude/agents/auto-master.md`.
+- **Autonomous + STEM (studio, opt-in)** — `stem_master.py` for the highest-quality master: ACE-Step's
+  native `extract` splits the track into every stem, each is fixed **in isolation** (de-ess the vocal
+  without dulling cymbals, mono the sub at the source, punch the drums without pumping bass, tame the
+  synth sweep alone), then reassembled **losslessly** (a `residual = source − Σ stems` stem guarantees
+  `Σ stems + residual ≡ source`) and glued. Same `master_grade.py` stop-condition; the loop routes each
+  failing gate to the stem that OWNS its frequency. Extraction is slow (~9 min) but cached. Verified
+  23/23 on the pendulum track (22/23 in one pass). NOT the default — opt-in when stems are worth it.
+
+The **`master-music` skill** lives with the other channel skills at
+`.claude/skills/master-music/` — invoke it with `/master-music`. It references the scripts +
+knowledge in this folder.
+
+## The flow (per song)
+1. **Baseline** — `master_measure.py "track.wav" --render "track_BASELINE.wav"`
+   (measures the track, prints its tonal fingerprint vs the DnB reference, renders a
+   sane starting master).
+2. **Tune by ear** — `ozone_tune.py` with per-band flags; one change per round, listen,
+   adjust. Drive it with a few plain-language questions and infer the bands (see
+   TUNING_PROCESS.md). Use bisection when a knob reverses.
+3. **Lock** — save the winner as `<track>_MASTERED.wav`, record the final flags, delete
+   the intermediate rounds.
+
+## Environment
+```bash
+MPY=D:/ai-music/.venv-matchering/Scripts/python.exe   # has pedalboard + matchering + soundfile + numpy
+```
+Ozone Advanced 12 VST3s live at `C:/Program Files/Common Files/VST3/iZotope/` and are hosted
+**headless** via `pedalboard` (no DAW/standalone needed).
+
+## How this relates to the rest of the pipeline
+- This is the **hands-on, per-song** mastering for tracks chosen for a mix.
+- The older `src/music_channel/master_tracklist.py` (multiband dynamic de-resonance, −12
+  LUFS, automatic) is the **batch pre-video gate**. This system supersedes it for
+  pick-and-master volumes, but the de-resonance tool remains the best *automatic* option.
+- A take that won't tune well is a **generation** problem — fix the profile prompt
+  (`craft-music-prompt`) or regenerate; mastering can't repair it.

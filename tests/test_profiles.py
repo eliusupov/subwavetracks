@@ -183,12 +183,31 @@ class TestBuildCaption:
         caption = profiles.build_caption(g, random.Random(0))
         assert "soaring soprano" in caption
 
-    def test_caption_includes_style(self, genre_dir, monkeypatch):
+    def test_single_prompt_caption_uses_music_prompt(self, genre_dir, monkeypatch):
+        # No `ace_style` -> the profile's music_prompt IS the caption (one-prompt wiring).
         monkeypatch.setattr(profiles, "INSTRUMENTAL_ONLY", True)
         monkeypatch.delenv("ALLOW_VOCALS", raising=False)
         g = profiles.load_genre("test_base")
         caption = profiles.build_caption(g, random.Random(0))
-        assert "test base" in caption.lower()
+        assert "a chill test beat" in caption
+
+    def test_legacy_caption_uses_display_name_and_ace_style(self, genre_dir, monkeypatch):
+        # `ace_style` set -> legacy short caption = display_name + ace_style (+ switch).
+        monkeypatch.setattr(profiles, "INSTRUMENTAL_ONLY", True)
+        monkeypatch.delenv("ALLOW_VOCALS", raising=False)
+        g = profiles.load_genre("test_legacy")
+        caption = profiles.build_caption(g, random.Random(0))
+        assert "test legacy" in caption.lower()
+        assert "soulful and atmospheric" in caption
+        assert "instrumental, no vocals" in caption
+
+    def test_legacy_vocal_caption_appends_voice(self, genre_dir, monkeypatch):
+        # Legacy path appends the profile `voice` for vocal takes (single-prompt does not).
+        monkeypatch.setattr(profiles, "INSTRUMENTAL_ONLY", True)
+        monkeypatch.setenv("ALLOW_VOCALS", "1")
+        g = profiles.load_genre("test_legacy")
+        caption = profiles.build_caption(g, random.Random(0))
+        assert "warm alto" in caption
 
     def test_caption_excludes_bpm(self, genre_dir, monkeypatch):
         # Tempo is passed as the `bpm` generation PARAM (generate_one), NOT baked into the caption
