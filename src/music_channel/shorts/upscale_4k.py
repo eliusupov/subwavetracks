@@ -33,8 +33,11 @@ def process(model, inp, out):
     has_audio = bool(subprocess.run(["ffprobe","-v","error","-select_streams","a","-show_entries",
         "stream=index","-of","csv=p=0",inp], capture_output=True, text=True).stdout.strip())
     audio_args = (["-map","1:a","-c:a","aac","-b:a","192k"] if has_audio else ["-an"])
+    # Derive fps from source so a non-60fps clip (e.g. raw 24fps Wan render) keeps its speed.
+    fr = subprocess.run(["ffprobe","-v","error","-select_streams","v","-show_entries",
+        "stream=r_frame_rate","-of","csv=p=0",inp], capture_output=True, text=True).stdout.strip() or "60"
     p=subprocess.Popen(["ffmpeg","-y","-thread_queue_size","64","-f","rawvideo","-pix_fmt","bgr24",
-        "-s",f"{TW}x{TH}","-r","60","-i","-","-i",inp,"-map","0:v",*audio_args,
+        "-s",f"{TW}x{TH}","-r",fr,"-i","-","-i",inp,"-map","0:v",*audio_args,
         "-c:v","hevc_nvenc","-preset","p6","-tune","hq","-rc","vbr","-cq","19","-b:v","0",
         "-pix_fmt","yuv420p","-tag:v","hvc1","-shortest",out],
         stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)

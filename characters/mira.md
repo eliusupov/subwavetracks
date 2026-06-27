@@ -155,6 +155,10 @@ A fitted ribbed knit mini dress in a muted solid — dusty rose, warm ivory, sag
 
 *Prompt tags:* `ribbed mini dress, thin straps, form-fitting, bare arms, strappy heels` / `slip top, wide-leg trousers, heels, evening`
 
+**Accessories / jewelry** — *minimal, warm-metal, understated; the same "never trying" rule.* Small **gold** only. Everyday (at home / going out): tiny gold stud earrings or small gold huggie hoops, barely-there — optionally a thin gold chain. Social: small gold hoops or a delicate gold drop (the "small gold earrings" above), small gold earrings. Hair down or undone lets them peek through. **Never** silver-heavy, costume, statement pieces, or chandelier/dangly/oversized hoops or stacked piercings — those read as "trying."
+
+*Prompt tags:* `small gold stud earrings` / `small gold hoop earrings, thin gold necklace` / `delicate gold drop earrings`
+
 ---
 
 - **Default expressions:** gentle/soft smile, calm, relaxed; soft warm gaze. Occasionally a

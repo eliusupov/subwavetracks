@@ -104,7 +104,10 @@ MODEL_14B = "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
 # image_dim null), 2.1-I2V uses a CLIP-ViT-H vision encoder (`image_encoder`); the seamless loop
 # still works because the pipe encodes [first, last] through CLIP (diffusers pipeline_wan_i2v L697).
 MODEL_21 = "Wan-AI/Wan2.1-I2V-14B-720P-Diffusers"
-GGUF_FILE_21 = GGUF_DIR / "wan2.1-i2v-14b-720p-Q6_K.gguf"  # city96/Wan2.1-I2V-14B-720P-gguf
+GGUF_FILE_21 = GGUF_DIR / "wan2.1-i2v-14b-720p-Q4_K_M.gguf"  # city96/Wan2.1-I2V-14B-720P-gguf
+# Q4_K_M (11.3 GB) chosen over Q6_K (14.2 GB): on 16 GB the transformer stays GPU-resident under
+# model_cpu_offload and must leave ~4 GB for 720p video activations; Q6_K spills, and sequential
+# offload (which would fit Q6_K) is broken on GGUF in diffusers 0.38.
 GUIDANCE_21 = 5.0   # Wan2.1 I2V-14B-720p default CFG
 STEPS_21 = 40
 
@@ -495,24 +498,47 @@ def animate_21(image_path: str, out_path: str, prompt: str, seed: int | None, lo
                steps: int = STEPS_21, frames: int = NUM_FRAMES, max_side: int = MAX_SIDE,
                pingpong: bool = False, cadence: int = 1, interpolate: int = 1,
                cfg: float | None = None, negative: str | None = None, count: int = 1):
-    """Wan 2.1 **I2V-14B** single dense transformer via Q6_K GGUF (~14 GB). One transformer (no dual
-    expert), CLIP-ViT-H image encoder, UMT5 reused from the cached 2.2-5B repo. `enable_model_cpu_offload`
-    keeps only the active module on the GPU (UMT5/CLIP off-GPU during denoise), so the Q6_K transformer
-    + 720p video latents fit 16 GB. Loop = `last_image=cover` (encoded [first,last] through CLIP)."""
-    from diffusers import CLIPVisionModel, GGUFQuantizationConfig  # noqa: E402
-    from transformers import AutoTokenizer, UMT5EncoderModel  # noqa: E402
+    """Wan 2.1 **I2V-14B** single dense transformer via Q6_K GGUF (~14 GB). PHASE-SPLIT load (encode
+    text -> FREE UMT5 -> load the 14 GB transformer) so UMT5 (~11 GB) and the transformer are NEVER
+    co-resident -- that ~24 GB RAM peak is the documented pagefile-FREEZE trap (same reason animate()
+    splits phase A/B). CLIP (~1.3 GB) must stay in phase B: the pipeline needs `image` for VAE+CLIP
+    conditioning and forbids a precomputed image_embeds (pipeline_wan_i2v check_inputs). Loop = PINGPONG
+    mirror -- the diffusers `last_image` FLF path encodes 2 images into a batch-2 embed that mismatches
+    the transformer concat on this model (transformer_wan L667), so we seam-loop in post instead."""
+    from diffusers import GGUFQuantizationConfig  # noqa: E402
+    from transformers import AutoTokenizer, CLIPVisionModel, UMT5EncoderModel  # noqa: E402
     guidance = GUIDANCE_21 if cfg is None else cfg
     image = load_image(image_path)
     w, h = _fit_dims(*image.size, max_side=max_side)
     image = image.resize((w, h))
+    do_loop = loop or pingpong
     print(f"[animate_21] input -> {w}x{h}, frames={frames}, steps={steps}, "
-          f"cfg={guidance}, loop={loop}", flush=True)
-
+          f"cfg={guidance}, loop={'pingpong' if do_loop else 'no'}", flush=True)
     if not GGUF_FILE_21.exists():
         raise FileNotFoundError(
             f"GGUF not found at {GGUF_FILE_21} -- download city96/Wan2.1-I2V-14B-720P-gguf "
             f"({GGUF_FILE_21.name}) there first")
-    print(f"[animate_21] loading GGUF transformer: {GGUF_FILE_21.name}", flush=True)
+
+    # --- Phase A: text encoding only (reuse cached 2.2-5B UMT5; no transformer/vae/CLIP) ----------
+    # ponytail: reuse the cached 2.2-5B UMT5 (identical frozen umt5-xxl) -> skips a 22.7 GB re-download.
+    print("[animate_21] phase A: encoding prompt (UMT5 only, then freed)...", flush=True)
+    text_encoder = UMT5EncoderModel.from_pretrained(MODEL, subfolder="text_encoder", torch_dtype=torch.bfloat16)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL, subfolder="tokenizer")
+    enc = WanImageToVideoPipeline.from_pretrained(
+        MODEL_21, transformer=None, vae=None, image_encoder=None,
+        text_encoder=text_encoder, tokenizer=tokenizer, torch_dtype=torch.bfloat16)
+    enc.to("cuda")
+    with torch.no_grad():
+        prompt_embeds, negative_prompt_embeds = enc.encode_prompt(
+            prompt=prompt, negative_prompt=(negative or DEFAULT_NEG),
+            do_classifier_free_guidance=True, device="cuda", dtype=torch.bfloat16)
+    prompt_embeds = prompt_embeds.cpu()
+    negative_prompt_embeds = negative_prompt_embeds.cpu() if negative_prompt_embeds is not None else None
+    del enc, text_encoder, tokenizer
+    _free()
+
+    # --- Phase B: GGUF transformer + VAE + CLIP, denoise (UMT5 gone from RAM) ---------------------
+    print(f"[animate_21] phase B: loading GGUF transformer ({GGUF_FILE_21.name}) + vae + CLIP...", flush=True)
     transformer = WanTransformer3DModel.from_single_file(
         str(GGUF_FILE_21),
         quantization_config=GGUFQuantizationConfig(compute_dtype=torch.bfloat16),
@@ -521,28 +547,28 @@ def animate_21(image_path: str, out_path: str, prompt: str, seed: int | None, lo
     vae.enable_tiling()
     image_encoder = CLIPVisionModel.from_pretrained(
         MODEL_21, subfolder="image_encoder", torch_dtype=torch.float32)
-    # ponytail: reuse the cached 2.2-5B UMT5 (identical frozen umt5-xxl) to skip a 22.7 GB re-download.
-    # If Wan ever ships a different text encoder for 2.1, drop these two kwargs to pull 2.1's own.
-    text_encoder = UMT5EncoderModel.from_pretrained(MODEL, subfolder="text_encoder", torch_dtype=torch.bfloat16)
-    tokenizer = AutoTokenizer.from_pretrained(MODEL, subfolder="tokenizer")
     pipe = WanImageToVideoPipeline.from_pretrained(
         MODEL_21, transformer=transformer, vae=vae, image_encoder=image_encoder,
-        text_encoder=text_encoder, tokenizer=tokenizer, torch_dtype=torch.bfloat16)
-    pipe.enable_model_cpu_offload()  # one module on GPU at a time -> UMT5 offloaded during denoise
+        text_encoder=None, tokenizer=None, torch_dtype=torch.bfloat16)
+    # model_cpu_offload keeps the transformer GPU-resident during denoise + offloads UMT5(gone)/CLIP/VAE.
+    # On 16 GB the transformer must leave ~3-6 GB for 720p video activations, so GGUF_FILE_21 has to be
+    # a quant <= ~12 GB (Q5_K_M and below). Q6_K (14 GB) spills here; sequential offload would fit but is
+    # BROKEN on GGUF in diffusers 0.38 (accelerate meta round-trip drops quant_type -> KeyError), so a
+    # smaller quant is the only path. ponytail: single offload mode -- nothing to configure.
+    pipe.enable_model_cpu_offload()
 
+    pe = prompt_embeds.to("cuda")
+    ne = negative_prompt_embeds.to("cuda") if negative_prompt_embeds is not None else None
     outputs: list[str] = []
     for c in range(count):
         cur_seed = seed if count == 1 else ((seed + c) if seed is not None else (torch.seed() & 0x7FFFFFFF))
         gen = None if cur_seed is None else torch.Generator(device="cuda").manual_seed(cur_seed)
-        call_kw = {}
-        if loop and not pingpong:
-            call_kw["last_image"] = image  # close the loop: pipe encodes [first, last] through CLIP
         clip_frames = pipe(
-            image=image, prompt=prompt, negative_prompt=(negative or DEFAULT_NEG),
+            image=image, prompt_embeds=pe, negative_prompt_embeds=ne,
             height=h, width=w, num_frames=frames, guidance_scale=guidance,
-            num_inference_steps=steps, generator=gen, output_type="pil", **call_kw,
+            num_inference_steps=steps, generator=gen, output_type="pil",
         ).frames[0]
-        if pingpong:
+        if do_loop:  # seam-free loop via mirror (last_image FLF is broken on this model)
             clip_frames = list(clip_frames) + list(clip_frames[-2:0:-1])
         clip_frames = _apply_cadence(clip_frames, cadence)
         out_c = out_path if count == 1 else _numbered(out_path, c)
@@ -552,7 +578,7 @@ def animate_21(image_path: str, out_path: str, prompt: str, seed: int | None, lo
         tag = f" (seed {cur_seed})" if cur_seed is not None else ""
         print(f"[animate_21] clip {c + 1}/{count} -> {out_c}{tag}", flush=True)
 
-    del pipe, vae, transformer, image_encoder, text_encoder
+    del pipe, vae, transformer, image_encoder
     _free()
     for out_c in outputs:
         rife_interpolate(out_c, interpolate)

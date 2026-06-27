@@ -411,9 +411,13 @@ method: the `animate-character` skill** (prompt-only helper: `craft-motion-promp
   keep the head still so they don't warp); (5) **breast-jiggle physics** (soft-body weight, momentum,
   follow-through, settle), scaled to her vibe; (6) anti-realism / anti-distortion / anti-freeze
   negative. The init image carries the scene — **prompt only motion + locks.**
-- **Movement amount = subtle-to-moderate:** big motion drifts/distorts; over-locking FREEZES the
-  clip. Fix with definite motion verbs on the ONE moving part + targeted locks + an in-frame
-  destination. Verify with a frame-diff motion score (overall >1, head-region LOW vs body HIGH).
+- **Movement amount = subtle-to-moderate ONLY — aggressive is OUR HARD LIMIT (verified 2026-06-27).**
+  A/B'd gentle `_feat` motion vs `_agg` (fuller turns, bold skirt lift, bigger sway): the aggressive
+  ones **distort at the peak** (dress melts, hands/fingers degrade, face drifts off-model); the
+  `_feat` ones stayed clean. **Render only `_feat`-level motion** — a Wan TI2V-5B ceiling, not a
+  prompt gap (pushing harder just breaks). Over-locking instead FREEZES the clip; fix with definite
+  verbs on the ONE moving part + targeted locks + an in-frame destination. Verify with a frame-diff
+  motion score (overall >1, head-region LOW vs body HIGH).
 
 ### Shorts (clip → alive dancing Short) — `clip_to_short.py`
 

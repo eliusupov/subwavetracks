@@ -35,10 +35,20 @@ locks identity/outfit/scene via the VAE latent; the **prompt steers motion**.
 
 ## Building the prompt (in this order)
 
+> **Default scope of motion: ONLY what the user asked for moves — everything else is locked.**
+> Don't add unrequested ambient motion. No breathing, hair/clothing sway, weight shifts, blinks, or
+> breast jiggle unless the user asks for it (e.g. "make her alive", "add some life", "let her move
+> more", or a motion that *physically* drives it). One requested action; everything else explicitly
+> held still. Ambient life is **opt-in, not a default garnish** — when in doubt, lock it.
+
 1. **Anime-lock prefix** (keeps it 2D, kills realism bleed):
    `Anime style, 2D cel-shaded anime illustration, clean anime lineart.`
-2. **Subject + demeanor, in-character.** One short clause anchoring her vibe — e.g. for Mira:
-   "…calm and quietly confident, a soft inviting expression." Pull the demeanor from her sheet.
+2. **Subject + demeanor + identity features, in-character.** One short clause anchoring her vibe
+   AND her core identity features — e.g. for Mira: "…a calm, quietly confident anime girl with
+   **black hair and green eyes**, a soft inviting expression." **Always tag her hair + eye color**
+   (from her sheet) even though the init image carries them — it reinforces identity and stops
+   hair/eye-color **drift during motion** (eyes especially, the #1 identity-breaker). Pull demeanor +
+   features from her sheet (Mira → `black hair, green eyes`).
 3. **The motion — ONE clear action, concrete, with body mechanics + speed words.** Name *what
    moves* and *how* ("her left knee rolls open and her foot slides down across the sand"; "she
    slowly lowers her raised hand with a soft sensual sway"). Always include speed/smoothness words:
@@ -54,9 +64,15 @@ locks identity/outfit/scene via the VAE latent; the **prompt steers motion**.
      unchanged — they do not move, shift, cross, or distort; her gaze holds steady; perfectly drawn
      consistent eyes the entire clip."** Eyes are also why head movement is dangerous — the more the
      head turns, the more the eyes warp, so keep the head still (another reason to lock it).
-5. **The body life — breast jiggle PHYSICS.** Standing rule for these girls: her chest moves with
-   believable soft-body physics, not a rigid attachment. Prompt it with **weight + momentum +
-   follow-through + settle**, e.g.:
+5. **The body life — breast jiggle PHYSICS (whenever the requested motion would logically move the
+   chest).** This is **not** unrequested ambient motion — it's the physically-correct *consequence*
+   of the move the user asked for. So **always include it** when the requested motion is one where
+   the breasts would naturally move: any motion of the torso / upper body / whole body — lean, sway,
+   turn, sit, stand, walk, bounce, a deep breath. Leaving it out of such a motion looks rigid and
+   fake. **Omit it only** when the requested motion physically can't move the chest (eyes/gaze only,
+   a small hand gesture far from the body, legs alone with the torso fully locked) and no "alive"
+   life was asked for. When it's in scope: her chest moves with believable soft-body physics, not a
+   rigid attachment. Prompt it with **weight + momentum + follow-through + settle**, e.g.:
    `her soft full breasts bounce and jiggle with natural weight and momentum, the soft tissue
    swaying and following through with each movement and breath, a gentle secondary motion that lags
    slightly behind her body and settles under gravity`.
@@ -121,12 +137,21 @@ Wan 2.2 guide; MimicPC Wan2.2 examples; Stable-Diffusion-Art / SECourses TeaCach
 
 ## How much movement (the calibration)
 
+> **HARD CEILING (verified 2026-06-27): AGGRESSIVE motion does NOT work — it's our limit.** We A/B'd
+> a gentle `_feat` set (small glance, soft skirt-swish, easy weight-shift) against an `_agg` set
+> (fuller head turn, bold skirt lift, bigger hip sway). The aggressive ones **distort at the motion
+> peak**: the dress melts, hands/fingers degrade, and the face drifts off-model. The gentle `_feat`
+> ones stayed clean. **Only render `_feat`-level (subtle-to-moderate) motion.** Don't write "bold,
+> lively, clearly lifts higher, swishes boldly" — that IS the aggressive band and it breaks. This is
+> a model ceiling (Wan TI2V-5B), not a prompt-tuning gap; pushing harder just distorts.
+
 The hard part is **amount**. There's a real tension:
-- **Too much motion language / big gestures →** drift, the subject leaves frame, hands/legs distort.
+- **Too much motion language / big gestures →** drift, the subject leaves frame, hands/legs distort,
+  the dress melts, the face drifts (the aggressive band above — **out of bounds**).
 - **Too much locking ("stay still", "small", "moderate", "comes to rest") →** the WHOLE clip
   freezes (near-static). "Moderate" in particular reads to the model as "barely move."
 
-**Sweet spot = subtle-to-moderate, definite motion + targeted locks.** Use **strong, *definite*
+**Sweet spot = subtle-to-moderate (`_feat` level), definite motion + targeted locks.** Use **strong, *definite*
 motion verbs** ("clearly and visibly slides the whole time") on the ONE thing that should move, and
 **lock everything else**. To commit an end pose without freezing, name the **destination inside the
 frame** ("…to the lower-center of the frame, staying well inside frame"), not a "stop/rest" verb.
@@ -214,6 +239,21 @@ A clip is a **keeper** when ALL of these hold:
 - **FastWan distill** (`D:\ai-music\fastwan`, run via `output/mira_shorts_pool/cache_test/fastwan_gen.py`
   `--model fastwan`) renders in 4–6 steps @ cfg 1 (UniPC, flow_shift 5) — fast, but the project's
   earlier verdict was distill quality < base; use base (`--gguf`) for final quality.
+- **Background shimmer / "boil" (verified fix, 2026-06-27).** During motion, a detailed static
+  background can crawl/shimmer/flicker — Wan resynthesizes every pixel each frame and can't hold
+  fine texture perfectly still; **worse the busier the background** (cobblestones, market shelves,
+  foliage). Two causes, stack the fixes:
+  1. **Downscale aliasing — pre-resize the init to EXACTLY the render size (704×1280) with Lanczos
+     before feeding `--image`.** Feeding a big image (e.g. 1080×1920) lets the pipeline downscale it
+     internally with a basic filter, which aliases fine detail → that aliasing flickers frame-to-frame.
+     A clean pre-resize removed a big chunk of the shimmer. (`Image.open(p).convert("RGB").resize(
+     (704,1280), Image.LANCZOS)`.)
+  2. **I2V temporal boil — raise steps to 50** (from 30; less per-frame noise) **+ hard environment
+     lock in the prompt** ("the street/buildings/ground behind her stay completely still and frozen,
+     perfectly sharp and stable, no warping/rippling/shimmering/flickering") **+ anti-background-motion
+     negatives** (`background moving, background warping, morphing background, wobbling background,
+     rippling, boiling, shimmer, shimmering, flickering background, crawling textures`).
+  This combo was confirmed "way better" by the user.
 
 ---
 
