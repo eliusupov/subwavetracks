@@ -261,6 +261,14 @@ photos. Key flags: `--square` (1024² covers), `--render-res WxH`, `--out-res Wx
 `--init-image <path> --strength 0.35` (FLUX img2img). **Always call via `gen_image.py` from Claude
 Code** (handles the LM Studio detach). `cover_art.py` internally calls `art.py --square`.
 
+**WAI/SDXL CLIP token budget — 77 tokens hard limit.** CLIP ViT-L truncates the prompt silently
+at 77 tokens (BOS + 75 content + EOS); anything beyond is dropped. For `--engine wai` with
+`--character <name>`: `_run_anime` prepends `masterpiece, best quality, very aesthetic, absurdres,`
+(~10 tokens) and `--character` appends her `image_tags` (~15 tokens for Mira) — leaving **~52
+tokens** for the `--prompt` arg. `art.py` now prints `[art][wai] prompt: N/77 tokens` (or a
+WARNING if over) so you can see the exact count. Budget the `--prompt` to ≤52 tokens when using
+`--character mira --engine wai`.
+
 ### Auto Cover (`auto_cover.py`, `.venv`)
 
 One cover still: anime girl in heels + named Japanese sports car. Six-stage QC loop: QWOPUS writes

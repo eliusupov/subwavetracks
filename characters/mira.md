@@ -25,7 +25,7 @@ managed **here, in one place** — edit a value and every render / description u
 
 ```yaml
 name: Mira
-image_tags: gentle smile, soft expression, calm, serene, dreamy, soft natural lighting
+image_tags: ""
 dj_voice: calm, warm and grounded — soft-spoken, quietly confident, mellow and a little introspective; she sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious
 hashtags: mira, mirasmix, cozyvibes, latenightdnb, lofivibes, dreamy
 lora_path: D:\ai-music\lora\bwtgirl\bwtgirl.safetensors
@@ -51,6 +51,8 @@ steps: 50
   model — 30 test samples were indistinguishable; only danbooru tags (`small/medium/large`) and
   their blend move bust. Do **not** add `large breasts, huge breasts` to the negative (that shrinks
   her below the cover).
+- **Height:** 166 cm
+- **Measurements:** 90 cm bust / 60 cm waist / 90 cm hips
 - **Age read:** mid-20s (~25)
 
 These are **baked into the trigger** — you do NOT need to tag hair/eyes/build to get them
@@ -210,6 +212,11 @@ negative: overexposed, blown out highlights, high key, washed out, bright,
           child, loli, underage, baby face, chibi, multicolored hair, colored hair streaks,
           six pack, defined abs, muscular, lowres, bad anatomy, worst quality
 ```
+**CLIP token budget (WAI/SDXL):** CLIP truncates at 77 tokens. With `--character mira --engine wai`
+the pipeline prepends ~10 quality tokens and appends her ~15 `image_tags` tokens — leaving **~52
+tokens** for the `--prompt` arg. `art.py` prints the exact count (`[art][wai] prompt: N/77 tokens`)
+on every render. Keep the `--prompt` to ≤52 tokens or tail tags (usually scene/pose) get silently
+dropped. Count method: each word + each comma = 1 token (approximate; BPE may split rare words).
 - **Always add `detailed face`.**
 - **Bust = `medium breasts, large breasts` blend (positive)** — her locked canonical size.
   Do NOT put any breast tag in the negative (it shrinks her below the published cover). Bra-size

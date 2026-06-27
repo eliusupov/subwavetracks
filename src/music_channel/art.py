@@ -115,6 +115,10 @@ WAI_GUIDANCE = 8.0          # wai-specific CFG (kept separate so sdxl/DreamShape
 # lora_scale]); read by _load_wai() to attach her LoRA UNet-only. Empty => plain wai (default,
 # unchanged for cover_art/auto_cover). cfg/steps from the recipe override WAI_GUIDANCE/ANIME_STEPS.
 _CHAR_RECIPE: dict = {}
+# Set True by main() for --hidiffusion: _load_wai() then patches the UNet (HiDiffusion RAU-Net)
+# so wai renders DIRECTLY at --render-res (e.g. 1080x1920) in one pass without duplication --
+# the single-pass alternative to the --hires img2img second pass.
+_HIDIFFUSION = False
 # Animagine XL 3.1 recommended negatives (quality tags + anatomy); applied by _run_sdxl in
 # addition to NEGATIVE_CORE. The generic SDXL refiner is NOT used -- it degrades quality on
 # fine-tuned checkpoints like Animagine.
@@ -392,6 +396,18 @@ def _load_wai():
         pipe.load_lora_weights(unet, adapter_name="char")
         pipe.set_adapters(["char"], adapter_weights=[scale])
         print(f"[art][wai] character LoRA UNet-only @ {scale} ({len(unet)}/{len(sd)} keys) <- {lora}")
+    if _HIDIFFUSION:
+        # Patch AFTER the LoRA attach -- HiDiffusion wraps the UNet forward, the LoRA adapters
+        # ride on the same modules, so both stay live. RAU-Net switches dynamically on the latent
+        # size at inference, so applying at load time is correct regardless of render res.
+        from hidiffusion import apply_hidiffusion
+        # apply_window_attn=False: MSW-MSA is a SPEED optimization only; when the latent feature
+        # size doesn't partition into windows cleanly (e.g. 9:16 at 1080x1920) it interpolates and
+        # "largely decreases" quality (its own warning). We render quality-first, so drop it and
+        # keep just the RAU-Net anti-duplication. No effect on duplication handling.
+        apply_hidiffusion(pipe, apply_window_attn=False)
+        print("[art][wai] HiDiffusion applied (single-pass high-res, RAU-Net anti-duplication, "
+              "window-attn off for quality)")
     return pipe
 
 
@@ -418,17 +434,58 @@ def _run_flux_anime(pipe, prompt: str, seed: int, width: int, height: int, negat
     return _run_flux(pipe, f"modern anime style, {prompt}", seed, width, height, negative)
 
 
+def _clip_token_count(pipe, text: str) -> int:
+    """Exact CLIP token count for the wai/sdxl pipeline's own tokenizer (excludes BOS/EOS)."""
+    return len(pipe.tokenizer(text, add_special_tokens=False)["input_ids"])
+
+
+CLIP_LIMIT = 77  # CLIP ViT-L hard token limit (BOS + content + EOS = 77; content = 75)
+
+
 def _run_anime(pipe, prompt: str, seed: int, width: int, height: int, negative: str):
     """Generate from the anime SDXL fine-tune (wai). Prepends quality boosters and merges negatives."""
     import torch
     gen = torch.Generator(device="cuda").manual_seed(seed)
     full_prompt = f"masterpiece, best quality, very aesthetic, absurdres, {prompt}"
+    n = _clip_token_count(pipe, full_prompt)
+    if n > CLIP_LIMIT:
+        print(f"[art][wai] WARNING: {n} tokens > CLIP limit {CLIP_LIMIT} — {n - CLIP_LIMIT} tokens truncated (tail of prompt lost)")
+    else:
+        print(f"[art][wai] prompt: {n}/{CLIP_LIMIT} tokens")
     full_negative = NEGATIVE_SDXL if negative == NEGATIVE else f"{negative}, {SDXL_NEGATIVE_EXTRA}"
     return pipe(
         prompt=full_prompt, negative_prompt=full_negative,
         width=width, height=height,
         num_inference_steps=ANIME_STEPS, guidance_scale=WAI_GUIDANCE,
         generator=gen,
+    ).images[0]
+
+
+def _load_wai_img2img(text2img_pipe):
+    """Build an SDXL img2img pipe that SHARES the loaded WAI text2img pipe's weights (UNet +
+    her LoRA, VAE, encoders, scheduler) via from_pipe -- zero extra VRAM. For the hires-fix
+    second pass. Adapters live on the shared UNet, so the character LoRA stays active."""
+    from diffusers import StableDiffusionXLImg2ImgPipeline
+    return StableDiffusionXLImg2ImgPipeline.from_pipe(text2img_pipe)
+
+
+def _run_anime_hires(pipe, image, prompt: str, seed: int, width: int, height: int,
+                     strength: float, negative: str):
+    """Hires-fix: resize the native render to (width,height) and img2img-refine it in WAI's
+    own style (+ her LoRA), so the model SYNTHESIZES real detail at the higher resolution
+    instead of letting the upscaler guess it. The native first pass already laid out one
+    correctly-proportioned figure; low strength refines it without moving the pose, so 1080p
+    stays distortion-free (the duplication risk is only in cold text2img above ~1536)."""
+    import torch
+    from PIL import Image
+    gen = torch.Generator(device="cuda").manual_seed(seed)
+    init = image.resize((width, height), Image.LANCZOS)
+    full_prompt = f"masterpiece, best quality, very aesthetic, absurdres, {prompt}"
+    full_negative = NEGATIVE_SDXL if negative == NEGATIVE else f"{negative}, {SDXL_NEGATIVE_EXTRA}"
+    print(f"[art][wai] hires-fix img2img {width}x{height} strength {strength}")
+    return pipe(
+        prompt=full_prompt, negative_prompt=full_negative, image=init, strength=strength,
+        num_inference_steps=ANIME_STEPS, guidance_scale=WAI_GUIDANCE, generator=gen,
     ).images[0]
 
 
@@ -451,7 +508,8 @@ def _free(pipe) -> None:
 
 def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, height: int | None = None,
              negative: str = NEGATIVE, engine: str = "flux", upscale: bool = True,
-             out_res: tuple[int, int] | None = None) -> Path:
+             out_res: tuple[int, int] | None = None,
+             hires: tuple[int, int] | None = None, hires_strength: float = 0.4) -> Path:
     """Single-image entry point (used by cover_art.py). Loads the model, generates, frees
     the model BEFORE upscaling (the upscale + a resident generator won't co-fit in 16GB),
     upscales, saves. Pass upscale=False to skip the Real-ESRGAN pass (quick draft; saves
@@ -466,10 +524,17 @@ def generate(prompt: str, out: Path, seed: int, *, width: int | None = None, hei
         height = def_h
 
     print(f"[art][{engine}][seed {seed}] {width}x{height} :: {prompt}")
+    print(f"[art][{engine}][seed {seed}] negative :: {negative}")
     pipe = load_fn()
+    img2img = _load_wai_img2img(pipe) if hires else None
     try:
         image = run_fn(pipe, prompt, seed, width, height, negative)
+        if img2img is not None:
+            image = _run_anime_hires(img2img, image, prompt, seed, hires[0], hires[1],
+                                     hires_strength, negative)
     finally:
+        if img2img is not None:
+            del img2img  # shares pipe's weights; drop before _free so the GPU mem actually frees
         _free(pipe)  # free generator before the upscale model loads -- both won't fit at once
     if upscale:
         image = _upscale(image)
@@ -514,6 +579,7 @@ def _img2img_batch(jobs, init: Path, strength: float, negative: str, upscale: bo
     try:
         for prompt, out_str, seed in jobs:
             print(f"[art][{engine} img2img][seed {seed}][strength {strength}] {img.width}x{img.height} :: {prompt}")
+            print(f"[art][{engine} img2img][seed {seed}] negative :: {negative}")
             image = _run(pipe, prompt, seed, img, strength, negative)
             out = Path(out_str)
             out.parent.mkdir(parents=True, exist_ok=True)
@@ -622,7 +688,7 @@ def _parse_res(ap, flag: str, s: str) -> tuple[int, int]:
 
 
 def main() -> None:
-    global ANIME_STEPS, WAI_GUIDANCE, _CHAR_RECIPE, UPSCALE_MODEL
+    global ANIME_STEPS, WAI_GUIDANCE, _CHAR_RECIPE, UPSCALE_MODEL, _HIDIFFUSION
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt", action="append")
     ap.add_argument("--out", action="append", required=True)
@@ -668,6 +734,10 @@ def main() -> None:
     ap.add_argument("--steps", type=int,
                      help=f"override the inference step count for the wai/anime SDXL engines "
                           f"(default {ANIME_STEPS}); no effect on flux/sdxl")
+    ap.add_argument("--cfg", type=float,
+                     help=f"override the guidance scale (CFG) for the wai/anime SDXL engines "
+                          f"(default {WAI_GUIDANCE}); explicit value wins over a character recipe; "
+                          f"no effect on flux/sdxl")
     ap.add_argument("--negative",
                      help="extra negative-prompt terms, prepended to the engine's default "
                           "negative (works for all engines incl. wai)")
@@ -684,6 +754,18 @@ def main() -> None:
     ap.add_argument("--strength", type=float, default=0.35,
                      help="how far to drift from the init image: 0 = identical, 1 = ignore it. "
                           "Default 0.35 (keeps composition, cleans/sharpens)")
+    ap.add_argument("--hires", metavar="WxH",
+                     help="WAI hires-fix: after the native render, img2img-refine it at this "
+                          "HIGHER resolution so the model synthesizes REAL detail (not upscaler "
+                          "guesswork) while the native pass keeps proportions. Render at a native "
+                          "bucket (e.g. --render-res 864x1536) then --hires 1080x1920. wai only")
+    ap.add_argument("--hires-strength", type=float, default=0.4,
+                     help="hires-fix denoise strength: lower keeps pose/identity, higher adds "
+                          "more detail but can drift. Default 0.4")
+    ap.add_argument("--hidiffusion", action="store_true",
+                     help="WAI single-pass high-res: patch the UNet (HiDiffusion RAU-Net) so it "
+                          "renders DIRECTLY at --render-res (e.g. --render-res 1080x1920) without "
+                          "duplication -- no hires-fix second pass. wai only; alternative to --hires")
     args = ap.parse_args()
     UPSCALE_MODEL = args.upscale_model   # all upscale call sites read this global
 
@@ -691,11 +773,27 @@ def main() -> None:
         if args.steps < 1:
             ap.error("--steps must be >= 1")
         ANIME_STEPS = args.steps
+    if args.cfg is not None:
+        if args.cfg <= 0:
+            ap.error("--cfg must be > 0")
+        WAI_GUIDANCE = args.cfg
 
     render_res = _parse_res(ap, "--render-res", args.render_res) if args.render_res else None
     out_res = _parse_res(ap, "--out-res", args.out_res) if args.out_res else None
     if out_res and args.no_upscale:
         ap.error("--out-res needs the upscale pass (it resizes the x4 result); drop --no-upscale")
+
+    hires = _parse_res(ap, "--hires", args.hires) if args.hires else None
+    if hires and args.engine != "wai":
+        ap.error("--hires (WAI hires-fix img2img) requires --engine wai")
+    if hires and args.init_image:
+        ap.error("--hires and --init-image are both img2img passes; use one")
+
+    if args.hidiffusion and args.engine != "wai":
+        ap.error("--hidiffusion (HiDiffusion single-pass high-res) requires --engine wai")
+    if args.hidiffusion and hires:
+        ap.error("--hidiffusion and --hires are alternative high-res paths; use one")
+    _HIDIFFUSION = args.hidiffusion   # read by _load_wai() when it builds the pipe
 
     if args.input:
         if args.prompt:
@@ -737,8 +835,8 @@ def main() -> None:
         recipe = characters.render_recipe(args.character)
         if recipe.get("lora_path") and args.engine == "wai":
             _CHAR_RECIPE = recipe                       # _load_wai() reads this to attach the LoRA
-            if "cfg" in recipe:
-                WAI_GUIDANCE = recipe["cfg"]            # her CFG overrides the wai default (8 -> her 7)
+            if "cfg" in recipe and args.cfg is None:
+                WAI_GUIDANCE = recipe["cfg"]            # her CFG overrides the wai default (8 -> her 7); explicit --cfg wins
             if "steps" in recipe and args.steps is None:
                 ANIME_STEPS = recipe["steps"]           # explicit --steps still wins
             print(f"[art] --character {args.character}: LoRA @ {recipe.get('lora_scale', 1.5)} "
@@ -770,7 +868,7 @@ def main() -> None:
         dims = render_res if render_res else (COVER_W, COVER_H) if args.cover else (SQUARE_SIZE, SQUARE_SIZE) if args.square else (None, None)
         out = generate(prompt, Path(out_str), seed, width=dims[0], height=dims[1],
                        engine=args.engine, negative=negative, upscale=not args.no_upscale,
-                       out_res=out_res)
+                       out_res=out_res, hires=hires, hires_strength=args.hires_strength)
         print(f"Wrote {out}")
         return
 
@@ -798,10 +896,15 @@ def main() -> None:
     # batch of 10,000 has the same peak memory as a batch of 1.
     import torch
     pipe = load_fn()
+    hires_pipe = _load_wai_img2img(pipe) if hires else None
     try:
         for prompt, out_str, seed in jobs:
             print(f"[art][{engine}][seed {seed}] {width}x{height} :: {prompt}")
+            print(f"[art][{engine}][seed {seed}] negative :: {negative}")
             image = run_fn(pipe, prompt, seed, width, height, negative)
+            if hires_pipe is not None:
+                image = _run_anime_hires(hires_pipe, image, prompt, seed, hires[0], hires[1],
+                                         args.hires_strength, negative)
             # Save the raw (pre-upscale) image to its final path immediately, so a real
             # file appears per image DURING generation instead of nothing until phase 2,
             # and so phase 2 can reload it instead of us holding every raw in RAM.
@@ -815,6 +918,8 @@ def main() -> None:
             gc.collect()
             torch.cuda.empty_cache()
     finally:
+        if hires_pipe is not None:
+            del hires_pipe  # shares pipe's weights; drop before _free so GPU mem actually frees
         _free(pipe)  # generator gone before any upscale model loads
 
     if args.no_upscale:

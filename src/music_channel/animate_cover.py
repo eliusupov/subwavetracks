@@ -97,6 +97,17 @@ GGUF_FILES = {"q8": "Wan2.2-TI2V-5B-Q8_0.gguf", "q4": "Wan2.2-TI2V-5B-Q4_K_M.ggu
 # a time). `--arch 14b`. `--lightning` applies the 4-step distill LoRA per expert (the "14B turbo").
 MODEL_14B = "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
 
+# --- Wan 2.1 I2V-14B (single dense transformer, Q6_K GGUF) -------------------------------------
+# 2.1's I2V-14B is ONE dense transformer (unlike 2.2's A14B dual-expert), so it fits 16 GB as a
+# single Q6_K GGUF (~14 GB) with enable_model_cpu_offload swapping UMT5/CLIP off-GPU during denoise
+# -- i.e. UMT5 lives on CPU while the transformer denoises. UNLIKE the 5B/A14B (boundary_ratio set,
+# image_dim null), 2.1-I2V uses a CLIP-ViT-H vision encoder (`image_encoder`); the seamless loop
+# still works because the pipe encodes [first, last] through CLIP (diffusers pipeline_wan_i2v L697).
+MODEL_21 = "Wan-AI/Wan2.1-I2V-14B-720P-Diffusers"
+GGUF_FILE_21 = GGUF_DIR / "wan2.1-i2v-14b-720p-Q6_K.gguf"  # city96/Wan2.1-I2V-14B-720P-gguf
+GUIDANCE_21 = 5.0   # Wan2.1 I2V-14B-720p default CFG
+STEPS_21 = 40
+
 
 def _lightning_dir() -> Path | None:
     import glob
@@ -480,6 +491,79 @@ def animate_14b(image_path: str, out_path: str, prompt: str, seed: int | None, l
     return out_path
 
 
+def animate_21(image_path: str, out_path: str, prompt: str, seed: int | None, loop: bool,
+               steps: int = STEPS_21, frames: int = NUM_FRAMES, max_side: int = MAX_SIDE,
+               pingpong: bool = False, cadence: int = 1, interpolate: int = 1,
+               cfg: float | None = None, negative: str | None = None, count: int = 1):
+    """Wan 2.1 **I2V-14B** single dense transformer via Q6_K GGUF (~14 GB). One transformer (no dual
+    expert), CLIP-ViT-H image encoder, UMT5 reused from the cached 2.2-5B repo. `enable_model_cpu_offload`
+    keeps only the active module on the GPU (UMT5/CLIP off-GPU during denoise), so the Q6_K transformer
+    + 720p video latents fit 16 GB. Loop = `last_image=cover` (encoded [first,last] through CLIP)."""
+    from diffusers import CLIPVisionModel, GGUFQuantizationConfig  # noqa: E402
+    from transformers import AutoTokenizer, UMT5EncoderModel  # noqa: E402
+    guidance = GUIDANCE_21 if cfg is None else cfg
+    image = load_image(image_path)
+    w, h = _fit_dims(*image.size, max_side=max_side)
+    image = image.resize((w, h))
+    print(f"[animate_21] input -> {w}x{h}, frames={frames}, steps={steps}, "
+          f"cfg={guidance}, loop={loop}", flush=True)
+
+    if not GGUF_FILE_21.exists():
+        raise FileNotFoundError(
+            f"GGUF not found at {GGUF_FILE_21} -- download city96/Wan2.1-I2V-14B-720P-gguf "
+            f"({GGUF_FILE_21.name}) there first")
+    print(f"[animate_21] loading GGUF transformer: {GGUF_FILE_21.name}", flush=True)
+    transformer = WanTransformer3DModel.from_single_file(
+        str(GGUF_FILE_21),
+        quantization_config=GGUFQuantizationConfig(compute_dtype=torch.bfloat16),
+        config=MODEL_21, subfolder="transformer", torch_dtype=torch.bfloat16)
+    vae = AutoencoderKLWan.from_pretrained(MODEL_21, subfolder="vae", torch_dtype=torch.float32)
+    vae.enable_tiling()
+    image_encoder = CLIPVisionModel.from_pretrained(
+        MODEL_21, subfolder="image_encoder", torch_dtype=torch.float32)
+    # ponytail: reuse the cached 2.2-5B UMT5 (identical frozen umt5-xxl) to skip a 22.7 GB re-download.
+    # If Wan ever ships a different text encoder for 2.1, drop these two kwargs to pull 2.1's own.
+    text_encoder = UMT5EncoderModel.from_pretrained(MODEL, subfolder="text_encoder", torch_dtype=torch.bfloat16)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL, subfolder="tokenizer")
+    pipe = WanImageToVideoPipeline.from_pretrained(
+        MODEL_21, transformer=transformer, vae=vae, image_encoder=image_encoder,
+        text_encoder=text_encoder, tokenizer=tokenizer, torch_dtype=torch.bfloat16)
+    pipe.enable_model_cpu_offload()  # one module on GPU at a time -> UMT5 offloaded during denoise
+
+    outputs: list[str] = []
+    for c in range(count):
+        cur_seed = seed if count == 1 else ((seed + c) if seed is not None else (torch.seed() & 0x7FFFFFFF))
+        gen = None if cur_seed is None else torch.Generator(device="cuda").manual_seed(cur_seed)
+        call_kw = {}
+        if loop and not pingpong:
+            call_kw["last_image"] = image  # close the loop: pipe encodes [first, last] through CLIP
+        clip_frames = pipe(
+            image=image, prompt=prompt, negative_prompt=(negative or DEFAULT_NEG),
+            height=h, width=w, num_frames=frames, guidance_scale=guidance,
+            num_inference_steps=steps, generator=gen, output_type="pil", **call_kw,
+        ).frames[0]
+        if pingpong:
+            clip_frames = list(clip_frames) + list(clip_frames[-2:0:-1])
+        clip_frames = _apply_cadence(clip_frames, cadence)
+        out_c = out_path if count == 1 else _numbered(out_path, c)
+        Path(out_c).parent.mkdir(parents=True, exist_ok=True)
+        export_to_video(clip_frames, out_c, fps=FPS)
+        outputs.append(out_c)
+        tag = f" (seed {cur_seed})" if cur_seed is not None else ""
+        print(f"[animate_21] clip {c + 1}/{count} -> {out_c}{tag}", flush=True)
+
+    del pipe, vae, transformer, image_encoder, text_encoder
+    _free()
+    for out_c in outputs:
+        rife_interpolate(out_c, interpolate)
+        print(f"Wrote {out_c}", flush=True)
+    return outputs[0] if count == 1 else outputs
+
+
+# ponytail: --arch wan21 is foreground-only for now (no --dispatch/work wiring). Add it to dispatch()
+# + work() once a quality test confirms 2.1-14B is worth adopting into the detached cover flow.
+
+
 def loaded_models() -> list[str]:
     """Identifiers of whatever LLM(s) are currently loaded in LM Studio (queried fresh)."""
     r = subprocess.run([LMS, "ps", "--json"], capture_output=True,
@@ -632,9 +716,10 @@ def main() -> None:
     ap.add_argument("--offload", action="store_true",
                     help="force CPU offload even with --nf4/--int8 (spills activations to RAM instead of "
                          "OOM-crashing) -- needed for the BASE (CFG) at full 121f. Slower but completes")
-    ap.add_argument("--arch", choices=["5b", "14b"], default="5b",
-                    help="5b = Wan2.2 TI2V-5B (single transformer, default); 14b = I2V-A14B dual-expert "
-                         "(NF4 each + CPU offload). 14b ignores --resident; use --lightning for its turbo")
+    ap.add_argument("--arch", choices=["5b", "14b", "wan21"], default="5b",
+                    help="5b = Wan2.2 TI2V-5B (single transformer, default); 14b = Wan2.2 I2V-A14B "
+                         "dual-expert (NF4 each + CPU offload); wan21 = Wan2.1 I2V-14B single dense "
+                         "transformer via Q6_K GGUF + CPU offload. 14b/wan21 ignore --resident")
     ap.add_argument("--lightning", action="store_true",
                     help="14b only: apply the Lightning 4-step distill LoRA per expert (the '14B turbo', "
                          "4 steps / no CFG). Without it the 14b runs base ~40 steps + CFG (quality reference)")
@@ -661,6 +746,12 @@ def main() -> None:
                  steps=args.steps, frames=args.frames, max_side=args.max_side,
                  pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate,
                  gguf=gguf)
+    elif args.arch == "wan21":
+        animate_21(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
+                   steps=(args.steps if args.steps != STEPS else STEPS_21), frames=args.frames,
+                   max_side=args.max_side, pingpong=args.pingpong, cadence=args.cadence,
+                   interpolate=args.interpolate, cfg=args.cfg, negative=args.negative,
+                   count=args.count)
     elif args.arch == "14b":
         animate_14b(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                     steps=(args.steps if args.steps != STEPS else None), frames=args.frames,

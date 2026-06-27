@@ -108,7 +108,9 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
 
 0. **Concept** — name, personality, appearance booru-tag lock, the expression/setting/pose tags
    that express her, **and her pastimes** (hobbies + everyday life — Hard Rule 5). Write
-   `characters/<name>.md`.
+   `characters/<name>.md`. Include **height (cm) and measurements (bust/waist/hips cm)** under
+   `## Identity / appearance` — derive from her build and the Vol 1 cover as precedent
+   (Mira: 166 cm, 90/60/90).
 1. **Dataset** — ~50 varied WAI renders, identity locked + personality expressed (faces +
    bodies, varied outfit/scene/pose/angle/expression).
 2. **Curate** — cull to ~20–25 best (consistent face, clean, varied; ~16 body + 8 face).
