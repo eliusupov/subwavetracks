@@ -28,10 +28,15 @@ def process(model, inp, out):
     # so it DRAINS the pipe as fast as we fill it. That's the real fix: libx265 (sw) couldn't keep up,
     # so ffmpeg buffered the raw 4K frames in SYSTEM RAM (~9 GB observed) -- that was the spill, not VRAM.
     # thread_queue_size also caps the input queue. Still H.265/hvc1; cq19 is visually lossless for this.
+    # Carry source audio only if it HAS an audio stream (Wan/raw clips often don't -> mapping 1:a
+    # would make ffmpeg exit and break the pipe).
+    has_audio = bool(subprocess.run(["ffprobe","-v","error","-select_streams","a","-show_entries",
+        "stream=index","-of","csv=p=0",inp], capture_output=True, text=True).stdout.strip())
+    audio_args = (["-map","1:a","-c:a","aac","-b:a","192k"] if has_audio else ["-an"])
     p=subprocess.Popen(["ffmpeg","-y","-thread_queue_size","64","-f","rawvideo","-pix_fmt","bgr24",
-        "-s",f"{TW}x{TH}","-r","60","-i","-","-i",inp,"-map","0:v","-map","1:a",
+        "-s",f"{TW}x{TH}","-r","60","-i","-","-i",inp,"-map","0:v",*audio_args,
         "-c:v","hevc_nvenc","-preset","p6","-tune","hq","-rc","vbr","-cq","19","-b:v","0",
-        "-pix_fmt","yuv420p","-tag:v","hvc1","-c:a","aac","-b:a","192k","-shortest",out],
+        "-pix_fmt","yuv420p","-tag:v","hvc1","-shortest",out],
         stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
     def flush(frames):
         pils=[Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)) for f in frames]
