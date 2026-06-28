@@ -34,9 +34,11 @@ moving selection makes the long static mix feel like something is actually playi
 height, inner `2884×1622`) so a 16:9 render fills it **edge-to-edge, no black bars** — always aim for
 max image fit. **Contain-fit never crops** (`_fit_image(fill=th["dk"])`: non-16:9 art gets thin bars,
 a foot/edge is never cut). Playlist takes the remainder right of the box (`gx0=pic[2]+40`, ~704 px,
-auto-shrink font). **Selected row = black + bold** (was white/regular). **Stronger CRT**
-(`_scanlines gap=3, alpha clean 52 / flashy 70 / thumb 92`) **+ a second region pass over the
-picture only** (`box=`image rect, `0.4×base`, same grid) → image reads ~40% more CRT than the chrome.
+auto-shrink font). **Selected row = black + bold** (was white/regular). **CRT scanlines**
+= global fine pass (`_scanlines gap=3, alpha clean 52 / flashy 70 / thumb 92`) **+ a coarse pass over
+the picture only** (`box=`image rect, `gap=10 width=2 alpha=0.75×base`). Coarse+2px-thick on purpose:
+a 1px/3px pattern aliases away on the 4K→720p downscale, so fine lines can't carry the CRT look
+(`_scanlines` takes `width`+`box`; level tuned by eye to subtle).
 
 Spec home = `cover/` (README maps all cover scripts/skills; scripts stay in `src/music_channel/` —
 load-bearing `cache_env` order — and skills stay in `.claude/skills/` for discovery). Skill: [[create-cover-art]].

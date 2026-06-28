@@ -25,9 +25,11 @@ sat ≥ 0.42 → thumb).
 - **Playlist takes the remainder** right of the box (`gx0 = pic[2] + 40`, ~704 px). It auto-shrinks
   the row font to fit; scrollbar + runtime panel stay intact.
 - **Selected (now-playing) row = black text, bold** on the accent bar (was white/regular).
-- **Stronger CRT:** global `_scanlines(gap=3, alpha=clean 52 / flashy 70 / thumb 92)`, plus a
-  **second pass over the picture only** (`box=` the image rect, `alpha=0.4×base`, same grid) so the
-  image reads **~40% more CRT than the chrome** (user, 2026-06-29).
+- **CRT scanlines:** global fine pass `_scanlines(gap=3, alpha=clean 52 / flashy 70 / thumb 92)`,
+  plus a **coarse pass over the picture only** (`box=`image rect, `gap=10, width=2, alpha=0.75×base`).
+  The picture pass is **coarse + 2px-thick on purpose** — a 1px/3px pattern aliases away when the 4K
+  cover is downscaled to 720p for the video, so fine lines must NOT be relied on for the CRT look
+  (tuned by eye to subtle, user 2026-06-29). `_scanlines` takes `width` + `box` for this.
 
 **Vaporwave default = the dark `bios`+`thumb` (PS1-like) preset.** Force it — do **not** use
 `--flair auto` for vaporwave: auto picks the light "fixed" look for bright girl art (e.g. a
