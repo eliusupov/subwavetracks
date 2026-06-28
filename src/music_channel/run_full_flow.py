@@ -118,6 +118,20 @@ def pick_title(volume: int) -> str:
     return random.Random(volume).choice(themes)
 
 
+def _slug(s: str) -> str:
+    """lowercase, alphanumeric-only token for a folder name ('Vaporware' -> 'vaporware')."""
+    return re.sub(r"[^a-z0-9]+", "", s.lower())
+
+
+def _session_name(args) -> str:
+    """Folder name for a fresh (prepare/remix) session. With --character AND --genre it is the
+    informative '<girl>_vol<n>_<genre>' (e.g. 'mira_vol1_vaporware'); otherwise a timestamp.
+    (assemble doesn't use this — it reuses an existing --session dir.)"""
+    if args.character and args.genre:
+        return f"{_slug(args.character)}_vol{args.volume}_{_slug(args.genre)}"
+    return datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+
 def token_ok(emit) -> bool:
     """Non-interactively check token.json is present and refreshable (NEVER opens a browser).
     Refreshes + persists it if expired, so the youtube_upload.py subprocess reuses a fresh
@@ -378,8 +392,9 @@ def dispatch(args) -> None:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     params_path = LOG_DIR / f"{task_name}.json"
     log_path = LOG_DIR / f"{task_name}.log"
-    # assemble reuses an EXISTING session dir; prepare/remix create a fresh one.
-    out_dir = Path(args.session).resolve() if args.mode == "assemble" else (SESSIONS / ts)
+    # assemble reuses an EXISTING session dir; prepare/remix create a fresh one (informative
+    # <girl>_vol<n>_<genre> when --character + --genre given, else timestamp).
+    out_dir = Path(args.session).resolve() if args.mode == "assemble" else (SESSIONS / _session_name(args))
 
     params = {"mode": args.mode,
               "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
@@ -473,7 +488,7 @@ def run_foreground(args) -> None:
     work()/run_flow code path the detached task uses, just synchronous + visible."""
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    out_dir = Path(args.session).resolve() if args.mode == "assemble" else (SESSIONS / ts)
+    out_dir = Path(args.session).resolve() if args.mode == "assemble" else (SESSIONS / _session_name(args))
     params = {"mode": args.mode,
               "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
@@ -516,6 +531,10 @@ def main() -> None:
     ap.add_argument("--character", default=None,
                     help="featured cover girl (e.g. 'mira') — the girls are the brand: her personal "
                          "hashtags (#mira #mirasmix) lead the video's tags. See characters/<name>.md")
+    ap.add_argument("--genre", default=None,
+                    help="genre label for the session folder name. With --character, prepare/remix "
+                         "creates an informative '<girl>_vol<n>_<genre>' folder (e.g. "
+                         "'mira_vol1_vaporware') instead of a timestamp. Folder-name only.")
     ap.add_argument("--cover-style", dest="cover_style", default="boxart",
                     choices=["boxart", "vaporwave", "win98"],
                     help="cover frame look (cover_art.py --style). 'win98' auto-picks the "

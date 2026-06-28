@@ -4,16 +4,33 @@
 name: vaporwave_citypop
 base: vaporwave
 display_name: "City Pop Vaporwave"
+# Most song-structured strain (verse/chorus, future-funk groove) — runs a touch longer than the
+# base's short chopped loops. 3:00–4:30. Overrides base's 2:00–3:30.
+length_range_sec: [135, 190]
 prompt_add: "Japanese city-pop-leaning vaporwave, brighter and more melodic, warm late-70s/80s city-pop chords, expressive sax and Rhodes leads, gentle funky groove, chorus-soaked guitars, sophisticated jazzy harmony, warm funky slap bass or mellow walking bass restrained and groovy, slowed and tape-warm but songful and uplifting, neon-city nostalgia"
 # Own ACE caption descriptor (overrides the base's) — the city-pop strain is brighter, warmer
 # and more songful than base vaporwave while staying within the slowed, tape-warm LoRA range.
 ace_style: "bright nostalgic Japanese city-pop, warm melodic and groovy, chorus-soaked and jazzy, slowed and tape-warm but songful and uplifting"
+# Own ace_style_pool (overrides base's) so the city-pop strain varies WITHIN its brighter substyle
+# instead of sampling base's mallsoft/slushwave flavors. One sampled per run (user, 2026-06-28).
+ace_style_pool:
+  - "an expressive smooth saxophone over a gentle groove, neon-lit and bittersweet, tape-warm"
+  - "warm chorus-soaked Rhodes and funky muted guitar, sophisticated and groovy, slowed city-pop"
+  - "a bright DX7 electric-piano melody, summer-romance warmth, dreamy and uplifting"
+  - "a slowed pitched-down city-pop vocal-sample hook, chopped and reverb-soaked, hazy and longing"
+  - "warm walking bass under shimmering keys, a seaside-highway drive at dusk, nostalgic and smooth"
+  - "a melodic muted-trumpet line, late-70s Tokyo-night glow, intimate and bittersweet"
 # THE vocal-capable vaporwave profile (user, 2026-06-21). Overrides the base's instrumental
 # flag with a voice + lyric character. City pop is the vocal-bearing strain — its "vocals" are
 # the chopped/slowed 80s-90s city-pop/R&B samples. Sings only when vocals are enabled
 # (ALLOW_VOCALS / per-kind vocal takes); the LoRA learned vocals from the 6 vocal source tracks.
 vocal:
-  voice: "dreamy reverb-drenched female vocal, breathy and nostalgic, slightly slowed and hazy, retro 80s city-pop"
+  # Classic-vaporwave vocal (user, 2026-06-28): NOT a clean city-pop lead (that read as "jazz").
+  # Synthed, chopped, slowed/pitched, reverb-drowned — half-buried, sometimes inaudible.
+  voice: "slowed and pitched-down chopped vocal sample, synthed and vocoder-tinged, breathy hazy female voice, drenched in cavernous plate reverb, lo-fi and washed-out"
+  # Overrides build_caption's default "clear up-front lead" framing (a DnB-ism that fought the
+  # vaporwave aesthetic). Submerged/textural, never a forward lead.
+  mix: "the vocal sits low and submerged in the mix, hazy and washed-out, sometimes barely audible — a dreamy textural sample accent woven under the pads, never a clear or forward lead"
   language: en
   lyric_style: "City-pop-leaning vaporwave: the voice is a chopped, slowed, reverb-soaked sample-like accent, never wall-to-wall. Write EXTREMELY sparse, repetitive, dreamy hooks in the world of 80s/90s city pop, smooth jazz and R&B: love, longing, neon nights, summer, the seaside highway, faded memory. A few short repeated phrases (loop-like), hazy and abstract, more feeling than story."
 # Slightly more upbeat than base, but still within the slow LoRA range.

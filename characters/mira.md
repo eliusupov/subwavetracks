@@ -29,7 +29,7 @@ image_tags: ""
 dj_voice: calm, warm and grounded — soft-spoken, quietly confident, mellow and a little introspective; she sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious
 hashtags: mira, mirasmix, cozyvibes, latenightdnb, lofivibes, dreamy
 lora_path: D:\ai-music\lora\bwtgirl\bwtgirl.safetensors
-lora_scale: 1.5
+lora_scale: 1.0
 cfg: 7
 steps: 50
 ```
@@ -130,6 +130,10 @@ outline on YouTube; the modern equivalents (😊, ❤️) render correctly.
 - Sitting alone in a low-key café for two hours without feeling weird about it
 - Rainy afternoons with a book (fiction; nothing self-help)
 
+**Favorite colors:** warm **orange** and **yellow** — her go-to accent colors (a yellow throw /
+mug / lamp, warm accents). Use them for **props and accents**, not her whole wardrobe (clothing
+still needs an explicit color in-prompt to beat the LoRA's green default).
+
 ### Wardrobe
 
 Three distinct looks — all effortlessly sexy in a way that fits her personality. She's never trying.
@@ -193,14 +197,14 @@ Express the personality in the prompt — don't rely on the LoRA alone:
 | ------- | ----- |
 | Base model | WAI-NSFW-Illustrious-SDXL (`stablediffusionapi/wai-nsfw-illustrious-sdxl`) |
 | LoRA | `D:\ai-music\lora\bwtgirl\bwtgirl.safetensors` — **load UNet-only** (see playbook gotcha) |
-| LoRA scale | **1.5** (sweet spot 1.0–1.5; identity locks reliably ≥1.4; frying starts ~2.0) |
+| LoRA scale | **1.0** (default; sweet spot 1.0–1.5; identity still reads at 1.0 with more scene freedom; locks hard ≥1.4; frying starts ~2.0) |
 | CFG | **7** (5 = soft/cinematic, 7 = balanced, 8 = vivid, 9+ over-saturates) |
 | Steps / sampler | 50, DPM++ 2M Karras (`use_karras_sigmas=True`) |
 | Trigger | `bwtgirl` (+ `1girl, solo`) |
 | Cover tagline | **`MIRA SOUND SERIES`** (the girl names the series — `cover_art.py --tagline`) |
 
 > ✅ **Render Mira with `art.py --character mira --engine wai`** — that path reads her recipe above
-> and loads her `bwtgirl` LoRA **UNet-only @ 1.5** at **CFG 7 / 50 steps**, so she renders as
+> and loads her `bwtgirl` LoRA **UNet-only @ 1.0** at **CFG 7 / 50 steps**, so she renders as
 > herself. From Claude Code, dispatch it through the detached LM-swap:
 > `gen_image.py --engine wai --character mira [--render-res 832x1216] [--count N]`. The prompt still
 > supplies her trigger + identity scaffold (`bwtgirl, 1girl, solo, black hair, medium breasts,
@@ -227,6 +231,11 @@ dropped. Count method: each word + each comma = 1 token (approximate; BPE may sp
   tags (34C etc.) are a non-knob in this model — don't use them.
 - **`black hair`** in the positive locks her hair color (also baked into the trigger; the explicit
   tag reinforces it).
+- **Always specify clothing COLOR** — the `bwtgirl` LoRA strongly **defaults clothes to green/teal**
+  (left unspecified, almost every render comes back green). Name the color explicitly in the prompt
+  (e.g. `white cropped tee`, `dusty rose mini dress`, `dark slim jeans`) to override it. Pick a color
+  that contrasts the scene's palette — on a vaporwave pink/cyan background, a green tee both fights the
+  brand colors *and* is the un-chosen default.
 - **Brightness control:** the `overexposed, blown out highlights, high key, washed out, bright`
   negatives + `soft natural lighting` + CFG 7 keep WAI/high-scale from blowing out highlights.
 

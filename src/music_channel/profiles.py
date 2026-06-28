@@ -166,12 +166,14 @@ def build_caption(genre: dict, rng: random.Random) -> str:
         # flag and produces the unwanted high vocals.
         parts.append("instrumental, no vocals")
     else:
-        # A sung LEAD vocal — not a textural one. Do NOT say "mostly instrumental"
-        # here: it directly contradicts the lyrics we feed in, and ACE-Step's own
-        # docs warn that a caption fighting the lyrics collapses the voice down into
-        # the instrumental bed. Emphasize a clear, up-front lead instead (gender
-        # comes from the profile `voice`/DEFAULT_VOICE).
-        parts.append("with a clear lead vocal, vocals mixed up front and present")
+        # A sung vocal. DEFAULT: emphasize a clear, up-front lead so the voice doesn't
+        # collapse into the bed (ACE-Step's docs warn a caption fighting the lyrics buries
+        # the voice). A profile can OVERRIDE this mix framing via `vocal.mix` — e.g.
+        # vaporwave WANTS the voice synthed and half-submerged ("sometimes inaudible"), the
+        # opposite of a clear DnB lead. Gender/character still comes from `voice`/DEFAULT_VOICE.
+        mix = (genre.get("vocal") or {}).get(
+            "mix", "with a clear lead vocal, vocals mixed up front and present")
+        parts.append(mix)
         parts.append((genre.get("vocal") or {}).get("voice", DEFAULT_VOICE))
     parts += pick_effects(genre, rng)   # variable DnB effects (stutter, chops, …)
     return ", ".join(parts)

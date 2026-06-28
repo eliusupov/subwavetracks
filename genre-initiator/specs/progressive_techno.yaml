@@ -1,0 +1,42 @@
+# Genre spec — progressive techno (instrumental). Trained from CURATED LOCAL FILES, not a mix.
+genre: progressive_techno
+display_name: "Progressive Techno"
+
+# --- LoRA training material ---
+# LOCAL-FILE dataset (no source_url): drop curated full songs in <dataset_src> below, then
+#   build_dataset.py --audio-dir <dataset_src> --out <workspace>\dataset --window-sec 180
+# It cuts ONE energy-centered window per song (build->drop->breakdown), fully automatic —
+# avoids the front-truncation that whole 6-12 min tracks hit at preprocess.
+dataset_src:                                       # 120 FLAC (60 + 60), scanned recursively
+  - 'D:\Downloads\VA - Progressive Collection [Forward Music] FLAC\Progressive Collection, Vol. 18-2025'
+  - 'D:\Downloads\VA - Progressive Collection [Forward Music] FLAC\Progressive Collection, Vol. 19-2026'
+workspace:   'D:\ai-music\progtech-tuner-workspace'
+lora_out:    'D:\ai-music\lora\progressive_techno'
+
+# --- annotation ---
+# Progressive techno: driving 4/4, deep rolling sidechained bass, hypnotic evolving synth
+# arps, 909/808 drums, long atmospheric builds + breakdowns, dark melodic hypnotic mood.
+# (130-150 BPM, 4/4, long-form evolving structure — researched 2026-06-28.)
+base_style: "progressive techno, driving four-on-the-floor kick, deep rolling sidechained bassline, hypnotic evolving synth arpeggios, layered analog pads and textures, Roland 909 and 808 drum machines, long atmospheric builds and breakdowns, dark melodic hypnotic mood, spacious reverb, smooth evolving transitions"
+language: en
+
+# Fully instrumental -> skips Whisper entirely, tags every window [Instrumental].
+instrumental_only: true
+vocal_tracks: []
+instrumental_slugs: []
+
+# Prog techno is ~120-125 bpm. Floor must sit BELOW the real tempo or near-correct ~118
+# detections get wrongly doubled to ~236. 75 doubles only true half-times (~61 -> 122) and
+# leaves 81/96/118/123/129 alone (verified against the first annotate run, 2026-06-28).
+bpm_floor: 75
+
+# --- inference wiring ---
+lora_scale: 0.35            # starting point; sweep 0.30-0.40 at validation
+
+# --- cover art (per-genre aesthetic; ALWAYS a girl — she's the brand) ---
+# Subtle + animatable (one focal subject, DoF, muted palette, tight crop, named clothing color).
+cover_prompt: >-
+  progressive techno aesthetic cover — a stylish anime girl as the centerpiece in a black
+  jacket, tight waist-up crop, dark warehouse club bathed in deep blue and violet haze,
+  a single beam of laser light, soft fog, shallow depth of field, moody cinematic lighting,
+  minimal industrial backdrop, restrained neon accents

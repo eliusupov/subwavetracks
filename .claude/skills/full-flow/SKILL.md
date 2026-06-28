@@ -28,7 +28,11 @@ exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
 6. **Metadata** — `metadata.py` → `<mp4>.youtube.md` (one QWOPUS blurb call).
 7. **Upload** — `youtube_upload.py --privacy private` (parses the sidecar; uses `token.json`).
 
-Output lands in a timestamped `output/<ts>/` (tracks/, cover/, videos/).
+Output lands in `output/<session>/` (tracks/, cover/, videos/). The session folder is named
+**`<girl>_vol<n>_<genre>`** (e.g. `mira_vol1_vaporware`) when both `--character` and `--genre` are
+given, else a timestamp `output/<ts>/` fallback. `--genre` is a free label (folder name only —
+e.g. the brand spelling `vaporware`); it does NOT select profiles. `assemble` reuses the existing
+`--session` dir, so its name comes from the prepare run.
 
 ## Default mode: prepare / assemble (pick-your-own tracklist)
 

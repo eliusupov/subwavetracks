@@ -86,12 +86,15 @@ def _profile_of(path: Path, profiles: list[str]) -> str | None:
 
 
 def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None,
-             *, vocal: bool = False, lora_scale: float | None = None) -> list[Path]:
+             *, vocal: bool = False, lora_scale: float | None = None,
+             lyrics_file: str | None = None) -> list[Path]:
     """Generate `profiles` with `engine` into out_dir; return the raw wav paths.
 
     `vocal`/`lora_scale` apply to ACE-Step 1.5 only: `vocal=True` flips a take to sung
     vocals (ALLOW_VOCALS=1, lyrics auto-written) and `lora_scale` overrides the style-LoRA
-    strength (instrumentals 0.35 / vocals 0.4 — the user's chosen per-kind sweet spots)."""
+    strength (instrumentals 0.35 / vocals 0.4 — the user's chosen per-kind sweet spots).
+    `lyrics_file` (ace15 only) feeds fixed lyrics (e.g. Claude-written) instead of the lyric
+    LLM; ace15 applies them only to actually-vocal profiles."""
     eng = ENGINES[engine]
     if not (ROOT / eng["script"]).exists():
         print(f"  [{engine}] skipped — {eng['script']} not present yet")
@@ -105,6 +108,8 @@ def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None,
             ace_args += ["--lora-scale", str(lora_scale)]
         if vocal:
             env = {**os.environ, "ALLOW_VOCALS": "1"}
+        if lyrics_file:
+            ace_args += ["--lyrics-file", lyrics_file]
 
     raws: list[Path] = []
     if eng["multi"]:
@@ -137,7 +142,7 @@ def _master(raw: Path) -> Path | None:
 
 
 def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
-               max_attempts: int, rows: list[dict]) -> int:
+               max_attempts: int, rows: list[dict], lyrics_file: str | None = None) -> int:
     """Generate+master+score each profile, regenerating failures until one passes
     (or `max_attempts` runs out). Keeps only the best-scoring mastered take per profile.
     Appends a qc_report row per take to `rows`. Returns how many profiles were kept."""
@@ -151,7 +156,7 @@ def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | Non
         # draws a fresh random seed per profile (the usual case).
         seed = None if base_seed is None else base_seed + attempt - 1
         print(f"  [{engine}] attempt {attempt}/{max_attempts} — {len(remaining)} profile(s)")
-        raws = generate(engine, remaining, sub, seed)
+        raws = generate(engine, remaining, sub, seed, lyrics_file=lyrics_file)
 
         still: list[str] = []
         passed_this_round: set[str] = set()
@@ -192,7 +197,8 @@ def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | Non
 
 
 def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
-                     takes: int, rows: list[dict], score: bool = True) -> int:
+                     takes: int, rows: list[dict], score: bool = True,
+                     lora_scale: float | None = None, lyrics_file: str | None = None) -> int:
     """Generate `takes` takes per profile and KEEP ALL of them (no pruning) — the
     pick-from-many mode (user, 2026-06-19): the channel generates N takes per profile so a
     human can later choose the keepers by ear. Returns total kept.
@@ -219,12 +225,14 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
         # biases the model toward treating the voice as instrumental texture —
         # the vocal gets baked into the bed instead of riding on top as a lead.
         # Pull the LoRA back for vocal takes so the base ACE-Step model's clean
-        # lead-vocal capability comes through; instrumentals keep 0.403.
-        scale = 0.30 if is_vocal else 0.403
+        # lead-vocal capability comes through; instrumentals keep 0.403. These are
+        # liquid-DnB-tuned; --lora-scale overrides them for another genre (vaporwave -> 0.7).
+        scale = lora_scale if lora_scale is not None else (0.30 if is_vocal else 0.403)
         # distinct seed per take so takes differ; None => engine draws a fresh random seed.
         seed = None if base_seed is None else base_seed + take - 1
         print(f"  [{engine}] take {take}/{takes} ({kind}, lora {scale}) — {len(profiles)} profile(s)")
-        raws = generate(engine, profiles, sub, seed, vocal=is_vocal, lora_scale=scale)
+        raws = generate(engine, profiles, sub, seed, vocal=is_vocal, lora_scale=scale,
+                        lyrics_file=lyrics_file)
         for raw in raws:
             prof = _profile_of(raw, profiles)
             mastered = _master(raw)
@@ -285,6 +293,18 @@ def main() -> None:
     ap.add_argument("--out-dir", default=None,
                     help="session output dir (default: a fresh output/<timestamp>); used by "
                          "run_full_flow.py's prepare phase to control where the candidates land")
+    ap.add_argument("--lora-scale", type=float, default=None, dest="lora_scale",
+                    help="--takes mode: override the per-kind LoRA scale (the hardcoded 0.403 instr "
+                         "/ 0.30 vocal are liquid-DnB-tuned). Set the profile's own scale for a "
+                         "non-DnB genre, e.g. --lora-scale 0.7 for vaporwave. Applies to all takes.")
+    ap.add_argument("--lyrics-file", default=None, dest="lyrics_file",
+                    help="feed fixed lyrics (e.g. Claude-written) to ace15 instead of the local "
+                         "lyric LLM; applied to vocal takes only (instrumental profiles ignore it). "
+                         "Skips QWOPUS for lyrics entirely.")
+    ap.add_argument("--no-name", action="store_true", dest="no_name",
+                    help="skip the final name_tracks.py pass (which loads the local naming LLM). Use "
+                         "when the agent names tracks itself, or to keep candidates' strain-tagged "
+                         "<profile>_<seed> names for easier picking. Nothing then touches QWOPUS.")
     ap.add_argument("--min-pq", type=float, default=None, help="override quality.PQ_MIN")
     ap.add_argument("--min-ce", type=float, default=None, help="override quality.CE_MIN")
     args = ap.parse_args()
@@ -317,13 +337,17 @@ def main() -> None:
         print(f"\n=== {engine}: {len(profiles)} profile(s) ===")
         if args.takes:
             kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows,
-                                    score=not args.no_score)
+                                    score=not args.no_score, lora_scale=args.lora_scale,
+                                    lyrics_file=args.lyrics_file)
         else:
-            kept = run_engine(engine, profiles, sub, args.seed, args.max_attempts, rows)
+            kept = run_engine(engine, profiles, sub, args.seed, args.max_attempts, rows,
+                              lyrics_file=args.lyrics_file)
 
-        if kept:
+        if kept and not args.no_name:
             print(f"--- {engine}: naming {kept} track(s) ---")
             subprocess.run([PY_SA3, "src/music_channel/name_tracks.py", str(sub)], cwd=ROOT)
+        elif kept:
+            print(f"--- {engine}: naming SKIPPED (--no-name); kept strain-tagged names ---")
         totals[engine] = kept
 
     write_qc_report(out_dir, rows)

@@ -1,0 +1,82 @@
+---
+name: objective-master-grader-loop
+description: autonomous REAL-mastering — master_grade.py scorecard (vs commercial envelope: balance/clean/dynamics/mono/perceptual + vocal-balance/punch/stereo) + auto_master_loop.py loop with per-song brightness ceiling, specialist auto-fixes (exciter/impact/low-end-focus) + RX source-cleanup; no ear-pick
+metadata: 
+  node_type: memory
+  type: project
+  originSessionId: 93c1bb35-41ac-42ce-b40a-33746b7aae99
+---
+
+2026-06-26: Built the **objective, autonomous studio-quality mastering system** so the user no longer
+hand-masters (50-round by-ear sessions are dead). The missing piece was an OBJECTIVE definition of
+"done" that needs no ears. Three new scripts in `Mastering/scripts/`:
+
+- **`master_grade.py`** — the STOP CONDITION / scorecard. Grades a wav PASS/FAIL per gate + the fix
+  for each fail. "Studio-quality" = *statistically within the envelope of real commercial masters*,
+  NOT hand-guessed thresholds. Gates: LEVELS (−14 LUFS, TP ≤ −1), BALANCE (each region within the
+  commercial corpus range), CLEAN (full-range resonance ≤ what real masters carry), DYNAMICS (LRA/
+  crest), MONO (no low cancellation), PERCEPT (Audiobox PQ ≥ 7.8 / CE ≥ 7.0 + mosqito sharp ≤ 2.05,
+  via `perceptual.py`). Returns structured regions/harsh/metrics so the loop reads values numerically.
+  `--perceptual` self-runs the perceptual stack; `--stats <file>` picks the envelope.
+- **`build_reference.py`** — LEARNS the envelope from a folder of commercial masters →
+  `dnb_ref_stats.json` (+ `dnb_ref_curve.npy`). Loudness NOT learned (commercial is hot ~−6.85 LUFS;
+  we deliver −14); SHAPE/dynamics/harshness ARE (loudness-independent). `--subset heavy` for the
+  Pendulum-like subset.
+- **`auto_master_loop.py`** — the AUTONOMOUS LOOP: start MINIMAL (limit + light shaper + loudness) →
+  render (ozone_tune) → grade vs envelope → nudge ONLY the failing knob → repeat until PASS →
+  confirm perceptual on the winner. No ears. **Proven: pendulum_1409339570 → studio PASS in 2 iters,
+  final recipe just `--bass -1.5`.**
+
+**KEY DATA-DRIVEN FINDINGS (envelope of 20 commercial DnB masters; the YouTube/LoRA training set):**
+- **DnB bass = +14.4 dB over mid (range +11.2..+17.6).** Massive bass is CORRECT — never flatten it.
+  The old liquid `ref_curve.npy` was genre-wrong (flagged DnB bass as "+15dB excess"); don't match it.
+- **The woody/low-mid "stick on wood" knock up to +7.5 dB is NORMAL** (drum body) — real masters carry
+  mean +4.7. Our agonized-over +2.5 knock was never a defect. Don't chase it to zero.
+- bite ≤ +3.3, sizzle ≤ +4.3, LRA 4.9–18.5, crest 7.7–12.2 (at hot commercial levels; we're more
+  dynamic at −14). Only a band ABOVE corpus+margin is a real defect.
+- **YouTube-ref CAVEAT:** the 20-ref `dnb_ref_stats.json` is lossy → trust bass/mid balance + woody/bite
+  + dynamics; AIR/top unreliable (lossy rolloff), AIR gated one-sided (not-too-dull).
+- **PENDULUM LOSSLESS ENVELOPE — DONE (2026-06-26):** `dnb_ref_stats_pendulum.json` built from the real
+  **In Silico (2008)** album (n=12 FLAC) — the genre-exact, trustworthy reference for
+  `liquid_dnb_male_pendulum`. vs the YouTube set: bass HIGHER (+17 mean, up to **+19.8**), presence
+  brighter (−8.2), **air now TRUSTWORTHY −15.1 [−17.9..−12.6]**, harsh ceilings TIGHTER (woody ≤6,
+  airharsh ≤1.1 — lossless has no codec junk). `auto_master_loop.py` AUTO-PICKS it when "pendulum" is in
+  the source name; agent/grader pass `--stats dnb_ref_stats_pendulum.json` for pendulum, else the general
+  one. The locked pendulum_1409339570 master PASSES the real Pendulum envelope 19/19 (bass +19.6 now
+  comfortably inside [12.5..21.8], no longer the tight gate it was vs the YouTube set). Insight: against
+  real Pendulum our master is slightly DARK on top (air −18.2 vs mean −15.1) — a touch more air would
+  match better (it still passes). Build a liquid envelope the same way from the atmospheric/liquid FLAC corpus.
+
+**The `auto-master` agent was RETRAINED** (`.claude/agents/auto-master.md`): it now masters to an
+objective grader PASS and FINALIZES itself — no human ear-pick. Primary path = run `auto_master_loop.py`
+→ verify `master_grade.py --perceptual` → PASS → finalize (WAV+FLAC+MP3+notes). BEST-EFFORT only when a
+generation-floor gate (PERCEPT/LRA) can't be EQ-fixed → regenerate. Demucs (`--gain -N` seat / `+N`
+lift) is the escalation for a vocal the grader doesn't gate. Supersedes the old "shortlist + human
+ear-pick" flow. See [[mastering-by-ear-system]] (the manual path), [[auto-master-agent]] (the old engine).
+The full-range harshness scan in `master_measure.py` ([[mastering-by-ear-system]]) feeds the CLEAN gate.
+
+**REAL-MASTERING EXTENSION (2026-06-26, same session) — the loop now masters EVERY dimension a real engineer
+judges, objective + per-song + source-robust:**
+- **Envelope rebuilt from the v2-LoRA's ACTUAL 20 modern training tracks** (`D:\ai-music\tuner-workspace\dataset`:
+  Maduk/Hybrid Minds/Camo&Krooked/Grafix/Technimatic…) — NOT the classic "Drum & Bass Essentials" comp (wrong era,
+  user caught it). General `dnb_ref_stats.json` now also carries `vocal_ratio`, `punch`, `width`, `width_hi`,
+  `noise` (build_reference preserves vocal_ratio across rebuilds). **YouTube-quality is FINE**: 8–14 kHz air
+  survives lossy (codec brickwall ~16–20 kHz); the lossless **Maduk "Satellites"** anchor confirmed corpus air
+  −14.2 ≈ −14.4. Deep fix for the dull-top = **retrain the LoRA on lossless** (it learned dull tops from lossy data).
+- **Vocal-balance gate (BALANCE/vocal):** `learn_vocal_balance.py` (demucs, .venv-demucs) learned vocal-to-backing
+  ratio mean −9.8 [−17.3..−4.1]. Loop **pre-seats** a too-forward vocal (demucs rebalance — mastering can't move
+  it); cross-genre fallback to general stats for pendulum. `master_grade --vocal`. All 14 Mira vocals already in range.
+- **Air now lossless-anchored & MEAN-PULLED** (was one-sided not-too-dull): floor = genre air mean − `AIR_DULL_MARGIN`
+  (1.5) so the loop **brightens dull AI output toward the genre**. **PER-SONG brightness ceiling:** brighten via
+  `--air` (clamp 6, +2/step) → `--exciter` (clamp 6, +2/step); STOP when EITHER airharsh hits its cap (back off a
+  step) OR the tools max out → accept the song's clean top as **"PASS (air at song ceiling)"**. User A/B-approved
+  the brighter result (pendulum −18.2→−16.3). This is the "every song is unique / only if it fits the music" rule.
+- **Specialist auto-fixes wired into the loop** (all were already flags in `ozone_tune.py`, just undriven):
+  dull-top→`--exciter` (harmonic HF REBUILD, beats an EQ shelf), soft-transient→`--impact`, loose-sub→`--lowendfocus`.
+  New gates **PUNCH/transient** + **STEREO/width** (corpus-learned via `dynamics_stereo()`).
+- **Source-robustness:** pre-loop detector auto-engages RX `--declip` (>0.1% clipped) / `--denoise` (egregious hiss
+  vs corpus) so a ROUGH source still lands clean. No-op on clean ACE output.
+- **MEASURE-FIRST held:** diagnosed punch/stereo/sub vs corpus — our masters are ALREADY commercial-grade on all
+  three (crest +14 is the −14 LUFS target, not soft; punch +2.7–4.7, width in range). Only the **dull-top** was a
+  real gap. So those gates are robustness CHECKS that pass on good tracks (no over-processing) — same discipline that
+  found hiss was a non-issue (kept info-only). Honest boundary: a broken *take* (PERCEPT/CE floor) still → regenerate.

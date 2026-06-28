@@ -104,6 +104,17 @@ $PY src/music_channel/cover_art.py --style win98 --flair auto \
 ```
 DnB volumes still default to the `boxart` frame unless you pass `--cover-style win98`; vaporwave volumes should use `--cover-style win98`. Convention: set `--tagline "<GIRL> SOUND SERIES"` when a cover girl fronts the volume.
 
+**Vaporwave default look = the dark `bios`+`thumb` preset** (PS1-like, dark/grey — user, 2026-06-28). Force it (`--win98-theme bios --flair thumb`), *don't* use `--flair auto` for vaporwave: auto picks the light `classic`+`clean` ("fixed") look for bright art (e.g. a sunny-beach girl), but vaporwave wants the dark player regardless of how bright the girl render is. Reference renders + full spec: **`cover/`** (`cover/reference/win98_1_fixed.png` light vs `win98_3_thumb.png` dark; `cover/docs/WIN98_PLAYER_COVER.md`).
+
+## Now-playing highlight — the selection bar tracks the playing song (win98)
+
+The win98 player's playlist highlights the **currently-playing** track as the "selected" row (the navy / accent selection bar). In the **video** this advances **row-by-row at each track boundary** as the mix plays — exactly like a real media player's now-playing row (user, 2026-06-28).
+
+- **Cover still / thumbnail:** keeps **track 1** selected (the "just pressed play" state). `compose_frame_win98` highlights `i == 0` by default (`cover_art.py:1052`).
+- **In the video:** parameterize the highlighted row (`now_playing` index) and render **one frame per track** (selection on that track); the video stage (`build_idle_video.py`, **compile-video** skill) cuts between them at each track's **start time** — cumulative per-track duration minus `CROSSFADE_SEC`. Every other pixel is identical between frames, so **only the selection bar moves**: a discrete, diegetic state change, not a continuous visual effect. This is the one highlight motion allowed on a static full-mix video — it's *player state*, not a zoom/EQ/overlay effect (see the `video-static-only` memory); the rest of the frame stays static.
+- **Capacity:** rows auto-shrink, so up to **~14 tracks fit cleanly** (verified 2026-06-28); the selection bar hugs the text with even padding at any count (`bar_h = min(size+28, row_h)`). Beyond ~16 the bar caps to row height — add list-scroll then.
+- The transport ▶ and the `19:98` clock are **decorative only** — not synced to playback. Only the playlist selection advances.
+
 ## Run it
 
 ```bash

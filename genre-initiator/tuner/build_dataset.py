@@ -74,6 +74,64 @@ def _slug(text: str, idx: int) -> str:
     return s or f"track_{idx:02d}"
 
 
+def pick_window(mono, sr: int, window_sec: float, lead_frac: float = 0.45):
+    """(start_sec, end_sec) of the most energetic sustained region of a mono track.
+
+    Prog-techno songs run 6-12 min but preprocess front-truncates to the first ~240s
+    (preprocess_audio.py: audio[:, :max_samples]) — losing the drop. So instead of the
+    front, we hand the trainer ONE window centered on the energy peak (the drop). Because
+    the drop is bracketed by its build (before) and breakdown (after), a ~150s window
+    placed with the peak ~lead_frac in usually spans build->drop->breakdown in one clip.
+    Short files (<= window) return whole.
+    """
+    import numpy as np
+    import librosa
+    dur = len(mono) / sr
+    if dur <= window_sec:
+        return 0.0, dur
+    hop = 512
+    rms = librosa.feature.rms(y=mono, hop_length=hop)[0]
+    # smooth over ~12s so we find a sustained loud SECTION, not a single transient hit
+    k = max(1, int((sr / hop) * 12))
+    env = np.convolve(rms, np.ones(k) / k, mode="same")
+    peak_t = int(np.argmax(env)) * hop / sr
+    start = min(max(0.0, peak_t - lead_frac * window_sec), dur - window_sec)
+    return start, start + window_sec
+
+
+def build_local(audio_dirs: list[str], out_dir: str, window_sec: float):
+    """Local-folder mode: one energy-centered window per song (no URL/chapters/manual cues).
+
+    Drop N full songs in one or more folders -> N training WAVs, fully automatic. Used
+    instead of the URL+chapter path when the dataset is curated local files. Subfolders are
+    scanned recursively. Next stage is annotate.py.
+    """
+    import librosa
+    _ensure_ffmpeg_on_path()                       # mp3/m4a decode via ffmpeg backend
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.wav"):
+        old.unlink()
+    exts = {".wav", ".mp3", ".flac", ".ogg", ".opus", ".m4a"}
+    files = sorted(p for d in audio_dirs for p in Path(d).rglob("*")
+                   if p.suffix.lower() in exts)    # recurse all given folders
+    if not files:
+        sys.exit(f"[build] no audio files in {audio_dirs}")
+    written = []
+    for n, f in enumerate(files, 1):
+        y, sr = librosa.load(str(f), sr=None, mono=False)   # native sr, keep stereo
+        mono = y if y.ndim == 1 else y.mean(axis=0)
+        start, end = pick_window(mono, sr, window_sec)
+        clip = y[..., int(start * sr):int(end * sr)]
+        data = clip.T if clip.ndim == 2 else clip            # soundfile wants (n, ch)
+        out_path = out / f"{n:02d}_{_slug(f.stem, n)}.wav"
+        sf.write(str(out_path), data, sr)
+        written.append(out_path.name)
+        print(f"  {out_path.name:48s} {start:6.0f}-{end:6.0f}s  <- {f.name}")
+    print(f"\n[build] wrote {len(written)} windows -> {out}")
+    return written
+
+
 def load_chapters(ws: Path):
     info = json.loads((ws / "mix.info.json").read_text(encoding="utf-8"))
     ch = info.get("chapters") or []
@@ -136,10 +194,22 @@ def build(ws: Path, spec: dict):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--spec", required=True, help="path to the genre spec yaml")
+    ap.add_argument("--spec", help="path to the genre spec yaml (URL/chapter mode)")
     ap.add_argument("--download", action="store_true", help="download the mix first")
     ap.add_argument("--list", action="store_true", help="print mix tracklist + selection")
+    ap.add_argument("--audio-dir", nargs="+", help="LOCAL mode: one or more folders of full "
+                    "songs -> one energy-centered window each (no spec/URL/manual cues needed)")
+    ap.add_argument("--out", help="output dataset dir for --audio-dir mode (use <workspace>\\dataset)")
+    ap.add_argument("--window-sec", type=float, default=150.0,
+                    help="window length per song in --audio-dir mode (default 150; keep <=180 for 16GB)")
     args = ap.parse_args()
+    if args.audio_dir:                              # local-files path: no spec required
+        if not args.out:
+            sys.exit("[build] --audio-dir requires --out (the workspace dataset dir)")
+        build_local(args.audio_dir, args.out, args.window_sec)
+        sys.exit(0)
+    if not args.spec:
+        sys.exit("[build] need --spec (URL mode) or --audio-dir + --out (local mode)")
     spec = load_spec(args.spec)
     ws = Path(spec["workspace"])
     if args.download:

@@ -1,0 +1,96 @@
+# Genre profile — progressive techno (instrumental). ACE-only, trained on 120 FLAC
+# (Forward Music "Progressive Collection" Vol 18-19). Melodic, driving, hypnotic: rolling
+# sidechained bass, evolving synth arps, long builds + atmospheric breakdowns.
+name: progressive_techno
+display_name: "Progressive Techno"        # ACE caption anchor (build_caption keys off this)
+
+# Module A — SA3 instrumental core. Broad + atmospheric, NOT prescriptive about energy/structure
+# (the pools carry that). Prog techno is ACE-only, so this is a fallback; the live ACE levers are
+# display_name + ace_style + ace_style_pool + bpm.
+music_prompt: "progressive techno, driving four-on-the-floor kick and rolling sidechained bassline, hypnotic evolving synth arpeggios and sequencer patterns, layered analog pads and atmospheric textures, Roland 909 and 808 drum machines, deep melodic minor-key harmony, long gradual builds and stripped atmospheric breakdowns, spacious hall reverb and dub delays, propulsive hypnotic forward motion, warm analog production"
+negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt cutoff, incomplete arrangement, silence, dead air, stuck loop, off-beat, sloppy timing, out of tune, pitch drift, clipping, distortion, audio artifacts, muddy mix, over-compressed, pumping, thin mix, low fidelity, amateur recording, harsh, cheesy supersaw trance, hands-up EDM, big-room drop, vocal pop, off-key, busy, over-produced"
+
+# Lean ACE genre-character core (build_caption: display_name + this + ONE sampled ace_style_pool).
+ace_style: "driving and hypnotic, rolling sidechained bass, evolving analog arps, deep and propulsive, atmospheric and melodic"
+
+# THE main ACE variation lever — build_caption samples ONE per run, so MORE entries = more variety.
+# 10 distinct authentic progressive/melodic-techno directions, each a whole sonic vignette across
+# the real sub-styles, naming at most ONE signature element so a single caption stays on-genre.
+ace_style_pool:
+  - "hypnotic rolling prog, a relentless sidechained bassline under a slow-morphing filter, dark and propulsive, peak-time warehouse"
+  - "emotional melodic techno, a soaring detuned synth arpeggio building to a euphoric breakdown, cinematic and uplifting, Afterlife-style"
+  - "deep hypnotic minimal, stripped dub-techno chord stabs over a rolling groove, spacious and narcotic, late-night"
+  - "acid-tinged progression, a squelchy resonant 303 line winding through analog haze, driving and psychedelic"
+  - "atmospheric beatless breakdown blooming into a four-on-the-floor return, lush evolving pads, vast and emotional"
+  - "tribal rolling groove, layered live congas and shakers over a deep sub, organic and percussive, sunrise terrace"
+  - "dark cinematic techno, a brooding minor-key motif and metallic industrial percussion, intense and driving"
+  - "warm analog prog house, a plucky Juno bassline and dubby chords, hypnotic and groovy, deep and rolling"
+  - "modular hypnotic techno, bleepy generative sequences and tape-delay feedback, mesmerizing and forward-driving"
+  - "euphoric melodic uplift, wide super-saw chords swelling over a punchy kick, main-stage and emotional"
+
+# 0.1 = the LoRA-conditional LM default made explicit (tight execution with a style LoRA loaded).
+lm_temperature: 0.1
+
+# Fully instrumental — caption says "instrumental, no vocals", skips the voice descriptor.
+vocal:
+  instrumental: true
+
+# Per-genre style LoRA (genre-initiator). final/ appears after training.
+lora:
+  path: 'D:\ai-music\lora\progressive_techno\final'
+  scale: 0.35            # starting point; sweep 0.30-0.40 at validation
+
+# Tempo — DERIVED from the 120-track dataset (annotate.py, floor=75): 67x123 + 42x118 + a few
+# 129, i.e. a tight ~118-124 pocket (9 octave-error outliers at 81/96/162 excluded). pick_bpm
+# samples bpm_pool (priority over range), weighted to the real 123/118 cluster.
+bpm_pool: [118, 118, 118, 120, 122, 123, 123, 123, 123, 124, 124, 125, 126, 129]
+bpm_range: [118, 130]
+
+# --- per-run variation pools (SA3 build_prompt; vestigial for ACE-only but kept) -------------
+key_pool:
+  - "in a deep emotional minor key, brooding and hypnotic"
+  - "in a wistful natural minor, melancholic and driving"
+  - "with dark Phrygian-tinged tension"
+  - "lifting to a euphoric major breakdown then back to minor"
+  - "with suspended dub-chord stabs, spacious and rolling"
+  - "in a hypnotic Dorian groove, rolling and modal"
+lead_pool:
+  - "led by a soaring detuned super-saw arpeggio"
+  - "led by a squelchy resonant 303 acid line"
+  - "led by a plucky analog sequencer riff"
+  - "led by lush sweeping pad swells"
+  - "led by a hypnotic bleepy modular sequence"
+  - "led by dubby reverb-soaked chord stabs"
+mood_pool:
+  - "dark, driving and hypnotic"
+  - "euphoric and emotional, festival uplift"
+  - "deep, narcotic and late-night"
+  - "brooding and cinematic"
+  - "organic, tribal and sun-soaked"
+  - "propulsive peak-time warehouse energy"
+effects_pool:
+  - "long dub delays and tape feedback throws"
+  - "slow-morphing filter sweeps across the bassline"
+  - "vast hall reverb on the breakdown pads"
+  - "sidechain pumping the pads to the kick"
+  - "white-noise riser and impact into the drop"
+
+prompt_variations:
+  - "a long gradual build layering elements bar by bar"
+  - "a stripped atmospheric breakdown of just pads, then the kick rolls back in"
+  - "a filter slowly opening across thirty-two bars"
+  - "a euphoric key-lift in the final section"
+  - "a percussive tribal interlude"
+  - "an extended hypnotic outro that strips back to the bassline"
+
+# Song length [min, max] sec — enforced only with ace15.py --bound-length (else model-inferred).
+# NOTE: ACE turbo caps duration at ~240s with the LM active, so keep the top realistic.
+length_range_sec: [200, 240]
+
+# Module D — background art + metadata
+visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"
+visual_negative_prompt: "text, watermark, blurry, low quality, harsh, daytime, cartoon"
+title_template: "{{ theme }} | Progressive Techno Mix | Vol {{ volume }}"
+moods: ["Hypnotic", "Driving", "Emotional", "Deep", "Cinematic"]
+themes: ["Warehouse", "Afterlife", "Midnight Drive", "Terrace Sunrise", "Neon Tunnel"]
+hashtags: ["progressivetechno", "melodictechno", "techno", "afterlife", "melodichouse", "deeptechno", "electronicmusic", "djmix"]

@@ -179,6 +179,45 @@ photos. Key flags: `--square` (1024² covers), `--render-res WxH`, `--out-res Wx
 `--init-image <path> --strength 0.35` (FLUX img2img). **Always call via `gen_image.py` from Claude
 Code** (handles the LM Studio detach). `cover_art.py` internally calls `art.py --square`.
 
+### Delivery resolutions + HiDiffusion above 720
+Locked output sizes (girl/genre/theme-agnostic):
+- **Cover / video still = 1920×1080** (16:9 landscape — the win98/idle-video cover).
+- **Short hero = 1080×1920** (9:16 vertical).
+
+**Render rule — above 720 native, pass `--hidiffusion`.** SDXL/WAI is trained at ~1 MP, so rendering
+straight at 1920×1080 / 1080×1920 duplicates subjects. `--hidiffusion` patches the UNet (RAU-Net) to
+render **directly at `--render-res` in one pass without duplication** — so render at the final size and
+add `--no-upscale` (the raw IS final; no x4 needed). At/below ~720 native, skip HiDiffusion and use the
+small-bucket + `--out-res` x4 path instead. `--hidiffusion` is wai-only and mutually exclusive with
+`--hires`. Pool render = `art.py --engine wai --character mira --render-res <WxH> --hidiffusion --steps
+50 --no-upscale --count 10` (landscape for S1 cover, portrait for S2/S3 Shorts — two invocations since
+`--render-res` is fixed per run).
+
+**Downscale to 720 before animation.** Wan 2.2 TI2V-5B is **720p-native** (480p goes chaotic — see the
+`animate-character` skill). Before `animate_cover.py`, downscale the chosen still to Wan's 720 bucket:
+Short hero 1080×1920 → **720×1280**; video cover 1920×1080 → **1280×720**. Render/judge/frame at full
+1080p; feed Wan the 720 copy, then upscale the animated clip back to 4K (`shorts/upscale_4k.py`).
+
+### Compose for animatability — subtle, uncluttered scenes (user, 2026-06-28)
+Any hero that gets **Wan-animated** (the idle cover + Short clips) must be composed **clean and
+subtle — no bombastic, no clutter**:
+- **Busy backgrounds shimmer.** Wan 2.2 is 720p + subtle-motion-only; high-frequency backdrops
+  warp/crawl the moment the frame moves (the anti-shimmer fight — see the `animate-character` skill).
+  A wall of scanline CRTs, dense neon signage, cables, stacked props = worst case.
+- **One focal prop, soft background.** Single CRT not a bank; `depth of field` + `simple background`
+  keep the backdrop low-frequency so it holds still; tighter crop (`upper body`) so the subject fills
+  the frame and there's less background to move.
+- **Muted over neon-blasting.** Understated/cozy palette beats saturated/garish — calmer, more
+  on-brand (especially a calm girl like Mira), and animates cleaner. Drop literal `vaporwave`/`neon`
+  tags if they pull garish; a CRT + muted pink/cyan still reads the genre.
+- The idle motion needs three **stable** things: a prominent face (blink), one hand+prop (the action,
+  e.g. pen+notebook), and a background that doesn't move.
+- **Always name the clothing color** — the character LoRA may default it (Mira's `bwtgirl` → green);
+  see `characters/mira.md`.
+
+Both a **generation** rule (compose it right) and a **selection** rule (`cover/IMAGE_SELECTION_RUBRIC.md`
+penalizes cluttered/bombastic frames for any hero that gets animated).
+
 ### WAI/SDXL CLIP token budget — 77 tokens hard limit
 CLIP ViT-L truncates the prompt silently at 77 tokens (BOS + 75 content + EOS); anything beyond is
 dropped. For `--engine wai` with `--character <name>`: `_run_anime` prepends `masterpiece, best

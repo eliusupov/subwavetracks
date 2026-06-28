@@ -10,33 +10,48 @@ music_prompt: "vaporwave, slowed-down chopped-and-screwed 80s and 90s sample-bas
 negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt cutoff, incomplete arrangement, silence, dead air, stuck loop, repetitive glitch, off-beat, sloppy timing, bad rhythm, out of tune, pitch drift, clipping, distortion, audio artifacts, static, noise floor, muddy mix, poor separation, over-compressed, pumping, thin mix, unbalanced, low fidelity, low quality, amateur recording, harsh, distorted, aggressive, fast tempo, modern EDM drop, thin weak bass, sterile digital brightness, off-key, busy, over-produced"
 
 # Compact genre-character descriptor for the ACE-Step caption (build_caption). ACE IGNORES
-# music_prompt and keys its caption off display_name + this + bpm, so an empty ace_style
-# left ACE with no vaporwave character at all. Kept short and WITHOUT a lead-instrument
-# menu (the DnB lesson: naming leads pulls ACE off-genre) — just the core researched qualities:
-# slowed/hazy/nostalgic, lush chorus + reverb, tape-warm, jazzy. Forks override with their own.
-ace_style: "slowed, hazy and nostalgic, lush chorus and reverb-soaked, tape-warm and woozy, jazzy and dreamy, smooth warm analog synth bass"
+# music_prompt and keys its caption off display_name + this + ONE sampled ace_style_pool entry.
+# Kept LEAN (the pool carries each run's character) and WITHOUT a big lead menu (the DnB lesson:
+# naming many leads pulls ACE off-genre) — just the irreducible vaporwave core. Forks override.
+ace_style: "slowed and pitched-down sample-based, tape-warm and reverb-drenched, hazy nostalgic and woozy, jazzy and dreamy"
 
-# Anti-sameness for the ACE caption. The legacy ace_style path is otherwise IDENTICAL every
-# run (the SA3 *_pool / prompt_variations don't feed build_caption), so an instrumental genre
-# sounds same-y. build_caption samples ONE of these per run → 3 distinct sonic directions.
-# Kept textural/atmospheric (the DnB lesson: a big lead MENU pulls ACE off-genre — these name
-# at most the genre's OWN signature leads, lightly).
+# Anti-sameness for the ACE caption — THE main variation lever (the SA3 *_pool / prompt_variations
+# do NOT feed build_caption, so an ACE-only genre is otherwise identical every run bar bpm/key).
+# build_caption samples ONE per run, so MORE entries = more variety. Expanded 3 -> 10 distinct,
+# AUTHENTIC vaporwave directions (user, 2026-06-28: output was the "same boring result") — each a
+# whole sonic vignette across the real sub-styles (Eccojams / Floral Shoppe / mallsoft / late-night
+# 2814 / slushwave / signalwave / poolside / corporate-muzak / city-pop / lounge), naming at most
+# ONE signature lead so a single caption stays on-genre.
 ace_style_pool:
-  - "elevator-muzak mallsoft drift, lush chorus-drenched electric-piano lead, sun-faded and weightless"
-  - "late-night city-pop glow, smooth saxophone and warm muted-trumpet lead, neon-lit and bittersweet"
-  - "deep submerged plunderphonic haze, slowed pitched-down vocal-sample chops, woozy and dreamlike"
+  - "Eccojams loop, a single pitched-down soul sample screwed and echoed, sludgy and hypnotic, drowning in tape echo"
+  - "Floral-Shoppe lounge, a slowed smooth-jazz sample chopped and reverb-soaked, glassy electric-piano, lush and surreal"
+  - "dead-mall mallsoft, distant muzak across an empty atrium, cavernous reverb and escalator hum, lonely and liminal"
+  - "late-night ambient drift, rain on glass and far-off neon, beatless pads and a lonely muted trumpet, melancholy and dreamlike"
+  - "poolside sun-faded reverie, warm DX7 electric-piano and shimmering FM bells, chorus-drenched, weightless and blissful"
+  - "broken-transmission signalwave, a warped VHS ad jingle and half-tuned radio, tape-stop glitches, uncanny and surreal"
+  - "submerged slushwave, oceanic reverb drowning a slow synth pad, pitch-wobbling and barely-there, narcotic and slow"
+  - "corporate-muzak calm, pristine 80s library-music sax and vibraphone, smooth and unhurried, eerily serene"
+  - "midnight city-pop glow, slowed Rhodes and smooth saxophone under neon, tape-warm haze, bittersweet and warm"
+  - "smoky cocktail-lounge, soft vibraphone over brushed gated-reverb drums, intimate and slow, faded and nostalgic"
 
 # Per-profile 5Hz-LM temperature (ace15.main resolves: --lm-temperature > this > lora/base
-# default). 0.2 (vs the 0.1 LoRA default) gives the LM a touch more freedom — an instrumental
-# genre needs the extra variation to not repeat itself; the 0.7 LoRA scale keeps it on-sound.
+# default). 0.2 (user, 2026-06-28): tighter LM execution for a more consistent classic-vaporwave
+# sound while keeping a little variation across takes; the LoRA scale still anchors it.
+# (Forks vaporwave_citypop / vaporwave_mallsoft inherit this via `base: vaporwave`.)
 lm_temperature: 0.2
 
-# Base vaporwave is INSTRUMENTAL-ONLY (user, 2026-06-21: 2 instrumental profiles + 1 vocal).
-# The vocal-capable strain is the city-pop fork (vaporwave_citypop). NOTE: the LoRA DATASET
-# still includes the 6 vocal source tracks (spec vocal_tracks) so the adapter CAN sing — that
-# capability is exposed only by the citypop fork's vocal block.
+# Base vaporwave SINGS now too (user, 2026-06-28): the CLASSIC core sound carries the chopped,
+# buried vocal — not only the brighter city-pop fork (which read as "jazzy"). The LoRA dataset
+# includes 6 vocal source tracks so the adapter CAN sing; base + citypop now both expose it,
+# mallsoft stays instrumental (pinned in its own file). `instrumental: false` here means the
+# ALLOW_VOCALS=1 escape hatch lets base sing; WITHOUT ALLOW_VOCALS base stays instrumental
+# (INSTRUMENTAL_ONLY gate) and build_caption appends the voice/mix descriptors ONLY on a vocal take.
 vocal:
-  instrumental: true
+  instrumental: false
+  # Classic-vaporwave vocal: synthed, chopped, slowed/pitched, reverb-drowned, half-buried and
+  # "sometimes inaudible" — same buried treatment as citypop, but over the classic base bed.
+  voice: "slowed and pitched-down chopped vocal sample, synthed and vocoder-tinged, breathy hazy female voice, drenched in cavernous plate reverb, lo-fi and washed-out"
+  mix: "the vocal sits low and submerged in the mix, hazy and washed-out, sometimes barely audible — a dreamy textural sample accent woven under the pads, never a clear or forward lead"
   # Variable key per run (sampled by vocal_keyscale) instead of one pinned key — the actual
   # key spread of the LoRA's training set, so generated tracks span the same tonal range. A
   # mix of jazzy majors and wistful minors, vaporwave's harmonic vocabulary.
@@ -127,8 +142,12 @@ prompt_variations:
   - "surreal mallsoft ambience and distant crowd murmur"
   - "an extended dreamy outro that slowly tape-stops"
 
-# Instrumental-only genre — only length_range_sec is needed. Vaporwave tracks breathe.
-length_range_sec: [150, 240]
+# Song length [min, max] seconds. ENFORCED only with `ace15.py --bound-length` (samples a length in
+# this range PER TRACK); a normal run leaves duration model-inferred (-1.0, the turbo quality
+# default). Set for classic vaporwave + long multi-track playlist videos where predictable lengths
+# matter (user, 2026-06-28): 2:15–4:20 — Eccojams-style loops stay short-ish without dragging, with
+# headroom for fuller tracks. Tune the pair to taste.
+length_range_sec: [135, 260]
 
 # Module D — background art + metadata
 visual_prompt: "vaporwave aesthetic, pink and teal neon grid horizon, Roman marble bust, palm trees, retro 80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic haze, highly detailed"

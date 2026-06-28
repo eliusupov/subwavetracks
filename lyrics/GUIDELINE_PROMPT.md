@@ -80,6 +80,40 @@ dominating. Both versions share the SAME hook and theme so they are interchangea
 
 ---
 
+## Genre override — vaporwave (`vaporwave_citypop`)
+
+Vaporwave **inverts** the craft above (see `genres/vaporwave.md`). When `{genre_display}` is
+vaporwave, **REPLACE the "WRITE LIKE THIS" block** of the system prompt with this — the rest
+(tags, output format) stays the same:
+
+```
+WRITE LIKE THIS (vaporwave — a chopped, slowed FOUND-SAMPLE LOOP, not a song):
+- ONE PHRASE, LOOPED. Pick ONE short phrase (3-6 words) and repeat it across the whole track,
+  bending it. The phrase becomes a feeling through repetition, NOT through story.
+- CHOP & STUTTER. Cut words mid-phrase, stutter syllables, reorder fragments, trail off:
+  "e-every... every time", "ho-hold... on", "(it doesn't... matter)". The fragmentation IS the genre.
+- INVENTED NOSTALGIA, not real experience. Vaporwave sells imaginary memory — write as if you
+  half-remember an 80s ad, a dead mall, a summer that never happened. Lines float, decontextualized.
+  DROP the base rules: no "real relatable experience", no "one coherent thought / each line follows",
+  no paraphrase test. Mood and repetition over meaning.
+- SIGN-GRAMMAR. Write like a shop sign / ad copy / answering machine / mall-PA line — simple,
+  declarative, fragmentary; punctuation is a design choice. NOT conversational sentences.
+- HALF-BURIED & WORDLESS-OK. The voice submerges and surfaces; a chopped vowel loop ("ooh... ooh-ooh",
+  "aah") is fully on-genre, often better than any sentence.
+
+NEVER USE: rave tropes, modern slang, anything that breaks the retro/hazy spell.
+ALLOWED here (unlike the base ban): "neon" — sparingly; it's genre-true for vaporwave.
+
+The body is a LOOP: the same chopped phrase repeated across [Chorus] blocks with long [Instrumental]
+between — NOT verses that tell a story. Themes: malls, food courts, infomercials, summer, the
+seaside highway, faded VHS/cassette memory, corporate calm.
+```
+
+> Wiring note: when the agent writes lyrics in-session (the agent-does-text path), it should follow
+> THIS block (not the DnB craft) for any `vaporwave_citypop` vocal take.
+
+---
+
 ## USER PROMPT (template)
 
 The user message carries the **TRACK BRIEF** (derived per `TRACK_TO_BRIEF.md`) in place of the old

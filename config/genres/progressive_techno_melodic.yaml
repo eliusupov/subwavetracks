@@ -1,0 +1,21 @@
+# Fork — melodic techno (Afterlife / Tale Of Us emotional strain). Tiny delta on top of
+# progressive_techno; inherits its LoRA + pools. Emphasis: soaring arps, euphoric breakdowns.
+name: progressive_techno_melodic
+base: progressive_techno
+display_name: "Melodic Techno"
+prompt_add: ", emotional melodic techno, soaring detuned arpeggios building to big euphoric breakdowns, lush cinematic pads, uplifting and bittersweet"
+# Own ACE caption descriptor (overrides base) — the melodic/euphoric core.
+ace_style: "emotional and melodic, a soaring detuned arpeggio building to a euphoric breakdown, cinematic and uplifting, deep driving groove"
+# Own ace_style_pool so it varies WITHIN the melodic substyle (one sampled per run).
+ace_style_pool:
+  - "a soaring detuned super-saw arpeggio building over a punchy kick to a vast euphoric breakdown, Afterlife main-stage"
+  - "a bittersweet minor-key piano-and-pad breakdown blooming back into a driving four-on-the-floor, cinematic and emotional"
+  - "a hypnotic plucked arpeggio winding through lush evolving pads, deep and uplifting, sunrise terrace"
+  - "a brooding cinematic synth motif over rolling toms, tension building to an emotional release"
+  - "wide warm chords swelling under a delicate lead melody, weightless and bittersweet, festival closer"
+  - "a deep emotional groove with a long beatless pad intro, slowly layering into a euphoric peak"
+# Melodic techno sits a touch slower/steadier — tighter cluster.
+bpm_pool: [122, 122, 123, 124, 124, 125, 126]
+moods: ["Emotional", "Euphoric", "Cinematic", "Uplifting", "Bittersweet"]
+themes: ["Afterlife", "Sunrise Terrace", "Festival Closer", "Neon Tunnel", "Last Dance"]
+hashtags: ["melodictechno", "afterlife", "progressivetechno", "melodichouse", "anjunadeep", "techno", "electronicmusic", "djmix"]

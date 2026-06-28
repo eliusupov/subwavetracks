@@ -738,6 +738,10 @@ def main() -> None:
                      help=f"override the guidance scale (CFG) for the wai/anime SDXL engines "
                           f"(default {WAI_GUIDANCE}); explicit value wins over a character recipe; "
                           f"no effect on flux/sdxl")
+    ap.add_argument("--lora-scale", type=float,
+                     help="override a --character's LoRA scale for this render only (her sheet's "
+                          "locked lora_scale, e.g. Mira 1.5, stays canonical). Use to A/B her "
+                          "identity strength, e.g. --lora-scale 1.0. wai engine + --character only")
     ap.add_argument("--negative",
                      help="extra negative-prompt terms, prepended to the engine's default "
                           "negative (works for all engines incl. wai)")
@@ -834,6 +838,9 @@ def main() -> None:
         # HERSELF. No recipe, or a non-wai engine, => tags-only (the original behavior, preserved).
         recipe = characters.render_recipe(args.character)
         if recipe.get("lora_path") and args.engine == "wai":
+            if args.lora_scale is not None:
+                recipe = {**recipe, "lora_scale": args.lora_scale}  # per-render A/B; her sheet stays canonical
+                print(f"[art] --lora-scale {args.lora_scale}: overriding {args.character}'s sheet scale for this render")
             _CHAR_RECIPE = recipe                       # _load_wai() reads this to attach the LoRA
             if "cfg" in recipe and args.cfg is None:
                 WAI_GUIDANCE = recipe["cfg"]            # her CFG overrides the wai default (8 -> her 7); explicit --cfg wins

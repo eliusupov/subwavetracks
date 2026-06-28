@@ -1,7 +1,10 @@
 # LYRIC_CRAFT.md — universal lyric-writing craft (the "under" file)
 
 > **What this is.** The genre-agnostic rules for writing *good, coherent, relatable* lyrics. It is
-> the base layer. A genre file (`lyrics/genres/<genre>.md`) layers its world on top; the per-track
+> the base layer. A genre file (`lyrics/genres/<genre>.md`) layers its world on top — and **a genre
+> may INVERT these rules**: vaporwave (`genres/vaporwave.md`) deliberately drops the coherence /
+> relatability / paraphrase gate (§1–§2) for chopped found-phrase loops. **The genre file wins where
+> it conflicts.** The per-track
 > brief (`lyrics/TRACK_TO_BRIEF.md`) adapts to one song; the model-facing prompt
 > (`lyrics/GUIDELINE_PROMPT.md`) distills all three into instructions QWOPUS can act on. **Change a
 > rule here → re-distill the prompt.**

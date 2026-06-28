@@ -21,6 +21,7 @@ Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 - Character animation → **`animate-character` skill**, **`ANIMATION.md`**
 - Dance Shorts → **`SHORTS_ANIMATION_PLAYBOOK.md`**, **`SHORTS_CAMERA_SCENARIOS.md`**
 - New genres → **`genre-initiator/NEW_GENRE_PLAYBOOK.md`**; characters → **`characters/CHARACTER_PLAYBOOK.md`**
+- Vaporwave volume flow (locked: LoRA 0.7, temp 0.2, 20 vocal + 20 instr/profile) → **`docs/VAPORWAVE_FLOW.md`**
 
 ### ⭐ Brand focus — the girls + the music
 
@@ -33,7 +34,7 @@ metadata, animation, naming) for *both*.
 - Each girl lives in `characters/<name>.md` — single source of truth for `image_tags`, `dj_voice`,
   `name`, `hashtags`, **and her locked render recipe** (LoRA path/scale, CFG, steps/sampler,
   trigger, UNet-only load). **READ her sheet BEFORE rendering, animating, or writing copy** — her
-  recipe is per-character and load-bearing (Mira = `bwtgirl` LoRA UNet-only @ 1.5, CFG 7, 50 steps
+  recipe is per-character and load-bearing (Mira = `bwtgirl` LoRA UNet-only @ 1.0, CFG 7, 50 steps
   DPM++ Karras).
 - Render a girl on-recipe with **`gen_image.py --engine wai --character <name>`** (reads her sheet,
   loads HER LoRA UNet-only at her scale + CFG/steps). ⚠️ Bare `art.py --engine wai` *without*
@@ -110,7 +111,7 @@ Always dispatch through `gen_image.py`. **Detail → `docs/ENGINE_NOTES.md`.**
 - **Cover frame styles** (`cover_art.py --style`): `boxart` (default), `vaporwave`, `win98` (retro-OS
   media-player window). `run_full_flow.py --cover-style win98` auto-picks the fits-the-image preset
   (fixed = classic+clean / thumb = bios+thumb); works for DnB + vaporwave. **NEVER overlay anything on
-  the cover girl's image** (she's the brand). See **`create-cover-art`** skill.
+  the cover girl's image** (she's the brand). See **`create-cover-art`** skill + **`cover/`**.
 
 ### Full-flow — `run_full_flow.py`, skill **`full-flow`**
 ```bash

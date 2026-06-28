@@ -139,6 +139,9 @@ def main() -> None:
     ap.add_argument("--title-theme", default=None,
                     help="pin the title's theme/'mix name' (matches cover_art.py's --title)")
     ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
+    ap.add_argument("--blurb-file", default=None, dest="blurb_file",
+                    help="use this file's text as the description blurb (e.g. Claude-written); "
+                         "skips the local LLM entirely.")
     ap.add_argument("--character", default=None,
                     help="featured cover girl (e.g. 'mira'); prepends her personal hashtags "
                          "(#mira #mirasmix) ahead of the genre tags — the girl is the brand")
@@ -172,7 +175,9 @@ def main() -> None:
     # titles already come from each track's own lyrics (name_tracks), so they carry the mix's feel.
     track_titles = [tm["title"] for tm in track_meta]
     blurb = None
-    if args.llm != "none":
+    if args.blurb_file:
+        blurb = Path(args.blurb_file).read_text(encoding="utf-8").strip()
+    elif args.llm != "none":
         model = {"qwopus": lyrics_llm.QWOPUS, "qwopus_fallback": lyrics_llm.QWOPUS_FALLBACK,
                  "gemma": lyrics_llm.GEMMA}[args.llm]
         lyrics_llm.load_model(model)

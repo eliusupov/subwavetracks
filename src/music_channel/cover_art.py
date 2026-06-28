@@ -643,13 +643,17 @@ def vapor_palette_from_image(art_path: Path, base: dict = VAPOR_PALETTE) -> dict
 
 def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: list[Path],
                             out: Path, palette: dict | None = None,
-                            tagline: str = TAGLINE) -> Path:
+                            tagline: str = TAGLINE, *, now_playing: int = 0) -> Path:
     """Vaporwave cover frame: neon-sunset scene + chrome title + CRT-terminal tracklist console.
 
     Same call contract as compose_frame (so the dispatcher/pipeline is uniform). Default
     (palette=None) derives the neon accents from the art via vapor_palette_from_image (keeping
     the default base's bg/ink/sun fixed), so — like the boxart frame — the colors shift to match
     each image. Pass an explicit VAPOR_PALETTES base to pin a fixed, non-adaptive look.
+
+    `now_playing` (0-based) is the highlighted/selected track — render one frame per track and the
+    console scrolls to keep it in view (same model as the win98 frame), so a 30+ track mix shows
+    the selection walking the list. Default 0 = track 1 (the still cover / "just pressed play").
     """
     pal = palette if palette is not None else vapor_palette_from_image(art_path, VAPOR_PALETTE)
     bg, ink = pal["bg"], pal["ink"]
@@ -736,22 +740,32 @@ def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: lis
     _blit(canvas, _neon_layer(f"VOL. {volume:02d}", _font(FONT_TERM, 34 * S), secondary, blur=5 * S), ix0, iy)
     iy += 56 * S
 
-    # tracklist — flex-start from the top, anchored to a full 14-track height; footer pinned bottom
+    # tracklist — FIXED visible window (a readable full 14-row height) that SCROLLS for >14 tracks,
+    # instead of shrinking row_h to cram every row in. So 30+ track videos keep identical readable
+    # rows and the list scrolls to keep `now_playing` in view. Mirrors the win98 frame's playlist
+    # (shared `_scroll_window`); the now-playing row is recolored to the neon accent + a ▸ marker.
     foot_y = content_bot - 78 * S
     REF_TRACKS = 14
     indent = 66 * S
-    row_h = max(30 * S, (foot_y - 24 * S - iy) // max(len(titles), REF_TRACKS))
+    n = len(titles)
+    row_h = max(30 * S, (foot_y - 24 * S - iy) // REF_TRACKS)
+    offset, now_playing = _scroll_window(n, now_playing, REF_TRACKS)
     draw = ImageDraw.Draw(canvas)
     num_font = _font(FONT_TERM, 30 * S)
     y = iy
-    for i, name in enumerate(titles, start=1):
-        label = name.upper()  # VT323 reads as a CRT terminal listing in caps
+    for i in range(offset, min(offset + REF_TRACKS, n)):
+        name = titles[i]
+        sel = (i == now_playing)
+        label = ("▸ " if sel else "") + name.upper()  # ▸ marks now-playing; VT323 caps = CRT listing
         size = _fit_size(label, FONT_TERM, inner_w - indent, start=32 * S, min_size=18 * S)
         name_font = _font(FONT_TERM, size)
         baseline = y + name_font.getmetrics()[0]
-        draw.text((ix0, baseline), f"{i:02d}", font=num_font, fill=primary, anchor="ls")
-        draw.text((ix0 + indent, baseline), label, font=name_font, fill=ink, anchor="ls")
+        draw.text((ix0, baseline), f"{i+1:02d}", font=num_font, fill=warm if sel else primary, anchor="ls")
+        draw.text((ix0 + indent, baseline), label, font=name_font, fill=warm if sel else ink, anchor="ls")
         y += row_h
+    if n > REF_TRACKS:  # scroll-position cue (this frame has no scrollbar): "track / total"
+        draw.text((ix1, iy - 12 * S), f"{now_playing + 1:02d}/{n:02d}",
+                  font=_font(FONT_TERM, 24 * S), fill=secondary, anchor="rs")
 
     # footer divider + total runtime (chrome), pinned to the panel bottom
     _neon_hline(canvas, ix0, ix1, foot_y, secondary)
@@ -963,11 +977,23 @@ def _win98_thumb(canvas):
     return rgb.convert("RGBA")
 
 
+def _scroll_window(n: int, now_playing: int, visible: int) -> tuple[int, int]:
+    """Top row index (offset) of the visible playlist window that keeps `now_playing` in view, plus
+    the clamped now_playing. Centers the playing row with lead-in context above it, clamped so the
+    window never overscrolls past either end. All tracks fit (offset 0) when n <= visible."""
+    now_playing = max(0, min(now_playing, max(0, n - 1)))
+    offset = 0 if n <= visible else min(max(0, now_playing - visible // 2), n - visible)
+    return offset, now_playing
+
+
 def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Path], out: Path,
                         palette: dict | None = None, tagline: str = TAGLINE,
-                        *, theme: str = "classic", flair: str = "clean") -> Path:
+                        *, theme: str = "classic", flair: str = "clean", now_playing: int = 0) -> Path:
     """The cover as a Windows-98 media-player window. `palette` is unused (the accent is derived
-    from the art); `theme` picks the chrome (classic/bios), `flair` the intensity (clean/flashy/thumb)."""
+    from the art); `theme` picks the chrome (classic/bios), `flair` the intensity (clean/flashy/thumb).
+    `now_playing` (0-based) is the highlighted/selected track — render one frame per track and the
+    video stage cuts between them at each track boundary; the list SCROLLS to keep it in view, so
+    30+ track videos work. Default 0 = the "just pressed play" still/thumbnail state."""
     W, H = CANVAS_W, CANVAS_H
     if flair == "auto":  # pick the fits-the-image preset: (classic,clean) or (bios,thumb)
         theme, flair = _win98_autopick(art_path)
@@ -1035,8 +1061,6 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
     dn = (sb[0], sb[3] - sb_w, sb[2], sb[3])
     _bevel(d, up, True, th["hi"], th["lt"], th["sh"], th["dk"], t=4); _scroll_tri(d, up, "up", th["ink"])
     _bevel(d, dn, True, th["hi"], th["lt"], th["sh"], th["dk"], t=4); _scroll_tri(d, dn, "dn", th["ink"])
-    _bevel(d, (sb[0], sb[1] + sb_w + 6, sb[2], sb[1] + sb_w + 6 + 240), True,
-           th["hi"], th["lt"], th["sh"], th["dk"], t=4)
 
     fp = _ffprobe()
     titles = [_title(t) for t in tracks]
@@ -1044,13 +1068,24 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
     tx0 = lb[0] + 28
     tw = sb[0] - 24 - tx0
     rows_top = lb[1] + 22
-    row_h = (lb[3] - 30 - rows_top) // max(len(titles), 12)
-    for i, name in enumerate(titles):
-        ry = rows_top + i * row_h
-        mid = ry + row_h // 2
+    n = len(titles)
+    # FIXED visible window (the design's readable 12-row height) + SCROLL for >12 tracks, instead
+    # of shrinking row_h to cram every row in. So 30+ track videos keep identical, readable rows;
+    # the list scrolls to keep `now_playing` in view (a row of lead-in context above it when room).
+    VISIBLE = 12
+    row_h = (lb[3] - 30 - rows_top) // VISIBLE
+    offset, now_playing = _scroll_window(n, now_playing, VISIBLE)
+    for slot, i in enumerate(range(offset, min(offset + VISIBLE, n))):
+        name = titles[i]
+        mid = rows_top + slot * row_h + row_h // 2
+        label = f"{i+1:>2}.  {name}"   # absolute track number (not the on-screen slot)
+        size = _fit_size(label, F_UI, tw, 44, min_size=24)
         ink = th["list_ink"]
-        if i == 0:  # "now playing" selected row, Win98 navy-selection -> adaptive accent
-            hl = (lb[0] + 8, ry, sb[0] - 8, ry + row_h)
+        if i == now_playing:  # selected row, Win98 navy-selection -> adaptive accent
+            # Bar HUGS the text with even padding (capped to the row), centred on it — consistent
+            # at any track count now that row_h is fixed (no balloon/shrink across counts).
+            bar_h = min(size + 28, row_h)
+            hl = (lb[0] + 8, mid - bar_h // 2, sb[0] - 8, mid + bar_h // 2)
             if flair != "clean":  # neon bloom behind the selection
                 bloom = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
                 ImageDraw.Draw(bloom).rectangle(hl, fill=(*sel, 255))
@@ -1058,9 +1093,19 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
                 d = ImageDraw.Draw(canvas)
             d.rectangle(hl, fill=sel)
             ink = (255, 255, 255)
-        label = f"{i+1:>2}.  {name}"
-        size = _fit_size(label, F_UI, tw, 44, min_size=24)
         d.text((tx0, mid), label, font=_font(F_UI, size), fill=ink, anchor="lm")
+
+    # Scrollbar thumb reflects real scroll position + fraction visible (fills the groove when all
+    # tracks fit). The thumb advances down the bar as `now_playing` walks the playlist in the video.
+    trk_y0, trk_y1 = sb[1] + sb_w + 6, sb[3] - sb_w - 6
+    trk_h = trk_y1 - trk_y0
+    if n <= VISIBLE:
+        thumb_y0, thumb_h = trk_y0, trk_h
+    else:
+        thumb_h = max(120, int(trk_h * VISIBLE / n))
+        thumb_y0 = trk_y0 + int((trk_h - thumb_h) * offset / (n - VISIBLE))
+    _bevel(d, (sb[0], thumb_y0, sb[2], thumb_y0 + thumb_h), True,
+           th["hi"], th["lt"], th["sh"], th["dk"], t=4)
 
     # runtime readout under the list (sunken mini-panel)
     rt = (gx0, lb[3] + 16, gx1, win[3] - 96)
@@ -1141,6 +1186,10 @@ def main() -> None:
                           "image preset: classic+clean for bright/soft art, bios+thumb for dark/vivid)")
     ap.add_argument("--win98-theme", choices=sorted(WIN98_THEMES), default="classic",
                      help="--style win98 chrome: classic (grey) or bios (dark)")
+    ap.add_argument("--now-playing", type=int, default=0,
+                     help="--style win98: 0-based index of the highlighted/selected track. The "
+                          "list scrolls to keep it visible. Render one frame per track (0..N-1) "
+                          "and composite them in the video to advance the now-playing row.")
     ap.add_argument("--vapor-palette", choices=sorted(VAPOR_PALETTES), default="ice",
                      help="base palette for --style vaporwave (default ice); accents still adapt "
                           "to the art unless --static-frame is given")
@@ -1170,9 +1219,11 @@ def main() -> None:
     if args.style == "vaporwave":
         base = VAPOR_PALETTES[args.vapor_palette]
         palette = base if args.static_frame else vapor_palette_from_image(art_png, base)
+        extra = dict(now_playing=args.now_playing)   # per-track selection (same as win98)
+        extra = dict(now_playing=args.now_playing)
     elif args.style == "win98":
         palette = None  # win98 derives its accent from the art directly
-        extra = dict(theme=args.win98_theme, flair=args.flair)
+        extra = dict(theme=args.win98_theme, flair=args.flair, now_playing=args.now_playing)
     else:
         palette = STATIC_PALETTE if args.static_frame else None
     STYLE_COMPOSERS[args.style](

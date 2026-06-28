@@ -86,6 +86,12 @@ LM_TEMPERATURE = LM_TEMPERATURE_BASE   # live value generate_one reads; main() m
 # LM to plan audio codes and infer a coherent FREE key. `--cot-caption` re-enables the rewrite for
 # experiments. (Verified in installed inference.py:805 + llm_inference.py:1249/1393.)
 USE_COT_CAPTION = False
+# Song length. Default ON: sample within the profile's length_range_sec [min,max] per call, so every
+# track lands inside a set min/max (predictable lengths for multi-track playlist videos). Varies per
+# call (rng) → seedless-safe. Profiles with no length_range_sec fall back to -1.0 = MODEL-INFERRED
+# (the documented turbo quality default — LM picks a coherent length, no 16-bar snap). `--no-bound-length`
+# forces model-inferred everywhere.
+BOUND_LENGTH = True
 
 # The non-distilled XL BASE model (CFG + ~64 steps) is a SEPARATE premium render path —
 # `src/music_channel/ace15_base.py`, not a flag here. It needs its own recipe (use_adg,
@@ -221,6 +227,16 @@ def _select_lyrics(lyrics) -> str:
     return lyrics
 
 
+def _pick_duration(genre: dict, rng: random.Random) -> float:
+    """-1.0 (model-inferred) unless --bound-length, then a length sampled within the profile's
+    length_range_sec so every track lands inside the set [min,max] (varies per call → seedless)."""
+    if BOUND_LENGTH:
+        lr = genre.get("length_range_sec")
+        if lr:
+            return round(rng.uniform(float(lr[0]), float(lr[1])), 1)
+    return -1.0
+
+
 def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None = None, *,
                  caption_override: str | None = None, cover: str | None = None,
                  cover_noise: float = 0.2, cover_strength: float = 0.7,
@@ -269,13 +285,14 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
     else:
         lyrics = _select_lyrics(lyrics)  # always long arc
         keyscale = vocal_keyscale(genre, rng)   # pinned, or sampled from vocal.keyscale_pool
-        print(f"[ace15][seed {seed}] dur=auto {bpm}bpm {keyscale}"
+        dur = _pick_duration(genre, rng)
+        print(f"[ace15][seed {seed}] dur={'auto' if dur < 0 else f'{dur:.0f}s'} {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(
             task_type="text2music", thinking=True,
             caption=caption, lyrics=lyrics, instrumental=inst,
             bpm=bpm, keyscale=keyscale, timesignature="4",
-            vocal_language=lang, duration=-1.0,
+            vocal_language=lang, duration=dur,
             lm_negative_prompt=neg_prompt, lm_cfg_scale=LM_CFG_SCALE,   # the EFFECTIVE turbo CFG
             inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed,
             infer_method="ode", lm_temperature=LM_TEMPERATURE,
@@ -322,15 +339,16 @@ def generate_pair(dit, llm, genre: dict, lyrics, out_dir: Path,
     neg_prompt = genre.get("negative_prompt") or "NO USER INPUT"
     lyrics   = _select_lyrics(lyrics)  # always long arc
     keyscale = vocal_keyscale(genre, rng)   # pinned, or sampled from vocal.keyscale_pool
+    dur      = _pick_duration(genre, rng)   # both batched tracks share one sampled length
 
-    print(f"[ace15][pair {seed1},{seed2}] batch=2 dur=auto {bpm}bpm {keyscale}"
+    print(f"[ace15][pair {seed1},{seed2}] batch=2 dur={'auto' if dur < 0 else f'{dur:.0f}s'} {bpm}bpm {keyscale}"
           f"{' [instrumental]' if inst else ''} :: {caption[:60]}")
 
     params = GenerationParams(
         task_type="text2music", thinking=True,
         caption=caption, lyrics=lyrics, instrumental=inst,
         bpm=bpm, keyscale=keyscale, timesignature="4",
-        vocal_language=lang, duration=-1.0,
+        vocal_language=lang, duration=dur,
         lm_negative_prompt=neg_prompt, lm_cfg_scale=LM_CFG_SCALE,
         inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed1,
         infer_method="ode", lm_temperature=LM_TEMPERATURE,
@@ -354,7 +372,7 @@ def generate_pair(dit, llm, genre: dict, lyrics, out_dir: Path,
 
 
 def main() -> None:
-    global STEPS, SHIFT, USE_COT_CAPTION, LM_TEMPERATURE
+    global STEPS, SHIFT, USE_COT_CAPTION, LM_TEMPERATURE, BOUND_LENGTH
     ap = argparse.ArgumentParser()
     ap.add_argument("profiles", nargs="+")
     ap.add_argument("--seed", type=int, default=None)
@@ -393,6 +411,10 @@ def main() -> None:
     ap.add_argument("--lm-temperature", type=float, default=None,
                     help="Override the 5Hz LM temperature (default: 0.1 with LoRA, 0.7 without). "
                          "Lower = tighter caption execution; higher = more variation.")
+    ap.add_argument("--bound-length", action=argparse.BooleanOptionalAction, default=True,
+                    help="Bound song length to the profile's length_range_sec [min,max] (sampled "
+                         "per track). ON by default; --no-bound-length forces model-inferred length. "
+                         "Profiles without length_range_sec fall back to model-inferred either way.")
     ap.add_argument("--count", type=int, default=1,
                     help="Number of tracks to generate (seeds: seed, seed+1, …). "
                          "Pairs are batched (batch_size=2) so every 2 tracks cost ~1 forward pass. "
@@ -402,6 +424,7 @@ def main() -> None:
     STEPS = args.steps if args.steps is not None else 8
     SHIFT = args.shift if args.shift is not None else 3.0   # documented turbo recommendation
     USE_COT_CAPTION = args.cot_caption                      # default False — feed caption raw to DiT
+    BOUND_LENGTH = args.bound_length                        # sample length within length_range_sec
 
     out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -430,7 +453,13 @@ def main() -> None:
                       else LM_TEMPERATURE_LORA if lora_path else LM_TEMPERATURE_BASE)
     if args.lyrics_file:
         fixed = Path(args.lyrics_file).read_text(encoding="utf-8")
-        lyrics = {p: fixed for p in args.profiles}   # fixed lyrics for all -> no lyric LLM
+        # Only VOCAL profiles get the fixed lyrics; instrumental profiles MUST keep the
+        # "[Instrumental]" token. The instrumental= param alone does NOT stop ACE singing
+        # non-empty lyrics, so a mixed instr+vocal --lyrics-file run otherwise makes the
+        # INSTRUMENTAL tracks sing the lyrics (user, 2026-06-28). is_instrumental honours
+        # ALLOW_VOCALS, so on a non-vocal take every profile correctly gets [Instrumental].
+        lyrics = {p: (fixed if not is_instrumental(genres[p]) else "[Instrumental]")
+                  for p in args.profiles}   # no lyric LLM either way
     else:
         lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
     dit, llm = init_models(lora_path=lora_path, lora_scale=lora_scale)  # then ACE models load

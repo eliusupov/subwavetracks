@@ -1,0 +1,34 @@
+---
+name: win98-now-playing-highlight
+description: "win98/vaporwave cover playlist must highlight the CURRENTLY-PLAYING track, advancing per track in the video; vaporwave default look = dark bios+thumb preset"
+metadata: 
+  node_type: memory
+  type: project
+  originSessionId: b0d3b848-297a-4815-b5e8-fc427716fce7
+---
+
+The win98 "SubWave Player" cover (the vaporwave default frame) has a playlist whose
+**selected/blue row must track the currently-playing song** and advance row-by-row at each track
+boundary as the mix plays — like a real media player's now-playing row (user, 2026-06-28). Reference
+renders + full spec live in the repo's `cover/` home (`cover/reference/win98_{1_fixed,3_thumb}.png`,
+`cover/docs/WIN98_PLAYER_COVER.md`).
+
+**Why:** the cover is a media-player window; a static highlight stuck on track 1 looks dead. The
+moving selection makes the long static mix feel like something is actually playing.
+
+**How to apply:**
+- `compose_frame_win98` currently hardcodes the highlight to track 1 (`cover_art.py:1052`, `if i == 0`).
+  Parameterize it (`now_playing` index); the cover STILL/thumbnail keeps track 1 (start state).
+- For the video: render one frame per track (selection on that track) and cut between them at each
+  track's start time (cumulative duration − `CROSSFADE_SEC`) in `build_idle_video.py`. Only the
+  selection bar differs between frames — a discrete diegetic state change, NOT a visual effect, so it
+  does NOT violate [[video-static-only]] (which bans zoom/EQ/overlay motion). Transport ▶ + `19:98`
+  clock stay decorative. Capacity: rows auto-shrink, so up to ~14 tracks fit cleanly (verified
+  2026-06-28); selection bar hugs the text with even padding at any count (`bar_h=min(size+28,row_h)`,
+  padding fixed 2026-06-28); beyond ~16 needs list-scroll.
+- **Vaporwave default cover look = dark `bios`+`thumb` (PS1-like) preset.** Force
+  `--win98-theme bios --flair thumb`, do NOT use `--flair auto` for vaporwave (auto picks the light
+  "fixed" look for bright girl art, but vaporwave wants the dark player regardless).
+
+Spec home = `cover/` (README maps all cover scripts/skills; scripts stay in `src/music_channel/` —
+load-bearing `cache_env` order — and skills stay in `.claude/skills/` for discovery). Skill: [[create-cover-art]].
