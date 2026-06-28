@@ -65,6 +65,16 @@ little layered motions (good videography/choreography with what we have), becaus
 backdrop. Motion subtle→moderate only. **Bad/broken/off-character clip → remake it.** When this is
 automated, the agent reads the still and invents the fitting motions itself.
 
+**Scanlines go LAST, after the animation (user, 2026-06-29) — win98/CRT covers:** the CRT scanlines
+`cover_art.py` bakes into the still's picture are for the **static thumbnail only**. In the VIDEO the
+animated window is overlaid ON the picture, so baked scanlines get hidden under the motion AND a fixed
+line grid under a moving image shimmers/moirés. Correct order: (1) **animate from the SOURCE art**
+(clean `mira_crossed_7.png`, NOT the framed/scanlined cover); (2) composite the animated window into a
+frame whose **picture is un-scanlined** (add a `cover_art.py` toggle to skip the picture scanline pass
+for the video-bg frame); (3) **apply the scanline pass over the composited video as the FINAL step**
+(same `gap=10 width=2` coarse pass on the picture rect) so the girl moves UNDER consistent lines. Part
+of remaining `build_idle_video.py` work; spec in `cover/docs/WIN98_PLAYER_COVER.md`. [[win98-now-playing-highlight]] [[video-static-only]]
+
 Related: [[cover-animation-wan]] (boomerang/loopify rationale + "breathes slowly" prompt rule),
 [[retro-cover-art-frame]] (the frame geometry), [[animated-cover-zoom-eq]] (the OTHER alive-cover
 path — flat zoom + EQ baked into video.py; this windowed-idle is a distinct, richer approach).

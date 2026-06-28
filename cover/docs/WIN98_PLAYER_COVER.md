@@ -79,6 +79,20 @@ art-window rect (`WX,WY,WW,WH = 160,160,2496,1840`) and session path are hardcod
 `mira_vol1` build — a win98/vaporwave build must point those at the win98 girl picture box + the
 volume session.
 
+**Scanlines come LAST, after the animation (user, 2026-06-29).** The CRT scanlines that
+`cover_art.py` bakes into the still's picture are for the **static thumbnail only**. In the VIDEO the
+animated girl-window clip is overlaid ON the picture region, so baked-in scanlines would (a) be hidden
+under the moving girl and (b) a fixed line grid under a moving image shimmers/moirés. Correct order:
+1. **Animate from the SOURCE art** (the clean `mira_crossed_7.png`, NOT the framed/scanlined cover) —
+   `animate_cover.py --image <source>`.
+2. **Composite** the animated window into a frame whose **picture is un-scanlined** (needs a
+   `cover_art.py` toggle to skip the picture scanline pass for the video-bg frame; chrome scanlines
+   can stay baked or also move to the video step).
+3. **Apply the scanline pass over the composited video as the FINAL step** (PIL/ffmpeg overlay, same
+   `gap=10 width=2` coarse pass on the picture rect) so the moving girl sits *under* consistent CRT
+   lines instead of over a frozen grid.
+This wiring is part of the remaining `build_idle_video.py` work — do it when we build the idle video.
+
 ## Song length (min/max)
 
 Long multi-track playlist videos want **bounded** song lengths. Set the pair in the genre profile
