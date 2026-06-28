@@ -27,6 +27,14 @@ So: spend words in the "big" freely; ration them in the "small." Trim the small,
   prose, never triggers.
 - **Body** = the procedure (commands, settings, gotchas). Keep it as detailed as it needs to be —
   it costs nothing until invoked. **Point to docs for deep reference; don't paste doc content in.**
+- **Run a big AUTONOMOUS task skill in a subagent** with `context: fork` (+ `agent:`
+  Explore/Plan/general-purpose, optional `effort:`): the body becomes the subagent's prompt, runs in
+  an isolated context with no conversation history, and only a summary returns — keeping the body +
+  all its tool churn out of the main context. **Only when the skill is one self-contained task with
+  NO user interaction.** Do NOT fork: interactive/collaborative skills (show-prompt-then-approve,
+  pick-by-eye, by-ear tuning, progress relay — they need conversation history), guideline/reference
+  skills (no task → the fork returns nothing), or skills that already dispatch detached jobs (the
+  heavy work is already out of context; forking only loses the progress relay).
 
 ## Memories
 - **One fact per file.** Frontmatter `description:` is the recall key — make it specifically say
