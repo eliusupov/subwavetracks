@@ -30,5 +30,12 @@ moving selection makes the long static mix feel like something is actually playi
   `--win98-theme bios --flair thumb`, do NOT use `--flair auto` for vaporwave (auto picks the light
   "fixed" look for bright girl art, but vaporwave wants the dark player regardless).
 
+**Locked layout/CRT defaults (2026-06-29, user):** picture box is **exactly 16:9** (derived from its
+height, inner `2884×1622`) so a 16:9 render fills it **edge-to-edge, no black bars** — always aim for
+max image fit. **Contain-fit never crops** (`_fit_image(fill=th["dk"])`: non-16:9 art gets thin bars,
+a foot/edge is never cut). Playlist takes the remainder right of the box (`gx0=pic[2]+40`, ~704 px,
+auto-shrink font). **Selected row = black + bold** (was white/regular). **Stronger CRT**
+(`_scanlines gap=3, alpha clean 52 / flashy 70 / thumb 92`).
+
 Spec home = `cover/` (README maps all cover scripts/skills; scripts stay in `src/music_channel/` —
 load-bearing `cache_env` order — and skills stay in `.claude/skills/` for discovery). Skill: [[create-cover-art]].

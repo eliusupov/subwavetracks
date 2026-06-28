@@ -14,6 +14,19 @@ Built by `cover_art.py --style win98` (`compose_frame_win98`). Reference renders
 `--flair auto` picks fixed for bright/soft art, thumb for dark/vivid art (mean luma < 138 or
 sat ≥ 0.42 → thumb).
 
+## Layout + CRT (locked defaults, 2026-06-29)
+
+- **Picture box is exactly 16:9** (`compose_frame_win98`, derived from its height → inner
+  `2884×1622`). A 16:9 render (our stills are `1920×1080`) fills it **edge-to-edge with no black
+  bars**. The box always aims for **maximum image fit**.
+- **Contain-fit, never crop.** `_fit_image(..., fill=th["dk"])` scales the whole image in; a non-16:9
+  art gets thin letterbox bars rather than a crop (so a foot/edge is never cut). Crop-fit is the
+  default only for the other styles; win98 always passes `fill`.
+- **Playlist takes the remainder** right of the box (`gx0 = pic[2] + 40`, ~704 px). It auto-shrinks
+  the row font to fit; scrollbar + runtime panel stay intact.
+- **Selected (now-playing) row = black text, bold** on the accent bar (was white/regular).
+- **Stronger CRT:** `_scanlines(gap=3, alpha=clean 52 / flashy 70 / thumb 92)`.
+
 **Vaporwave default = the dark `bios`+`thumb` (PS1-like) preset.** Force it — do **not** use
 `--flair auto` for vaporwave: auto picks the light "fixed" look for bright girl art (e.g. a
 sunny-beach render), but vaporwave wants the dark player regardless of how bright the girl is.

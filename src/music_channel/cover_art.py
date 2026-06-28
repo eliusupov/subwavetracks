@@ -900,9 +900,17 @@ def _ic_eq(d, cx, cy, col, s=22):
         d.rectangle((x, cy + s // 2 - hh, x + s // 4, cy + s // 2), fill=col)
 
 
-def _fit_image(img, w, h):
-    """Crop-fit `img` to w x h, biasing the crop upward to keep faces."""
+def _fit_image(img, w, h, fill=None):
+    """Fit `img` to w x h. Default = crop-fit (bias up to keep faces). If `fill` is given,
+    CONTAIN-fit instead: scale the whole image in and letterbox the remainder with `fill`, so
+    nothing is cropped (used for the win98 picture box where the foot must stay in frame)."""
     iw, ih = img.size
+    if fill is not None:
+        scale = min(w / iw, h / ih)
+        nw, nh = round(iw * scale), round(ih * scale)
+        canvas = Image.new("RGB", (w, h), fill)
+        canvas.paste(img.resize((nw, nh), Image.Resampling.LANCZOS), ((w - nw) // 2, (h - nh) // 2))
+        return canvas
     tar, ar = w / h, iw / ih
     if ar > tar:
         nw = round(ih * tar)
@@ -1042,14 +1050,19 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
     d.line((win[0] + 14, mb_y + 66, win[2] - 14, mb_y + 66), fill=th["hi"], width=2)
     content_top = mb_y + 80
 
-    # ---- girl picture box (sunken), left ~62% ----
-    pic = (win[0] + 28, content_top, 2470, win[3] - 96)
-    im = _fit_image(Image.open(art_path).convert("RGB"), pic[2] - pic[0] - 16, pic[3] - pic[1] - 16)
+    # ---- girl picture box (sunken), left ---- 16:9 so a 16:9 render fills it edge-to-edge (no
+    # letterbox); the playlist takes whatever's left on the right. fill= still keeps a non-16:9 art
+    # uncropped (thin bars) rather than cropping it.
+    pic_top, pic_bot = content_top, win[3] - 96
+    pic_w = round((pic_bot - pic_top - 16) * 16 / 9) + 16  # +16 = the 8px inner pad on each side
+    pic = (win[0] + 28, pic_top, win[0] + 28 + pic_w, pic_bot)
+    im = _fit_image(Image.open(art_path).convert("RGB"), pic[2] - pic[0] - 16, pic[3] - pic[1] - 16,
+                    fill=th["dk"])
     canvas.paste(im, (pic[0] + 8, pic[1] + 8))
     _bevel(d, pic, False, th["hi"], th["lt"], th["sh"], th["dk"], t=5)
 
     # ---- tracklist group, right ----
-    gx0, gx1 = 2510, win[2] - 28
+    gx0, gx1 = pic[2] + 40, win[2] - 28  # playlist fills the space right of the 16:9 picture box
     d.text((gx0, content_top - 4), f"Playlist — Vol. {volume:02d}", font=_font(F_UIB, 46), fill=th["ink"])
     lb = (gx0, content_top + 64, gx1, win[3] - 200)
     d.rectangle(lb, fill=th["list_bg"])
@@ -1092,8 +1105,9 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
                 canvas.alpha_composite(bloom.filter(ImageFilter.GaussianBlur(20)))
                 d = ImageDraw.Draw(canvas)
             d.rectangle(hl, fill=sel)
-            ink = (255, 255, 255)
-        d.text((tx0, mid), label, font=_font(F_UI, size), fill=ink, anchor="lm")
+            ink = (0, 0, 0)
+        d.text((tx0, mid), label, font=_font(F_UIB if i == now_playing else F_UI, size),
+               fill=ink, anchor="lm")
 
     # Scrollbar thumb reflects real scroll position + fraction visible (fills the groove when all
     # tracks fit). The thumb advances down the bar as `now_playing` walks the playlist in the video.
@@ -1152,7 +1166,7 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
     d.text((tray[2] - 24, cmy), "19:98", font=_font(F_UI, 40), fill=th["ink"], anchor="rm")
 
     _win98_flair(canvas, flair, accent, win, pic)
-    _scanlines(canvas, gap=4, alpha={"clean": 34, "flashy": 46, "thumb": 52}[flair])
+    _scanlines(canvas, gap=3, alpha={"clean": 52, "flashy": 70, "thumb": 92}[flair])
     if flair == "thumb":
         canvas = _win98_thumb(canvas)
 
