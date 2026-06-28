@@ -35,7 +35,8 @@ height, inner `2884×1622`) so a 16:9 render fills it **edge-to-edge, no black b
 max image fit. **Contain-fit never crops** (`_fit_image(fill=th["dk"])`: non-16:9 art gets thin bars,
 a foot/edge is never cut). Playlist takes the remainder right of the box (`gx0=pic[2]+40`, ~704 px,
 auto-shrink font). **Selected row = black + bold** (was white/regular). **Stronger CRT**
-(`_scanlines gap=3, alpha clean 52 / flashy 70 / thumb 92`).
+(`_scanlines gap=3, alpha clean 52 / flashy 70 / thumb 92`) **+ a second region pass over the
+picture only** (`box=`image rect, `0.4×base`, same grid) → image reads ~40% more CRT than the chrome.
 
 Spec home = `cover/` (README maps all cover scripts/skills; scripts stay in `src/music_channel/` —
 load-bearing `cache_env` order — and skills stay in `.claude/skills/` for discovery). Skill: [[create-cover-art]].

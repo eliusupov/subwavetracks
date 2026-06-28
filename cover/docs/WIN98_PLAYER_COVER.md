@@ -25,7 +25,9 @@ sat ≥ 0.42 → thumb).
 - **Playlist takes the remainder** right of the box (`gx0 = pic[2] + 40`, ~704 px). It auto-shrinks
   the row font to fit; scrollbar + runtime panel stay intact.
 - **Selected (now-playing) row = black text, bold** on the accent bar (was white/regular).
-- **Stronger CRT:** `_scanlines(gap=3, alpha=clean 52 / flashy 70 / thumb 92)`.
+- **Stronger CRT:** global `_scanlines(gap=3, alpha=clean 52 / flashy 70 / thumb 92)`, plus a
+  **second pass over the picture only** (`box=` the image rect, `alpha=0.4×base`, same grid) so the
+  image reads **~40% more CRT than the chrome** (user, 2026-06-29).
 
 **Vaporwave default = the dark `bios`+`thumb` (PS1-like) preset.** Force it — do **not** use
 `--flair auto` for vaporwave: auto picks the light "fixed" look for bright girl art (e.g. a

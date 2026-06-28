@@ -922,11 +922,15 @@ def _fit_image(img, w, h, fill=None):
     return img.resize((w, h), Image.Resampling.LANCZOS)
 
 
-def _scanlines(canvas, gap=4, alpha=42):
+def _scanlines(canvas, gap=4, alpha=42, box=None):
+    """Dark CRT scanlines every `gap` px. `box`=(x0,y0,x1,y1) restricts the pass to a region,
+    aligned to the global y-grid so a region pass deepens the SAME lines (extra CRT on the image)."""
     ov = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
-    for y in range(0, canvas.size[1], gap):
-        d.line([(0, y), (canvas.size[0], y)], fill=(0, 0, 0, alpha), width=1)
+    x0, y0, x1, y1 = box if box else (0, 0, canvas.size[0], canvas.size[1])
+    for y in range(y0 - (y0 % gap), y1, gap):
+        if y >= y0:
+            d.line([(x0, y), (x1, y)], fill=(0, 0, 0, alpha), width=1)
     canvas.alpha_composite(ov)
 
 
@@ -1166,7 +1170,10 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
     d.text((tray[2] - 24, cmy), "19:98", font=_font(F_UI, 40), fill=th["ink"], anchor="rm")
 
     _win98_flair(canvas, flair, accent, win, pic)
-    _scanlines(canvas, gap=3, alpha={"clean": 52, "flashy": 70, "thumb": 92}[flair])
+    base_sl = {"clean": 52, "flashy": 70, "thumb": 92}[flair]
+    _scanlines(canvas, gap=3, alpha=base_sl)
+    # extra CRT punch on the picture itself (~40% stronger than the chrome), aligned to the same grid
+    _scanlines(canvas, gap=3, alpha=round(base_sl * 0.4), box=(pic[0] + 8, pic[1] + 8, pic[2] - 8, pic[3] - 8))
     if flair == "thumb":
         canvas = _win98_thumb(canvas)
 
