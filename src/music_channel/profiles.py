@@ -154,6 +154,13 @@ def build_caption(genre: dict, rng: random.Random) -> str:
 
     style = genre.get("display_name", genre["name"]).lower()
     parts = [style, ace_style]
+    # `ace_style_pool` (optional): a SMALL set of distinct caption flavours, one sampled per
+    # run. This is the anti-sameness lever for ACE-driven instrumental genres — the *_pool /
+    # prompt_variations fields only feed SA3's build_prompt, so without this an ACE caption is
+    # identical every run (only the bpm/key params vary) and tracks sound the same.
+    ace_variations = genre.get("ace_style_pool")
+    if ace_variations:
+        parts.append(rng.choice(ace_variations))
     if is_instrumental(genre):
         # No sung voice: appending a singer descriptor here fights the instrumental
         # flag and produces the unwanted high vocals.
@@ -182,6 +189,12 @@ def is_instrumental(genre: dict) -> bool:
 
 
 def pick_bpm(genre: dict, rng: random.Random) -> int | None:
+    # `bpm_pool` (discrete values) takes priority over `bpm_range` (uniform). A pool
+    # reproduces a NON-uniform / multi-modal tempo spread (e.g. vaporwave's bimodal
+    # slow-sample ~70-96 + faster ~129-162 clusters) that a flat range can't express.
+    pool = genre.get("bpm_pool")
+    if pool:
+        return int(rng.choice(pool))
     bpm_range = genre.get("bpm_range")
     if not bpm_range:
         return None
@@ -217,6 +230,13 @@ def lora_for(genre: dict) -> tuple[str | None, float | None]:
     return lora.get("path"), lora.get("scale")
 
 
-def vocal_keyscale(genre: dict) -> str:
-    """The key to pin for ACE-Step (profile `vocal.keyscale` or a low-minor default)."""
-    return (genre.get("vocal") or {}).get("keyscale", DEFAULT_KEYSCALE)
+def vocal_keyscale(genre: dict, rng: random.Random | None = None) -> str:
+    """The key to pin for ACE-Step. `vocal.keyscale_pool` (sampled per run) takes priority
+    over a single `vocal.keyscale`, so a genre can VARY its key across tracks instead of
+    pinning one. Falls back to the low-minor default. rng=None (callers without one) skips
+    the pool and uses the fixed key."""
+    vocal = genre.get("vocal") or {}
+    pool = vocal.get("keyscale_pool")
+    if pool and rng is not None:
+        return rng.choice(pool)
+    return vocal.get("keyscale", DEFAULT_KEYSCALE)

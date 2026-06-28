@@ -268,7 +268,7 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
         )
     else:
         lyrics = _select_lyrics(lyrics)  # always long arc
-        keyscale = vocal_keyscale(genre)   # pinned (not "") so vocals stop drifting high/atonal
+        keyscale = vocal_keyscale(genre, rng)   # pinned, or sampled from vocal.keyscale_pool
         print(f"[ace15][seed {seed}] dur=auto {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(
@@ -321,7 +321,7 @@ def generate_pair(dit, llm, genre: dict, lyrics, out_dir: Path,
     lang     = "" if inst else (genre.get("vocal") or {}).get("language", "en")
     neg_prompt = genre.get("negative_prompt") or "NO USER INPUT"
     lyrics   = _select_lyrics(lyrics)  # always long arc
-    keyscale = vocal_keyscale(genre)
+    keyscale = vocal_keyscale(genre, rng)   # pinned, or sampled from vocal.keyscale_pool
 
     print(f"[ace15][pair {seed1},{seed2}] batch=2 dur=auto {bpm}bpm {keyscale}"
           f"{' [instrumental]' if inst else ''} :: {caption[:60]}")
@@ -422,8 +422,11 @@ def main() -> None:
                       else prof_lora_scale if prof_lora_scale is not None
                       else DEFAULT_LORA_SCALE)
     # With a LoRA loaded the LM must execute the trained sound near-literally → 0.1; base DiT → 0.7.
-    # --lm-temperature overrides both defaults when explicitly passed.
+    # A profile may set its OWN `lm_temperature` (e.g. vaporwave 0.2 — a touch more LM freedom to
+    # fight sameness on an instrumental genre). Precedence: --lm-temperature > profile > lora/base.
+    prof_lm_temp = genres[args.profiles[0]].get("lm_temperature")
     LM_TEMPERATURE = (args.lm_temperature if args.lm_temperature is not None
+                      else prof_lm_temp if prof_lm_temp is not None
                       else LM_TEMPERATURE_LORA if lora_path else LM_TEMPERATURE_BASE)
     if args.lyrics_file:
         fixed = Path(args.lyrics_file).read_text(encoding="utf-8")

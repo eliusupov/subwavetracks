@@ -16,20 +16,56 @@ negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt
 # slowed/hazy/nostalgic, lush chorus + reverb, tape-warm, jazzy. Forks override with their own.
 ace_style: "slowed, hazy and nostalgic, lush chorus and reverb-soaked, tape-warm and woozy, jazzy and dreamy, smooth warm analog synth bass"
 
+# Anti-sameness for the ACE caption. The legacy ace_style path is otherwise IDENTICAL every
+# run (the SA3 *_pool / prompt_variations don't feed build_caption), so an instrumental genre
+# sounds same-y. build_caption samples ONE of these per run → 3 distinct sonic directions.
+# Kept textural/atmospheric (the DnB lesson: a big lead MENU pulls ACE off-genre — these name
+# at most the genre's OWN signature leads, lightly).
+ace_style_pool:
+  - "elevator-muzak mallsoft drift, lush chorus-drenched electric-piano lead, sun-faded and weightless"
+  - "late-night city-pop glow, smooth saxophone and warm muted-trumpet lead, neon-lit and bittersweet"
+  - "deep submerged plunderphonic haze, slowed pitched-down vocal-sample chops, woozy and dreamlike"
+
+# Per-profile 5Hz-LM temperature (ace15.main resolves: --lm-temperature > this > lora/base
+# default). 0.2 (vs the 0.1 LoRA default) gives the LM a touch more freedom — an instrumental
+# genre needs the extra variation to not repeat itself; the 0.7 LoRA scale keeps it on-sound.
+lm_temperature: 0.2
+
 # Base vaporwave is INSTRUMENTAL-ONLY (user, 2026-06-21: 2 instrumental profiles + 1 vocal).
 # The vocal-capable strain is the city-pop fork (vaporwave_citypop). NOTE: the LoRA DATASET
 # still includes the 6 vocal source tracks (spec vocal_tracks) so the adapter CAN sing — that
 # capability is exposed only by the citypop fork's vocal block.
 vocal:
   instrumental: true
+  # Variable key per run (sampled by vocal_keyscale) instead of one pinned key — the actual
+  # key spread of the LoRA's training set, so generated tracks span the same tonal range. A
+  # mix of jazzy majors and wistful minors, vaporwave's harmonic vocabulary.
+  keyscale_pool:
+    - "G Minor"
+    - "D Minor"
+    - "D# Major"
+    - "G# Major"
+    - "A Minor"
+    - "E Minor"
+    - "F# Minor"
+    - "F# Major"
+    - "C# Major"
+    - "G# Minor"
+    - "A Major"
+    - "F Minor"
+    - "G Major"
 
 # Per-genre style LoRA (genre-initiator). Points at the vaporwave adapter.
 lora:
   path: 'D:\ai-music\lora\vaporwave\final'
-  scale: 0.35
+  scale: 0.7
 
-# Vaporwave is SLOW — classic slowed-sample tempo. Sampled into both engines' prompts.
-bpm_range: [70, 90]
+# Tempo is BIMODAL (the LoRA dataset's real spread): a slow slowed-sample cluster ~70-96 and
+# a faster cluster ~129-162, with a gap between. pick_bpm samples bpm_pool (priority over the
+# range), so a flat uniform range can't fill the empty middle. bpm_range stays as a fallback
+# for any consumer that reads the span (SA3 build_prompt; vaporwave itself is ACE-only).
+bpm_pool: [70, 86, 89, 89, 89, 92, 92, 92, 96, 112, 118, 129, 136, 136, 136, 152, 162, 162, 162]
+bpm_range: [70, 162]
 
 # --- per-run variation pools (build_prompt samples ONE of each) -------------
 # Harmony — vaporwave leans on lush jazzy city-pop chords, with some wistful minors.
