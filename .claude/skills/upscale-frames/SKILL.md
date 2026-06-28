@@ -1,6 +1,6 @@
 ---
 name: upscale-frames
-description: Upscale a SHORT video clip to 4K by extracting its frames, Real-ESRGAN x4-ing them (art.py --upscale-batch), and reassembling — then deleting the intermediate frames. Use when the user wants to upscale/sharpen an animation clip, a Wan cover loop, or any short mp4 to 4K. NOT for single still images (that's art.py --input / gen_image.py --upscale-input directly) and NOT a generative re-render.
+description: Upscale a SHORT video clip to 4K — extract frames, Real-ESRGAN x4 (art.py --upscale-batch), reassemble, delete frames. Use to upscale/sharpen an animation clip, Wan cover loop, or any short mp4. NOT single stills (gen_image.py --upscale-input); NOT a generative re-render.
 ---
 
 # Upscale a video clip to 4K (Real-ESRGAN x4)

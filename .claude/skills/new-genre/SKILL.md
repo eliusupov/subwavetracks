@@ -1,6 +1,6 @@
 ---
 name: new-genre
-description: Add a NEW genre to the channel end-to-end — author the genre profile AND train its own per-genre LoRA (the part that made DnB sound right), then wire it in and validate. Use when the user wants a non-DnB genre (e.g. "add a vaporwave genre", "make a lofi profile and train a LoRA", "set up melodic techno for the channel"). NOT for improving an existing profile's prompt (craft-music-prompt).
+description: Add a NEW genre end-to-end — author the profile AND train its own per-genre LoRA, then wire it in and validate. Use for a non-DnB genre ("add a vaporwave genre", "make a lofi profile and train a LoRA", "set up melodic techno"). NOT improving an existing profile's prompt (craft-music-prompt).
 ---
 
 # Add a new genre (profile + LoRA)

@@ -1,6 +1,6 @@
 ---
 name: create-character
-description: Create a NEW recurring cover girl for the channel end-to-end — define her name + distinct personality, generate a dataset, and train her own per-character LoRA on WAI/Illustrious so she renders consistently as herself in any scene. Use when the user wants to add/design a new character girl, train a LoRA for a specific girl, or give the channel a recurring mascot/cover model. NOT for one-off cover stills of a random girl (that's create-cover-art / auto_cover) and NOT for music genre LoRAs (that's new-genre).
+description: Create a NEW recurring cover girl end-to-end — name + distinct personality, dataset, and her own WAI/Illustrious LoRA so she renders consistently as herself. Use to add/design a character girl, train a girl's LoRA, or give the channel a recurring mascot. NOT one-off random stills (create-cover-art / auto_cover); NOT music genre LoRAs (new-genre).
 ---
 
 # Create a character (personality + trained LoRA)

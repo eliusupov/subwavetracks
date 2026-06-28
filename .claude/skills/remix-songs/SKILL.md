@@ -1,6 +1,6 @@
 ---
 name: remix-songs
-description: Generate NEW, original drum & bass tracks via src/music_channel/remix.py — either from a saved profile, or INSPIRED BY an input song/YouTube URL (analyze its style → make an original track in that style with brand-new lyrics; no source audio in the output, so it's copyright-safe). Use when the user wants to make DnB tracks "based on"/"in the style of" a song or YouTube video, generate a batch of original tracks, or turn reference tracks into new music for the channel. NOT a literal cover/remix of the source audio (that's copyright-unsafe; see below) and NOT profile authoring (craft-music-prompt).
+description: Make NEW original DnB via remix.py — from a saved profile or INSPIRED BY an input song/YouTube URL (analyze style → original track, brand-new lyrics, no source audio → copyright-safe). Use for tracks "based on"/"in the style of" a song or video, a batch of originals, or turning references into new music. NOT a literal cover of the source audio; NOT profile authoring (craft-music-prompt).
 ---
 
 # Make original DnB tracks — from a profile, or inspired by input songs

@@ -1,6 +1,6 @@
 ---
 name: write-lyrics
-description: Write good, coherent, track-fitting vocal lyrics for the channel's songs — derived from each chosen track's actual sound (BPM, key/mode, brightness, energy, structure), NOT from a profile's mood/theme list. Use when generating or improving lyrics for a vocal mix, when the user has picked tracks and wants fitting lyrics, or when authoring/tuning the lyric guideline prompt. The local LLM (QWOPUS) does the writing; this skill is the craft knowledge + the analyze→brief→prompt→review procedure. NOT for the music prompt (craft-music-prompt) or naming-only/metadata (youtube-metadata).
+description: Write track-fitting vocal lyrics derived from each track's actual sound (BPM, key/mode, brightness, energy, structure), NOT a profile's mood/theme list. Use to write/improve lyrics for a vocal mix or tune the lyric guideline prompt; QWOPUS writes, this is the craft + analyze→brief→prompt→review procedure. NOT the music prompt (craft-music-prompt) or naming/metadata (youtube-metadata).
 ---
 
 # Write fitting lyrics (track-driven)

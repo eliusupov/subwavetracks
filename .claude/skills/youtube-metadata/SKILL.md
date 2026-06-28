@@ -1,6 +1,6 @@
 ---
 name: youtube-metadata
-description: Generate the YouTube title, description (tracklist with timestamps, hashtags), and Tags-box keywords for a compiled mix video. Use when the user asks to write/generate a YouTube title, description, tags, tracklist text, or upload metadata for a finished mix video.
+description: Generate a compiled mix video's YouTube title, description (tracklist + timestamps + hashtags), and Tags-box keywords. Use to write a title, description, tags, tracklist text, or upload metadata for a finished mix video.
 ---
 
 # Generate YouTube title/description/tags for a mix video

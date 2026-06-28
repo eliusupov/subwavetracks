@@ -1,6 +1,6 @@
 ---
 name: generate-tracks
-description: Generate a batch of liquid-DnB candidate tracks for a volume — N instrumental + N vocal takes per profile via ACE-Step 1.5, with the project's per-kind LoRA split (instrumental 0.353 / vocal 0.403). Use when the user wants to "generate tracks for Vol N", "make N tracks per profile", or build a candidate pool to pick a mix from. NOT for the one-URL remix flow (that's full-flow / remix-songs).
+description: Generate a batch of liquid-DnB candidates for a volume — N instrumental + N vocal takes per profile via ACE-Step 1.5 with the per-kind LoRA split. Use to "generate tracks for Vol N", "make N tracks per profile", or build a candidate pool to pick a mix from. NOT the one-URL remix flow (full-flow / remix-songs).
 ---
 
 # Generate candidate tracks for a volume

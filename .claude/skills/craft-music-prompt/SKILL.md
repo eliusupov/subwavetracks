@@ -1,6 +1,6 @@
 ---
 name: craft-music-prompt
-description: Write or improve a genre profile's generation prompt for this project's local music engines (SA3 / ACE-Step 1.5). Use when the user asks to author a new config/genres profile, make an existing profile's prompt richer / more "elaborate" / more varied, fix a profile that sounds same-y or off-genre, or translate a sound they describe (or a reference track) into a profile.
+description: Write or improve a genre profile's generation prompt for the local music engines (SA3 / ACE-Step 1.5). Use to author a new config/genres profile, make one richer/more varied, fix a same-y or off-genre profile, or translate a described sound/reference track into a profile.
 ---
 
 # Craft a music-generation prompt (profile) for our local engines

@@ -1,6 +1,6 @@
 ---
 name: full-flow
-description: Run the WHOLE channel pipeline from one input song to a private YouTube upload as a single detached command (src/music_channel/run_full_flow.py). Use when the user wants to go end-to-end from an input/inspiration song (a YouTube URL) to a finished, uploaded mix video in one shot — generate → name → cover → frame → video → metadata → upload.
+description: Run the WHOLE pipeline from one input song to a private YouTube upload in a single detached command (run_full_flow.py): generate → name → cover → frame → video → metadata → upload. Use to go end-to-end from an inspiration song/URL to an uploaded mix video in one shot.
 ---
 
 # Run the full channel pipeline from one input song

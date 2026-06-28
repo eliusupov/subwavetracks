@@ -1,6 +1,6 @@
 ---
 name: create-cover-animation
-description: Build the channel's "alive cover" — animate ONLY the retro cover frame's art window (frame/tracklist stay static) with a continuous boomerang-wind idle + ~7 blinks/min + an occasional flirty wink. Generates 4–6 candidate Wan clips for the USER to pick, then loopifies + upscales + composites. Use when the user wants an animated/living cover, to animate Mira on a cover, or to add cover motion to a mix video. NOT plain still cover art (create-cover-art) and NOT the flat zoom+EQ look (that's baked into video.py).
+description: Build the "alive cover" — animate ONLY the retro cover frame's art window (frame/tracklist static): boomerang-wind idle + ~7 blinks/min + occasional wink; generate 4–6 candidate Wan clips to pick, then loopify + upscale + composite. Use for an animated/living cover or to add cover motion to a mix video. NOT plain still cover art (create-cover-art).
 ---
 
 # Create an alive cover (animated window over the static frame)

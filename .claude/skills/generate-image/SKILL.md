@@ -1,6 +1,6 @@
 ---
 name: generate-image
-description: Generate one or more plain AI still images via art.py (FLUX.1-dev or SDXL, --engine) through the detached unload-LLM/generate/reload-LLM cycle (gen_image.py), required because LM Studio's qwen model (serving this very Claude Code session) and art.py's image model can't both fit in the 4080's 16 GB. Use whenever the user wants a quick background/still image generated directly, or several at once. NOT for the retro box-art cover frame — that's the create-cover-art skill, which calls cover_art.py/art.py in-process and does not go through this detached flow.
+description: Generate plain AI still images via art.py (FLUX.1-dev or SDXL) through the detached unload-LLM/generate/reload cycle (gen_image.py, needed for 16 GB VRAM contention). Use for a quick background/still, or several at once. NOT the retro box-art cover frame (create-cover-art).
 ---
 
 # Generate an image without killing your own session

@@ -1,6 +1,6 @@
 ---
 name: craft-image-prompt
-description: Expand a short or rough image idea into a dense, specific prompt for art.py/cover_art.py (FLUX/SDXL) so the rendered image actually matches what was asked instead of the model filling gaps generically. Use BEFORE generate-image or create-cover-art whenever the user's image ask is brief, vague, or just a concept. Skip it only if the user already hands you a fully elaborate, specific prompt and says to use it verbatim. NOT for music prompts (craft-music-prompt) or for the retro frame's own styling (that's cover_art.py's job, see below).
+description: Expand a rough image idea into a dense, specific FLUX/SDXL prompt (art.py/cover_art.py) so the render matches the ask. Use BEFORE generate-image or create-cover-art when the image ask is brief, vague, or a bare concept; skip only if given a fully elaborate prompt to use verbatim. NOT music prompts (craft-music-prompt).
 ---
 
 # Craft an image-generation prompt before rendering

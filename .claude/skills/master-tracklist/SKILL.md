@@ -1,6 +1,6 @@
 ---
 name: master-tracklist
-description: Master a folder of AI-generated .wav tracks before building a video — fixes the harsh/piercing upper-mid+high resonance defect of ACE-Step/SA3 output via multiband DYNAMIC de-resonance, applies a measured tone correction, and levels to -12 LUFS. Use before assembling any volume/video, or whenever the user says tracks sound harsh/bitey/piercing/screechy. This is the MANDATORY pre-video mastering gate.
+description: Master a folder of AI .wav tracks before a video — multiband dynamic de-resonance for the ACE/SA3 harsh-highs defect, tone correction, −12 LUFS. Use before assembling any volume/video, or when tracks sound harsh/bitey/piercing/screechy. The MANDATORY pre-video gate.
 ---
 
 # Master a tracklist (de-resonance + tone + leveling)

@@ -1,6 +1,6 @@
 ---
 name: animate-dance-short
-description: Turn ONE short Wan clip (~2.7s) of a character into a full-length, alive YouTube Short where she looks like she's genuinely dancing — by editing, not re-generating (Wan render is expensive). Builds a beat-aware boomerang "routine" (interpolate→ease/sharp-finish moves→off-beat phrasing→handheld camera→music) via src/music_channel/clip_to_short.py. Use when the user wants a dance/idle/motion Short out of an existing clip, to make a still-ish character "come alive", or to stretch a tiny clip into 15–60s. The TECHNIQUES are reusable for any character-motion Short, not just dances. NOT for generating the clip itself (animate-character) and NOT the static/alive cover frame (create-cover-animation).
+description: Turn ONE short Wan clip of a character into a full-length, alive dancing YouTube Short by editing, not re-rendering (clip_to_short.py). Use to make a dance/idle/motion Short from an existing clip, make a still-ish character "come alive", or stretch a tiny clip to 15–60s. NOT generating the clip (animate-character); NOT the cover frame (create-cover-animation).
 ---
 
 # Clip → alive dancing Short

@@ -1,6 +1,6 @@
 ---
 name: master-music
-description: Master a single chosen song by ear, the channel's way — measure the track, auto-derive a baseline from the DnB reference curve, then fine-tune it band-by-band collaboratively with the user (one knob per round, plain-language questions, bisection on reversals) using Ozone hosted headless via pedalboard. Use when the user wants to master/tune a specific track for a mix, says a track sounds boomy/harsh/dull/thin/buried/lacks-punch, or wants to hand-master a song. This is the per-song, hands-on path. NOT the automatic batch pre-video gate (that's master-tracklist), and NOT music-prompt authoring (craft-music-prompt).
+description: Master a single song by ear, the channel's way — measure, auto-baseline from the DnB reference curve, then tune band-by-band with the user (one knob/round, plain questions, bisection on reversals) via Ozone headless. Use to hand-master/tune a track, or when one sounds boomy/harsh/dull/thin/buried/lacks-punch. The per-song hands-on path. NOT the batch pre-video gate (master-tracklist); NOT music-prompt authoring (craft-music-prompt).
 ---
 
 # Master a song (by ear, the channel way)

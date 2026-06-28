@@ -1,6 +1,6 @@
 ---
 name: animate-character
-description: Turn a STILL image of a recurring character girl (e.g. Mira) into a short, clean, in-character anime animation clip via animate_cover.py (Wan 2.2 TI2V-5B). Use when the user wants to animate a character photo/selfie/pose into a Short/loop — needs an input image AND the character's personality. Covers prompt-building (personality-aligned), the proven render settings, how much movement to ask for, and what a good result looks like. NOT for plain cover-frame "alive cover" (create-cover-animation), and NOT just the prompt text (craft-motion-prompt).
+description: Animate a still of a character girl (e.g. Mira) into a short in-character anime clip (animate_cover.py, Wan 2.2 TI2V-5B). Use to animate a character photo/selfie/pose into a Short/loop. NOT the cover-frame "alive cover" (create-cover-animation); NOT just the prompt text (craft-motion-prompt).
 ---
 
 # Animate a character from a still image

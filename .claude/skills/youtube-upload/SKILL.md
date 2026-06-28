@@ -1,6 +1,6 @@
 ---
 name: youtube-upload
-description: Upload any video to YouTube via the Data API v3 (src/music_channel/youtube_upload.py) — both full mix videos AND vertical Shorts — defaulting to private. Use when the user asks to upload/publish a finished video or Short to YouTube, or to set up the one-time Google Cloud OAuth credentials. For writing a Short's in-character caption first, see caption-character-short; for a full mix's title/description, see youtube-metadata.
+description: Upload any video to YouTube via Data API v3 (youtube_upload.py) — full mixes AND vertical Shorts, default private. Use to publish a finished video/Short, or set up the one-time Google OAuth credentials. Caption a Short first via caption-character-short; full-mix title/description via youtube-metadata.
 ---
 
 # Upload a video to YouTube (full mixes + Shorts)

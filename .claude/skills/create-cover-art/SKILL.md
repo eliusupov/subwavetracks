@@ -1,6 +1,6 @@
 ---
 name: create-cover-art
-description: Generate the looping background image for a mix video — either a plain AI still (art.py) or the retro 90s/80s box-art frame with embedded tracklist (cover_art.py). Use when the user asks for video cover art, album/box art, a thumbnail-style background, or to compile a new mix video and needs an image first.
+description: Generate the looping background image for a mix video — a plain AI still (art.py) or the retro 80s/90s box-art frame with embedded tracklist (cover_art.py). Use for video cover art, album/box art, or a thumbnail-style background.
 ---
 
 # Create cover art for a mix video
