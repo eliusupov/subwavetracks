@@ -35,7 +35,7 @@ from music_channel import cache_env  # noqa: F401  pins HF cache to NVMe (import
 from music_channel import art
 from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
 
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageFilter
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 FONT_DISPLAY = ASSETS / "Audiowide-Regular.ttf"   # big rotated title (boxart) / chrome numerals (vaporwave)
@@ -45,6 +45,9 @@ FONT_MONO = ASSETS / "ShareTechMono-Regular.ttf"  # tagline / catalog code
 # vaporwave faces (selected to fit the genre — neon-tube logo + CRT-terminal body)
 FONT_NEON = ASSETS / "Monoton-Regular.ttf"        # neon-tube brand wordmark (vaporwave hero)
 FONT_TERM = ASSETS / "VT323-Regular.ttf"          # CRT-terminal tagline / tracklist / catalog
+# Windows-98 chrome fonts (this project is Windows-only; Tahoma ships with the OS).
+WIN_FONTS = Path(r"C:\Windows\Fonts")
+F_UI, F_UIB = WIN_FONTS / "tahoma.ttf", WIN_FONTS / "tahomabd.ttf"
 
 # ---- fixed template identity — edit these to rebrand; not exposed as flags ----
 BRAND_NAME = "SUB WAVE TRACKS"  # @subwavetracks — the channel handle/name
@@ -239,6 +242,7 @@ VAPOR_NEGATIVE_ADD = (
 STYLE_PROMPTS = {
     "boxart": (RETRO_STYLE, RETRO_NEGATIVE_ADD),
     "vaporwave": (VAPOR_STYLE, VAPOR_NEGATIVE_ADD),
+    "win98": ("", ""),  # the frame is genre-neutral chrome; normally fed a rendered girl via --art
 }
 
 
@@ -768,8 +772,354 @@ def compose_frame_vaporwave(art_path: Path, volume: int, title: str, tracks: lis
     return out
 
 
+# ----------------------------------------------------------------------------- #
+#  Windows-98 frame: the cover styled as a retro OS media-player window           #
+#  (girl picture box left + listbox tracklist right + title bar/menu/status/      #
+#  taskbar), accent ADAPTED from the art. Three --flair tiers: clean / flashy /   #
+#  thumb. All literals are tuned for the 4K canvas (RENDER_SCALE=2).              #
+# ----------------------------------------------------------------------------- #
+def blend(a: tuple, b: tuple, t: float) -> tuple:
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def _win98_doms(art_path: Path, n: int = 2) -> list:
+    """Top-n vivid, hue-separated dominant colors from the art (drives the adaptive accent).
+    ponytail: same quantize pattern as palette_from_image / vapor_palette_from_image, kept
+    separate (those return role-palettes, this returns raw dominants)."""
+    img = Image.open(art_path).convert("RGB")
+    img.thumbnail((200, 200))
+    quant = img.quantize(colors=8, method=Image.Quantize.MEDIANCUT)
+    flat = quant.getpalette()
+    cand = []
+    for count, idx in quant.getcolors() or []:
+        r, g, b = flat[idx * 3:idx * 3 + 3]
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        cand.append((count, (r, g, b), h, s, v))
+    vivid = [c for c in cand if c[3] >= 0.25 and 0.2 <= c[4] <= 0.98] or cand
+    vivid.sort(key=lambda c: -(c[0] * (0.3 + c[3])))
+    chosen: list = []
+    for c in vivid:
+        if all(_hue_dist(c[2], o[2]) > 0.12 for o in chosen):
+            chosen.append(c)
+        if len(chosen) == n:
+            break
+    while len(chosen) < n and vivid:
+        chosen.append(vivid[len(chosen) % len(vivid)])
+    return [c[1] for c in chosen] or [(60, 160, 220), (220, 90, 160)]
+
+
+def _win98_autopick(art_path: Path) -> tuple[str, str]:
+    """Pick the win98 preset that best fits the art (the two the user keeps): bright/soft art ->
+    light 'fixed' (classic + clean); dark OR very vivid art -> dark 'thumb' (bios + thumb), whose
+    dark chrome harmonizes and whose color punch lifts a dim image."""
+    img = Image.open(art_path).convert("RGB")
+    img.thumbnail((160, 160))
+    px = list(img.getdata())
+    n = max(len(px), 1)
+    luma = sum(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in px) / n
+    sat = sum((max(p) - min(p)) / 255 for p in px) / n
+    preset = ("bios", "thumb") if (luma < 138 or sat >= 0.42) else ("classic", "clean")
+    print(f"win98 auto-pick: {preset[1]} ({preset[0]})  [luma={luma:.0f} sat={sat:.2f}]")
+    return preset
+
+
+def _bevel(d, box, raised, hi, lt, sh, dk, t=5):
+    """Win98 double-line 3D edge. raised: hi/lt top-left, sh/dk bottom-right (sunken inverts)."""
+    x0, y0, x1, y1 = box
+    o_tl, i_tl, i_br, o_br = (hi, lt, sh, dk) if raised else (dk, sh, lt, hi)
+    for k in range(t):
+        d.line([(x0 + k, y0 + k), (x1 - k, y0 + k)], fill=o_tl)
+        d.line([(x0 + k, y0 + k), (x0 + k, y1 - k)], fill=o_tl)
+        d.line([(x1 - k, y0 + k), (x1 - k, y1 - k)], fill=o_br)
+        d.line([(x0 + k, y1 - k), (x1 - k, y1 - k)], fill=o_br)
+    for k in range(t, 2 * t):
+        d.line([(x0 + k, y0 + k), (x1 - k, y0 + k)], fill=i_tl)
+        d.line([(x0 + k, y0 + k), (x0 + k, y1 - k)], fill=i_tl)
+        d.line([(x1 - k, y0 + k), (x1 - k, y1 - k)], fill=i_br)
+        d.line([(x0 + k, y1 - k), (x1 - k, y1 - k)], fill=i_br)
+
+
+def _ctrl_button(d, box, glyph, th):
+    """Title-bar window control (minimize / maximize / close), drawn shapes."""
+    d.rectangle(box, fill=th["face"])
+    _bevel(d, box, True, th["hi"], th["lt"], th["sh"], th["dk"], t=4)
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    w = (x1 - x0) // 5
+    ink = th["ink"]
+    if glyph == "min":
+        d.rectangle((cx - w, cy + w - 8, cx + w, cy + w), fill=ink)
+    elif glyph == "max":
+        d.rectangle((cx - w, cy - w, cx + w, cy + w), outline=ink, width=4)
+        d.rectangle((cx - w, cy - w, cx + w, cy - w + 8), fill=ink)
+    elif glyph == "x":
+        d.line((cx - w, cy - w, cx + w, cy + w), fill=ink, width=6)
+        d.line((cx - w, cy + w, cx + w, cy - w), fill=ink, width=6)
+
+
+def _scroll_tri(d, box, dirn, color):
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    s = (x1 - x0) // 4
+    pts = {"up": [(cx, cy - s), (cx - s, cy + s), (cx + s, cy + s)],
+           "dn": [(cx, cy + s), (cx - s, cy - s), (cx + s, cy - s)]}[dirn]
+    d.polygon(pts, fill=color)
+
+
+# system-tray glyphs (original, drawn — no real MS/vendor icons)
+def _ic_speaker(d, cx, cy, col, s=24):
+    d.rectangle((cx - s, cy - s // 3, cx - s // 3, cy + s // 3), fill=col)
+    d.polygon([(cx - s // 3, cy - s // 3), (cx - s // 3, cy + s // 3),
+               (cx + s // 5, cy + s // 2), (cx + s // 5, cy - s // 2)], fill=col)
+    d.arc((cx, cy - s // 2, cx + s, cy + s // 2), -60, 60, fill=col, width=3)
+    d.arc((cx + 4, cy - s, cx + s + s // 2, cy + s), -55, 55, fill=col, width=3)
+
+
+def _ic_net(d, cx, cy, col, s=22):
+    d.rectangle((cx - s, cy - 2, cx, cy + s // 2), outline=col, width=3)
+    d.rectangle((cx - 4, cy - s // 2, cx + s, cy + 4), outline=col, width=3)
+
+
+def _ic_eq(d, cx, cy, col, s=22):
+    for i, hh in enumerate([s, int(s * 0.55), int(s * 0.85), int(s * 0.4)]):
+        x = cx - s + i * (s // 2 + 2)
+        d.rectangle((x, cy + s // 2 - hh, x + s // 4, cy + s // 2), fill=col)
+
+
+def _fit_image(img, w, h):
+    """Crop-fit `img` to w x h, biasing the crop upward to keep faces."""
+    iw, ih = img.size
+    tar, ar = w / h, iw / ih
+    if ar > tar:
+        nw = round(ih * tar)
+        img = img.crop(((iw - nw) // 2, 0, (iw - nw) // 2 + nw, ih))
+    else:
+        nh = round(iw / tar)
+        top = max(0, (ih - nh) // 3)
+        img = img.crop((0, top, iw, top + nh))
+    return img.resize((w, h), Image.Resampling.LANCZOS)
+
+
+def _scanlines(canvas, gap=4, alpha=42):
+    ov = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    for y in range(0, canvas.size[1], gap):
+        d.line([(0, y), (canvas.size[0], y)], fill=(0, 0, 0, alpha), width=1)
+    canvas.alpha_composite(ov)
+
+
+WIN98_THEMES = {
+    "classic": dict(  # authentic grey Win98, teal desktop
+        face=(195, 195, 188), hi=(255, 255, 255), lt=(223, 223, 216), sh=(128, 128, 128),
+        dk=(0, 0, 0), ink=(10, 10, 10), desktop=("solid", (0, 128, 128)),
+        tb_base=((0, 0, 128), (16, 132, 208)), tb_tint=0.35, tb_text=(255, 255, 255),
+        list_bg=(255, 255, 255), list_ink=(20, 20, 20),
+    ),
+    "bios": dict(  # dark BIOS / memory-card, neon on near-black
+        face=(46, 48, 58), hi=(96, 100, 116), lt=(66, 68, 80), sh=(24, 25, 32),
+        dk=(0, 0, 0), ink=(225, 230, 240), desktop=("grid", (8, 9, 16)),
+        tb_base=((10, 14, 34), (16, 60, 110)), tb_tint=0.55, tb_text=(235, 240, 250),
+        list_bg=(14, 16, 24), list_ink=(210, 218, 232),
+    ),
+}
+
+
+def _win98_desktop(kind, val, accent):
+    c = Image.new("RGB", (CANVAS_W, CANVAS_H))
+    c.paste(val, (0, 0, CANVAS_W, CANVAS_H))
+    if kind == "grid":
+        d = ImageDraw.Draw(c)
+        hor = int(CANVAS_H * 0.62)
+        for x in range(-CANVAS_W, 2 * CANVAS_W, 150):
+            d.line([(CANVAS_W // 2, hor), (x, CANVAS_H)], fill=blend(val, accent, 0.4), width=2)
+        y, g = float(hor), 18.0
+        while y < CANVAS_H:
+            d.line([(0, int(y)), (CANVAS_W, int(y))], fill=blend(val, accent, 0.4), width=2)
+            y += g
+            g *= 1.18
+    return c.convert("RGBA")
+
+
+def _win98_flair(canvas, flair, accent, win, pic):
+    """Neon juice over the finished window: outer halo + glowing picture keyline (flashy/thumb)."""
+    if flair == "clean":
+        return
+    glow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.rectangle(win, outline=(*accent, 200), width=16)
+    pe = (pic[0] - 7, pic[1] - 7, pic[2] + 7, pic[3] + 7)  # frame glow OUTSIDE the art, never over her
+    gd.rectangle(pe, outline=(*accent, 220), width=10)
+    canvas.alpha_composite(glow.filter(ImageFilter.GaussianBlur(24)))
+    ImageDraw.Draw(canvas).rectangle(pe, outline=(*accent, 255), width=4)
+
+
+def _win98_thumb(canvas):
+    """Thumbnail crank: global saturation/contrast/brightness punch only — nothing is drawn
+    over the girl's picture (no scrim/title/badge/vignette), so her art stays uncovered."""
+    rgb = canvas.convert("RGB")
+    rgb = ImageEnhance.Color(rgb).enhance(1.32)
+    rgb = ImageEnhance.Contrast(rgb).enhance(1.14)
+    rgb = ImageEnhance.Brightness(rgb).enhance(1.03)
+    return rgb.convert("RGBA")
+
+
+def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Path], out: Path,
+                        palette: dict | None = None, tagline: str = TAGLINE,
+                        *, theme: str = "classic", flair: str = "clean") -> Path:
+    """The cover as a Windows-98 media-player window. `palette` is unused (the accent is derived
+    from the art); `theme` picks the chrome (classic/bios), `flair` the intensity (clean/flashy/thumb)."""
+    W, H = CANVAS_W, CANVAS_H
+    if flair == "auto":  # pick the fits-the-image preset: (classic,clean) or (bios,thumb)
+        theme, flair = _win98_autopick(art_path)
+    th = WIN98_THEMES[theme]
+    doms = _win98_doms(art_path, 2)
+    accent, accent2 = _neonize(doms[0]), _neonize(doms[1])
+    sel = accent
+
+    canvas = _win98_desktop(*th["desktop"], accent)
+    d = ImageDraw.Draw(canvas)
+
+    # ---- window ---- (bottom pulled up to clear the taller taskbar)
+    win = (70, 56, 3770, 2008)
+    d.rectangle(win, fill=th["face"])
+    _bevel(d, win, True, th["hi"], th["lt"], th["sh"], th["dk"], t=6)
+
+    # ---- title bar (image-tinted gradient) ----
+    tb = (win[0] + 12, win[1] + 12, win[2] - 12, win[1] + 128)
+    c0 = blend(th["tb_base"][0], doms[0], th["tb_tint"] * 0.6)
+    c1 = blend(th["tb_base"][1], accent, th["tb_tint"])
+    grad = Image.new("RGB", (tb[2] - tb[0], 1))
+    for x in range(grad.width):
+        grad.putpixel((x, 0), blend(c0, c1, x / grad.width))
+    canvas.paste(grad.resize((tb[2] - tb[0], tb[3] - tb[1])), (tb[0], tb[1]))
+    tmy = (tb[1] + tb[3]) // 2
+    ir = 36  # CD icon, vertically centered
+    ic = (tb[0] + 22, tmy - ir, tb[0] + 22 + 2 * ir, tmy + ir)
+    d.ellipse(ic, fill=accent2, outline=(255, 255, 255), width=4)
+    d.ellipse((ic[0] + 24, ic[1] + 24, ic[2] - 24, ic[3] - 24), fill=th["tb_text"])
+    d.text((tb[0] + 116, tmy), f"{title} — SubWave Player",
+           font=_font(F_UIB, 56), fill=th["tb_text"], anchor="lm")
+    # window controls — Win98 order left->right: minimize, maximize, close (close far right)
+    bs, by0, by1 = 92, tmy - 42, tmy + 42
+    for i, g in enumerate(["x", "max", "min"]):  # i=0 rightmost
+        bx1 = tb[2] - 16 - i * (bs + 8)
+        _ctrl_button(d, (bx1 - bs, by0, bx1, by1), g, th)
+
+    # ---- menu bar ----
+    mb_y = tb[3] + 10
+    mf = _font(F_UI, 40)
+    mx = win[0] + 28
+    for item in ["File", "Edit", "View", "Play", "Help"]:
+        d.text((mx, mb_y + 8), item, font=mf, fill=th["ink"])
+        mx += d.textlength(item, font=mf) + 56
+    d.line((win[0] + 14, mb_y + 64, win[2] - 14, mb_y + 64), fill=th["sh"], width=2)
+    d.line((win[0] + 14, mb_y + 66, win[2] - 14, mb_y + 66), fill=th["hi"], width=2)
+    content_top = mb_y + 80
+
+    # ---- girl picture box (sunken), left ~62% ----
+    pic = (win[0] + 28, content_top, 2470, win[3] - 96)
+    im = _fit_image(Image.open(art_path).convert("RGB"), pic[2] - pic[0] - 16, pic[3] - pic[1] - 16)
+    canvas.paste(im, (pic[0] + 8, pic[1] + 8))
+    _bevel(d, pic, False, th["hi"], th["lt"], th["sh"], th["dk"], t=5)
+
+    # ---- tracklist group, right ----
+    gx0, gx1 = 2510, win[2] - 28
+    d.text((gx0, content_top - 4), f"Playlist — Vol. {volume:02d}", font=_font(F_UIB, 46), fill=th["ink"])
+    lb = (gx0, content_top + 64, gx1, win[3] - 200)
+    d.rectangle(lb, fill=th["list_bg"])
+    _bevel(d, lb, False, th["hi"], th["lt"], th["sh"], th["dk"], t=5)
+    sb_w = 70  # scrollbar
+    sb = (lb[2] - sb_w - 8, lb[1] + 8, lb[2] - 8, lb[3] - 8)
+    d.rectangle(sb, fill=blend(th["face"], th["lt"], 0.5))
+    up = (sb[0], sb[1], sb[2], sb[1] + sb_w)
+    dn = (sb[0], sb[3] - sb_w, sb[2], sb[3])
+    _bevel(d, up, True, th["hi"], th["lt"], th["sh"], th["dk"], t=4); _scroll_tri(d, up, "up", th["ink"])
+    _bevel(d, dn, True, th["hi"], th["lt"], th["sh"], th["dk"], t=4); _scroll_tri(d, dn, "dn", th["ink"])
+    _bevel(d, (sb[0], sb[1] + sb_w + 6, sb[2], sb[1] + sb_w + 6 + 240), True,
+           th["hi"], th["lt"], th["sh"], th["dk"], t=4)
+
+    fp = _ffprobe()
+    titles = [_title(t) for t in tracks]
+    total = sum(_duration(fp, t) for t in tracks) - max(0, len(tracks) - 1) * CROSSFADE_SEC
+    tx0 = lb[0] + 28
+    tw = sb[0] - 24 - tx0
+    rows_top = lb[1] + 22
+    row_h = (lb[3] - 30 - rows_top) // max(len(titles), 12)
+    for i, name in enumerate(titles):
+        ry = rows_top + i * row_h
+        mid = ry + row_h // 2
+        ink = th["list_ink"]
+        if i == 0:  # "now playing" selected row, Win98 navy-selection -> adaptive accent
+            hl = (lb[0] + 8, ry, sb[0] - 8, ry + row_h)
+            if flair != "clean":  # neon bloom behind the selection
+                bloom = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+                ImageDraw.Draw(bloom).rectangle(hl, fill=(*sel, 255))
+                canvas.alpha_composite(bloom.filter(ImageFilter.GaussianBlur(20)))
+                d = ImageDraw.Draw(canvas)
+            d.rectangle(hl, fill=sel)
+            ink = (255, 255, 255)
+        label = f"{i+1:>2}.  {name}"
+        size = _fit_size(label, F_UI, tw, 44, min_size=24)
+        d.text((tx0, mid), label, font=_font(F_UI, size), fill=ink, anchor="lm")
+
+    # runtime readout under the list (sunken mini-panel)
+    rt = (gx0, lb[3] + 16, gx1, win[3] - 96)
+    d.rectangle(rt, fill=th["list_bg"])
+    _bevel(d, rt, False, th["hi"], th["lt"], th["sh"], th["dk"], t=4)
+    rmy = (rt[1] + rt[3]) // 2
+    d.text((rt[0] + 24, rmy), "TOTAL", font=_font(F_UI, 38), fill=th["list_ink"], anchor="lm")
+    d.text((rt[2] - 24, rmy), _fmt(total), font=_font(F_UIB, 58),
+           fill=accent if theme != "classic" else (0, 0, 128), anchor="rm")
+
+    # ---- status bar ----
+    st = (win[0] + 18, win[3] - 80, win[2] - 18, win[3] - 18)
+    panels = [f"Vol. {volume:02d}", f"{len(tracks)} tracks", tagline, "@subwavetracks"]
+    widths = [380, 380, 1500, 9999]
+    px = st[0]
+    for i, (txt, pw) in enumerate(zip(panels, widths)):
+        px1 = min(st[2], px + pw) if i < len(panels) - 1 else st[2]
+        seg = (px, st[1], px1, st[3])
+        _bevel(d, seg, False, th["hi"], th["lt"], th["sh"], th["dk"], t=3)
+        d.text((seg[0] + 18, (seg[1] + seg[3]) // 2), txt, font=_font(F_UI, 34), fill=th["ink"], anchor="lm")
+        px = px1 + 8
+
+    # ---- desktop taskbar (taller; original wordmark, no MS logo) ----
+    task_h, tpad = 124, 16
+    ty = H - task_h
+    d.rectangle((0, ty, W, H), fill=th["face"])
+    _bevel(d, (0, ty, W, H + task_h), True, th["hi"], th["lt"], th["sh"], th["dk"], t=4)
+    start = (tpad, ty + tpad, tpad + 360, H - tpad)
+    smy = (start[1] + start[3]) // 2
+    _bevel(d, start, True, th["hi"], th["lt"], th["sh"], th["dk"], t=4)
+    d.ellipse((start[0] + 20, smy - 24, start[0] + 68, smy + 24), fill=accent2, outline=(255, 255, 255), width=3)
+    d.text((start[0] + 86, smy), "SubWave", font=_font(F_UIB, 46), fill=th["ink"], anchor="lm")
+    # system tray (sunken): volume + network + EQ icons, divider, clock
+    tray = (W - 760, ty + tpad, W - tpad, H - tpad)
+    _bevel(d, tray, False, th["hi"], th["lt"], th["sh"], th["dk"], t=3)
+    cmy = (tray[1] + tray[3]) // 2
+    ix = tray[0] + 56
+    _ic_speaker(d, ix, cmy, th["ink"]); ix += 96
+    _ic_net(d, ix, cmy, th["ink"]); ix += 96
+    _ic_eq(d, ix, cmy, accent2)
+    d.line((tray[2] - 240, tray[1] + 12, tray[2] - 240, tray[3] - 12), fill=th["sh"], width=2)
+    d.line((tray[2] - 238, tray[1] + 12, tray[2] - 238, tray[3] - 12), fill=th["hi"], width=2)
+    d.polygon([(tray[2] - 210, cmy - 14), (tray[2] - 210, cmy + 14), (tray[2] - 184, cmy)], fill=th["ink"])
+    d.text((tray[2] - 24, cmy), "19:98", font=_font(F_UI, 40), fill=th["ink"], anchor="rm")
+
+    _win98_flair(canvas, flair, accent, win, pic)
+    _scanlines(canvas, gap=4, alpha={"clean": 34, "flashy": 46, "thumb": 52}[flair])
+    if flair == "thumb":
+        canvas = _win98_thumb(canvas)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.convert("RGB").save(out)
+    print(f"Wrote {out}")
+    return out
+
+
 # style name -> (compose function) for the dispatcher in main()
-STYLE_COMPOSERS = {"boxart": compose_frame, "vaporwave": compose_frame_vaporwave}
+STYLE_COMPOSERS = {"boxart": compose_frame, "vaporwave": compose_frame_vaporwave,
+                   "win98": compose_frame_win98}
 
 
 def main() -> None:
@@ -783,7 +1133,14 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--engine", choices=sorted(art.ENGINES), default="flux")
     ap.add_argument("--style", choices=sorted(STYLE_COMPOSERS), default="boxart",
-                     help="frame look: 'boxart' (retro VHS mecha-UI) or 'vaporwave' (neon synthwave)")
+                     help="frame look: 'boxart' (retro VHS mecha-UI), 'vaporwave' (neon synthwave), "
+                          "or 'win98' (retro OS media-player window)")
+    ap.add_argument("--flair", choices=["clean", "flashy", "thumb", "auto"], default="clean",
+                     help="--style win98 intensity: clean (faithful), flashy (neon juice), "
+                          "thumb (color-punch, YouTube-thumbnail pop), or auto (pick the fits-the-"
+                          "image preset: classic+clean for bright/soft art, bios+thumb for dark/vivid)")
+    ap.add_argument("--win98-theme", choices=sorted(WIN98_THEMES), default="classic",
+                     help="--style win98 chrome: classic (grey) or bios (dark)")
     ap.add_argument("--vapor-palette", choices=sorted(VAPOR_PALETTES), default="ice",
                      help="base palette for --style vaporwave (default ice); accents still adapt "
                           "to the art unless --static-frame is given")
@@ -808,15 +1165,19 @@ def main() -> None:
         art_png = out.with_name(out.stem + "_art.png")
         generate_art(args.art_prompt, art_png, seed, engine=args.engine,
                      allow_text=args.allow_text, style=args.style)
-    # both styles adapt accents to the art by default; --static-frame pins the chosen base.
+    # boxart/vaporwave adapt accents to the art by default; --static-frame pins the chosen base.
+    extra: dict = {}
     if args.style == "vaporwave":
         base = VAPOR_PALETTES[args.vapor_palette]
         palette = base if args.static_frame else vapor_palette_from_image(art_png, base)
+    elif args.style == "win98":
+        palette = None  # win98 derives its accent from the art directly
+        extra = dict(theme=args.win98_theme, flair=args.flair)
     else:
         palette = STATIC_PALETTE if args.static_frame else None
     STYLE_COMPOSERS[args.style](
         art_png, args.volume, args.title, [Path(t) for t in args.tracks], out,
-        palette=palette, tagline=args.tagline)
+        palette=palette, tagline=args.tagline, **extra)
 
 
 if __name__ == "__main__":

@@ -58,6 +58,52 @@ public `fonts.googleapis.com/css2` API — don't substitute real console/brand
 logos like PlayStation/Namco into the frame; this is an *original* design only
 inspired by that retro box-art layout).
 
+## Frame styles (`--style`)
+
+`cover_art.py` has three frame looks; the still inside adapts its accent/palette to the art in all three:
+
+| `--style` | look | extra flags |
+|---|---|---|
+| `boxart` (default) | retro VHS / mobile-suit-UI cream card | — |
+| `vaporwave` | neon-sunset synthwave (perspective grid, chrome title, CRT tracklist) | `--vapor-palette ice\|aqua\|indigo\|gold\|chrome` |
+| `win98` | the cover styled as a **Windows-98 media-player window** (girl picture box left, listbox tracklist right, title bar / menu / status bar / taskbar with system tray) | `--win98-theme classic\|bios`, `--flair clean\|flashy\|thumb\|auto` |
+
+**win98** is the SUB WAVE original (drawn chrome, no real MS/Sony logos). `--win98-theme`: `classic` (authentic grey, teal desktop) or `bios` (dark, neon-on-near-black). `--flair` is the eye-catch tier:
+- `clean` — faithful, corrected OS chrome (the "fixed" look).
+- `flashy` — + outer window halo, a glowing accent frame **outside** the picture, neon bloom behind the now-playing row.
+- `thumb` — flashy + a global saturation/contrast/brightness punch for YouTube-thumbnail pop.
+- `auto` — pick the **fits-the-image preset** automatically (the two the user keeps): **fixed** = `classic`+`clean` for bright/soft art, **thumb** = `bios`+`thumb` for dark or very vivid art. Heuristic = mean luma (<138 → thumb) or mean saturation (≥0.42 → thumb); else fixed. `--flair auto` overrides `--win98-theme`. This is what the pipeline uses (`run_full_flow.py --cover-style win98`).
+
+**Hard rule:** nothing is ever drawn ON TOP of the girl's picture — no title/badge/scrim/vignette over her art (user, 2026-06-28; see the `dont-cover-the-cover-girl` memory). The frame glow sits outside the picture box; eye-catch comes from chrome glows + color punch, never from covering her.
+
+The win98 frame normally takes a pre-rendered character still via `--art` (e.g. a girl rendered with `gen_image.py --character`); `--art-prompt` works too but appends no genre style (the chrome is genre-neutral). Uses Tahoma (ships with Windows) + VT323.
+
+## win98 cover for a DnB or vaporwave volume
+
+The win98 frame is genre-neutral chrome — it works for **drum & bass and vaporwave** alike (the only difference is the girl art you feed it). Two ways:
+
+**A) Through the pipeline (recommended)** — `run_full_flow.py` builds the cover for you; just pass `--cover-style win98` and it auto-picks fixed vs thumb from the cover image:
+```bash
+PY=D:/ai-music/.venv/Scripts/python.exe
+# vaporwave volume
+$PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 5 --cover-style win98
+# drum & bass volume (same flag)
+$PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 6 --cover-style win98 --character mira
+```
+
+**B) Direct `cover_art.py`** — render the cover yourself (auto-pick, or force a preset):
+```bash
+GIRL=output/<ts>/cover/<chosen_girl>.png            # a rendered character still
+TRACKS="output/<ts>/tracklist/01 ...wav output/<ts>/tracklist/02 ...wav ..."   # final play order
+# auto-pick the fitting preset
+$PY src/music_channel/cover_art.py --style win98 --flair auto \
+    --art "$GIRL" --title "<Mix Name>" --volume 5 \
+    --tagline "MIRA SOUND SERIES" --out output/<ts>/videos/vol5_cover.png $TRACKS
+# force the FIXED look:   --win98-theme classic --flair clean
+# force the THUMB look:   --win98-theme bios    --flair thumb
+```
+DnB volumes still default to the `boxart` frame unless you pass `--cover-style win98`; vaporwave volumes should use `--cover-style win98`. Convention: set `--tagline "<GIRL> SOUND SERIES"` when a cover girl fronts the volume.
+
 ## Run it
 
 ```bash

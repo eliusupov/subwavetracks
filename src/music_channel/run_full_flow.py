@@ -151,8 +151,11 @@ def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
     mix_name = pick_title(volume)   # the "mix name" — shared by the cover's big title and the YT title
 
     emit("=== compose adaptive cover frame ===")
+    # win98 covers auto-pick the fits-the-image preset (classic+clean vs bios+thumb).
+    style = params.get("cover_style", "boxart")
+    style_args = ["--style", style] + (["--flair", "auto"] if style == "win98" else [])
     r = _run([PYTHON, "src/music_channel/cover_art.py", "--art", str(candidate),
-              "--title", mix_name, "--volume", str(volume),
+              "--title", mix_name, "--volume", str(volume), *style_args,
               "--out", str(frame), *named], emit, timeout=900)
     if r.returncode != 0 or not frame.exists():
         emit("FAILED: cover frame")
@@ -383,6 +386,7 @@ def dispatch(args) -> None:
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
               "no_upload": args.no_upload, "reuse_report": args.reuse_report,
               "cover_strength": args.cover_strength, "character": args.character,
+              "cover_style": args.cover_style,
               "out_dir": str(out_dir.resolve()), "task_name": task_name,
               "log": str(log_path), "restore_models": loaded_models()}
     params_path.write_text(json.dumps(params), encoding="utf-8")
@@ -475,6 +479,7 @@ def run_foreground(args) -> None:
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
               "no_upload": args.no_upload, "reuse_report": args.reuse_report,
               "cover_strength": args.cover_strength, "character": args.character,
+              "cover_style": args.cover_style,
               "out_dir": str(out_dir.resolve()), "task_name": None,
               "log": str(LOG_DIR / f"FullFlow_fg_{ts}.log"), "restore_models": loaded_models()}
     params_path = LOG_DIR / f"FullFlow_fg_{ts}.json"
@@ -511,6 +516,11 @@ def main() -> None:
     ap.add_argument("--character", default=None,
                     help="featured cover girl (e.g. 'mira') — the girls are the brand: her personal "
                          "hashtags (#mira #mirasmix) lead the video's tags. See characters/<name>.md")
+    ap.add_argument("--cover-style", dest="cover_style", default="boxart",
+                    choices=["boxart", "vaporwave", "win98"],
+                    help="cover frame look (cover_art.py --style). 'win98' auto-picks the "
+                         "fits-the-image preset (classic+clean vs bios+thumb). Use for vaporwave "
+                         "and DnB volumes that want the retro-OS cover.")
     ap.add_argument("--params-file", help="internal: invoked by the scheduled task")
     args = ap.parse_args()
 

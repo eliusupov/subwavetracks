@@ -107,6 +107,10 @@ preprocess → train (~1 hr) → wire LoRA → validate. First genre: **vaporwav
 ### Image / cover — `art.py`, `cover_art.py`, `auto_cover.py` (`.venv`)
 Skills: **`generate-image`**, **`create-cover-art`**, **`character-scenarios`**, **`craft-image-prompt`**.
 Always dispatch through `gen_image.py`. **Detail → `docs/ENGINE_NOTES.md`.**
+- **Cover frame styles** (`cover_art.py --style`): `boxart` (default), `vaporwave`, `win98` (retro-OS
+  media-player window). `run_full_flow.py --cover-style win98` auto-picks the fits-the-image preset
+  (fixed = classic+clean / thumb = bios+thumb); works for DnB + vaporwave. **NEVER overlay anything on
+  the cover girl's image** (she's the brand). See **`create-cover-art`** skill.
 
 ### Full-flow — `run_full_flow.py`, skill **`full-flow`**
 ```bash
