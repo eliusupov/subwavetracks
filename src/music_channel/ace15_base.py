@@ -144,7 +144,8 @@ def generate_one_base(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *
         vocal_language=lang, duration=duration, lm_negative_prompt=neg_prompt,
         inference_steps=STEPS, guidance_scale=GUIDANCE, use_adg=ADG,
         cfg_interval_start=0.0, cfg_interval_end=1.0, shift=SHIFT, infer_method="ode",
-        seed=seed, **(_dcw_kwargs(thinking=thinking) if DCW_ON else dict(dcw_enabled=False)),
+        seed=seed, enable_normalization=False,   # raw level — only mastering alters volume
+        **(_dcw_kwargs(thinking=thinking) if DCW_ON else dict(dcw_enabled=False)),
     )
     config = GenerationConfig(batch_size=1, audio_format="flac")  # FLAC = lossless + lighter than WAV
     result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))

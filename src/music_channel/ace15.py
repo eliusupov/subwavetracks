@@ -261,6 +261,7 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
             vocal_language=lang, lm_negative_prompt=neg_prompt,
             inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed,
             infer_method="ode",
+            enable_normalization=False,   # raw level — only mastering alters volume
             **_dcw_kwargs(thinking=False),
         )
     else:
@@ -280,6 +281,8 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
             inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed,
             infer_method="ode", lm_temperature=LM_TEMPERATURE,
             use_cot_caption=USE_COT_CAPTION,   # False = DiT gets our caption verbatim (see note above)
+            enable_normalization=False,   # raw level: ACE's default -1 dBFS peak-normalize is OFF;
+                                          # ALL volume/loudness comes from the mastering stage only
             **_dcw_kwargs(thinking=True),
         )
     config = GenerationConfig(batch_size=1, audio_format="flac")  # FLAC = lossless + lighter/faster than WAV
