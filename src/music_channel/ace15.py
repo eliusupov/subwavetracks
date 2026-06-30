@@ -54,8 +54,9 @@ STEPS = 20                            # turbo documented max (1–20); distilled
                                        # add refinement — ODE solver is iterative so steps > 8 work;
                                        # no hard clamp in inference.py (verified). Use --steps 8 to
                                        # revert to the distillation sweet-spot if quality regresses.
-GUIDANCE = 1.0                        # DiT CFG is turbo-IGNORED (inference.py docstring: "Only
-                                       # support for non-turbo model"), so it stays 1.0 on turbo.
+GUIDANCE = 7.0                        # DiT CFG is turbo-IGNORED (inference.py docstring: "Only
+                                       # support for non-turbo model") so this is a no-op on turbo;
+                                       # set to the UI default 7.0 anyway (user 2026-07-01).
 # The EFFECTIVE CFG on turbo is the 5Hz LM's OWN CFG (lm_cfg_scale): it runs whenever thinking=True
 # and steers the LM's planning via lm_negative_prompt (the DiT's guidance_scale never fires on turbo).
 # So "use cfg=3 + negative on turbo" (user 2026-06-26) = raise THIS from its 2.0 default to 3.0.
@@ -67,12 +68,12 @@ LM_CFG_SCALE = 3.0                     # 5Hz-LM CFG; stronger negative-prompt st
 # this addresses it at the source).
 SHIFT = 3.0
 # LM temperature for text2music — lower = more faithful caption execution (tighter genre
-# consistency). 0.85 is the model default; 0.7 tightens without collapsing variation on the base
-# DiT. With a style LoRA loaded the LM must execute the TRAINED sound near-literally, so we drop to
-# 0.1 (user, 2026-06-26). main() picks the value off the resolved LoRA state; --no-lora keeps 0.7.
-LM_TEMPERATURE_BASE = 0.7
-LM_TEMPERATURE_LORA = 0.1
-LM_TEMPERATURE = LM_TEMPERATURE_BASE   # live value generate_one reads; main() may drop it to _LORA
+# consistency), higher = more natural/varied LM planning. 0.85 is the model/UI default; we dropped to
+# 0.1-with-LoRA, which made the LM stiff. Unified to 0.4 (user 2026-07-01) — a middle ground that
+# keeps genre fidelity without collapsing musicality. A profile's own `lm_temperature` or
+# --lm-temperature still overrides (precedence in main()).
+LM_TEMPERATURE_DEFAULT = 0.4
+LM_TEMPERATURE = LM_TEMPERATURE_DEFAULT   # live value generate_one reads; main() may override per profile/CLI
 # CoT caption rewrite. ACE's GenerationParams defaults `use_cot_caption=True`, which makes the 5Hz
 # LM PARAPHRASE/expand our caption (Chain-of-Thought) before the DiT ever sees it — UNLESS all four
 # metas (bpm+keyscale+timesig+duration) are pinned, and we deliberately leave KEY free, so the bypass
@@ -100,7 +101,7 @@ BOUND_LENGTH = True
 # run (the orchestrator shells out without flags, so it picks these up); pass --no-lora to
 # disable or --lora/--lora-scale to override. If the adapter dir is absent we warn + skip.
 DEFAULT_LORA = r"D:\ai-music\lora\liquid_dnb\final"
-DEFAULT_LORA_SCALE = 0.403   # unified vocals+instrumentals default (user 2026-06-21)
+DEFAULT_LORA_SCALE = 1.0     # fallback when a profile sets no `lora.scale`; profiles override (user 2026-07-01)
 
 FALLBACK_LYRICS = (
     "[Intro]\n[Verse]\nLate night city glow\nWhispers come and go\n\n"
@@ -342,7 +343,7 @@ def main() -> None:
                          "Sets count = number of files; track i sings file i. The agent-driven "
                          "multi-song vocal path (vs per-song processes that reload every time).")
     ap.add_argument("--lm-temperature", type=float, default=None,
-                    help="Override the 5Hz LM temperature (default: 0.1 with LoRA, 0.7 without). "
+                    help="Override the 5Hz LM temperature (default: 0.4, or the profile's own). "
                          "Lower = tighter caption execution; higher = more variation.")
     ap.add_argument("--lm-cfg", type=float, default=None,
                     help="Override LM_CFG_SCALE (5Hz-LM CFG, default 3.0). Higher = stronger "
@@ -382,13 +383,13 @@ def main() -> None:
         lora_scale = (args.lora_scale if args.lora_scale is not None
                       else prof_lora_scale if prof_lora_scale is not None
                       else DEFAULT_LORA_SCALE)
-    # With a LoRA loaded the LM must execute the trained sound near-literally → 0.1; base DiT → 0.7.
-    # A profile may set its OWN `lm_temperature` (e.g. vaporwave 0.2 — a touch more LM freedom to
-    # fight sameness on an instrumental genre). Precedence: --lm-temperature > profile > lora/base.
+    # Default LM temperature is 0.4 (unified). A profile may set its OWN `lm_temperature` (e.g.
+    # vaporwave 0.2 — a touch more LM freedom to fight sameness on an instrumental genre).
+    # Precedence: --lm-temperature > profile > LM_TEMPERATURE_DEFAULT.
     prof_lm_temp = genres[args.profiles[0]].get("lm_temperature")
     LM_TEMPERATURE = (args.lm_temperature if args.lm_temperature is not None
                       else prof_lm_temp if prof_lm_temp is not None
-                      else LM_TEMPERATURE_LORA if lora_path else LM_TEMPERATURE_BASE)
+                      else LM_TEMPERATURE_DEFAULT)
     # A profile may also set its own `lm_cfg_scale` (the EFFECTIVE turbo CFG — see LM_CFG_SCALE).
     # Precedence: --lm-cfg > profile > module default.
     prof_lm_cfg = genres[args.profiles[0]].get("lm_cfg_scale")
