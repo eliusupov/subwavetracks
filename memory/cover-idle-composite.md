@@ -65,6 +65,10 @@ little layered motions (good videography/choreography with what we have), becaus
 backdrop. Motion subtle→moderate only. **Bad/broken/off-character clip → remake it.** When this is
 automated, the agent reads the still and invents the fitting motions itself.
 
+**Render-time budget (user, 2026-06-29):** the whole idle/cover animation set = **1h TOTAL** of Wan
+render across ALL takes incl. QC fails (~6 clips at ~10 min); 3 Shorts get a separate 2h budget. Size
+motion count × takes × steps to fit. See [[render-time-budget]].
+
 **Scanlines go LAST, after the animation (user, 2026-06-29) — win98/CRT covers:** the CRT scanlines
 `cover_art.py` bakes into the still's picture are for the **static thumbnail only**. In the VIDEO the
 animated window is overlaid ON the picture, so baked scanlines get hidden under the motion AND a fixed

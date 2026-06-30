@@ -77,8 +77,20 @@ stage runs in the SA3 `.venv` (`D:\ai-music\.venv`, has diffusers + Real-ESRGAN)
 Define the girl **before** generating anything — the personality shapes the dataset, so the
 LoRA learns her *vibe*, not just a face.
 
-- **Name** her.
+- **Name** her. **She may have TWO names — a stage/brand name + a real name** (optional but a great
+  device): the stage name is the channel-facing brand (cover tagline, hashtags, the `name` field, the
+  sheet filename), the real name adds backstory/depth and can be the *source* of a core trait. When she
+  has both, the gap *is* a **subtle stage-vs-real contrast** — the difference is her *guard / openness*,
+  NOT a personality flip (keep the temperament constant). (Kira Vale = stage / Nadia = real, Russian.)
 - **Personality:** temperament, energy, default mood, quirks (1 short paragraph).
+- **Origin / nationality & current location:** where she's *from* and where she lives *now*.
+  **Nationality/heritage can be the root of a core trait** (Kira is Russian → her hard, guarded edge);
+  the relocation/émigré distance is good backstory texture. Pick a hometown that fits her. (Mira =
+  American; Kira = St. Petersburg → Brooklyn.)
+- **Food:** her **heritage/home cuisine** (comfort + nostalgia, often a soft-side tell) AND her
+  **adopted/local foods**, derived from origin + personality, plus a small guilty-pleasure soft spot if
+  it fits. Goes in a `### Food` block under Pastimes. (Kira: babushka's pelmeni/borscht + American diner
+  food; Mira: cozy homemade / café brunch / baking.)
 - **Genre reason:** *why* she likes / makes mixes in her genre — one short hook consistent with
   her personality. Required: she's the channel's DJ for a sound, so the sheet must answer "why
   this genre?". Any reason works (secret, backstory, mood, habit) as long as it's plausible and

@@ -7,6 +7,11 @@ metadata:
   originSessionId: b0d3b848-297a-4815-b5e8-fc427716fce7
 ---
 
+**Superseded as the flow default (2026-06-29):** `run_full_flow.py` no longer frames covers — it
+defaults to `--cover-style plain` (full girl image, no chrome) / `crt` (full image + CRT scanlines).
+Everything below is the **manual-only** win98 player frame (`cover_art.py --style win98`), kept for
+when a framed playlist cover is wanted. See [[vaporwave-volume-flow-locked]].
+
 The win98 "SubWave Player" cover (the vaporwave default frame) has a playlist whose
 **selected/blue row must track the currently-playing song** and advance row-by-row at each track
 boundary as the mix plays — like a real media player's now-playing row (user, 2026-06-28). Reference

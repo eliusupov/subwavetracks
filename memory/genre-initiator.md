@@ -12,6 +12,17 @@ trained LoRA** (the part that made DnB land). Triggered by the **`new-genre` ski
 **`genre-initiator` agent** for the long unattended LoRA build); full process in
 `genre-initiator/NEW_GENRE_PLAYBOOK.md` (8 stages).
 
+**2026-06-30 — genre creator now MANDATES researching + filling BPM, KEY, and LYRIC FLAVOUR.** Stage 0
+RESEARCH must look up the genre's REAL conventions and fill them (don't default): canonical BPM; the
+genre's actual KEY/scale/mode standards (DnB minor; melodic techno minor/modal-often-free; city-pop
+jazzy maj7/9th) → pinned/pooled `vocal.keyscale` for singing genres OR free + chord-text `key_pool` for
+modal/instrumental; and the LYRIC FLAVOUR — author `lyrics/genres/<genre>.md` + distil to
+`vocal.lyric_style` (+ a `vocal.voice` SOUND profile, no artist names). Stage 2 has a MANDATORY checklist
+(BPM gotcha: `bpm_pool` overrides `bpm_range`, forks override the pool) + an OPTIONAL per-flavour pairing
+block (`ace_style_pool` + parallel `ace_keyscale_pools`/`ace_voice_pools`/`ace_bpm_pools`, `ace_flavour_lock`).
+Template `genre_profile.template.yaml` carries stubs for all of it. See [[ace-caption-anti-sameness-pools]],
+[[lyrics-diversity]].
+
 **Decisions locked (user):** per-profile LoRA (each `config/genres/<genre>.yaml` carries a
 `lora: {path, scale}` block; `profiles.lora_for` → `ace15.py` resolves it, falling back to the
 old hardcoded `DEFAULT_LORA`; liquid_dnb got an explicit block so behavior is unchanged) +
@@ -78,9 +89,9 @@ lyric character/subject world from research). Wired via `ace15.write_lyrics`,
 display_name). Defaults = liquid DnB so existing behavior is unchanged. So a singing genre MUST set
 `vocal.lyric_style` or its lyrics/titles come out as DnB.
 
-**Vaporwave ships 3 profiles (user): `vaporwave` + `vaporwave_mallsoft` = INSTRUMENTAL-only
-(`vocal: {instrumental: true}`), `vaporwave_citypop` = VOCAL-capable** (overrides with `voice` +
-`lyric_style`; city pop is the vocal-bearing strain). LoRA dataset still includes the 6 vocal
+**Rebranded to City Pop (2026-06-29): ships 2 profiles — `citypop` (base, VOCAL-capable, overrides
+`voice` + `lyric_style`) + `citypop_mallsoft` (diegetic mall-PA). The old base `vaporwave` profile was
+DROPPED (drifted to noise).** LoRA dataset still includes the 6 vocal
 source tracks so the adapter can sing for citypop. (`vaporwave_slushwave` was made then dropped to
 hit the 2+1 count.)
 

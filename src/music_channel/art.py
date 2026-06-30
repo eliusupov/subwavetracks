@@ -131,6 +131,11 @@ NEGATIVE_TEXT = "text, watermark, logo, signature"
 NEGATIVE_CORE = "blurry, lowres, jpeg artifacts, deformed, ugly, oversaturated, frame, border"
 NEGATIVE = f"{NEGATIVE_TEXT}, {NEGATIVE_CORE}"
 NEGATIVE_SDXL = f"{NEGATIVE_CORE}, {SDXL_NEGATIVE_EXTRA}"
+# Forced on EVERY wai/character render: the non-negotiable age-SAFETY default for ALL profiles
+# (user 2026-06-29) -- `child, loli`. `nsfw` is NOT forced here (the user passes it per-render via
+# --negative when wanted; SFW/dataset renders do). Minimal so per-character + quality negatives fit
+# under CLIP's 77-token cap; closed-clothing positives carry the rest.
+NEGATIVE_SFW = "child, loli"
 
 
 def _load_upscaler(device: str = "cuda", model: str | None = None):
@@ -442,6 +447,23 @@ def _clip_token_count(pipe, text: str) -> int:
 CLIP_LIMIT = 77  # CLIP ViT-L hard token limit (BOS + content + EOS = 77; content = 75)
 
 
+def _fit_negative(pipe, text: str) -> str:
+    """Dedupe a comma-joined negative and TRIM it to fit CLIP's 77-token cap. SDXL/CLIP
+    hard-truncates a longer negative at 77 (the 'indices > 77' warning) -- which silently drops
+    whatever falls past the limit. We order highest-priority terms FIRST (forced SFW/safety, then
+    the per-character/user negatives) and drop low-priority TAIL terms (generic quality) until it
+    fits, so safety always survives and nothing truncates mid-render."""
+    seen, terms = set(), []
+    for t in (x.strip() for x in text.split(",")):
+        k = t.lower()
+        if t and k not in seen:
+            seen.add(k)
+            terms.append(t)
+    while terms and _clip_token_count(pipe, ", ".join(terms)) > CLIP_LIMIT - 2:  # leave room for BOS/EOS
+        terms.pop()
+    return ", ".join(terms)
+
+
 def _run_anime(pipe, prompt: str, seed: int, width: int, height: int, negative: str):
     """Generate from the anime SDXL fine-tune (wai). Prepends quality boosters and merges negatives."""
     import torch
@@ -452,7 +474,9 @@ def _run_anime(pipe, prompt: str, seed: int, width: int, height: int, negative: 
         print(f"[art][wai] WARNING: {n} tokens > CLIP limit {CLIP_LIMIT} — {n - CLIP_LIMIT} tokens truncated (tail of prompt lost)")
     else:
         print(f"[art][wai] prompt: {n}/{CLIP_LIMIT} tokens")
-    full_negative = NEGATIVE_SDXL if negative == NEGATIVE else f"{negative}, {SDXL_NEGATIVE_EXTRA}"
+    # SFW/safety leads (never trimmed), then the per-character/user negatives; deduped + capped to 77.
+    full_negative = _fit_negative(pipe, f"{NEGATIVE_SFW}, {negative}")
+    print(f"[art][wai] negative: {_clip_token_count(pipe, full_negative)}/{CLIP_LIMIT} tokens")
     return pipe(
         prompt=full_prompt, negative_prompt=full_negative,
         width=width, height=height,
@@ -481,7 +505,7 @@ def _run_anime_hires(pipe, image, prompt: str, seed: int, width: int, height: in
     gen = torch.Generator(device="cuda").manual_seed(seed)
     init = image.resize((width, height), Image.LANCZOS)
     full_prompt = f"masterpiece, best quality, very aesthetic, absurdres, {prompt}"
-    full_negative = NEGATIVE_SDXL if negative == NEGATIVE else f"{negative}, {SDXL_NEGATIVE_EXTRA}"
+    full_negative = _fit_negative(pipe, f"{NEGATIVE_SFW}, {negative}")
     print(f"[art][wai] hires-fix img2img {width}x{height} strength {strength}")
     return pipe(
         prompt=full_prompt, negative_prompt=full_negative, image=init, strength=strength,
@@ -751,6 +775,11 @@ def main() -> None:
                           "scene. Tags are pulled live from her characters/<name>.md profile "
                           "(single source of truth). The standard way to render a channel girl "
                           "in-character (e.g. --character mira)")
+    ap.add_argument("--persona",
+                     help="which persona preset of a --character to use (default = her base/stage "
+                          "preset). Swaps her image_tags + image_negatives + name to the persona "
+                          "variant in her sheet, e.g. --character kira --persona nadia (her real, "
+                          "reserved, at-home self vs. the stage Kira). Same face/LoRA either way")
     ap.add_argument("--init-image",
                      help="img2img: refine this existing image instead of generating from "
                           "scratch (flux-only). One init image; use --count N (or repeat "
@@ -831,7 +860,17 @@ def main() -> None:
     if out_res and args.init_image:
         ap.error("--out-res does not apply to img2img (--init-image)")
 
+    char_neg = ""   # a --character's standing negative defaults (folded into the negative below)
+    if args.persona and not args.character:
+        print("[art] note: --persona ignored without --character")
     if args.character:
+        persona = args.persona or ""
+        if persona and persona not in characters.personas(args.character):
+            print(f"[art] note: --persona {persona} not defined for {args.character}; "
+                  f"using her base (stage) preset")
+            persona = ""
+        elif persona:
+            print(f"[art] --persona {persona}: {args.character}'s {persona} preset (tags + negatives)")
         # The girl is the brand: load her actual identity, not just her words. If her sheet carries
         # a render recipe (lora_path[, lora_scale, cfg, steps]) AND we're on the wai engine, attach
         # her LoRA (UNet-only @ her scale) and apply her cfg/steps so --character renders her as
@@ -853,14 +892,18 @@ def main() -> None:
                   f"{args.engine} can't use it; appending her text tags only "
                   f"(use --engine wai to render her identity)")
         # Always append her personality tags too (single source of truth in her sheet).
-        tags = characters.image_tags(args.character)
+        tags = characters.image_tags(args.character, persona)
         if tags:
             args.prompt = [f"{p}, {tags}" for p in args.prompt]
+        # Her standing negative defaults (persona-aware) ride ahead of the engine defaults so they
+        # survive the 77-token CLIP cap (the forced SFW/safety block is prepended later, in _run_anime).
+        char_neg = characters.image_negatives(args.character, persona)
 
     jobs = _build_jobs(args.prompt, args.out, args.seed, args.count)
     negative = NEGATIVE_CORE if args.allow_text else NEGATIVE
-    if args.negative:
-        negative = f"{args.negative}, {negative}"
+    extra_neg = ", ".join(x for x in (args.negative, char_neg) if x)
+    if extra_neg:
+        negative = f"{extra_neg}, {negative}"
 
     if args.init_image:
         # img2img -- one init applied to every job, so the model loads ONCE for all

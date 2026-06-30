@@ -13,7 +13,9 @@ song-derived instead of YAML-sampled. Branch `feat/track-driven-lyrics`.
 - **mood/theme lyric driver GONE.** `profiles.vocal_guideline` deleted. QWOPUS now writes lyrics
   from a CRAFT guideline prompt (`lyrics_llm._variants_system`): show-don't-tell, coherence, sparse
   half-time phrasing, hook discipline, explicit cliché bans (no neon / no rave tropes). The genre's
-  emotional world stays in `lyric_style`. Output contract (`=== TITLES/LONG/SHORT ===`) unchanged.
+  emotional world stays in `lyric_style`. Output contract = `=== TITLES === / === LYRICS ===`
+  (the dual LONG/SHORT arc was dropped 2026-06-30 — the long arc is the single standard; parser
+  still accepts a bare `=== LONG ===` as a legacy alias).
 - **Knowledge base = `lyrics/`** (committed): `LYRIC_CRAFT.md` (generic "under" file), `genres/<g>.md`
   (DnB done), `TRACK_TO_BRIEF.md` (feature→brief mapping, the new core), `GUIDELINE_PROMPT.md` (the
   QWOPUS-facing prompt — re-distill it when a craft/genre rule changes). Skill: **`write-lyrics`**.

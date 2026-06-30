@@ -90,7 +90,7 @@ BAKED_DIR = WORK / "profiles"
 CAND = WORK / "candidates"
 REPORTS = WORK / "reports"
 INPUT_DIR = WORK / "inputs"
-_WROTE = re.compile(r"Wrote (.+\.wav)\s*$")
+_WROTE = re.compile(r"Wrote (.+\.(?:wav|flac))\s*$")  # accept legacy wav + new flac
 
 SILENCE_DB = -45.0
 MIN_SRC_SEC = 20.0
@@ -154,7 +154,7 @@ def resolve_source(url: str | None, input_path: str | None, name: str) -> tuple[
         print(f"[remix] source too short/silent (dur {dur:.1f}s)")
         return None
     INPUT_DIR.mkdir(parents=True, exist_ok=True)
-    slice_path = INPUT_DIR / f"{name}_slice.wav"
+    slice_path = INPUT_DIR / f"{name}_slice.flac"
     sf.write(str(slice_path), y, sr)
     print(f"[remix] analysis slice: {slice_path.name} ({dur:.1f}s); cover ref: full source")
     return slice_path, raw
@@ -248,7 +248,7 @@ def master(raw: Path) -> Path | None:
     """Mastering REMOVED (2026-06-19): keep the raw generator output untouched, just rename
     to the `_master.wav` name downstream naming/scoring expect (YouTube re-normalizes, and
     our master pass was over-processing the sound). The suffix is now a label, not a step."""
-    out = raw.with_name(raw.stem + "_master.wav")
+    out = raw.with_name(raw.stem + "_master.flac")
     raw.replace(out)
     return out
 

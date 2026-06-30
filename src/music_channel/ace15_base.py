@@ -5,7 +5,7 @@ non-distilled XL 4B base DiT (`acestep-v15-xl-base`) with CFG. The SAFE recipe i
 EMPIRICAL, not the doc's "best quality" one:
 
     inference_steps=32, guidance_scale=7.0, use_adg=False, cfg_interval 0.0-1.0,
-    shift=3.0, infer_method="ode", DCW OFF, thinking OFF, audio_format="wav", NO LoRA.
+    shift=3.0, infer_method="ode", DCW OFF, thinking OFF, audio_format="flac", NO LoRA.
     (This mirrors ACE's OWN native base defaults — get_ui_control_config in the UI.)
 
 Why not the doc recipe: the non-distilled base/sft CFG path is FRAGILE and warps to
@@ -49,7 +49,8 @@ from music_channel import lyrics_llm, session
 # Reuse the turbo engine's lyric pre-compute + helpers verbatim (no turbo-global coupling).
 from music_channel.ace15 import FALLBACK_LYRICS, _dcw_kwargs, _select_lyrics, write_lyrics
 from music_channel.profiles import (
-    build_caption, is_instrumental, load_genre, pick_bpm, pick_duration, vocal_keyscale,
+    ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, is_instrumental, load_genre,
+    pick_ace_style, pick_bpm, pick_duration, vocal_keyscale,
 )
 
 LM_MODEL = "acestep-5Hz-lm-1.7B"      # text/lyric-aware 5Hz LM (same as turbo)
@@ -119,16 +120,21 @@ def generate_one_base(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *
     inst = force_instrumental or is_instrumental(genre)
     # Lyrics-derived title candidates (vocal tracks only) — capture before `lyrics` is reassigned.
     title_cands = lyrics.get("titles") if isinstance(lyrics, dict) else None
-    caption = caption_override or build_caption(genre, rng)
-    bpm = pick_bpm(genre, rng)
+    flavour_idx, flavour = pick_ace_style(genre, rng)   # pair the flavour + its key + voice (profiles)
+    flavour_voice = ace_voice_for(genre, flavour_idx, rng)
+    caption = caption_override or build_caption(genre, rng, style_override=flavour,
+                                                voice_override=flavour_voice)
+    bpm = ace_bpm_for(genre, flavour_idx, rng) or pick_bpm(genre, rng)   # BPM paired to the flavour
     lang = "" if inst else (genre.get("vocal") or {}).get("language", "en")
     # CFG is LIVE on the base model, so the genre's real negative_prompt does something here
     # (unlike turbo, which ignores it). Falls back to ACE's sentinel.
     neg_prompt = genre.get("negative_prompt") or "NO USER INPUT"
 
     duration = pick_duration(genre, rng, instrumental=inst)
-    lyrics = _select_lyrics(lyrics, duration)   # long arc for 2:34+, short otherwise
-    keyscale = vocal_keyscale(genre)            # pinned (not "") so vocals stop drifting high/atonal
+    lyrics = _select_lyrics(lyrics)
+    # Key PAIRED to the flavour (ace_keyscale_pools[flavour_idx]); else pinned (not "") so vocals
+    # don't drift high/atonal.
+    keyscale = ace_keyscale_for(genre, flavour_idx, rng) or vocal_keyscale(genre)
     print(f"[ace15_base][seed {seed}] {duration}s {bpm}bpm {keyscale} steps={STEPS} cfg={GUIDANCE} "
           f"adg={ADG} shift={SHIFT}{' [instrumental]' if inst else ''} :: {caption}")
     params = GenerationParams(
@@ -140,13 +146,13 @@ def generate_one_base(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *
         cfg_interval_start=0.0, cfg_interval_end=1.0, shift=SHIFT, infer_method="ode",
         seed=seed, **(_dcw_kwargs(thinking=thinking) if DCW_ON else dict(dcw_enabled=False)),
     )
-    config = GenerationConfig(batch_size=1, audio_format="wav")
+    config = GenerationConfig(batch_size=1, audio_format="flac")  # FLAC = lossless + lighter than WAV
     result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
     if not result.success:
         raise RuntimeError(f"generate failed: {result.status_message}")
 
-    src = Path(result.audios[0]["path"])           # ACE writes a uuid filename
-    dst = out_dir / f"{genre['name']}_{seed}.wav"  # rename to our convention
+    src = Path(result.audios[0]["path"])            # ACE writes a uuid filename
+    dst = out_dir / f"{genre['name']}_{seed}.flac"  # rename to our convention
     src.replace(dst)
     # Drop the lyric-title candidates beside the track so name_tracks can name it after its words.
     if title_cands:

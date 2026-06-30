@@ -1,0 +1,140 @@
+# City Pop — primary profile (the channel genre). Self-contained base; city pop + mallsoft are
+# the two profiles. Rebranded from vaporwave 2026-06-29; the LoRA artifact is still the
+# vaporwave-trained adapter (branding != retraining). ACE-only genre (SA3 unused).
+name: citypop
+display_name: City Pop
+music_prompt: vaporwave, slowed-down chopped-and-screwed 80s and 90s sample-based music (sources slowed
+  20-40% and pitched down for that hazy analog feel), lush chorus-drenched electric pianos and warm analog
+  synth pads, smooth city-pop and smooth-jazz textures, jazzy major-7th, 9th and 11th extended chords,
+  tape warble with wow-and-flutter and vinyl warmth, soft brushed gated-reverb drums and slow laid-back
+  grooves, smooth warm analog synth bass laid-back and rounded, hall and plate reverb with long decay,
+  highs rolled off for a muffled lo-fi sheen, dreamy hazy reverb-soaked atmosphere, hypnotic and repetitive,
+  plunderphonic and surreal, mallsoft nostalgia, Japanese city-pop-leaning vaporwave, brighter and more
+  melodic, warm late-70s/80s city-pop chords, expressive sax and Rhodes leads, gentle funky groove, chorus-soaked
+  guitars, sophisticated jazzy harmony, warm funky slap bass or mellow walking bass restrained and groovy,
+  slowed and tape-warm but songful and uplifting, neon-city nostalgia
+negative_prompt: incoherent music, random unrelated notes, no structure, abrupt cutoff, incomplete arrangement,
+  silence, dead air, stuck loop, repetitive glitch, off-beat, sloppy timing, bad rhythm, out of tune,
+  pitch drift, clipping, distortion, audio artifacts, static, noise floor, muddy mix, poor separation,
+  over-compressed, pumping, thin mix, unbalanced, low fidelity, low quality, amateur recording, harsh,
+  distorted, aggressive, fast tempo, modern EDM drop, thin weak bass, sterile digital brightness, off-key,
+  busy, over-produced, noisy, atonal, dissonant, harsh noise, noise wall, lo-fi mush, formless texture,
+  no melody
+ace_style: bright nostalgic Japanese city-pop, warm melodic and groovy, chorus-soaked and jazzy, slowed
+  and tape-warm but songful and uplifting
+ace_style_pool:
+- an expressive smooth saxophone over a gentle groove, neon-lit and bittersweet, tape-warm
+- warm chorus-soaked Rhodes and funky muted guitar, sophisticated and groovy, slowed city-pop
+- a bright DX7 electric-piano melody, summer-romance warmth, dreamy and uplifting
+- a slowed pitched-down city-pop vocal-sample hook, chopped and reverb-soaked, hazy and longing
+- warm walking bass under shimmering keys, a seaside-highway drive at dusk, nostalgic and smooth
+- a melodic muted-trumpet line, late-70s Tokyo-night glow, intimate and bittersweet
+lm_temperature: 0.4   # user 2026-06-29: default 0.4 (was 0.2). mallsoft inherits.
+vocal:
+  voice: slowed and pitched-down chopped vocal sample, synthed and vocoder-tinged, breathy hazy female
+    voice, drenched in cavernous plate reverb, lo-fi and washed-out
+  mix: the vocal sits low and submerged in the mix, hazy and washed-out, sometimes barely audible — a
+    dreamy textural sample accent woven under the pads, never a clear or forward lead
+  language: en
+  lyric_style: 'City-pop-leaning vaporwave: the voice is a chopped, slowed, reverb-soaked sample-like
+    accent, never wall-to-wall. Write EXTREMELY sparse, repetitive, dreamy hooks in the world of 80s/90s
+    city pop, smooth jazz and R&B: love, longing, neon nights, summer, the seaside highway, faded memory.
+    A few short repeated phrases (loop-like), hazy and abstract, more feeling than story.'
+lora:
+  path: D:\ai-music\lora\vaporwave\final
+  scale: 0.3   # user 2026-06-29: default scale 0.3. Forks (mallsoft) inherit.
+bpm_pool:
+- 70
+- 86
+- 89
+- 89
+- 89
+- 92
+- 92
+- 92
+- 96
+- 112
+- 118
+- 129
+- 136
+- 136
+- 136
+- 152
+- 162
+- 162
+- 162
+bpm_range:
+- 82
+- 162
+key_pool:
+- built on lush major-7th and 9th city-pop chords
+- in a dreamy major key, warm and nostalgic
+- in a wistful minor key, melancholic and hazy
+- with smooth-jazz extended 11th and 13th chords and gentle key changes
+- in a bittersweet Lydian-tinged major, floating
+- with chorus-detuned suspended chords, washed and dreamy
+- in a mellow Dorian groove, soulful and laid-back
+- with a slow ii-V-I jazz turnaround feel
+- borrowing chords from the parallel minor for wistful colour
+lead_pool:
+- led by an expressive smooth saxophone
+- led by a warm chorus-soaked Rhodes
+- led by clean funky chorus guitar licks
+- led by a bright DX7 electric-piano melody
+- led by a melodic muted-trumpet line
+- led by a slowed city-pop vocal-sample hook
+mood_pool:
+- nostalgic and hazy, like a faded VHS memory
+- sunset mallsoft drift, dreamy and slow
+- melancholic and wistful, bittersweet nostalgia
+- late-night infomercial calm, surreal and serene
+- weightless poolside reverie, warm and floating
+- lonely neon-lit cityscape after midnight
+- blissful and woozy, slowed and submerged
+- elevator-muzak ease, smooth and unhurried
+effects_pool:
+- heavy tape warble, wow and flutter pitch drift
+- lush chorus and dimension-style stereo widening
+- long gated-reverb and plate-reverb washes
+- vinyl crackle, tape hiss and cassette warmth
+- slowed and pitched-down sample chops
+- tape-stop and reel-rewind transitions
+- dub-style stereo delay throws on the lead, long feedback trails
+- lo-fi bitcrush and sample-rate reduction haze
+- muffled lowpass filtering, highs rolled off above ~15 kHz
+- slow pitch wobble and detuned chorus drift, woozy and seasick
+prompt_variations:
+- a sophisticated city-pop sax solo over a gentle groove
+- funky muted guitar and Rhodes trading licks
+- a bright key-change lift into the final chorus
+- a slowed pitched-down city-pop vocal hook
+- warm walking-ish bass under shimmering keys
+- a nostalgic neon-drive groove, tape-warm
+length_range_sec:
+- 135
+- 190
+visual_prompt: vaporwave aesthetic, pink and teal neon grid horizon, Roman marble bust, palm trees, retro
+  80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic
+  haze, highly detailed
+visual_negative_prompt: text, watermark, blurry, low quality, harsh, modern
+title_template: '{{ theme }} | City Pop Mix | Vol {{ volume }}'
+moods:
+- Nostalgic
+- Uplifting
+- Sophisticated
+- Warm
+- Dreamy
+themes:
+- Neon Drive
+- Tokyo Night
+- Summer Romance
+- City Lights
+- Seaside Highway
+hashtags:
+- citypop
+- シティポップ
+- aesthetic
+- retro
+- 80s
+- japanesemusic
+- nostalgia

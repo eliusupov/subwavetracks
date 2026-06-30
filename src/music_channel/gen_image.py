@@ -80,7 +80,8 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
              engine: str = "flux", allow_text: bool = False, no_upscale: bool = False,
              init_image: str | None = None, strength: float | None = None,
              upscale_inputs: list[str] | None = None, character: str | None = None,
-             render_res: str | None = None) -> None:
+             render_res: str | None = None, hidiffusion: bool = False,
+             negative: str | None = None, persona: str | None = None) -> None:
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     task_name = f"GenImage_{ts}"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -96,7 +97,8 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
     params = {"jobs": jobs, "task_name": task_name, "log": str(log_path), "engine": engine,
               "allow_text": allow_text, "no_upscale": no_upscale,
               "init_image": str(Path(init_image).resolve()) if init_image else None,
-              "strength": strength, "character": character, "render_res": render_res}
+              "strength": strength, "character": character, "render_res": render_res,
+              "hidiffusion": hidiffusion, "negative": negative, "persona": persona}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
     tr = f'"{PYTHON}" "{SELF}" --params-file "{params_path}"'
@@ -156,6 +158,15 @@ def work(params_file: str) -> None:
             else:
                 emit("=== no LLM currently loaded, skipping unload ===")
 
+            # Full-flow GPU stage: confirm the VRAM is actually free (unload settled, no parallel
+            # job) before art.py loads its model -- wait if not. See cache_env.ensure_gpu_free.
+            emit("=== waiting for GPU to be free ===")
+            try:
+                from music_channel import cache_env
+            except ImportError:
+                import cache_env  # script-dir on sys.path when run directly
+            cache_env.ensure_gpu_free()
+
             # Build ONE art.py call with all jobs - keeps model in GPU memory across images
             if jobs and "input" in jobs[0]:
                 emit(f"=== running Real-ESRGAN upscale-only ({len(jobs)} image(s), MODEL KEPT IN MEMORY) ===")
@@ -176,10 +187,16 @@ def work(params_file: str) -> None:
                 # this loads her LoRA UNet-only at her CFG/steps -- see art.py / characters.py).
                 if params.get("character"):
                     cmd.extend(["--character", params["character"]])
+                if params.get("persona"):
+                    cmd.extend(["--persona", params["persona"]])
                 if params.get("allow_text"):
                     cmd.append("--allow-text")
                 if params.get("no_upscale"):
                     cmd.append("--no-upscale")
+                if params.get("hidiffusion"):
+                    cmd.append("--hidiffusion")
+                if params.get("negative"):
+                    cmd.extend(["--negative", params["negative"]])
                 if params.get("init_image"):
                     cmd.extend(["--init-image", params["init_image"]])
                     if params.get("strength") is not None:
@@ -250,9 +267,18 @@ def main() -> None:
                      help="render a recurring character girl on her locked recipe (passed to "
                           "art.py --character). With --engine wai this loads HER LoRA UNet-only "
                           "at her CFG/steps, so she renders as herself (e.g. --character mira)")
+    ap.add_argument("--persona",
+                     help="a --character's persona preset (passed to art.py --persona), e.g. "
+                          "--character kira --persona nadia for her real/at-home self")
     ap.add_argument("--render-res", metavar="WxH",
-                     help="render at an explicit WIDTHxHEIGHT instead of square (e.g. 832x1216 "
-                          "for a vertical Shorts pool); passed straight to art.py --render-res")
+                     help="render at an explicit WIDTHxHEIGHT instead of square (e.g. 1080x1920 "
+                          "for a vertical Shorts hero); passed straight to art.py --render-res")
+    ap.add_argument("--negative",
+                    help="extra negative-prompt terms, prepended to art.py's default negative "
+                         "(e.g. 'green shirt, green clothes' to fight the bwtgirl green leak)")
+    ap.add_argument("--hidiffusion", action="store_true",
+                     help="single-pass high-res via HiDiffusion RAU-Net (passed to art.py "
+                          "--hidiffusion) -- the standard for 1080-vertical wai heroes/covers")
     ap.add_argument("--upscale-input", action="append",
                      help="upscale-only mode: Real-ESRGAN x4 an already-rendered still, no "
                           "generation. Pairs 1:1 with --out; mutually exclusive with --prompt")
@@ -295,7 +321,8 @@ def main() -> None:
                     seeds.append(None)
         dispatch(prompts, outs, seeds, engine=args.engine, allow_text=args.allow_text,
                  no_upscale=args.no_upscale, init_image=args.init_image,
-                 strength=args.strength, character=args.character, render_res=args.render_res)
+                 strength=args.strength, character=args.character, render_res=args.render_res,
+                 hidiffusion=args.hidiffusion, negative=args.negative, persona=args.persona)
     else:
         ap.error("pass --prompt/--out (normal use, repeatable for a batch) or --params-file (internal, used by the scheduled task)")
 

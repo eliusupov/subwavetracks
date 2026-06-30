@@ -8,6 +8,12 @@
 > ease→sharp-finish motion model, off-beat humanization, sub-pixel handheld camera, music-section
 > analysis, density tuning — applies to *any* character-motion short (sway, idle, gesture, walk).
 > Read this before changing the locked defaults.
+>
+> **Render-time budget (autonomous runs, user 2026-06-29):** **3 Shorts = 2h TOTAL** of Wan render
+> (~40 min/Short) across ALL takes incl. QC fails — i.e. ~12 clip renders total, ~4/Short at
+> ~9–10 min each. Size takes/steps to fit (steps/frames are the speed lever; draft on FastWan distill
+> + finalize the keeper at full steps). The idle/cover video is a separate **1h** budget. See the
+> `render-time-budget` memory.
 
 ---
 

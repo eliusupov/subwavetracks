@@ -34,7 +34,7 @@ from music_channel import lyrics_llm
 from music_channel import profiles as profiles_mod
 from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
 
-TRACK_RE = re.compile(r"\[(.+)_(\d+)\]\.wav$")
+TRACK_RE = re.compile(r"\[(.+)_(\d+)\]\.(?:wav|flac)$")
 
 DEFAULT_TITLE_TEMPLATE = "{{ mood }} {{ display_name }} Mix | {{ theme }}"
 FALLBACK_MOODS = ["Atmospheric", "Late Night", "Soulful"]
@@ -118,10 +118,12 @@ def build_tags(primary: dict, moods: list[str], themes: list[str]) -> list[str]:
     """Broader keyword phrases for YouTube Studio's Tags box (distinct from hashtags)."""
     display = primary.get("display_name", primary.get("name", "music"))
     bpm_range = primary.get("bpm_range")
-    tags = [display.lower(), f"{display.lower()} mix", "dnb mix", "drum and bass mix",
-            "liquid drum and bass", f"dnb mix {datetime.now().year}"]
-    if bpm_range:
-        tags.append(f"{int(bpm_range[0])} bpm dnb")
+    tags = [display.lower(), f"{display.lower()} mix", f"{display.lower()} mix {datetime.now().year}"]
+    tags += _hashtags_for(primary)   # the genre's own curated keyword seeds
+    if "drum" in display.lower() or "bass" in display.lower():   # DnB-only SEO phrases
+        tags += ["dnb mix", "drum and bass mix", "liquid drum and bass"]
+        if bpm_range:
+            tags.append(f"{int(bpm_range[0])} bpm dnb")
     tags += [m.lower() for m in moods[:6]]
     tags += [t.lower() for t in themes[:6]]
     return _dedup(tags)[:25]
@@ -145,6 +147,10 @@ def main() -> None:
     ap.add_argument("--character", default=None,
                     help="featured cover girl (e.g. 'mira'); prepends her personal hashtags "
                          "(#mira #mirasmix) ahead of the genre tags — the girl is the brand")
+    ap.add_argument("--genre", default=None,
+                    help="force the genre profile (e.g. 'citypop') as the metadata source, instead "
+                         "of detecting it per-track from filenames. Use when track filenames don't "
+                         "carry a resolvable [profile_seed] tag (e.g. curated/renamed tracklists).")
     ap.add_argument("tracks", nargs="+")
     args = ap.parse_args()
 
@@ -154,7 +160,11 @@ def main() -> None:
     rng = random.Random(seed)
 
     track_meta = collect_track_meta(tracks)
-    primary, genres = aggregate_profiles(track_meta)
+    if args.genre:
+        primary = profiles_mod.load_genre(args.genre)
+        genres = [primary]
+    else:
+        primary, genres = aggregate_profiles(track_meta)
     moods = _dedup([m for g in genres for m in (g.get("moods") or [])])
     themes = _dedup([t for g in genres for t in (g.get("themes") or [])])
     # The girl is the brand: her personal tags (#mira #mirasmix) lead, ahead of the genre tags,

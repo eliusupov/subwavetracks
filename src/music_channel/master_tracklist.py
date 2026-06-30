@@ -43,7 +43,7 @@ USAGE
   $PY ... --no-tone                      # de-resonance + leveling only (the "clean" variant)
   $PY ... --lufs -14                     # project-standard loudness instead of -12
 """
-import argparse, glob, json, os, re, subprocess, tempfile
+import argparse, glob, json, os, re, subprocess
 import numpy as np, soundfile as sf
 
 TP, LRA = -1, 11
@@ -109,8 +109,11 @@ def render_one(f, dst, tflag, fade, tone, lufs):
     ln = (f"loudnorm=I={lufs}:TP={TP}:LRA={LRA}:measured_I={d['input_i']}:measured_TP={d['input_tp']}:"
           f"measured_LRA={d['input_lra']}:measured_thresh={d['input_thresh']}:offset={d['target_offset']}:linear=true")
     g2 = graph(fade, ln, tone)
+    # codec must match the container: 24-bit FLAC for .flac, 24-bit PCM for legacy .wav.
+    codec = (["-c:a", "flac", "-sample_fmt", "s32"] if str(dst).lower().endswith(".flac")
+             else ["-c:a", "pcm_s24le"])
     rc = subprocess.run(["ffmpeg", *tflag, "-i", f, "-filter_complex", g2, "-map", "[out]",
-                         "-ar", "48000", "-c:a", "pcm_s24le", dst, "-y", "-loglevel", "error"],
+                         "-ar", "48000", *codec, dst, "-y", "-loglevel", "error"],
                         capture_output=True, text=True)
     if rc.returncode != 0:
         print("RENDER FAIL", os.path.basename(f)); print(rc.stderr[-300:]); return False
@@ -134,7 +137,7 @@ def main():
 
     print(f"src={a.src} out={a.out} lufs={a.lufs} tone={'off' if a.no_tone else 'on'}")
     print(f"{'track':<13}{'harshIN':>9}{'@Hz':>7}{'harshOUT':>9}{'@Hz':>7}{'dAir':>7}")
-    for f in sorted(glob.glob(os.path.join(a.src, "*.wav"))):
+    for f in sorted(glob.glob(os.path.join(a.src, "*.flac")) + glob.glob(os.path.join(a.src, "*.wav"))):
         base = os.path.basename(f); tflag, fade = [], ""
         for name, (cut, fd) in trims.items():
             if base.startswith(name):
@@ -144,7 +147,9 @@ def main():
         Pin, frin = stft(f); wi, fi = worst_peak(Pin, frin); ai = air(Pin, frin)
         # in-place safe: render to temp, then replace
         if os.path.abspath(a.out) == os.path.abspath(a.src):
-            tmp = os.path.join(tempfile.gettempdir(), "__mt_" + base)
+            # tmp MUST sit on the same drive as the dest — os.replace can't cross drives
+            # (output/ is junctioned to D:, system temp is C: → WinError 17). Keep it beside dest.
+            tmp = os.path.join(a.out, "__mt_" + base)
             if not render_one(f, tmp, tflag, fade, tone, a.lufs): return
             os.replace(tmp, f); outp = f
         else:

@@ -119,7 +119,8 @@ def pick_effects(genre: dict, rng: random.Random, chance: float = 1.0) -> list[s
     return rng.sample(effects, min(k, len(effects)))
 
 
-def build_caption(genre: dict, rng: random.Random) -> str:
+def build_caption(genre: dict, rng: random.Random, style_override: str | None = None,
+                  voice_override: str | None = None) -> str:
     """Caption for ACE-Step (a vocal engine). Two wirings, chosen by `ace_style`:
 
     * SINGLE-PROMPT (no `ace_style` — the liquid_dnb base, user 2026-06-24): the
@@ -140,6 +141,10 @@ def build_caption(genre: dict, rng: random.Random) -> str:
 
     Tempo is NEVER baked into the caption text (ACE tutorial: fix metadata in PARAMS,
     not caption text — generate_one passes the `bpm` param; a text BPM conflicts with it).
+
+    `style_override` (legacy path only): the flavour pre-picked by `pick_ace_style`, used instead of
+    sampling `ace_style_pool` here — so the caller can pair the flavour with its key (`ace_keyscale_for`)
+    and its singer (`voice_override` from `ace_voice_for`).
     """
     ace_style = genre.get("ace_style")
     if not ace_style:
@@ -159,7 +164,9 @@ def build_caption(genre: dict, rng: random.Random) -> str:
     # prompt_variations fields only feed SA3's build_prompt, so without this an ACE caption is
     # identical every run (only the bpm/key params vary) and tracks sound the same.
     ace_variations = genre.get("ace_style_pool")
-    if ace_variations:
+    if style_override is not None:
+        parts.append(style_override)          # flavour pre-picked by pick_ace_style (key-paired)
+    elif ace_variations:
         parts.append(rng.choice(ace_variations))
     if is_instrumental(genre):
         # No sung voice: appending a singer descriptor here fights the instrumental
@@ -171,10 +178,13 @@ def build_caption(genre: dict, rng: random.Random) -> str:
         # the voice). A profile can OVERRIDE this mix framing via `vocal.mix` — e.g.
         # vaporwave WANTS the voice synthed and half-submerged ("sometimes inaudible"), the
         # opposite of a clear DnB lead. Gender/character still comes from `voice`/DEFAULT_VOICE.
-        mix = (genre.get("vocal") or {}).get(
-            "mix", "with a clear lead vocal, vocals mixed up front and present")
+        vocal = genre.get("vocal") or {}
+        mix = vocal.get("mix", "with a clear lead vocal, vocals mixed up front and present")
         parts.append(mix)
-        parts.append((genre.get("vocal") or {}).get("voice", DEFAULT_VOICE))
+        # Singer sound profile. `voice_override` = the per-flavour voice pre-picked by the caller
+        # (paired to the flavour via ace_voice_for) — so modern gets the airy topline, classic the
+        # soul-diva. Falls back to the single `voice` when no flavour was picked.
+        parts.append(voice_override or vocal.get("voice", DEFAULT_VOICE))
     parts += pick_effects(genre, rng)   # variable DnB effects (stutter, chops, …)
     return ", ".join(parts)
 
@@ -242,3 +252,52 @@ def vocal_keyscale(genre: dict, rng: random.Random | None = None) -> str:
     if pool and rng is not None:
         return rng.choice(pool)
     return vocal.get("keyscale", DEFAULT_KEYSCALE)
+
+
+def pick_ace_style(genre: dict, rng: random.Random) -> tuple[int | None, str | None]:
+    """Sample ONE `ace_style_pool` flavour, returning (index, text). The index lets the caller pick
+    the matching per-flavour key from `ace_keyscale_pools` so flavour and key stay PAIRED (festive
+    keys with the festive flavour, etc.). Mirrors build_caption's gate: the pool is only used on the
+    LEGACY path (`ace_style` truthy); on the single-prompt path (or no pool) returns (None, None) so
+    the caller falls back to `vocal_keyscale`."""
+    if not genre.get("ace_style"):
+        return None, None
+    pool = genre.get("ace_style_pool")
+    if not pool:
+        return None, None
+    # `ace_flavour_lock` (optional): pin to ONE flavour index instead of sampling — used to PARK a
+    # flavour that isn't ready (e.g. classic DnB pending its own LoRA) without deleting its pools.
+    lock = genre.get("ace_flavour_lock")
+    if lock is not None and 0 <= lock < len(pool):
+        return lock, pool[lock]
+    i = rng.randrange(len(pool))
+    return i, pool[i]
+
+
+def ace_keyscale_for(genre: dict, idx: int | None, rng: random.Random) -> str | None:
+    """The key paired to a chosen flavour: sample from `ace_keyscale_pools[idx]` (parallel to
+    `ace_style_pool`) when present. None → caller falls back to `vocal_keyscale` (pinned/pool key)."""
+    pools = genre.get("ace_keyscale_pools")
+    if pools and idx is not None and idx < len(pools) and pools[idx]:
+        return rng.choice(pools[idx])
+    return None
+
+
+def ace_voice_for(genre: dict, idx: int | None, rng: random.Random) -> str | None:
+    """The singer sound-profile paired to a chosen flavour: sample from `ace_voice_pools[idx]`
+    (parallel to `ace_style_pool`) when present — so modern→airy topline, classic→soul-diva. None →
+    caller falls back to the single `vocal.voice`."""
+    pools = genre.get("ace_voice_pools")
+    if pools and idx is not None and idx < len(pools) and pools[idx]:
+        return rng.choice(pools[idx])
+    return None
+
+
+def ace_bpm_for(genre: dict, idx: int | None, rng: random.Random) -> int | None:
+    """The BPM paired to a chosen flavour: sample from `ace_bpm_pools[idx]` (parallel to
+    `ace_style_pool`) when present — e.g. classic liquid can run a touch slower (165-170) than the
+    modern canonical 174. None → caller falls back to `pick_bpm` (bpm_pool/bpm_range)."""
+    pools = genre.get("ace_bpm_pools")
+    if pools and idx is not None and idx < len(pools) and pools[idx]:
+        return int(rng.choice(pools[idx]))
+    return None

@@ -16,6 +16,7 @@ USAGE
 """
 import os, sys, re, json, glob, argparse, subprocess
 import numpy as np, soundfile as sf
+from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -102,22 +103,35 @@ def measure(path):
             "punch": punch, "width": width, "width_hi": width_hi}
 
 
+def measure_safe(f):
+    """Picklable worker for the process pool — each track is independent (decode+FFT+loudnorm)."""
+    try:
+        return f, measure(f), None
+    except Exception as e:
+        return f, None, str(e)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--out", default="dnb_ref_stats.json")
     ap.add_argument("--subset", choices=["all", "heavy"], default="all")
+    ap.add_argument("--jobs", type=int, default=min(os.cpu_count() or 4, 8),
+                    help="parallel worker processes (tracks are independent)")
     a = ap.parse_args()
-    files = sorted(glob.glob(os.path.join(a.folder, "*.wav")) + glob.glob(os.path.join(a.folder, "*.flac")))
+    fdir = glob.escape(a.folder)   # path may contain [] (e.g. "[Forward Music]") which glob reads as a char class
+    files = sorted(glob.glob(os.path.join(fdir, "*.wav")) + glob.glob(os.path.join(fdir, "*.flac")))
     if a.subset == "heavy":
         files = [f for f in files if any(k in os.path.basename(f).lower() for k in HEAVY_KEYS)]
-    print(f"analysing {len(files)} reference masters ({a.subset})...")
+    jobs = max(1, min(a.jobs, len(files)))
+    print(f"analysing {len(files)} reference masters ({a.subset}) on {jobs} workers...", flush=True)
     M = []
-    for f in files:
-        try:
-            M.append(measure(f)); print(f"  ok  {os.path.basename(f)}")
-        except Exception as e:
-            print(f"  ERR {os.path.basename(f)}: {e}")
+    with ProcessPoolExecutor(max_workers=jobs) as ex:
+        for f, res, err in ex.map(measure_safe, files):   # ordered; preserves filename order
+            if err:
+                print(f"  ERR {os.path.basename(f)}: {err}", flush=True)
+            else:
+                M.append(res); print(f"  ok  {os.path.basename(f)}", flush=True)
 
     shapes = np.array([m["shape"] for m in M])
     def stat(vals):
@@ -140,7 +154,9 @@ def main():
         if "vocal_ratio" in prev:
             out["vocal_ratio"] = prev["vocal_ratio"]
     json.dump(out, open(outpath, "w"), indent=2)
-    np.save(os.path.join(HERE, "dnb_ref_curve.npy"), shapes.mean(0))
+    # curve filename tracks --out so a non-DnB profile (e.g. techno_ref_stats.json) doesn't clobber dnb_ref_curve.npy
+    curve_name = os.path.splitext(os.path.basename(a.out))[0].replace("_stats", "") + "_curve.npy"
+    np.save(os.path.join(HERE, curve_name), shapes.mean(0))
 
     print(f"\n=== DnB studio envelope (n={len(M)}, {a.subset}) -> {a.out} ===")
     print("region levels (rel mid, dB):  mean [min..max]")

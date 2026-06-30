@@ -19,9 +19,11 @@ Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 - Engine params, sound profiles, image-gen → **`docs/ENGINE_NOTES.md`**
 - Pre-video + per-song mastering → **`MASTERING_PLAYBOOK.md`**, **`Mastering/README.md`**
 - Character animation → **`animate-character` skill**, **`ANIMATION.md`**
+- Motion realism / humanizing a clip (the craft: easing, weight, moving holds, gravity) → **`docs/ANIMATION_PRINCIPLES.md`**
 - Dance Shorts → **`SHORTS_ANIMATION_PLAYBOOK.md`**, **`SHORTS_CAMERA_SCENARIOS.md`**
 - New genres → **`genre-initiator/NEW_GENRE_PLAYBOOK.md`**; characters → **`characters/CHARACTER_PLAYBOOK.md`**
-- Vaporwave volume flow (locked: LoRA 0.7, temp 0.2, 20 vocal + 20 instr/profile) → **`docs/VAPORWAVE_FLOW.md`**
+- Process gaps we found & fixed (QC motion/shimmer gates, 4K-last, pick-short-music, Shorts metadata voice) → **`docs/PROCESS_GAPS.md`**
+- City Pop volume flow (genre = **city pop + mallsoft**, base vaporwave dropped; LoRA 0.3, temp 0.4; cover = girl image only) → **`docs/CITYPOP_FLOW.md`**
 
 ### ⭐ Brand focus — the girls + the music
 
@@ -67,9 +69,13 @@ Other venvs: `.venv-matchering` (per-song Ozone/RX mastering), `.venv-demucs` (s
 - **Text LLM:** LM Studio serves `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (`QWOPUS` /
   `DEFAULT_MODEL` — lyrics, naming, metadata; ~19.6 GB, MoE-CPU-offload to fit 16 GB; load is
   fragile, **verify it loaded**); fallback `google/gemma-4-e4b` on `http://localhost:1234`.
-- **GPU contention:** the Claude Code model (~15.9 GB) and `art.py` can't both fit 16 GB, so image
-  gen runs detached via **`gen_image.py`** (unload LLM → generate → reload). Logs:
-  `output/gen_image_logs/`.
+- **GPU contention:** **always CHECK the GPU before any GPU job** (`nvidia-smi
+  --query-gpu=memory.used,memory.total,utilization.gpu --format=csv,noheader`) — **don't ASSUME it's
+  occupied** (this Claude session often runs in the cloud, leaving the 16 GB free; if free, run the
+  GPU job foreground). A loaded local LM Studio LLM (~15.9 GB) can't co-fit `art.py` on 16 GB; when
+  one IS loaded, image gen runs detached via **`gen_image.py`** (unload LLM → generate → reload). If
+  the GPU is busy, **re-check after ~5 min** rather than forcing it. Logs: `output/gen_image_logs/`.
+  See the **gpu-job-serialization** memory.
 
 ---
 
@@ -83,7 +89,8 @@ entry point where one exists.
 PY=D:/ai-music/.venv/Scripts/python.exe
 $PY src/music_channel/run_full_generation.py [--engine sa3,ace15] [--profile liquid_dnb] [--seed N]
 ```
-Generates → scores → renames raw to `_master.wav` (passthrough) → names tracks. Output:
+Generates → scores → renames raw to `_master.flac` (passthrough) → names tracks. **Audio is FLAC**
+(lossless, lighter/faster than WAV) everywhere now; readers still accept legacy `.wav`. Output:
 `output/YYYYMMDD_HHmmss/<engine>/` + `qc_report.md`. `baked_*` profiles (remix's inspiration
 profiles) are excluded until promoted to `config/genres/`. Direct engines: `music.py` (SA3, `.venv`),
 `ace15.py` (ACE, `.venv-ace15`), `name_tracks.py`. **Engine params + profiles → `docs/ENGINE_NOTES.md`.**
@@ -108,10 +115,15 @@ preprocess → train (~1 hr) → wire LoRA → validate. First genre: **vaporwav
 ### Image / cover — `art.py`, `cover_art.py`, `auto_cover.py` (`.venv`)
 Skills: **`generate-image`**, **`create-cover-art`**, **`character-scenarios`**, **`craft-image-prompt`**.
 Always dispatch through `gen_image.py`. **Detail → `docs/ENGINE_NOTES.md`.**
-- **Cover frame styles** (`cover_art.py --style`): `boxart` (default), `vaporwave`, `win98` (retro-OS
-  media-player window). `run_full_flow.py --cover-style win98` auto-picks the fits-the-image preset
-  (fixed = classic+clean / thumb = bios+thumb); works for DnB + vaporwave. **NEVER overlay anything on
-  the cover girl's image** (she's the brand). See **`create-cover-art`** skill + **`cover/`**.
+- **The cover IS the full girl image — clean by default** (she's the brand). `run_full_flow.py` uses
+  `--cover-style plain` (full image, edge-to-edge, nothing cropped/overlaid). **Don't garnish the brand
+  unprompted** — no CRT/scanlines/vignette/grain/overlay/text baked by default. **Layered effects are
+  opt-in, not banned:** when the user asks for one, apply it at the documented stage (compose-video
+  step 4c = final overlay on the 4K loop; covers via `--cover-style crt` / framed `cover_art.py`).
+  See [[layered-effects-opt-in-applied-last]].
+- **Framed styles still exist for manual use** (`cover_art.py --style boxart|vaporwave|win98`), the flow
+  just no longer reaches for them. `win98` = retro-OS media-player window (`--flair auto` picks
+  classic+clean vs bios+thumb). See **`create-cover-art`** skill + **`cover/`**.
 
 ### Full-flow — `run_full_flow.py`, skill **`full-flow`**
 ```bash
@@ -121,7 +133,7 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
 ```
 - **prepare:** 28 candidates (14 instr + 14 vocal) + cover → empty `tracklist/` → stops.
 - **assemble:** masters tracklist in place (mandatory, below) → frame → video → metadata → upload.
-  Custom order: prefix files `NN ` (`01 sunbeam.wav`); display strips the prefix.
+  Custom order: prefix files `NN ` (`01 sunbeam.flac`); display strips the prefix.
 - **remix --url:** one-URL inspiration flow (analyze → generate → upload). Keep private.
 - All modes dispatch detached. Logs: `output/full_flow_logs/`.
 
@@ -142,7 +154,9 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
 - **YouTube uploads default to `--privacy private`.** `youtube_upload.py` (OAuth2,
   `client_secret.json`/`token.json` gitignored). Skills: **`youtube-upload`**, **`youtube-metadata`**.
 - **Metadata** (`metadata.py`): title + tracklist/timestamps + hashtags + tags; intro blurb inferred
-  from the finished mix's song titles. `--character <name>` prepends her hashtags.
+  from the finished mix's song titles. `--character <name>` prepends her (genre-neutral) hashtags;
+  `--genre <name>` forces the genre source when filenames lack a resolvable `[profile_seed]` (curated/
+  renamed tracklists). Tags are genre-aware (DnB SEO phrases only for DnB).
 - **Housekeeping:** delete intermediate/cache files at every stage (frames, segment clips,
   window-tracks, logs) — the 4K/video stages generate GBs; keep only deliverables.
 
@@ -153,4 +167,18 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   is a HARD LIMIT** (distorts at the peak). Read her sheet first (motion fits personality).
 - **Clip → dancing Short:** `clip_to_short.py` (`.venv`, edit not re-render). Skill
   **`animate-dance-short`**. Render Wan at TRUE 9:16; finish 4K via `shorts/upscale_4k.py` (NVENC).
+- **QC + fix a rendered clip:** the **`video-validator-fixer` agent** (skills **`inspect-video`** = QC
+  vs the original ask, region-scored; **`salvage-clip`** = trim/stitch a near-miss, no re-render).
+  Every clip is QC'd before use; near-misses are salvaged before a budget-bounded re-roll.
+- **Composite the videos:** skill **`compose-video`** does the actual composition (BOTH the mix video —
+  full-frame idle cover from the QC-passed/salvaged keepers, idle schedule, **realism-touched-up motion**,
+  **clean by default (layered effects opt-in, applied last)**, **stretch-to-fill / no crop**, **60 fps**
+  (RIFE via `interpolate.py`), 4K H.265 — AND the
+  Shorts, true 9:16 via `clip_to_short.py`/`animate-dance-short`, also 60 fps). **A Short's music is picked
+  FIRST and drives the comp** — skill **`pick-short-music`** analyzes the mix's mastered tracklist for the
+  ad-worthy track + beat-aligned hook (the Short = a teaser for the mix); a silent Short isn't final. The **`video-compositor`
+  agent** drives it: takes the ask + the passed clip locations, **realism-touches-up + A/Bs each beat vs
+  the original** (keeps the more realistic), composes, then **QCs the OUTPUT** (`inspect-video` +
+  `motion_qc.py`) vs the ask and re-composes if it fails. The windowed boxart build stays
+  **`compile-video`**/`build_idle_video.py`.
 - Detail → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md`.

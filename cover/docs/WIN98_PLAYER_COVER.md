@@ -1,5 +1,11 @@
 # win98 "SubWave Player" cover — spec
 
+> **The flow no longer frames covers (2026-06-29).** `run_full_flow.py` defaults to `--cover-style
+> plain` (full girl image, no chrome) / `crt` (full image + CRT scanlines) — the cover IS the girl,
+> edge-to-edge. This win98 player frame still exists in `cover_art.py` (`--style win98`) and is fully
+> spec'd here for **manual use**, but the pipeline doesn't reach for it. The CRT scanline mechanics
+> below (`_scanlines`) are reused by the `plain --crt` cover.
+
 The vaporwave (and optional DnB) cover frame styled as a **Windows-98 media-player window**.
 Built by `cover_art.py --style win98` (`compose_frame_win98`). Reference renders live in
 [`../reference/`](../reference): `win98_1_fixed.png` (light) and `win98_3_thumb.png` (dark).

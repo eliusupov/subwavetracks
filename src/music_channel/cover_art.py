@@ -1186,9 +1186,25 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
     return out
 
 
+def compose_frame_plain(art_path: Path, volume: int, title: str, tracks: list[Path], out: Path,
+                        palette=None, tagline=TAGLINE, crt=False):
+    """No frame at all — the cover IS the full girl image (she's the brand). 4K, contain-fit so
+    nothing is cropped. `crt=True` lays the same coarse CRT scanline pass over the whole image
+    (vaporwave look). volume/title/tracks/tagline ignored (no chrome to draw them on)."""
+    w, h = 1920 * S, 1080 * S
+    img = _fit_image(Image.open(art_path).convert("RGB"), w, h, fill=(0, 0, 0))
+    if crt:
+        canvas = img.convert("RGBA")
+        _scanlines(canvas, gap=5 * S, alpha=69, width=1 * S)
+        img = canvas.convert("RGB")
+    img.save(out)
+    print(f"Wrote {out}")
+    return out
+
+
 # style name -> (compose function) for the dispatcher in main()
 STYLE_COMPOSERS = {"boxart": compose_frame, "vaporwave": compose_frame_vaporwave,
-                   "win98": compose_frame_win98}
+                   "win98": compose_frame_win98, "plain": compose_frame_plain}
 
 
 def main() -> None:
@@ -1222,6 +1238,8 @@ def main() -> None:
                           "for renders that want legible text/branding to actually render")
     ap.add_argument("--static-frame", action="store_true",
                      help="use the original fixed frame colors instead of deriving accents from the art")
+    ap.add_argument("--crt", action="store_true",
+                     help="--style plain: lay CRT scanlines over the whole image (vaporwave look)")
     ap.add_argument("--tagline", default=TAGLINE,
                      help="left-edge vertical series tagline; convention is '<GIRL> SOUND SERIES' "
                           f"(e.g. 'MIRA SOUND SERIES'). Default '{TAGLINE}'")
@@ -1248,6 +1266,9 @@ def main() -> None:
     elif args.style == "win98":
         palette = None  # win98 derives its accent from the art directly
         extra = dict(theme=args.win98_theme, flair=args.flair, now_playing=args.now_playing)
+    elif args.style == "plain":
+        palette = None  # no chrome
+        extra = dict(crt=args.crt)
     else:
         palette = STATIC_PALETTE if args.static_frame else None
     STYLE_COMPOSERS[args.style](

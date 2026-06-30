@@ -57,9 +57,13 @@ These reduce how much the pre-video master must repair — they don't replace it
   (`D:\ai-music\lora\liquid_dnb_v2`, 800 ep, best loss 0.7104 @e800 — also strong: e600/0.7121,
   e750/0.7160); NOT yet wired — awaiting ear-validation (scale sweep + quality gate + chroma-check)
   before switching the default off v1.
-- **Key PINNED per profile** (`vocal.keyscale`: liquid_dnb=F minor, pendulum=A minor, atmospheric
-  inherits F minor) so a volume is harmonically consistent and vocals stop drifting high/atonal.
-  **Exception:** `vocal.keyscale_pool` (sampled per run) — see Sound Profiles below.
+- **Key PINNED per profile** (`vocal.keyscale`: pendulum=A minor, atmospheric inherits F minor) so a
+  volume is harmonically consistent and vocals stop drifting high/atonal. **Exceptions:**
+  `vocal.keyscale_pool` (sampled per run, any flavour) — see Sound Profiles below; and
+  **`ace_keyscale_pools`** (liquid_dnb, user 2026-06-30) — per-flavour key pools PARALLEL to
+  `ace_style_pool`, so the flavour and its key are sampled TOGETHER (`profiles.pick_ace_style` +
+  `ace_keyscale_for`, threaded through `ace15`/`ace15_base`): festive flavour → {A,E,F,G,C}m, classic
+  → {A,E,D,F}m. This supersedes liquid_dnb's old single F-minor pin (now only the fallback).
 - **Duration MODEL-INFERRED** (`duration=-1.0`): the thinking LM plans length from caption+lyrics,
   so tracks are no longer snapped to 16-bar phrase boundaries. `pick_duration`/`length_range_sec`
   are no longer used — always long arc.
@@ -139,8 +143,8 @@ ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` bl
 - **Per-profile LoRA:** each profile carries a `lora: {path, scale}` block → `profiles.lora_for` →
   `ace15.py`. **Never mix genres in one ACE call.**
 - **Length:** ACE infers duration (`duration=-1.0`); `length_range_sec` / `pick_duration` are unused.
-- **Lyric arc:** always long. `_select_lyrics` always picks the `"long"` key from the dict
-  `write_lyrics` returns; short arc is no longer generated or used. ACE only.
+- **Lyric arc:** one standard arc (the old long arc). `_select_lyrics` pulls the `"lyrics"` key from
+  the dict `write_lyrics` returns; the dual long/short arc was dropped (2026-06-30). ACE only.
 - **Lyric craft is track-driven** (not mood/theme): QWOPUS writes from a craft-based guideline
   (`lyrics_llm._variants_system`) — show-don't-tell, coherence, sparse half-time phrasing, hook
   discipline, explicit cliché bans; the genre's emotional world lives in `lyric_style`. Full

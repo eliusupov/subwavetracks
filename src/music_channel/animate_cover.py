@@ -124,12 +124,9 @@ SELF = Path(__file__).resolve()
 REPO_ROOT = SELF.parents[2]
 LOG_DIR = REPO_ROOT / "output" / "animate_logs"
 
-# RIFE frame interpolation (Vulkan, runs on the 4080) — render fewer frames + interpolate to smooth,
-# or smooth/lengthen any existing clip with no diffusion re-render. rife-anime model = anime-tuned.
-RIFE_EXE = Path(r"D:\ai-music\tools\rife-ncnn-vulkan-20221029-windows\rife-ncnn-vulkan.exe")
-# rife-v4.6 supports arbitrary -n targets (any factor); rife-anime is anime-tuned but ONLY does 2x
-# (no -n -> it errors if given one). Use v4.6 for the general --interpolate path.
-RIFE_MODEL = "rife-v4.6"
+# RIFE frame interpolation (Vulkan, runs on the 4080) lives in the torch-free `interpolate` module —
+# render fewer frames + interpolate to smooth, or smooth/normalize any clip to a target fps with no
+# diffusion re-render. `--interpolate N` here delegates to it; the pipeline calls it directly (cap 60).
 
 # IDENTITY-PRESERVING "living portrait" motion: subtle enough that the model doesn't regenerate
 # (and thus drift) the face/body. NO head turns / "look at camera" -- those force the face to be
@@ -153,7 +150,9 @@ DEFAULT_NEG = (
 )
 
 MAX_SIDE = 1280        # Wan TI2V-5B native ~720p; render full-res for sharp, faithful detail
-NUM_FRAMES = 81        # ~3.4s @ 24fps; with first==last conditioning this whole clip loops
+NUM_FRAMES = 65        # standard for ALL video animations — idle/cover AND Shorts (user, 2026-06-29).
+                       # ~2.7s @ 24fps; with first==last conditioning this whole clip loops. VRAM-safe
+                       # (73+ spills to system RAM and thrashes). Override per-call with --frames.
 STEPS = 50
 GUIDANCE = 5.0
 FPS = 24
@@ -174,34 +173,12 @@ def _free() -> None:
 
 def rife_interpolate(mp4_path: str, factor: int, fps: int = FPS) -> str:
     """RIFE-interpolate an mp4 in place by `factor`× (output fps = fps×factor → same duration, smoother).
-    Model-agnostic post-process; also works on any existing clip with no diffusion re-render."""
+    Delegates to the torch-free `interpolate` module (one RIFE implementation, not two)."""
     if factor <= 1:
         return mp4_path
-    if not RIFE_EXE.exists():
-        print(f"[animate_cover] RIFE not found at {RIFE_EXE} -- skipping interpolation", flush=True)
-        return mp4_path
-    import shutil
-    import subprocess as sp
-    import tempfile
-    src = Path(mp4_path)
-    n_in = int(sp.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
-                       "-show_entries", "stream=nb_read_frames", "-of", "default=nk=1:nw=1", str(src)],
-                      capture_output=True, text=True).stdout.strip() or 0)
-    target = max(2, (n_in - 1) * factor + 1)
-    work = Path(tempfile.mkdtemp(prefix="rife_"))
-    fin, fout = work / "in", work / "out"
-    fin.mkdir(); fout.mkdir()
-    try:
-        sp.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), str(fin / "%06d.png")], check=True)
-        sp.run([str(RIFE_EXE), "-i", str(fin), "-o", str(fout), "-m", RIFE_MODEL, "-n", str(target)],
-               check=True, capture_output=True)
-        sp.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(fps * factor),
-                "-i", str(fout / "%08d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", str(src)],
-               check=True)
-        print(f"[animate_cover] RIFE x{factor}: {n_in} -> {target} frames @ {fps * factor} fps", flush=True)
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
-    return mp4_path
+    from music_channel.interpolate import rife_to_fps
+    # animate path: per-clip render convenience — uncapped (a 3× draft can exceed 60), libx264 intermediate.
+    return rife_to_fps(mp4_path, target_fps=fps * factor, cap=fps * factor, delivery=False)
 
 
 def _apply_cadence(frames: list, cadence: int) -> list:
@@ -603,7 +580,8 @@ def loaded_models() -> list[str]:
 def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
              steps: int = STEPS, frames: int = NUM_FRAMES, max_side: int = MAX_SIDE,
              pingpong: bool = False, cadence: int = 1, interpolate: int = 1,
-             gguf: str | None = None) -> None:
+             gguf: str | None = None, negative: str | None = None,
+             cfg: float | None = None) -> None:
     """Fire a detached one-shot Task Scheduler job (evict LLM -> animate -> reload), like
     gen_image.py. Survives this session dying when its LLM unloads ~1s after dispatch."""
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -615,6 +593,7 @@ def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
               "prompt": prompt, "seed": seed, "loop": loop,
               "steps": steps, "frames": frames, "max_side": max_side, "pingpong": pingpong,
               "cadence": cadence, "interpolate": interpolate, "gguf": gguf,
+              "negative": negative, "cfg": cfg,
               "task_name": task_name, "log": str(log_path)}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
@@ -659,13 +638,19 @@ def work(params_file: str) -> None:
             else:
                 emit("=== no LLM currently loaded, skipping unload ===")
 
+            # Full-flow GPU stage: wait for the VRAM to be free (unload settled, no parallel
+            # render) before loading Wan. See cache_env.ensure_gpu_free.
+            emit("=== waiting for GPU to be free ===")
+            cache_env.ensure_gpu_free()
+
             emit(f"=== animating {params['image']} -> {params['out']} ===")
             animate(params["image"], params["out"], params["prompt"],
                     params["seed"], loop=params["loop"],
                     steps=params.get("steps", STEPS), frames=params.get("frames", NUM_FRAMES),
                     max_side=params.get("max_side", MAX_SIDE), pingpong=params.get("pingpong", False),
                     cadence=params.get("cadence", 1), interpolate=params.get("interpolate", 1),
-                    gguf=params.get("gguf"))
+                    gguf=params.get("gguf"), negative=params.get("negative"),
+                    cfg=params.get("cfg"))
             ok = Path(params["out"]).exists()
         except Exception:
             import traceback
@@ -771,7 +756,7 @@ def main() -> None:
         dispatch(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                  steps=args.steps, frames=args.frames, max_side=args.max_side,
                  pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate,
-                 gguf=gguf)
+                 gguf=gguf, negative=args.negative, cfg=args.cfg)
     elif args.arch == "wan21":
         animate_21(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                    steps=(args.steps if args.steps != STEPS else STEPS_21), frames=args.frames,

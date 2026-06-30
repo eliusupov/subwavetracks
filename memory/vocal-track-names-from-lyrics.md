@@ -9,8 +9,8 @@ metadata:
 
 Vocal tracks are named after what the lyrics are ABOUT — titles are INFERRED from the lyrics' theme
 and mood (evocative, NOT verbatim phrases lifted from the words — user pref 2026-06-22). The SAME
-`lyrics_llm.generate_lyrics_variants` call that writes both arcs also returns FOUR title candidates
-(marker `=== TITLES ===`, best-first). Returns `{"long","short","titles":[...]}`.
+`lyrics_llm.generate_lyrics_variants` call that writes the lyrics also returns FOUR title candidates
+(marker `=== TITLES ===`, best-first). Returns `{"lyrics":..., "titles":[...]}`.
 
 Why FOUR candidates, not one: the `name_registry` rejects names already used on past tracks, so a
 single suggestion would often collide — `name_tracks._resolve_names` takes the first candidate still

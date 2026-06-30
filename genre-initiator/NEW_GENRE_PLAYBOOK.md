@@ -32,10 +32,19 @@ artifacts live under the spec's `workspace` on D:.
 confirm findings with the user. Don't guess from the name — assumptions were wrong before
 (vaporwave was assumed "no vocals", then "more jazz"; the truth: overwhelmingly instrumental,
 and its vocals are chopped/slowed/reverbed *samples* of 80s–90s smooth jazz / city pop / R&B).
-Capture, for the spec + profile:
-- **Sound:** tempo range, instrumentation, production hallmarks, sub-styles/forks worth making.
-- **Vocals:** does it sing? how? (delivery + the lyrical *world*/subject matter) → drives
-  `vocal.voice` + `vocal.lyric_style` and the `vocal_tracks`/`instrumental_only` policy.
+Capture, for the spec + profile. **For each of these, GO LOOK IT UP for THIS genre and fill the real
+convention in — don't default.** The three that bite hardest (BPM, KEY, lyric flavour) are mandatory:
+- **Tempo (BPM):** search the genre's canonical BPM range/cluster (DnB ~174; vaporwave ~70–90; melodic
+  techno ~120–126) → `bpm_pool`/`bpm_range`.
+- **KEY / harmony standards:** **search what keys, scales and modes the genre actually uses** and fill
+  them in — don't pick a key blindly. e.g. DnB → minor keys (Am/Em/Fm/Gm…); melodic/prog techno →
+  minor/Phrygian/Dorian, often left FREE/modal; city-pop → jazzy maj7/9th, ii-V-I, Lydian-tinged major.
+  Then choose the model per §2: a pinned/pooled `vocal.keyscale[_pool]` for singing genres that must not
+  drift, or FREE key + a chord-text `key_pool` for modal/instrumental genres.
+- **Vocals + LYRIC FLAVOUR:** does it sing? how? (delivery + the lyrical *world*/subject matter). Then
+  **author `lyrics/genres/<genre>.md`** (the genre's lyric character — same shape as `liquid_dnb.md`)
+  and distil it into `vocal.voice` (a SOUND profile, no artist names) + `vocal.lyric_style`. Also the
+  `vocal_tracks`/`instrumental_only` policy.
 - **Visual:** the genre's cover aesthetic → the spec's `cover_prompt`.
 
 ### 1. Intake — write the genre spec
@@ -74,6 +83,34 @@ come out as DnB.
   `display_name` must itself be a strong genre anchor.
 - Effects are OFF channel-wide (`ENABLE_EFFECTS=False`); keep `effects_pool` present but inert.
 - Length is split by kind; instrumental genres only need `length_range_sec`.
+
+**MANDATORY per-genre checklist — BPM, KEY, LYRIC FLAVOUR (codified 2026-06-30).** Every new genre
+(and each fork) MUST settle these three or it generates off-genre / drifting:
+
+1. **BPM — always set it**, to the genre's real tempo. `bpm_pool` (discrete, repeat values to weight a
+   cluster) or `bpm_range` (uniform). **GOTCHA: `bpm_pool` OVERRIDES `bpm_range`, and forks INHERIT the
+   pool** — a fork wanting a different tempo must override the **pool**, not just set `bpm_range` (the
+   inherited pool shadows it → dead). Verify with `pick_bpm` after authoring.
+2. **KEY — align it to the genre, two valid models:**
+   - **Pinned/pooled key** (`vocal.keyscale` or `vocal.keyscale_pool`, ACE-canonical `"<Note> minor|major"`)
+     — use when harmony matters and a singing genre's vocals must not drift atonal (DnB).
+   - **Free key** (leave `keyscale` unset) + steer harmony via a `key_pool` of **chord-description TEXT**
+     (sampled into the SA3 prompt) + the LoRA — right for **modal / instrumental** genres (techno = free,
+     no key needed; city-pop = free + jazzy chord-text). Don't leave a *singing* genre keyless-and-drifting.
+3. **LYRIC FLAVOUR — for any genre that sings:** create `lyrics/genres/<genre>.md` (sound + vocal role,
+   emotional world, phrasing-vs-tempo, section feel, **banned clichés**, references, checklist —
+   mirror `liquid_dnb.md`) AND distil it into the profile's **`vocal.lyric_style`** (+ a `vocal.voice`
+   **sound profile** — describe how it SOUNDS, never name artists). Forks inherit it; give a fork its
+   OWN `lyric_style` only if its world differs (e.g. `citypop_mallsoft`). The cross-song diversity
+   directive + avoid-list are global (`lyrics_llm` / `LYRIC_CRAFT.md §14`) — you don't re-add them.
+
+**OPTIONAL — per-flavour pairing (advanced; only if the genre has distinct sub-styles you want sampled
+per track, like DnB modern↔classic).** Put the sub-styles in `ace_style_pool`, then add PARALLEL pools
+indexed the same way — `ace_keyscale_pools`, `ace_voice_pools`, `ace_bpm_pools` — and they're sampled
+**together** (`profiles.pick_ace_style` picks one flavour index; `ace_keyscale_for`/`ace_voice_for`/
+`ace_bpm_for` key off it), so a take is coherent (modern flavour → modern key+voice+bpm). `ace_flavour_lock:
+<idx>` pins/parks to one flavour without deleting the others. `lm_temperature` + `lm_cfg_scale` are
+profile-readable too. See `config/genres/liquid_dnb.yaml` as the worked example.
 
 ### 3. Dataset — slice the reference mix
 

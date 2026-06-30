@@ -23,8 +23,9 @@ tracklist from a pool:
   [[instrumental-only-and-effects]] + [[liquid-dnb-lora]]. "Prepare everything apart from the tracklist."
 - user manually copies the keepers into `<session>/tracklist/`. (Folder renamed `selected/`→`tracklist/`
   on 2026-06-20, user: "create the tracklist folder that I will put the songs in".)
-- **`assemble --session <session> --volume N`** → reads `tracklist/*.wav` (running order =
-  filename sort) + the prepared cover → `_finish()` = frame → video → metadata → upload.
+- **`assemble --session <session> --volume N`** → reads the `tracklist/` audio (**`.flac` now**, legacy
+  `.wav` still read — [[music-output-is-flac]]; running order = filename sort) + the prepared cover →
+  `_finish()` = frame → video → metadata → upload.
 - **Custom running order (2026-06-20, user: "dont sort the songs by letter, mix the positions").**
   Prefix tracklist files with a 2-digit number (`01 sunbeam [...].wav`, `02 cascade [...].wav`, …):
   `sorted()` plays them in that order; `video.py._title` (imported by `cover_art.py` + `metadata.py`,

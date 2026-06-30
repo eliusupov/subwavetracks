@@ -67,8 +67,9 @@ def generate_track(genre: dict, out_dir: str | Path, seed: int | None = None,
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / f"{genre['name']}_{seed}.wav"
-    torchaudio.save(str(out_path), audio[0].cpu().float(), sr)
+    out_path = out_dir / f"{genre['name']}_{seed}.flac"  # FLAC = lossless + lighter than WAV
+    # 24-bit so the float master isn't silently truncated to FLAC's 16-bit default.
+    torchaudio.save(str(out_path), audio[0].cpu().float(), sr, bits_per_sample=24)
     return out_path
 
 

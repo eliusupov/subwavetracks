@@ -49,7 +49,32 @@ flirtiness = a soft, knowing closeness, never a come-on.
 
 ---
 
-## 3. Phrasing at 170–175 BPM — the voice moves *slow*
+## 2.5 Classic vs Modern register — same world, two energies
+
+Our liquid profile sings in **two flavours** (sampled per track — see `config/genres/liquid_dnb.yaml`
+`ace_style_pool`). They share this whole emotional world (love / longing / escape / bittersweet) and
+every craft rule + ban below; what differs is the **register and energy**, not the subject:
+
+- **MODERN** (festival, 174 BPM, the airy topline voice) — **our DEFAULT register now** (user
+  2026-06-30; classic is parked). The **uplift**: the same love/longing world pointed **up and out** —
+  **anthemic, euphoric, hopeful, cathartic** (*euphoria with a tear in it*). A **clear, fuller hook
+  built to be sung back by a crowd**, soaring and open with bigger vowels; the emotional *release*
+  lands on the drop. Still plain, still true, still one real moment — just lifted, not whispered.
+  Don't let the uplift become rave cheese (the §5 bans still hold: no "hands up", no "we are one").
+
+- **CLASSIC** (deep rolling, ~165–170 BPM, the soul-diva voice) — **PARKED for now** (it needs its own
+  LoRA to be great). Restrained, intimate, late-night, *headsy*; sparse, a soulful refrain repeated,
+  **mood and feel over a big narrative**; the ache sung *quietly and inward* (Calibre, Marcus Intalex,
+  Lenzman, *"Inner City Life"*). This is the code `DEFAULT_LYRIC_STYLE` register — kept here for when
+  classic is unparked, but **not the active default**.
+
+> Rule of thumb: **classic = the ache, intimate and restrained; modern = the lift, open and anthemic.**
+> If a line could be whispered to one person at 3am, it's classic; if a room could sing it back, it's
+> modern. **Default to MODERN** (the active register) unless you're explicitly writing parked-classic.
+
+---
+
+## 3. Phrasing at 165–175 BPM — the voice moves *slow*
 
 This is the genre-specific craft point most worth internalizing: **the drums are fast, so the voice
 must be sparse.** Writing lines as if the tempo were the syllable rate produces a breathless,

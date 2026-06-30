@@ -10,11 +10,21 @@ metadata:
 How the cover *still* gets picked (prototypes Component 2 of the overnight pipeline; run by hand now).
 Full doc = `cover/docs/COVER_STILL_FLOW.md`; scoring guide = `cover/IMAGE_SELECTION_RUBRIC.md`.
 
-**The loop:** invent a simple character-true theme/scenario → render ~10 seedless images on her
-locked recipe (`art.py --engine wai --character <name> --render-res 1920x1080 --hidiffusion --steps 50
---no-upscale --count 10`) → the **in-session Claude agent Reads the PNGs** and scores vs the rubric
-(NOT QWOPUS) → steer + re-render to a **NEW `--out` filename** (never overwrite earlier keepers) →
-log the trail in `<pool>/VERDICT.md`. Repeat until a batch fits.
+**The loop:** invent a simple character-true theme/scenario → render a seedless batch on her locked
+recipe (`art.py --engine wai --character <name> --render-res <WxH> --hidiffusion --steps 50 --no-upscale
+--count 4`) → the **in-session Claude agent Reads the PNGs** and scores vs the rubric (NOT QWOPUS) →
+steer + re-render to a **NEW `--out` filename** (never overwrite earlier keepers) → log the trail in
+`<pool>/VERDICT.md`. Repeat until a batch fits.
+
+**Pool size = 4 candidates per scenario** (user, 2026-06-29 — reduced from ~10). Render `--count 4`
+per scenario, pick the best of the 4; re-roll a fresh 4 only if none fit. Cheaper/faster than a big
+pool; applies to BOTH cover-hero scenarios and Shorts-hero scenarios.
+
+**Render res = 1080 vertical + `--hidiffusion`, NO low-res drafts** ([[image-gen-1080-hidiffusion]],
+user 2026-06-29) — `gen_image.py --engine wai --character <name> --render-res 1080x1920 --hidiffusion
+--count 4` (cover = `1920x1080`); downscale the pick to **720×1280** for Wan. **ALWAYS name every
+clothing color** (LoRA greens unnamed/weakly-named clothes). Keep it YouTube-safe — wai now
+force-applies a SFW negative ([[wai-sfw-negative]]) — and match the current season ([[seasonal-alignment]]).
 
 **Operational:** one GPU → queue batches **sequentially** (renders run detached/background, can't
 co-reside with the Claude model in 16 GB); distinct basenames per batch (`mira_*`, `mira_crossed_*`);

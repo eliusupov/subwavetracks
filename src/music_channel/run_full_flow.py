@@ -164,10 +164,17 @@ def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
     frame = videos_dir / f"{slug}_cover.png"
     mix_name = pick_title(volume)   # the "mix name" — shared by the cover's big title and the YT title
 
-    emit("=== compose adaptive cover frame ===")
-    # win98 covers auto-pick the fits-the-image preset (classic+clean vs bios+thumb).
-    style = params.get("cover_style", "boxart")
-    style_args = ["--style", style] + (["--flair", "auto"] if style == "win98" else [])
+    emit("=== compose cover ===")
+    # The cover IS the full girl image (she's the brand) — no frame in the flow. 'crt' lays CRT
+    # scanlines over the whole image (vaporwave). The win98/boxart/vaporwave frames stay available
+    # in cover_art.py for manual use; the flow just doesn't reach for them.
+    style = params.get("cover_style", "plain")
+    if style == "crt":
+        style_args = ["--style", "plain", "--crt"]
+    elif style == "win98":
+        style_args = ["--style", style, "--flair", "auto"]  # auto-picks fits-the-image preset
+    else:
+        style_args = ["--style", style]
     r = _run([PYTHON, "src/music_channel/cover_art.py", "--art", str(candidate),
               "--title", mix_name, "--volume", str(volume), *style_args,
               "--out", str(frame), *named], emit, timeout=900)
@@ -249,15 +256,16 @@ def run_flow(params: dict, out_dir: Path, emit) -> Path | None:
     tracks_dir = out_dir / "tracks"
     tracks_dir.mkdir(parents=True, exist_ok=True)
     for t in chosen:
-        shutil.copyfile(t["path"], tracks_dir / f"{META_PROFILE}_{t['seed']}_master.wav")
+        ext = Path(t["path"]).suffix or ".flac"   # keep src fmt (flac new / wav legacy)
+        shutil.copyfile(t["path"], tracks_dir / f"{META_PROFILE}_{t['seed']}_master{ext}")
     emit("=== stage 2: name tracks ===")
     _run([PYTHON, "src/music_channel/name_tracks.py", str(tracks_dir)], emit, timeout=1800)
     # Preserve the `chosen` order (the report's running order) instead of alphabetizing by
     # the AI-generated title: name_tracks renames to "<Title> [liquid_dnb_<seed>].wav", so
     # map seed -> final path and emit in chosen order. (sorted(glob) would reorder by title.)
     by_seed: dict[str, Path] = {}
-    for p in tracks_dir.glob("*.wav"):
-        m = re.search(r"\[.+_(\d+)\]\.wav$", p.name)
+    for p in [*tracks_dir.glob("*.flac"), *tracks_dir.glob("*.wav")]:
+        m = re.search(r"\[.+_(\d+)\]\.(?:wav|flac)$", p.name)
         if m:
             by_seed[m.group(1)] = p
     named = [str(by_seed[str(t["seed"])]) for t in chosen if str(t["seed"]) in by_seed]
@@ -300,7 +308,7 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
           "--engine", "ace15", "--takes", str(takes), "--no-score", "--out-dir", str(cand_dir)],
          emit, timeout=3600 * 6)
     ace_dir = cand_dir / "ace15"
-    cands = sorted(ace_dir.glob("*.wav")) if ace_dir.exists() else []
+    cands = sorted([*ace_dir.glob("*.flac"), *ace_dir.glob("*.wav")]) if ace_dir.exists() else []
     if not cands:
         emit("FAILED: generation produced no candidate tracks")
         return None
@@ -366,9 +374,9 @@ def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
     # then plays them in that order, and video.py/metadata.py's _title strips the "NN " prefix so
     # the displayed/spoken titles stay clean. Without prefixes it falls back to alphabetical.
     tracklist = out_dir / "tracklist"
-    named = [str(p) for p in sorted(tracklist.glob("*.wav"))]
+    named = [str(p) for p in sorted([*tracklist.glob("*.flac"), *tracklist.glob("*.wav")])]
     if not named:
-        emit(f"FAILED: no .wav files in {tracklist} — copy your chosen tracks there first")
+        emit(f"FAILED: no audio files in {tracklist} — copy your chosen tracks there first")
         return None
     emit(f"=== assembling {len(named)} selected track(s) (order = filename, NN-prefix aware) ===")
     for n in named:
@@ -535,11 +543,12 @@ def main() -> None:
                     help="genre label for the session folder name. With --character, prepare/remix "
                          "creates an informative '<girl>_vol<n>_<genre>' folder (e.g. "
                          "'mira_vol1_vaporware') instead of a timestamp. Folder-name only.")
-    ap.add_argument("--cover-style", dest="cover_style", default="boxart",
-                    choices=["boxart", "vaporwave", "win98"],
-                    help="cover frame look (cover_art.py --style). 'win98' auto-picks the "
-                         "fits-the-image preset (classic+clean vs bios+thumb). Use for vaporwave "
-                         "and DnB volumes that want the retro-OS cover.")
+    ap.add_argument("--cover-style", dest="cover_style", default="plain",
+                    choices=["plain", "crt", "boxart", "vaporwave", "win98"],
+                    help="cover look. Default 'plain' = the full girl image, no frame (she's the "
+                         "brand). 'crt' = full image + CRT scanlines (vaporwave). The framed looks "
+                         "(boxart/vaporwave/win98) stay available but the flow no longer defaults to "
+                         "them.")
     ap.add_argument("--params-file", help="internal: invoked by the scheduled task")
     args = ap.parse_args()
 

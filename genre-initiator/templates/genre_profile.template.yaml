@@ -11,26 +11,36 @@ display_name: "My Genre"            # ACE caption anchor + metadata fallback
 music_prompt: "the core genre sound, broadly; instrumentation, texture, fidelity cues"
 negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin, lifeless"
 
-# Vocal block.
+# Vocal block.  (See NEW_GENRE_PLAYBOOK.md §2 MANDATORY checklist: BPM, KEY, LYRIC FLAVOUR.)
 #   Fully instrumental genre -> `instrumental: true` (no sung vocals, no vocal takes).
-#   Genre that sings -> give `voice` (timbre/delivery, appended to the ACE caption) AND
-#   `lyric_style` (the lyric CHARACTER + subject world from your STAGE-0 research). Both feed
-#   lyrics_llm so lyrics/titles/blurb match the genre instead of defaulting to liquid DnB.
+#   Genre that sings -> give a `voice` SOUND PROFILE (timbre/delivery — describe how it sounds, NEVER
+#   name artists) AND `lyric_style`. ALSO create `lyrics/genres/<genre>.md` (sound+vocal role,
+#   emotional world, phrasing-vs-tempo, banned clichés, references, checklist — mirror liquid_dnb.md)
+#   and distil it into `lyric_style`. Both feed lyrics_llm so lyrics/titles/blurb match the genre
+#   instead of defaulting to liquid DnB. (Cross-song diversity + avoid-list are global — don't re-add.)
+#   KEY: for a SINGING genre where harmony matters / vocals must not drift, pin/pool a real key here
+#   (`keyscale: "<Note> minor|major"` or `keyscale_pool: [...]`, ACE-canonical). For a MODAL/instrumental
+#   genre (techno) leave it OFF (free key) and steer harmony via the chord-text `key_pool` below + LoRA.
 vocal:
-  voice: "<timbre + delivery, e.g. 'dreamy reverb-drenched female vocal, hazy retro 80s'>"
+  voice: "<timbre + delivery SOUND PROFILE, e.g. 'dreamy reverb-drenched female vocal, hazy retro 80s'>"
   language: en
-  lyric_style: "<what the lyrics are LIKE for this genre — delivery, structure (sparse/looping?), and subject world (love/night/nostalgia/...). Research-backed.>"
-  # OR, for a no-vocals genre, replace the three lines above with:  instrumental: true
+  lyric_style: "<what the lyrics are LIKE for this genre — delivery, structure (sparse/looping?), and subject world (love/night/nostalgia/...). Research-backed; distilled from lyrics/genres/<genre>.md.>"
+  # keyscale: "A minor"          # uncomment for a singing genre that needs a pinned/pooled key
+  # OR, for a no-vocals genre, replace the lines above with:  instrumental: true
 
 # Per-genre style LoRA (genre-initiator). path -> <lora_out>\final from the spec.
 lora:
   path: 'D:\ai-music\lora\my_genre\final'
   scale: 0.35
 
+# BPM — ALWAYS set the genre's real tempo. Use `bpm_range` (uniform) OR `bpm_pool` (discrete; repeat
+# a value to weight a cluster). GOTCHA: `bpm_pool` OVERRIDES `bpm_range`, and forks INHERIT the pool —
+# a fork wanting a different tempo must override the POOL, not just set bpm_range. Verify w/ pick_bpm.
 bpm_range: [90, 90]                 # canonical tempo for the genre (sampled into the prompt)
+# bpm_pool: [88, 90, 90, 92]        # alt: discrete/weighted tempo spread (takes priority over range)
 
 # --- per-run variation pools (build_prompt samples ONE of each) -------------
-key_pool:
+key_pool:                           # for FREE-key genres: chord-DESCRIPTION TEXT (not the keyscale param)
   - "in a warm minor key"
   - "in a bright major key"
 lead_pool:
@@ -54,6 +64,20 @@ prompt_variations:                  # SA3 samples 2 of these per run
 # length_range_sec.
 length_range_sec: [150, 210]
 vocal_length_range_sec: [117, 165]
+
+# --- OPTIONAL: per-flavour pairing (advanced) -------------------------------
+# Only if the genre has 2+ distinct sub-styles you want sampled per track (like DnB modern↔classic).
+# Put the sub-styles in `ace_style_pool`, then add PARALLEL pools indexed the SAME way; they're
+# sampled TOGETHER (profiles.pick_ace_style picks one flavour idx; ace_keyscale_for/ace_voice_for/
+# ace_bpm_for key off it) so a take is coherent. `ace_flavour_lock: <idx>` pins/parks to one flavour
+# without deleting the others. `lm_temperature` + `lm_cfg_scale` are profile-readable. Worked
+# example: config/genres/liquid_dnb.yaml.
+# ace_style:        "<base flavour caption — REQUIRED for the pool to apply (legacy build_caption path)>"
+# ace_style_pool:   ["<flavour 0 ...>", "<flavour 1 ...>"]
+# ace_keyscale_pools: [["A minor","E minor"], ["D minor","F minor"]]   # parallel to ace_style_pool
+# ace_voice_pools:    [["<voice 0 sound profile>"], ["<voice 1 sound profile>"]]
+# ace_bpm_pools:      [[174], [165,167,170]]
+# ace_flavour_lock: 0       # park: generate only flavour 0; remove to re-enable random sampling
 
 # Module D — background art + metadata
 visual_prompt: "fitting still-background description for the genre"

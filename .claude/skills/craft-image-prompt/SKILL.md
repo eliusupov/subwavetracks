@@ -54,6 +54,13 @@ above):
    never photographic, never 3D render. Be specific: "cel-shaded anime illustration with
    clean ink linework" beats "illustrated style".
 
+**ALWAYS name every clothing color explicitly** (e.g. "navy blue ribbed top", "dark jeans") —
+never leave a garment color unstated. The `bwtgirl` character LoRA defaults unstated clothes to
+GREEN and at scale 1.0 can even override a weakly-named color (cream/beige/sage all came back
+green); pick a strong saturated anti-green color and, on character renders, also negate green via
+`gen_image.py --negative "green shirt, green top, green clothes, green nails"`. Name bottoms too —
+a top with no named bottom can render pantless. See `image-gen-1080-hidiffusion` memory.
+
 **The scene must read as natural.** Describe what an observer would actually see, not a
 spec sheet. Avoid over-directing ("place the car exactly here", "ensure the car is
 1.4× her height") — instead write what the scene looks like from inside it. If

@@ -19,21 +19,26 @@ insert; `run_full_flow._finish` now ALWAYS passes `--thumbnail <framed_cover>`. 
 thumbnail failure is caught + logged, never loses the uploaded video. Needs a verified channel.
 
 **`youtube_upload._prepare_thumbnail()` auto-makes it compliant** — so it can't fail the limits
-again. The hard-won YouTube thumbnail rules (all verified 2026-06-22):
-- **Max SERVED size = 1280×720** (`maxresdefault`). YouTube re-encodes/downscales anything larger,
-  so **4K gives ZERO displayed gain** (1080p and 720p looked identical). 1280×720 is the ceiling.
-- **2 MB cap.** A 4K `framed_cover.png` is ~4.9 MB → `thumbnails().set` fails `Media larger than:
+again. The hard-won YouTube thumbnail rules:
+- **2 MB cap.** A 4K `framed_cover.png` is ~5–6 MB → `thumbnails().set` fails `Media larger than:
   2097152`.
-- **Formats: JPG / PNG / GIF / BMP only. WebP is REJECTED** — empirically `HTTP 400 Media type
-  'image/webp' is not supported` (even though a 4K WebP was only 458 KB).
-- A **4K JPEG q96 + 4:4:4 chroma** (`subsampling=0`) fits ~1.8 MB and IS accepted, but YouTube
-  downscales it anyway → no real gain.
-- **Chosen standard: downscale to a 1280×720 LOSSLESS PNG** (~0.7 MB) — lossless at the exact
-  display res, always well under 2 MB, sharpest for the tracklist text. That's what
-  `_prepare_thumbnail` always produces (skips re-encode only if already a small 1280×720 PNG).
+- **Formats: JPG / PNG / GIF / BMP only. WebP is REJECTED** (`HTTP 400 Media type 'image/webp' is
+  not supported`, even at 458 KB).
+- **CHOSEN STANDARD (CHANGED 2026-06-29, user): upload the thumbnail at NATIVE / 4K resolution,
+  never pre-downscale to 720.** `_prepare_thumbnail` now **passes the source through unchanged** if
+  it's a JPG/PNG already under 2 MB; only if it's too big (or a rejected format) does it re-encode a
+  **full-res JPEG**, dropping quality (95→75) until it fits, with a half-size fallback as last resort.
+  A 3840×2160 cover JPEG fits ~1.65 MB at q92. (Technical caveat: YouTube only SERVES up to 1280×720,
+  so it stores/downscales the 4K anyway — but full-res upload is now the project standard regardless.)
+  ⚠️ The OLD behavior (always downscale to a 1280×720 lossless PNG, `*_yt720.png`) was REPLACED.
 - To fix an ALREADY-uploaded video's thumbnail WITHOUT re-uploading: reuse `get_credentials()` +
-  `build("youtube","v3")` + `thumbnails().set(videoId=…, media_body=MediaFileUpload(png))` (the
-  `youtube.upload` scope permits the thumbnail set, just not `videos.list/update`).
+  `build("youtube","v3")` + `thumbnails().set(videoId=…, media_body=MediaFileUpload(jpg))` (the
+  `youtube.upload` scope permits the thumbnail set, just NOT `videos.list/update` — see scope note).
+- **SCOPE LIMIT (re-confirmed 2026-06-29):** `youtube.upload` can insert a video + set its thumbnail
+  but **CANNOT edit an existing video's title/description/tags** (`videos.update` → 403 "insufficient
+  authentication scopes"). Fixing the snippet of an already-uploaded video needs `youtube.force-ssl`
+  (a one-time browser re-consent) — OR fix the two fields in Studio. So get the `.youtube.md` RIGHT
+  before upload; back-filling text post-upload is not possible at the current scope.
 
 **Audience / COPPA (2026-06-22):** `videos.insert` body now sets `status.selfDeclaredMadeForKids:
 False` → every upload auto-declares **"Not made for kids"** (no manual Studio audience step). Can't

@@ -53,14 +53,49 @@ def profile(name: str) -> dict:
     return data
 
 
-def image_tags(name: str) -> str:
-    """Scene-agnostic personality tags to append to every image prompt for this girl."""
-    return profile(name).get("image_tags", "").strip()
+def _field(name: str, key: str, persona: str = "") -> str:
+    """Resolve a profile field, honoring a persona. A girl may carry persona presets as
+    `<key>_<persona>` rows (e.g. `image_tags_nadia`); the unsuffixed `<key>` is her DEFAULT/base
+    persona (the stage self). `persona` -> try `<key>_<persona>` first, fall back to base."""
+    p = profile(name)
+    if persona:
+        v = p.get(f"{key}_{persona}")
+        if v is not None:
+            return v.strip()
+    return p.get(key, "").strip()
 
 
-def dj_voice(name: str) -> str:
-    """Voice descriptor for her YouTube-description first-person blurb."""
-    return profile(name).get("dj_voice", "").strip()
+def personas(name: str) -> list[str]:
+    """Persona suffixes defined in her sheet (e.g. ['nadia']). The base/unsuffixed fields are her
+    default persona (not listed). Used by `art.py --persona` to validate the request."""
+    p = profile(name)
+    out = set()
+    for k in p:
+        for base in ("image_tags", "image_negatives", "dj_voice", "name"):
+            if k.startswith(base + "_"):
+                out.add(k[len(base) + 1:])
+    return sorted(out)
+
+
+def image_tags(name: str, persona: str = "") -> str:
+    """Scene-agnostic personality tags to append to every image prompt for this girl (her
+    `persona` preset if given, else her base/stage tags)."""
+    return _field(name, "image_tags", persona)
+
+
+def image_negatives(name: str, persona: str = "") -> str:
+    """Her standing NEGATIVE defaults, merged into every `art.py --character <name>` render
+    (ahead of the engine defaults, behind the forced SFW block, so the per-girl ones survive the
+    77-token CLIP cap). Keep SHORT and only what the global defaults DON'T already cover -- e.g.
+    keep-her-haircolor, her build, brightness control (age safety is GLOBAL, not here). Honors
+    `persona`. '' if unset."""
+    return _field(name, "image_negatives", persona)
+
+
+def dj_voice(name: str, persona: str = "") -> str:
+    """Voice descriptor for her YouTube-description first-person blurb (her `persona` preset if
+    given, else her base/stage voice)."""
+    return _field(name, "dj_voice", persona)
 
 
 def hashtags(name: str) -> list[str]:
@@ -96,9 +131,10 @@ def render_recipe(name: str) -> dict:
     return recipe
 
 
-def display_name(name: str) -> str:
-    """Her display name (the `name:` field; falls back to the capitalized slug)."""
-    return profile(name).get("name", name.capitalize()).strip()
+def display_name(name: str, persona: str = "") -> str:
+    """Her display name (the `name:` field; persona variant `name_<persona>` if given; falls back
+    to the capitalized slug)."""
+    return _field(name, "name", persona) or profile(name).get("name", name.capitalize()).strip()
 
 
 def available() -> list[str]:
@@ -110,3 +146,15 @@ def available() -> list[str]:
         if _parse(p.read_text(encoding="utf-8")):
             names.append(p.stem)
     return names
+
+
+if __name__ == "__main__":
+    # Self-check against the real sheets. Nadia has no personas (one person, base only); the resolver
+    # must still load her base fields and fall back cleanly on an unknown persona.
+    assert "nadia" in available(), f"nadia sheet not found: {available()}"
+    assert display_name("nadia") == "Nadia", display_name("nadia")
+    assert image_negatives("nadia"), "nadia base image_negatives missing"
+    # unknown persona falls back to base
+    assert image_tags("nadia", "bogus") == image_tags("nadia"), "unknown persona should fall back"
+    assert display_name("nadia", "bogus") == "Nadia", "unknown persona name should fall back"
+    print("characters.py self-check OK")

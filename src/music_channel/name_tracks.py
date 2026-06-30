@@ -140,10 +140,10 @@ def find_tracks(out_dir: Path, baked_only: bool) -> list[tuple[str, str, Path]]:
     `baked_only` partitions the folder: in baker mode we name ONLY `baked_*`
     profiles; in the normal (orchestrator) mode we name everything EXCEPT them."""
     tracks = []
-    for f in sorted(out_dir.glob("*.wav")):
-        m = re.search(r"\[(.+)_(\d+)\]\.wav$", f.name)          # already named
+    for f in sorted([*out_dir.glob("*.flac"), *out_dir.glob("*.wav")]):   # flac (new) + wav (legacy)
+        m = re.search(r"\[(.+)_(\d+)\]\.(?:wav|flac)$", f.name)  # already named
         if not m:
-            m = re.match(r"(.+)_(\d+)_master\.wav$", f.name)    # fresh master
+            m = re.match(r"(.+)_(\d+)_master\.(?:wav|flac)$", f.name)  # fresh master
         if not m:
             continue
         profile = m.group(1)
@@ -187,7 +187,7 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
 
     rows = []
     for (profile, seed, path), name in zip(tracks, resolved):
-        new = path.with_name(f"{prefix}{name} [{profile}_{seed}].wav")
+        new = path.with_name(f"{prefix}{name} [{profile}_{seed}]{path.suffix}")  # keep src fmt (flac new / wav legacy)
         if new != path:
             path.rename(new)
         rows.append((name, profile, seed, new.name))

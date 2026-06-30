@@ -1,9 +1,11 @@
-# genres/vaporwave.md — lyric context for vaporwave
+# genres/citypop.md — lyric context for City Pop
 
-> Layers on top of `LYRIC_CRAFT.md` — but vaporwave **INVERTS** much of it. Where the under-file
-> demands a coherent, relatable, plainly-sensible *song*, vaporwave wants the opposite: a **found
-> phrase, looped and chopped until it becomes a feeling.** Read this as the genre's override.
-> (Covers the `vaporwave_citypop` vocal strain; base/mallsoft are instrumental.)
+> Layers on top of `LYRIC_CRAFT.md` — but City Pop's vaporwave-treated vocals **INVERT** much of it.
+> Where the under-file demands a coherent, relatable, plainly-sensible *song*, this wants the opposite:
+> a **found phrase, looped and chopped until it becomes a feeling.** Read this as the genre's override.
+> (Covers the `citypop` vocal strain; `citypop_mallsoft` = diegetic mall-PA, mostly instrumental — it
+> now carries its OWN distilled `lyric_style`: same chopped-found-phrase inversion pushed further into
+> the half-heard, empty-mall / closing-time-announcement register.)
 
 ---
 
@@ -47,7 +49,7 @@ consumerist/liminal nostalgia.
 
 - **"Neon" is ALLOWED here** (sparingly) — genre-true for vaporwave, unlike DnB where it's banned.
   Don't stack it. (This resolves the conflict between `GUIDELINE_PROMPT.md`'s neon ban and the
-  `vaporwave_citypop` profile's `lyric_style`, which invites neon.)
+  `citypop` profile's `lyric_style`, which invites neon.)
 - Still avoid: rave tropes, modern slang, anything that breaks the retro/hazy spell.
 
 ## 6. North-star (vibe, not words)

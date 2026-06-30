@@ -290,7 +290,7 @@ def best_section(track: Path, duration: float, window: float = 5.0) -> float:
 
 
 def extract_audio(track: Path, work: Path, start: float, duration: float) -> Path:
-    out = work / "audio.wav"
+    out = work / "audio.flac"   # FLAC scratch = lossless + lighter than WAV
     run(["ffmpeg", "-y", "-ss", str(start), "-t", str(duration), "-i", str(track), str(out)])
     return out
 

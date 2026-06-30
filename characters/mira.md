@@ -20,6 +20,10 @@ managed **here, in one place** — edit a value and every render / description u
   — `#mira` brands her, `#mirasmix` brands her series. Comma-separated, slug form (lowercase,
   letters/digits only; no `#`, no spaces, no apostrophes — YouTube truncates a hashtag at the
   first non-alphanumeric, so "Mira's Mix" → `mirasmix`). **Every girl gets `<slug>, <slug>smix`.**
+  **Keep these genre-NEUTRAL** (brand + mood only: `cozyvibes, lofivibes, dreamy`) — the *genre*
+  supplies its own tags (DnB → dnb tags, City Pop → `citypop`/`シティポップ`…), so a girl who fronts
+  more than one genre never carries a wrong-genre tag. (Dropped `latenightdnb` 2026-06-29 for exactly
+  this — it leaked onto her City Pop Vol 1.)
 
 **Images + description text only — this never touches music generation.**
 
@@ -27,9 +31,9 @@ managed **here, in one place** — edit a value and every render / description u
 name: Mira
 image_tags: ""
 dj_voice: calm, warm and grounded — soft-spoken, quietly confident, mellow and a little introspective; she sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious
-hashtags: mira, mirasmix, cozyvibes, latenightdnb, lofivibes, dreamy
+hashtags: mira, mirasmix, cozyvibes, lofivibes, dreamy
 lora_path: D:\ai-music\lora\bwtgirl\bwtgirl.safetensors
-lora_scale: 1.0
+lora_scale: 1.5
 cfg: 7
 steps: 50
 ```
@@ -54,6 +58,15 @@ steps: 50
 - **Height:** 166 cm
 - **Measurements:** 90 cm bust / 60 cm waist / 90 cm hips
 - **Age read:** mid-20s (~25)
+- **Nails:** **always done and painted in ONE solid color** — clean and tidy, a single understated
+  tone (warm nude / soft pink, occasionally a warm terracotta or orange tying to her accent colors).
+  Always **one color**, never mismatched colors, ombré, French tips, or patterns. Effortless,
+  **never** bold nail-art, loud colors, or long talons (same "never trying" rule as her jewelry). She
+  keeps her nails done as a quiet bit of self-care. When her hands are in frame (holding
+  coffee/camera/records), tag the single color + `painted nails` (e.g. `nude painted nails`).
+  **The nail color must fit/complement the outfit** (user, 2026-06-29) — pick a tone that goes with
+  the clothes (terracotta with a coral dress, soft pink with pastels, warm nude as the safe default),
+  never a color that clashes. Pair the nail tag to the wardrobe color you named in the same prompt.
 
 These are **baked into the trigger** — you do NOT need to tag hair/eyes/build to get them
 (though adding `black hair, green eyes` reinforces identity and lets you use a lower LoRA
@@ -120,8 +133,9 @@ outline on YouTube; the modern equivalents (😊, ❤️) render correctly.
 ### Pastimes
 
 **Hobbies:**
-- **Film photography** — shoots on a cheap 35mm. Quiet moments: foggy windows, empty train seats, golden-hour side streets. Not for posting — just for herself.
+- **Film photography** — shoots on a cheap 35mm. Quiet moments: foggy windows, empty train seats, golden-hour side streets. Not for posting — just for herself. ⚠️ **Do NOT use the camera prop in animatable scenarios (Shorts/idle): the held camera is hard to animate** (Wan distorts the hands/device) — keep photography to stills lore, not motion clips (user, 2026-06-29).
 - **Vinyl collecting** — Saturday afternoons in second-hand shops, flipping through crates. Small collection, carefully chosen. She knows what she's looking for before she finds it.
+- **Yoga & stretching** — easy flowing morning sessions (by a window or in the park at sunrise), an extension of her run-and-coffee mornings. Calm, mindful, unhurried — and it **animates cleanly** (slow whole-body flow = the I2V sweet spot), so it's a go-to for Shorts (added 2026-06-29 as an animation-friendly hobby).
 
 **How she spends her time:**
 - Slow Sunday mornings with coffee and zero plans — her favourite kind
@@ -197,7 +211,7 @@ Express the personality in the prompt — don't rely on the LoRA alone:
 | ------- | ----- |
 | Base model | WAI-NSFW-Illustrious-SDXL (`stablediffusionapi/wai-nsfw-illustrious-sdxl`) |
 | LoRA | `D:\ai-music\lora\bwtgirl\bwtgirl.safetensors` — **load UNet-only** (see playbook gotcha) |
-| LoRA scale | **1.0** (default; sweet spot 1.0–1.5; identity still reads at 1.0 with more scene freedom; locks hard ≥1.4; frying starts ~2.0) |
+| LoRA scale | **1.5** (default, set 2026-06-29; sweet spot 1.0–1.5; locks identity hard ≥1.4 — note the green pull is stronger at 1.5, so always green-ban via `--negative`; frying starts ~2.0) |
 | CFG | **7** (5 = soft/cinematic, 7 = balanced, 8 = vivid, 9+ over-saturates) |
 | Steps / sampler | 50, DPM++ 2M Karras (`use_karras_sigmas=True`) |
 | Trigger | `bwtgirl` (+ `1girl, solo`) |
@@ -220,6 +234,12 @@ negative: overexposed, blown out highlights, high key, washed out, bright,
           child, loli, underage, baby face, chibi, multicolored hair, colored hair streaks,
           six pack, defined abs, muscular, lowres, bad anatomy, worst quality
 ```
+- **YouTube-safe SFW is now CODE-ENFORCED, not just here.** `art.py` front-loads `NEGATIVE_SFW`
+  (`nsfw, nude, topless, exposed breasts, open shirt, …`) into **every wai render** — WAI is
+  NSFW-trained and renders topless from a tame prompt without it ([[wai-sfw-negative]]). This
+  scaffold's negative is documentation; the SFW block is automatic. Wardrobe still matters: avoid
+  "open shirt / off-shoulder button-down" (reads as undress even with the SFW negative) — use a
+  closed cozy layer, color named.
 **CLIP token budget (WAI/SDXL):** CLIP truncates at 77 tokens. With `--character mira --engine wai`
 the pipeline prepends ~10 quality tokens and appends her ~15 `image_tags` tokens — leaving **~52
 tokens** for the `--prompt` arg. `art.py` prints the exact count (`[art][wai] prompt: N/77 tokens`)

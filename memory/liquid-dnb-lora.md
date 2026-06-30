@@ -1,11 +1,18 @@
 ---
 name: liquid-dnb-lora
-description: Liquid-DnB LoRA v1 (D:\ai-music\lora\liquid_dnb\final, 400ep/loss~0.78) is the live default; v2 (D:\ai-music\lora\liquid_dnb_v2, 800ep/loss 0.7104) trained 2026-06-26, awaiting ear-validation before promotion
+description: Liquid-DnB LoRA — v2 (D:\ai-music\lora\liquid_dnb_v2\final, 800ep/loss 0.7104) now WIRED as the liquid_dnb default for MODERN DnB @ scale 0.5 (user 2026-06-30, with lm_temperature 0.3 + lm_cfg_scale 2.5); v1 (\liquid_dnb\final, 400ep) kept as rollback. Classic DnB parked pending its own LoRA.
 metadata: 
   node_type: memory
   type: project
   originSessionId: d1295840-f05e-4ba9-9446-c439705a7383
 ---
+
+**2026-06-30 — v2 promoted for MODERN DnB.** `config/genres/liquid_dnb.yaml` now points `lora.path` →
+`D:\ai-music\lora\liquid_dnb_v2\final`, `lora.scale: 0.5`, and adds `lm_temperature: 0.3` +
+`lm_cfg_scale: 2.5` (both now profile-readable in `ace15.main()` — `lm_cfg_scale` was a module
+constant before, mirrored on `lm_temperature`). Classic DnB is PARKED via `ace_flavour_lock: 0` (runs
+modern only) because it needs its OWN LoRA; v1 path kept in a YAML comment for rollback. See
+[[ace-caption-anti-sameness-pools]] (flavour/key/voice/bpm pairing + the lock).
 
 **A liquid-DnB LoRA for ACE-Step 1.5 was trained 2026-06-19** (the `tuner/` folder — scripts
 `build_dataset.py` / `annotate.py` / `train.py` / `train_progress.py`; design in

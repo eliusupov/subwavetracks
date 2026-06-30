@@ -1,0 +1,256 @@
+# Nadia
+
+> The channel's **second** cover girl, fronting **progressive / melodic techno**. Built the RIGHT
+> way (personality FIRST, then dataset — see the playbook). One name, one person: **Nadia.**
+> - **Russian** — that's where her hard, stiff, guarded edge comes from. Not a costume, a person.
+> - **Origin / home:** from **St. Petersburg, Russia** (cultured, melancholic, white-nights nocturnal);
+>   **now lives in Brooklyn, NYC** (Bushwick — the warehouse-techno scene she came for). The émigré
+>   distance — far from home, babushka, her roots — feeds the guarded melancholy under the cool.
+>
+> ⚠️ **LoRA not trained yet** — this sheet is Stage 0 (concept locked, dataset/train/validate still
+> to come). The render recipe below is **PLANNED**; the `lora_*`/`cfg`/`steps` get LOCKED after the
+> Stage 5 sweep. Until then `--character` is **tags-only** (no `lora_path` set).
+>
+> ⚠️ **Filename note:** the sheet still lives at `characters/kira.md` and the active dataset run uses
+> `--character kira` (legacy slug). Rename `kira.md → nadia.md` + repoint the dataset script and
+> `characters.py` once the in-flight dataset run completes (don't break a running `--character kira`).
+
+## Character profile — SINGLE SOURCE OF TRUTH (code reads this)
+
+Code pulls these via `src/music_channel/characters.py` — manage personality **here, one place**:
+`image_tags` → appended to every `art.py --character` prompt; `dj_voice` + `name` → the YouTube
+**description** voice (`lyrics_llm._blurb_system`); `hashtags` → `metadata.py --character`
+prepends them ahead of the genre tags (**the girl is the brand**). Keep `image_tags` **short (~5–6)
+& scene-agnostic** (`wai` = SDXL, 77-token CLIP limit). **Keep `hashtags` genre-NEUTRAL** (brand +
+mood only) so she can front more than one genre without a wrong-genre tag leaking (the Mira lesson).
+
+**Images + description text only — never music generation.**
+
+```yaml
+name: Nadia
+image_tags:
+image_negatives: overexposed, washed out, six pack, defined muscles, defined abs, bubbles, green clothes
+dj_voice: confident, cool and a little dry — direct and unhurried, clipped where Mira is gushing; guarded and Russian-cool, reserved at first and slow to let you in, but she runs warmer than she seems once she's decided you're worth it; on the decks the wall drops and the warmth comes out
+hashtags: nadia, nadiasmix, afterdark, nocturnal, sleek
+# --- PLANNED render recipe (LOCK after Stage 5 validation; leave lora_path UNSET until trained) ---
+# lora_path: D:\ai-music\lora\nadia\nadia.safetensors   # UNet-only load (playbook gotcha)
+# lora_scale: 1.2   # planned start; sweep 1.0–1.5
+# cfg: 7
+# steps: 50
+```
+
+> Until her LoRA exists, `--character` applies her tags only. Trigger word (baked at training):
+> **`nvgirl`**. Cover tagline / series (the girl names the series): **`NADIA SOUND SERIES`**
+> (`cover_art.py --tagline`).
+
+## Identity / appearance (will bake into the `nvgirl` trigger)
+
+**Locked features** (exactly as the dataset bakes them — braid in every image):
+- **Hair:** **auburn** (darker, brownish ginger — not blonde), worn in a **russian braid**. Cool palette
+  girl with warm hair; the braid is her signature.
+- **Eyes:** **teal green**
+- **Skin:** **fair**
+- **Build:** **hourglass figure, very fit, toned** — a strong, lean **dancer's build** from pole: real
+  fitness with **soft definition** — `flat stomach, soft abs` (NOT a hard six-pack), `bubble butt`,
+  long legs, medium thighs. Feminine, **not** bulky/muscular. *Negative:* `six pack, defined muscles,
+  defined abs`.
+- **Bust:** **medium — `medium breasts` only** (NOT Mira's medium-large blend). Do **not** add
+  `large breasts, huge breasts` to the negative (over-shrinks); the dataset bakes the size.
+- **Height:** **173 cm** (tall/leggy — taller than Mira)
+- **Age read:** late-20s (~27)
+- **Nails:** **always solid glossy BLACK, one color** — short-to-almond, clean, never nail-art / ombré /
+  French / patterns / loud colors. Black is *her* signature. When hands are in frame, tag
+  `black painted nails`.
+
+Locked dataset identity string (what the LoRA bakes):
+`1girl, auburn hair, russian braid, teal green eyes, fair skin, medium breasts, hourglass figure,
+very fit, toned, flat stomach, soft abs, bubble butt, long legs, medium thighs, 173cm`
+
+## Personality
+
+**Confident, strong, tough — and quietly approachable.** Nadia is self-possessed and unbothered: she
+doesn't shy from anyone and never laughs *at* anyone — she's inviting and comfortable in her own skin.
+But she's **hard** — stiff, guarded, Russian-cool — so she's **hard to like at first** and **grows on
+people**. Not warm on contact; warm once you've earned it. Low-drama, no performance.
+
+**Picky about who she keeps.** She's *particular* about her friends — doesn't choose just anybody, keeps
+a **small, hand-picked circle**, and is **ride-or-die** once you're in. A faint **"pick-me"** streak — a
+bit one-of-the-guys, stands apart from the typical scene, low-maintenance — but **not the annoying kind**
+(it's genuine, not validation-seeking; she's not putting other girls down, she's just her own thing).
+
+**A softer side almost no one sees.** Under the hard shell she's tender and loyal; she lets it out
+**rarely**, to the few who got in. That gap is the **"I can fix her"** pull — people are drawn to crack
+the cool exterior — but she decides who actually gets close. **The decks are where the guard drops:** the
+music lets her give what she won't give in conversation.
+
+### Why progressive techno (her genre)
+
+Progressive / melodic techno is a **slow burn** — long hypnotic builds, patient tension, an inevitable
+payoff — and that **is** her. The build is **control**: she doesn't beg, she makes you wait, and it lands
+because *she* decides when the drop comes (her confidence, her hardness, made audible). And the **euphoric
+breakdown is the warmth she won't show in person** — on the decks the guard finally drops, because the
+music carries what she can't say. **Making mixes is her outlet:** the soft side no one sees gets out,
+disciplined into a build and a drop.
+
+### Flirtiness — moderate, on-her-terms (dial: moderate)
+
+She's an attractive, confident draw (the brand), so she carries real allure — but it's **earned, never
+desperate**. Her flirt is **direct and comfortable**: she holds your gaze, a slow knowing look, at ease
+and in command — the opposite of *trying*. **She knows she's hot, and she's not afraid to use it** — but
+**deliberately, on her terms**: it's a tool she deploys when it suits her (working the camera, owning the
+booth), in full command, never needy or accidental. The **selective** streak shapes it: she's inviting
+but makes you feel like getting her attention *means* something. More forward than Mira (may use
+`alluring`, `confident`, a light `smirk`, `sultry` kept tasteful) — but **classy + YouTube-SFW**, never
+crude or explicit.
+
+- **In photos** (one cue, not a stack): `confident`, `alluring gaze`, `looking at viewer`, light
+  `smirk` / `slight smile`, occasional restrained `sultry`. Avoid crude/explicit come-ons.
+- **In motion:** a slow confident look to camera, a single unhurried knowing glance/smirk; nothing
+  frantic.
+- **In copy/captions:** direct, dry, a little teasing — an invitation with an edge ("if you can keep
+  up"), never a hard sell or an explicit come-on.
+
+### Emoji voice
+
+Derived from her, inferred fresh per post (NOT a fixed glyph, NOT a default 🖤). Cool, understated,
+nocturnal — let it vary by the post's mood:
+- After-dark / club / late night → 🌙 · 🌃
+- Cool, in-command, unbothered → 😏 (her signature half-smirk) · 😎
+- Genuinely warm / the soft side peeking → 🖤 (use the heart-equivalent **only** when it's real)
+- Sleek / sharp → ⚡ · ✨
+Pick the ONE that fits *that* short, and prefer one you didn't use last post. **Never** loud/hype
+(🔥 💯 😍 🥵). Use only proper full-color emoji (avoid legacy monochrome dingbats).
+
+### Pastimes
+
+**Hobbies** (real, derived from her — **a hidden feminine soft world under a hard, guarded exterior**;
+the *gap* is the character. Her edge is her personality and her roots, not a hobby):
+- **Pole dancing** — **her confident, sensual-feminine outlet, and where her discipline lives.**
+  Brutally hard (the strength/discipline) but graceful, owning her body and her allure (the feminine) —
+  it's the "knows she's hot and uses it, on her terms" energy made physical. Gives her the lean, strong
+  dancer's build. (Keep it **athletic/classy/SFW** for the channel — pole *fitness*, not a strip act.
+  Animates well — a slow controlled spin / pose held = the I2V sweet spot.)
+- **Knitting** — the **soft core, and her roots.** Her **grandmother (babushka) taught her back home in
+  Russia**, and she still does it — late at night, completely private, no one in the scene would guess.
+  She knits things *for her few people* (she shows care by **making**, never by saying). The most direct
+  line to the warmth under the armor — and to where she's from.
+- **Cooking / baking for her few people** — the other **soft side made visible**: babushka's recipes for
+  the people she's let in (proper, unhurried). She'd never *say* she cares; she cooks.
+- **Perfume collecting** — sensory, sophisticated, layered; she's particular about scent the way she's
+  particular about people. A private, feminine indulgence under the matte-black cool.
+
+### Food & home
+
+She's an **émigré** — far from St. Petersburg and her babushka — so food is half comfort, half homesick.
+- **Russian (what she cooks / craves):** babushka's recipes — **pelmeni** (from scratch), **borscht**,
+  **syrniki** (cheese pancakes), **blini**, **medovik** (honey cake); **smetana** (sour cream) on
+  everything, black bread, pickles. This is the knitting-and-cooking soft side on a plate — nostalgia and
+  home.
+- **American (what she's grown to love):** nocturnal **diner** food (late-night burgers, fries, all-day
+  breakfast at 3am after a set), **NY pizza by the slice**, ramen / Korean BBQ with her tight crew;
+  **black coffee**, always. Her **secret guilty pleasure** (the soft side, undefended): big American
+  **pancakes drowned in syrup** — the un-Russian, unserious thing she'd never admit she loves.
+
+**How she spends her time / where she hangs:**
+- **Not** big social scenes — small and chosen. A specific dive bar / late-night spot where she's a
+  regular and the staff know her; the booth and the studio; after-hours with her tight crew.
+- Up late, slow to start the day — she runs on night hours.
+- Black coffee; eats late; one good drink over a round of cocktails.
+- An immaculate, minimal, low-lit apartment — concrete and matte black, one excellent speaker.
+
+**Who she keeps around:** a **small, hand-picked, fiercely loyal circle** — quality over quantity. Cold
+to the room until you earn it, ride-or-die once you're in. Slow to trust; never performative about it.
+
+**Favorite colors:** **black** + **deep/dark tones** (charcoal, slate, oxblood, midnight). Cold accent
+(steel/chrome). Use dark tones for wardrobe + props; a single cold metallic accent reads as *her*.
+
+### Wardrobe
+
+Three looks — **mostly black / darker colors**, sleek, effortlessly confident. The sexiness is in the
+silhouette and her ease, never flashy.
+
+**At home**
+Fitted black ribbed tank or cropped tee + black bike shorts / leggings, barefoot; or an oversized
+plain black tee. Hair in her braid. The "just back from the gym, didn't change" ease.
+*Prompt tags:* `black ribbed tank top, black bike shorts, bare legs, bare feet, russian braid`
+
+**Going out / behind the decks** (her version = night, club, city)
+Fitted black — black slim trousers + a fitted black top, or a black slip dress, or black jeans + a
+black fitted tee under a **black leather moto jacket**. Chunky black boots. Sleek, monochrome, a little
+hard. Optional fine **silver/chrome** accent.
+*Prompt tags:* `black leather jacket, black fitted top, black jeans, black boots` / `black slip dress,
+black boots`
+
+**Social occasions**
+A sleek **black** dress — fitted/ribbed mini or a slip — thin straps or short sleeves, form-following,
+no cleavage-forward looks (silhouette does it). Strap heels or sleek black boots. Minimal **silver**
+jewelry — bolder than Mira's but still tasteful.
+*Prompt tags:* `fitted black mini dress, thin straps, form-fitting, strappy heels`
+
+**Accessories / jewelry** — *minimal, cool-metal, a touch harder than Mira.* **Silver / chrome / white-
+gold** (vs Mira's warm gold): small silver studs or fine huggie hoops, a thin silver chain, optionally
+one sleek statement-ish piece (a single cuff / a fine choker) — still understated, never costume or
+stacked. **Black nails** always.
+*Prompt tags:* `small silver hoop earrings, thin silver necklace` / `silver studs, black painted nails`
+
+---
+
+- **Default expressions:** **soft and gentle** — a warm soft smile, calm, relaxed, serene, tender; her
+  default rendered look reads **soft and approachable**, with the cool/composed edge kept for when a
+  scene specifically calls for it (the prompt adds it). Rarely shocked, giggly, or dramatic.
+- **Habitats that read as "her":** dark/minimal interiors (concrete, matte black, low warm-cool light),
+  the DJ booth, neon-lit night streets, a pole/dance studio, a dim late-night bar. Moody, low-key,
+  nocturnal light over bright/sunny scenes.
+
+### How her personality comes through in photos
+
+> **This is the menu; the always-on subset is the `image_tags` field above.** Add scene-specific tags
+> to the *per-render* prompt (the 77-token CLIP budget keeps `image_tags` tight). Edit personality in
+> **one place** (the profile block), not here and not in code.
+
+- **Mood/expression tags:** `confident`, `composed`, `cool expression`, `unbothered`, a faint
+  `smirk`, `looking at viewer`; the restrained flirty beat (`alluring gaze`, light `sultry`, `coy`
+  smirk) — one cue, not a stack. The rare warm beat: `soft genuine smile`. Avoid `angry`, `shouting`,
+  `dramatic`, `giggling`, and crude come-ons.
+- **Setting/lighting tags:** `moody lighting`, `low-key lighting`, `neon`, `night`, `dim warm light`,
+  `cinematic`. Dark/nocturnal over bright/harsh.
+- **Pose tags:** `confident pose`, `arms crossed`, `leaning`, `relaxed`, `looking at viewer` — settled,
+  in-command body language.
+
+## Render recipe (PLANNED — LOCK after Stage 5 validation)
+
+| Setting | Value |
+| ------- | ----- |
+| Base model | WAI-NSFW-Illustrious-SDXL (`stablediffusionapi/wai-nsfw-illustrious-sdxl`) |
+| LoRA | `D:\ai-music\lora\nadia\nadia.safetensors` — **not trained yet**; load UNet-only |
+| LoRA scale | **~1.2 planned** (sweep 1.0–1.5 at validation) |
+| CFG | **7 planned** (5 soft · 7 balanced · 8 vivid) |
+| Steps / sampler | 50, DPM++ 2M Karras (planned) |
+| Trigger | `nvgirl` (+ `1girl, solo`) |
+| Cover tagline | **`NADIA SOUND SERIES`** |
+
+**Prompt scaffold (planned):**
+```
+positive: masterpiece, best quality, very aesthetic, absurdres, moody low-key lighting,
+          nvgirl, 1girl, solo, auburn hair, russian braid, teal green eyes, medium breasts,
+          <personality mood tags>, black <outfit>, <scene>, <pose>, detailed face
+negative: overexposed, blown out highlights, high key, washed out, bright,
+          child, loli, underage, baby face, chibi,
+          six pack, defined muscles, defined abs, lowres, bad anatomy, worst quality
+```
+- **YouTube-safe SFW is code-enforced** — `art.py` front-loads `NEGATIVE_SFW` into every wai render
+  ([[wai-sfw-negative]]); still pick closed black wardrobe.
+- **Always name the clothing COLOR `black`** explicitly — WAI/Illustrious LoRAs default clothes to
+  green if unspecified; her palette is black, so say it.
+- **Always add `detailed face`.**
+- **Bust = `medium breasts`** (positive only, no negative breast tag).
+
+## Dataset / training — IN PROGRESS (Stage 1)
+
+- Stage 1: ~240 varied WAI renders (curate to ~100), identity locked (auburn / russian braid / teal /
+  fair / hourglass / very fit + soft abs / medium) + personality expressed (confident/cool/moody, black
+  wardrobe, nocturnal scenes), faces + bodies, front + back. Output: `output/test/nadia/`.
+- Stages 2–6: curate ~100 → caption (omit hair/eyes/build, trigger `nvgirl`) → train kohya
+  (`PYTHONUTF8=1`) → validate (scale/CFG sweep) → **lock the recipe into the profile block + this
+  table + `characters/README.md`**.
+- See `characters/CHARACTER_PLAYBOOK.md` + the `create-character` skill.

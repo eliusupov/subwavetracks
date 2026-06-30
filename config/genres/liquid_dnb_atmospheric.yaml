@@ -9,6 +9,9 @@
 name: liquid_dnb_atmospheric
 base: liquid_dnb
 display_name: "Atmospheric Liquid Drum & Bass"
+# Shield from base's re-added ace_style (2026-06-29): empty string forces build_caption back to
+# the single-prompt path so this fork's own music_prompt drives ACE, not the base melodic flavors.
+ace_style: ""
 
 # Fully overrides the base music_prompt (female-vocal base is too up-front for this style;
 # atmosphere uses vocals as texture, not as lead). Single-prompt path (no ace_style).

@@ -1,0 +1,46 @@
+# Mallsoft — the "dead shopping mall" strain, under the City Pop brand: hyper-reverbed
+# elevator/Muzak, cavernous and distant, slower and emptier than city pop. Thin delta on
+# base: citypop (inherits its LoRA, lm_temperature, keyscale/vocal scaffolding, negatives).
+name: citypop_mallsoft
+base: citypop
+display_name: "City Pop — Mallsoft"
+prompt_add: "mallsoft dead-shopping-mall ambience, hyper-reverbed elevator Muzak and lounge piano heard from far away, vast cavernous empty-atrium reverb, distant and lonely, muffled PA-system tone, extremely slow and spacious, faint crowd murmur and escalator hum"
+# Own ACE caption descriptor (overrides city pop's) — mallsoft's defining quality is the
+# cavernous, distant, washed-out empty-mall space, slower and lonelier than city pop.
+ace_style: "cavernous and distant, hyper-reverbed empty-mall muzak heard from far away, extremely slow, lonely and washed-out, hazy and liminal"
+# Own ace_style_pool (overrides city pop's) so mallsoft varies WITHIN its cavernous/liminal substyle.
+ace_style_pool:
+  - "distant muzak echoing across a deserted food court, cavernous plate reverb, lonely and liminal"
+  - "a far-off lounge-piano loop swallowed by an empty atrium, escalator hum beneath, half-remembered"
+  - "a hyper-reverbed closing-time announcement, fluorescent-lit emptiness, eerie and serene"
+  - "slow fountain-water ambience under drowned synth pads, narcotic and beatless, drifting"
+  - "a lonely saxophone drifting through a dead shopping mall, washed-out and faint, melancholy"
+  - "PA-system muzak heard from three floors away, muffled lowpass haze, vast and empty"
+# Mallsoft's voice is DIEGETIC: a ghostly mall-PA announcement, not a singer. Half-buried in
+# cavernous reverb, muffled and far-off. Only sings with ALLOW_VOCALS=1; instrumental otherwise.
+vocal:
+  instrumental: false
+  voice: "a ghostly distant mall-PA announcement voice, muffled and far-off, slowed and hyper-reverbed, swallowed by cavernous empty-atrium echo, eerie and serene, barely a melody"
+  mix: "the voice drifts in from three floors away, drowned in plate reverb and lowpass haze, half-remembered and barely intelligible — a diegetic closing-time announcement under the muzak, never a forward lead"
+  # Mallsoft lyric flavour (user 2026-06-30) — City Pop's chopped found-phrase inversion, pushed
+  # further into the diegetic/empty-mall register. Covered by lyrics/genres/citypop.md.
+  lyric_style: 'Mallsoft vaporwave: the "voice" is a ghostly, half-heard mall-PA fragment or a distant muzak vocal drifting across an empty atrium — diegetic, far-off, barely intelligible, NEVER a lead. Write EXTREMELY sparse and repetitive: a SINGLE short found phrase (a closing-time announcement, a faded ad jingle, a muzak refrain), looped and decayed, more atmosphere than meaning. World: deserted late-night malls, escalators and fountains, fluorescent emptiness, faded consumerism and nostalgia — eerie, serene, lonely. Hazy, abstract, time-dissolved; a feeling, not a story.'
+# Slowest end of the genre. NOTE: mallsoft inherits citypop's fast `bpm_pool` (70-162), and
+# `bpm_pool` OVERRIDES `bpm_range` in pick_bpm — so a bpm_range alone was DEAD (mallsoft was
+# generating at 70-162, not its slow tempo). Override with our OWN slow bpm_pool (user 2026-06-30)
+# so it actually takes priority; bpm_range kept as the documented intent/fallback.
+bpm_pool: [60, 62, 64, 66, 68, 70, 72]
+bpm_range: [60, 72]
+prompt_variations:
+  - "a far-off muffled lounge-piano loop echoing across an empty atrium"
+  - "distant mall-PA announcement swallowed by reverb"
+  - "a lonely saxophone drifting through a deserted food court"
+  - "escalator hum and faint footstep ambience under the pads"
+  - "a slow fountain-water field recording beneath the muzak"
+  - "everything drenched in cavernous plate reverb, half-remembered"
+# Mallsoft is ambient and cavernous — tracks drift and dilate. Lean long.
+length_range_sec: [135, 215]
+moods: ["Lonely", "Cavernous", "Nostalgic", "Liminal", "Hazy"]
+themes: ["Dead Mall", "Empty Atrium", "Food Court", "Closing Time", "Faded Memory"]
+# Shared City Pop brand tags + mallsoft's own (user 2026-06-29: whole volume reads as one City Pop release).
+hashtags: ["citypop", "mallsoft", "シティポップ", "deadmall", "aesthetic", "ambient", "liminal", "nostalgia"]

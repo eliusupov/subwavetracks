@@ -30,7 +30,8 @@ flattening them guts the track (this was the big trap). Full chain: HPF30 → me
 printed `harshOUT` (target ≤~3.5 dB) + `dAir`. **Mastering is polish, not repair** — a take that stays
 harsh needs **regeneration** (higher steps), not more EQ. **WIRED into `run_full_flow.py --mode
 assemble`** (`master_tracklist_inplace`, `.mastered` sentinel = no double-process) before the video
-build; `video.py`/`build_idle_video.py` read `tracklist/*.wav` directly. Documented in CLAUDE.md, the
+build; `video.py`/`build_idle_video.py` read the `tracklist/` audio directly (**now `.flac`** — output is
+FLAC everywhere as of 2026-06-29 [[music-output-is-flac]]; readers still accept legacy `.wav`). Documented in CLAUDE.md, the
 `master-tracklist` + `sort-tracklist` skills. First applied: Mira Vol 1 (14 tracks) 2026-06-23 (see
 [[youtube-upload-pipeline]]). `master.py` is now legacy standalone-only. Does NOT contradict the
 removal below — that killed the tone+glue chain at *generation* time; this is the *video-assembly*
@@ -48,8 +49,8 @@ the already-finished generator output.
 `run_full_generation.py::_master` and `src/music_channel/remix.py::master` (the third,
 `profile_baker/bake.py::master`, went away when `profile_baker/` was deleted 2026-06-26)
 — are now PASSTHROUGHS. They leave the raw take's audio untouched and only rename it to the
-`_master.wav` name that downstream naming (`name_tracks.py` regex), scoring (`quality.py`), and
-video compile still key off. The `_master` suffix is now just a label, not a processing step.
+`_master.flac` name (was `.wav`; readers accept both) that downstream naming (`name_tracks.py` regex),
+scoring (`quality.py`), and video compile still key off. The `_master` suffix is now just a label, not a processing step.
 `run_full_flow.py` needed no change (it just copies the remix's already-produced track).
 
 **`src/music_channel/master.py` survives as a STANDALONE manual tool only** — nothing in the

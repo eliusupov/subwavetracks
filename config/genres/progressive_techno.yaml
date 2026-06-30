@@ -14,31 +14,34 @@ negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt
 ace_style: "driving and hypnotic, rolling sidechained bass, evolving analog arps, deep and propulsive, atmospheric and melodic"
 
 # THE main ACE variation lever — build_caption samples ONE per run, so MORE entries = more variety.
-# 10 distinct authentic progressive/melodic-techno directions, each a whole sonic vignette across
-# the real sub-styles, naming at most ONE signature element so a single caption stays on-genre.
+# 6 MELODIC progressive/melodic-techno directions (trimmed from 11 to the most melodic, user
+# 2026-06-29), each a whole sonic vignette naming at most ONE signature element so a single
+# caption stays on-genre. Dark/acid/tribal/industrial/modular flavors dropped — kept the
+# emotional/harmonic/uplifting core (the channel's melodic-techno lane).
 ace_style_pool:
-  - "hypnotic rolling prog, a relentless sidechained bassline under a slow-morphing filter, dark and propulsive, peak-time warehouse"
   - "emotional melodic techno, a soaring detuned synth arpeggio building to a euphoric breakdown, cinematic and uplifting, Afterlife-style"
   - "deep hypnotic minimal, stripped dub-techno chord stabs over a rolling groove, spacious and narcotic, late-night"
-  - "acid-tinged progression, a squelchy resonant 303 line winding through analog haze, driving and psychedelic"
   - "atmospheric beatless breakdown blooming into a four-on-the-floor return, lush evolving pads, vast and emotional"
-  - "tribal rolling groove, layered live congas and shakers over a deep sub, organic and percussive, sunrise terrace"
-  - "dark cinematic techno, a brooding minor-key motif and metallic industrial percussion, intense and driving"
   - "warm analog prog house, a plucky Juno bassline and dubby chords, hypnotic and groovy, deep and rolling"
-  - "modular hypnotic techno, bleepy generative sequences and tape-delay feedback, mesmerizing and forward-driving"
   - "euphoric melodic uplift, wide super-saw chords swelling over a punchy kick, main-stage and emotional"
+  - "driving melodic progressive house, a catchy emotive synth hook over a rolling propulsive groove, energetic and uplifting, polished festival progressive"
 
-# 0.1 = the LoRA-conditional LM default made explicit (tight execution with a style LoRA loaded).
-lm_temperature: 0.1
+# 0.4 (user 2026-06-29): a touch more LM freedom than the 0.1 LoRA-default for variety across
+# takes, while the style LoRA still anchors the genre. Paired with lora scale 0.5.
+lm_temperature: 0.4
 
-# Fully instrumental — caption says "instrumental, no vocals", skips the voice descriptor.
+# Fully instrumental by default — caption says "instrumental, no vocals", skips the voice descriptor.
+# lyric_style/voice are read by lyrics_llm ONLY on a vocal take (ALLOW_VOCALS=1); harmless otherwise.
+# Distilled from lyrics/genres/progressive_techno.md — keep in sync.
 vocal:
   instrumental: true
+  voice: "ethereal breathy female vocal, processed and reverb-soaked, restrained and a little cold"
+  lyric_style: "Melodic/progressive techno: the voice is a HYPNOTIC, ethereal accent — a short repeated mantra-like phrase, NOT a story. Atmospheric, nocturnal, introspective and a little cold; themes of surrender, motion and time dissolving in a 4am dark room, losing yourself, being pulled forward. Breathy, processed, half-submerged in the mix. Repetition and mood over narrative — one phrase, looped, that becomes a feeling. Sparse, vowel-forward, lots of space; never busy or wordy. NO neon, no cheesy-EDM phrasing."
 
 # Per-genre style LoRA (genre-initiator). final/ appears after training.
 lora:
   path: 'D:\ai-music\lora\progressive_techno\final'
-  scale: 0.35            # starting point; sweep 0.30-0.40 at validation
+  scale: 0.5             # user 2026-06-29 (was 0.35); sweep 0.4-0.6 at validation
 
 # Tempo — DERIVED from the 120-track dataset (annotate.py, floor=75): 67x123 + 42x118 + a few
 # 129, i.e. a tight ~118-124 pocket (9 octave-error outliers at 81/96/162 excluded). pick_bpm

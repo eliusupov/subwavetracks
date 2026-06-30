@@ -74,7 +74,9 @@ def main():
         sub = np.where(m, prom, -1e9); i = int(np.argmax(sub))
         return float(prom[i]), int(round(hc[i]))
     harsh = band_harsh(2200, 13000)[0]   # legacy aggregate (ACE-sweep range) for the regen flag
-    ref = np.load(REF)
+    ref_path = os.path.join(HERE, sys.argv[sys.argv.index("--ref")+1]) if "--ref" in sys.argv else REF
+    ref = np.load(ref_path)
+    ref_name = os.path.splitext(os.path.basename(ref_path))[0].replace("_ref_curve", "").replace("ref_curve", "DnB")
     dev = ref - shape   # +ve => track is deficient (boost); -ve => track has excess (cut)
 
     # map deviation in each knob's band -> a starting gain, capped so nothing is extreme
@@ -86,7 +88,7 @@ def main():
     air  = r2(np.clip(region(dev, 8000, 14000), -3, 5))
 
     print(f"\n=== {os.path.basename(track)} ===")
-    print("tonal deviation vs DnB reference (relative dB; + = track lacks it, - = track has excess):")
+    print(f"tonal deviation vs {ref_name} reference (relative dB; + = track lacks it, - = track has excess):")
     for lbl, lo, hi, v in [("bass 60-120", 60, 120, region(dev,60,120)),
                             ("low-mid 180-320", 180, 320, region(dev,180,320)),
                             ("body 700-1.3k", 700, 1300, region(dev,700,1300)),

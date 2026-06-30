@@ -31,7 +31,7 @@ instrumental_slugs: []
 bpm_floor: 75
 
 # --- inference wiring ---
-lora_scale: 0.35            # starting point; sweep 0.30-0.40 at validation
+lora_scale: 0.5             # user 2026-06-29 (was 0.35); sweep 0.4-0.6 at validation
 
 # --- cover art (per-genre aesthetic; ALWAYS a girl — she's the brand) ---
 # Subtle + animatable (one focal subject, DoF, muted palette, tight crop, named clothing color).

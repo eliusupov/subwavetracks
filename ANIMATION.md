@@ -6,6 +6,11 @@ this project (user, 2026-06-20). The production engine is the NON-TURBO base 5B 
 Quantization axis (bf16/int8/nf4) + chaining for >5 s loops are WIRED (`--int8`, `--resident`,
 `--chain`). This file is the resume-here / everything-we-learned doc for the feature.
 
+> **Render-time budget (autonomous runs, user 2026-06-29):** the whole idle/cover video animation =
+> **1h total** across ALL renders incl. QC fails/re-rolls; **3 Shorts = 2h**. At ~9–10 min per
+> 720p/81f/50-step clip that's only **~6 idle renders** — size motion count × takes × steps to fit
+> (steps/frames are the speed lever; quant is not). See the `render-time-budget` memory.
+
 > **VERDICT (user, 2026-06-20): the 5B-Turbo (4-step distill) is LOW QUALITY and NOT fit for this
 > project — at ANY quant.** Quant is not the lever; the distill itself is the problem (so-so on subtle
 > motion, bad on hands/turns/spins). **If turbo is ever used (fast drafts only), 8-bit (`--int8`) is

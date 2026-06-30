@@ -23,8 +23,10 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
 ## Procedure
 
 1. **Identify the tracks + genre.** Usually the user has picked the mix's vocal tracks (e.g. a
-   `tracklist/` or the vocal candidates of a session). Note the profile → which `genres/<genre>.md`
-   applies.
+   `tracklist/` or the vocal candidates of a session). **Resolve the genre FIRST** — it picks the
+   flavor (see Genre dispatch). If the profile/filenames or the user already make it obvious, use that;
+   **otherwise ASK which genre** (DnB / City Pop+Mallsoft / Pendulum / Progressive Techno). If the user
+   doesn't specify and it can't be inferred, **default to liquid DnB** (the normal flow).
 2. **Analyze each track.** Run the existing librosa analysis to get BPM, key+mode, brightness,
    RMS/dynamics, onset density, segments, repetition, duration:
    ```bash
@@ -34,26 +36,38 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
 3. **Build the brief** per `TRACK_TO_BRIEF.md` §3–4: map each signal to a decision (valence from
    mode, imagery from brightness, arc from dynamics, phrasing from BPM, arc length from duration),
    and write out the compact `TRACK BRIEF` block.
-4. **Fill the guideline prompt** (`GUIDELINE_PROMPT.md`): system prompt from the genre + voice;
-   user prompt with the brief fields. Keep the existing output contract
-   (`=== TITLES === / === LONG === / === SHORT ===`, section tags, lines < 8 words).
+4. **Fill the guideline prompt** (`GUIDELINE_PROMPT.md`): system prompt from the genre + voice (it
+   carries the **diversity directive** — brainstorm-5-then-commit + skip-the-obvious-tail, `LYRIC_CRAFT.md`
+   §14); user prompt with the brief fields **plus the `{avoid}` list** = the hooks/themes already used by
+   sibling songs in this batch. Keep the output contract (`=== TITLES === / === LYRICS ===`, tags, lines < 8 words).
 5. **Generate** via the local LLM (QWOPUS) — same HTTP/load/unload path as
-   `src/music_channel/lyrics_llm.py`. Once wired, this is the brief-driven replacement for
-   `generate_lyrics_variants`.
-6. **Review against the checklists** — `LYRIC_CRAFT.md` §14 + the genre file's §8. Specifically:
-   one voice / one "you" / one moment; verses *show* (action+image+detail); a short vowel-forward
-   hook; sparse half-time phrasing for 170–175 BPM; **zero banned clichés (no neon)**; nothing
-   forced. If a box fails, **regenerate or rewrite** — don't ship a weak line; sparse vocals hide
-   nothing.
+   `src/music_channel/lyrics_llm.py` (`generate_lyrics_variants`, which takes `avoid=`). Writing a whole
+   batch: thread the avoid-list — feed each new song the `first_hook()` of every prior one (the
+   `write_lyrics` loop does this) so no two songs share a situation/hook/opening line.
+6. **Review against the checklists** — `LYRIC_CRAFT.md` §13 (per-lyric) + §14 (diversity across songs) +
+   the genre file's §8. Per lyric: one voice / one "you" / one moment; verses *show* (action+image+detail);
+   a short vowel-forward hook; sparse half-time phrasing for 170–175 BPM; **zero banned clichés (no neon)**;
+   nothing forced. Across the batch: **lay the songs side by side — if two share a situation, hook shape,
+   opening line or controlling image, rewrite one** (same feeling is fine, same song is not). If a box
+   fails, **regenerate or rewrite** — don't ship a weak line; sparse vocals hide nothing.
 
 ## Genre dispatch
 
-Apply the matching `lyrics/genres/<genre>.md` on top of `LYRIC_CRAFT.md`. Existing files:
-`liquid_dnb.md` (default, female sparse-accent) and `pendulum.md` (the `liquid_dnb_male_pendulum`
-profile — defiant male-vocal anthems, vocal-forward). A new genre adds its own file (same shape:
-sound + vocal role, themes, phrasing-vs-tempo, section feel, banned clichés, references) — mirroring
-how the music side adds a genre profile. The genre file is distilled into the profile's
-`vocal.lyric_style` (the runtime injection point read by `lyrics_llm.generate_lyrics_variants`).
+**Each genre flavors the lyrics slightly differently.** Resolve the genre in step 1, then apply the
+matching `lyrics/genres/<genre>.md` on top of `LYRIC_CRAFT.md`. The current genres:
+
+| Genre (ask as) | File | Lyric flavor |
+|---|---|---|
+| **DnB** (liquid) — *default* | `liquid_dnb.md` | female soulful liquid; longing/bittersweet; half-time. **Two registers** (`liquid_dnb.md` §2.5), and the active default is now **MODERN** (user 2026-06-30, set via the profile's `vocal.lyric_style`): the **lift** — anthemic/euphoric/crowd-singalong @174. **Classic** (the ache, intimate/restrained @165–170, = code `DEFAULT_LYRIC_STYLE`) is **parked** pending its own LoRA. **Default to modern**; only write classic if explicitly asked. |
+| **City Pop + Mallsoft** | `citypop.md` | **inverts** the under-file: a chopped, slowed, reverb-soaked *found phrase* looped into a feeling — not a coherent song. Mallsoft strain = mostly instrumental/diegetic. |
+| **Pendulum** (`liquid_dnb_male_pendulum`) | `pendulum.md` | defiant **male** belted anthems, vocal-forward; inner-war/rebellion; shout-back hook. |
+| **Progressive Techno** | `progressive_techno.md` | ethereal **hypnotic mantra** — one short repeated phrase; surrender/motion/time-dissolving; cold-tinged. *Instrumental by default* (only on `ALLOW_VOCALS=1`). |
+
+If the genre isn't one of these (or can't be resolved), **default to `liquid_dnb.md`** — the normal
+flow. A NEW genre adds its own file (same shape: sound + vocal role, themes, phrasing-vs-tempo, section
+feel, banned clichés, references) — mirroring how the music side adds a genre profile. Each genre file
+is distilled into that profile's **`vocal.lyric_style`** (+ `voice`) — the runtime injection point read
+by `lyrics_llm.generate_lyrics_variants` (`liquid_dnb` sets none → falls back to the code default).
 
 ## Authoring / tuning the prompt
 
@@ -63,6 +77,14 @@ model-facing prompt stays in sync. That file is what gets baked into `lyrics_llm
 
 ## Status / wiring
 
+- **DnB register: MODERN is the active default end-to-end (classic parked).** Because classic is
+  parked (`ace_flavour_lock: 0`), every track is modern, so the profile sets `vocal.lyric_style` to the
+  modern register and automation writes modern lyrics correctly — no routing needed right now. WHEN
+  classic is unparked (both flavours active again), per-track lyric routing becomes a real gap: lyrics
+  are written (`ace15.write_lyrics`) BEFORE `generate_one` samples each track's flavour, so a lyric
+  can't know if its track renders modern or classic. Fixing it = pre-assign a flavour per track and
+  thread it into both `write_lyrics` and `generate_one` (deferred follow-up). Until then, hand-drive
+  the register per §2.5.
 - **Knowledge base + prompt: done** (`lyrics/`).
 - **Code wiring: follow-up.** Removing `profiles.vocal_guideline` (the `Mood: X. Theme: Y.` driver),
   feeding the per-track brief into the lyric LLM after track selection, and inferring the mix's

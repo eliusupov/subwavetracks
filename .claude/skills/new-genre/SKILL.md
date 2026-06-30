@@ -17,19 +17,24 @@ This skill is the entry point + the guardrails.
 
 1. **Read** `genre-initiator/NEW_GENRE_PLAYBOOK.md` (the stages) and the parent `CLAUDE.md`
    (venv/GPU/D:-drive layout). Track the stages with TaskCreate.
-2. **RESEARCH the genre FIRST (mandatory, user rule)** — `WebSearch`/`WebFetch` its **sound**
-   (tempo, instrumentation, sub-styles), **vocals** (does it sing? delivery + lyrical subject
-   world), and **visual** aesthetic. Confirm with the user — don't assume from the name
-   (vaporwave burned us twice: "no vocals" then "more jazz"; truth = mostly instrumental, vocals
-   are chopped/slowed smooth-jazz/city-pop samples).
+2. **RESEARCH the genre FIRST (mandatory, user rule)** — `WebSearch`/`WebFetch` and **look up the
+   genre's actual conventions, then fill them in** (don't default): **tempo** (canonical BPM
+   range/cluster), **KEY/harmony standards** (what keys, scales, modes the genre really uses — e.g.
+   DnB minor keys; melodic techno minor/modal-often-free; city-pop jazzy maj7/9th), **instrumentation
+   + sub-styles**, **vocals** (does it sing? delivery + lyrical subject world → the lyric flavour),
+   and **visual** aesthetic. Confirm with the user — don't assume from the name (vaporwave burned us
+   twice: "no vocals" then "more jazz"; truth = mostly instrumental, chopped smooth-jazz/city-pop samples).
 3. **Intake** — fill `genre-initiator/specs/<genre>.yaml` from the template using the research:
    slug, reference URL, selection, vocal policy (`instrumental_only` / `vocal_tracks` if known by
    ear), `bpm_floor` (0 for slow genres), `lora_scale`, `cover_prompt`.
 4. **Author profile(s)** — invoke **`craft-music-prompt`** to write `config/genres/<genre>.yaml`
-   from `genre-initiator/templates/genre_profile.template.yaml` (incl. the `lora:` block, and
-   `vocal.voice` + **`vocal.lyric_style`** if it sings). **Also make 2–3 forks** (base +
-   `prompt_add` + deltas) for variety — like the DnB family — kept inside the tempo/feel the LoRA
-   learned.
+   from `genre-initiator/templates/genre_profile.template.yaml` (incl. the `lora:` block). **Settle
+   BPM, KEY, and LYRIC FLAVOUR per the playbook's MANDATORY checklist** (`NEW_GENRE_PLAYBOOK.md` §2):
+   set the BPM (`bpm_pool`/`bpm_range`; pool overrides range, forks override the pool); align the KEY
+   (pin/pool a real key for singing genres, or free + chord-text `key_pool` for modal/instrumental —
+   techno = no key needed); and if it sings, **flavour the lyrics** — create `lyrics/genres/<genre>.md`
+   AND set `vocal.lyric_style` (+ a `vocal.voice` sound profile, no artist names). **Also make 2–3
+   forks** (base + `prompt_add` + deltas), kept inside the tempo/feel the LoRA learned.
 5. **Build the LoRA** — generic tuner (`build_dataset.py` → `annotate.py`) → ACE preprocess
    (`rm -rf tensors_xl` first if re-annotating) → train (xl_turbo, ~1 hr). May delegate the long
    run to the **`genre-initiator` agent**.
@@ -57,4 +62,8 @@ This skill is the entry point + the guardrails.
 
 `config/genres/<genre>.yaml` loads with a working `lora:` block, `D:\ai-music\lora\<genre>\final`
 exists and is selected by `ace15.py` for that genre, validation takes sound on-genre + pass the
-quality gate + chroma-check as original, and the spec/cover/docs are written.
+quality gate + chroma-check as original, and the spec/cover/docs are written. **AND the three
+researched conventions are filled in:** BPM (`bpm_pool`/`bpm_range`, verified via `pick_bpm`), KEY
+(researched genre standard — pinned/pooled `vocal.keyscale` for singing genres, or free + chord-text
+`key_pool` for modal/instrumental), and — if it sings — LYRIC FLAVOUR (`lyrics/genres/<genre>.md`
+authored + distilled into `vocal.lyric_style` + a `vocal.voice` sound profile).

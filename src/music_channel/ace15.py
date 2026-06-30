@@ -41,8 +41,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
 from music_channel import lyrics_llm, session
 from music_channel.profiles import (
-    build_caption, is_instrumental, load_genre, lora_for, pick_bpm,
-    vocal_keyscale,
+    ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, is_instrumental, load_genre,
+    lora_for, pick_ace_style, pick_bpm, vocal_keyscale,
 )
 
 # Turbo is the PROVEN-WORKING render (~34s/track, comprehensible music). Switching to 2B SFT
@@ -168,6 +168,10 @@ def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) ->
     if not vocal_genres:
         return out
     lyrics_llm.load_model()
+    # Hooks/themes used so far this batch, fed to each next song's `avoid` list so a volume doesn't
+    # sing the same song twice (the per-song differentiator that replaces the removed Mood/Theme
+    # driver — see lyrics/LYRIC_CRAFT.md §"Diversity across songs").
+    used: list[str] = []
     try:
         vocal_names = list(vocal_genres)
         for i, (name, genre) in enumerate(vocal_genres.items(), 1):
@@ -178,24 +182,27 @@ def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) ->
                 continue
             rng = random.Random(seeds[name])
             vocal = genre.get("vocal") or {}
-            print(f"[lyrics {i}/{len(vocal_names)}] {name}: writing both arcs...", flush=True)
-            # Generate both arcs (long ≥2:34, short otherwise) in ONE call; generate_one picks by
-            # the track's chosen length. Fall back per-variant so a single failed arc can't blank.
-            # Craft + genre world come from the system prompt; brief = target tempo + arc (the old
-            # random mood/theme driver is gone — see lyrics/ + TRACK_TO_BRIEF.md).
+            print(f"[lyrics {i}/{len(vocal_names)}] {name}: writing lyrics...", flush=True)
+            # Write the lyrics in ONE call (the long arc is the standard; short was dropped).
+            # Craft + genre world + a diversity directive live in the system prompt; the per-song
+            # brief is target tempo + arc + the running `avoid` list of sibling hooks/themes.
             variants = lyrics_llm.generate_lyrics_variants(
                 bpm=pick_bpm(genre, rng), seed=seeds[name],
                 style=genre.get("display_name", genre.get("name")),
                 lyric_style=vocal.get("lyric_style"), voice=vocal.get("voice"),
+                avoid=used,
             )
-            lg = "ok" if variants.get("long") else "FALLBACK"
-            sh = "ok" if variants.get("short") else "FALLBACK"
+            lg = "ok" if variants.get("lyrics") else "FALLBACK"
             titles = variants.get("titles") or []
-            print(f"[lyrics {i}/{len(vocal_names)}] {name}: long={lg} short={sh} "
+            # Record this song's hook (+ best title as backup) so later songs steer away from it.
+            hook = lyrics_llm.first_hook(variants.get("lyrics")) or (titles[0] if titles else None)
+            if hook:
+                used.append(hook)
+            print(f"[lyrics {i}/{len(vocal_names)}] {name}: lyrics={lg} "
                   f"titles={titles or 'none'}", flush=True)
-            # Keep the arcs (falling back per-arc) and carry the lyrics-derived title candidates
+            # Keep the lyrics (falling back if missing) and carry the lyrics-derived title candidates
             # alongside so name_tracks can name the track after what it actually sings.
-            entry = {k: (variants.get(k) or FALLBACK_LYRICS) for k in ("long", "short")}
+            entry = {"lyrics": variants.get("lyrics") or FALLBACK_LYRICS}
             if titles:
                 entry["titles"] = titles
             out[name] = entry
@@ -220,10 +227,10 @@ def _dcw_kwargs(thinking: bool) -> dict:
 
 
 def _select_lyrics(lyrics) -> str:
-    """Always use the long arc. write_lyrics returns a {"long","short"} dict — always pick long.
-    A plain string (instrumental token, fixed `vocal.lyrics`, or --lyrics-file) passes through."""
+    """write_lyrics returns a {"lyrics": ...} dict — pull the lyrics out. A plain string
+    (instrumental token, fixed `vocal.lyrics`, or --lyrics-file) passes through."""
     if isinstance(lyrics, dict):
-        return lyrics.get("long") or lyrics.get("short") or FALLBACK_LYRICS
+        return lyrics.get("lyrics") or FALLBACK_LYRICS
     return lyrics
 
 
@@ -250,9 +257,15 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
     # Lyrics-derived title candidates (vocal tracks only) — capture now, before `lyrics` is
     # reassigned to the chosen arc string below, and persist next to the wav for name_tracks.
     title_cands = lyrics.get("titles") if isinstance(lyrics, dict) else None
+    # Pick the ACE flavour ONCE so its key can be paired to it (festive keys with the festive
+    # flavour, etc. — see profiles.pick_ace_style / ace_keyscale_for). (None, None) on the
+    # single-prompt path or a genre without ace_style_pool → key falls back to vocal_keyscale.
+    flavour_idx, flavour = pick_ace_style(genre, rng)
+    flavour_voice = ace_voice_for(genre, flavour_idx, rng)   # singer paired to the flavour
     # A remix supplies its own DnB target caption; otherwise build it from the profile.
-    caption = caption_override or build_caption(genre, rng)
-    bpm = pick_bpm(genre, rng)
+    caption = caption_override or build_caption(genre, rng, style_override=flavour,
+                                                voice_override=flavour_voice)
+    bpm = ace_bpm_for(genre, flavour_idx, rng) or pick_bpm(genre, rng)   # BPM paired to the flavour
     lang = "" if inst else (genre.get("vocal") or {}).get("language", "en")
     # CFG is now LIVE on turbo (GUIDANCE>1, user 2026-06-26), so feed the genre's REAL
     # negative_prompt — it steers the render away from the listed defects. Falls back to ACE's
@@ -266,9 +279,9 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
         # to the source (trimmed upstream). Key is left to the source (keyscale="").
         # cover_noise_strength: 0 = diverge hard from the source (most destructive),
         # 1 = stay faithful.
-        # Cover duration is locked to the (full-length) source; pick the long arc. Cover is
-        # usually instrumental anyway, so the variant choice rarely matters here.
-        lyrics = _select_lyrics(lyrics, lyrics_llm.LONG_STRUCTURE_MIN_SEC)
+        # Cover duration is locked to the (full-length) source. Cover is usually instrumental
+        # anyway, so the lyrics rarely matter here.
+        lyrics = _select_lyrics(lyrics)
         print(f"[ace15][seed {seed}] COVER noise={cover_noise} strength={cover_strength}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(
@@ -283,8 +296,10 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
             **_dcw_kwargs(thinking=False),
         )
     else:
-        lyrics = _select_lyrics(lyrics)  # always long arc
-        keyscale = vocal_keyscale(genre, rng)   # pinned, or sampled from vocal.keyscale_pool
+        lyrics = _select_lyrics(lyrics)
+        # Key PAIRED to the flavour picked above (ace_keyscale_pools[flavour_idx]); falls back to
+        # the pinned/pool key when the flavour has no paired pool.
+        keyscale = ace_keyscale_for(genre, flavour_idx, rng) or vocal_keyscale(genre, rng)
         dur = _pick_duration(genre, rng)
         print(f"[ace15][seed {seed}] dur={'auto' if dur < 0 else f'{dur:.0f}s'} {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
@@ -299,13 +314,13 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
             use_cot_caption=USE_COT_CAPTION,   # False = DiT gets our caption verbatim (see note above)
             **_dcw_kwargs(thinking=True),
         )
-    config = GenerationConfig(batch_size=1, audio_format="wav")
+    config = GenerationConfig(batch_size=1, audio_format="flac")  # FLAC = lossless + lighter/faster than WAV
     result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
     if not result.success:
         raise RuntimeError(f"generate failed: {result.status_message}")
 
-    src = Path(result.audios[0]["path"])           # ACE writes a uuid filename
-    dst = out_dir / f"{genre['name']}_{seed}.wav"  # rename to our convention
+    src = Path(result.audios[0]["path"])            # ACE writes a uuid filename
+    dst = out_dir / f"{genre['name']}_{seed}.flac"  # rename to our convention
     src.replace(dst)
     # Drop the lyric-title candidates beside the track (keyed by the same profile_seed stem) so
     # name_tracks names this track after its own words. Consumed + deleted there.
@@ -314,65 +329,8 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
     return dst
 
 
-def generate_pair(dit, llm, genre: dict, lyrics, out_dir: Path,
-                  seed1: int | None = None, seed2: int | None = None, *,
-                  force_instrumental: bool = False) -> tuple[Path, Path]:
-    """Generate 2 tracks (same caption/lyrics, different seeds) in a single batch forward pass.
-
-    ACE batch_size=2 runs both denoising chains in parallel on the GPU — same VRAM as batch_size=1
-    for the weights, only activations double. Seed2 = seed1+1 when omitted is the convention, but
-    any two seeds work. Both outputs are renamed to profile_seedN.wav convention.
-    Returns (path1, path2).
-    """
-    from acestep.inference import GenerationConfig, GenerationParams, generate_music
-
-    if seed1 is None:
-        seed1 = random.randint(0, 2**31 - 1)
-    if seed2 is None:
-        seed2 = random.randint(0, 2**31 - 1)
-    rng = random.Random(seed1)
-    inst = force_instrumental or is_instrumental(genre)
-    title_cands = lyrics.get("titles") if isinstance(lyrics, dict) else None
-    caption  = build_caption(genre, rng)
-    bpm      = pick_bpm(genre, rng)
-    lang     = "" if inst else (genre.get("vocal") or {}).get("language", "en")
-    neg_prompt = genre.get("negative_prompt") or "NO USER INPUT"
-    lyrics   = _select_lyrics(lyrics)  # always long arc
-    keyscale = vocal_keyscale(genre, rng)   # pinned, or sampled from vocal.keyscale_pool
-    dur      = _pick_duration(genre, rng)   # both batched tracks share one sampled length
-
-    print(f"[ace15][pair {seed1},{seed2}] batch=2 dur={'auto' if dur < 0 else f'{dur:.0f}s'} {bpm}bpm {keyscale}"
-          f"{' [instrumental]' if inst else ''} :: {caption[:60]}")
-
-    params = GenerationParams(
-        task_type="text2music", thinking=True,
-        caption=caption, lyrics=lyrics, instrumental=inst,
-        bpm=bpm, keyscale=keyscale, timesignature="4",
-        vocal_language=lang, duration=dur,
-        lm_negative_prompt=neg_prompt, lm_cfg_scale=LM_CFG_SCALE,
-        inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed1,
-        infer_method="ode", lm_temperature=LM_TEMPERATURE,
-        use_cot_caption=USE_COT_CAPTION,
-        **_dcw_kwargs(thinking=True),
-    )
-    config = GenerationConfig(batch_size=2, audio_format="wav")
-    result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
-    if not result.success:
-        raise RuntimeError(f"generate_pair failed: {result.status_message}")
-
-    paths = []
-    for i, (audio, seed) in enumerate(zip(result.audios, [seed1, seed2])):
-        src = Path(audio["path"])
-        dst = out_dir / f"{genre['name']}_{seed}.wav"
-        src.replace(dst)
-        if title_cands and i == 0:
-            dst.with_suffix(".lyrictitle").write_text("\n".join(title_cands), encoding="utf-8")
-        paths.append(dst)
-    return tuple(paths)
-
-
 def main() -> None:
-    global STEPS, SHIFT, USE_COT_CAPTION, LM_TEMPERATURE, BOUND_LENGTH
+    global STEPS, SHIFT, USE_COT_CAPTION, LM_TEMPERATURE, LM_CFG_SCALE, BOUND_LENGTH
     ap = argparse.ArgumentParser()
     ap.add_argument("profiles", nargs="+")
     ap.add_argument("--seed", type=int, default=None)
@@ -411,14 +369,17 @@ def main() -> None:
     ap.add_argument("--lm-temperature", type=float, default=None,
                     help="Override the 5Hz LM temperature (default: 0.1 with LoRA, 0.7 without). "
                          "Lower = tighter caption execution; higher = more variation.")
+    ap.add_argument("--lm-cfg", type=float, default=None,
+                    help="Override LM_CFG_SCALE (5Hz-LM CFG, default 3.0). Higher = stronger "
+                         "negative-prompt steering.")
     ap.add_argument("--bound-length", action=argparse.BooleanOptionalAction, default=True,
                     help="Bound song length to the profile's length_range_sec [min,max] (sampled "
                          "per track). ON by default; --no-bound-length forces model-inferred length. "
                          "Profiles without length_range_sec fall back to model-inferred either way.")
     ap.add_argument("--count", type=int, default=1,
-                    help="Number of tracks to generate (seeds: seed, seed+1, …). "
-                         "Pairs are batched (batch_size=2) so every 2 tracks cost ~1 forward pass. "
-                         "Odd remainder falls back to generate_one. Default: 1.")
+                    help="Number of tracks per profile, generated one at a time in-process (models "
+                         "load once, no remount). Each track samples its OWN caption/bpm/key/length. "
+                         "Seedless by default; with --seed: seed, seed+1, …. Default: 1.")
     args = ap.parse_args()
 
     STEPS = args.steps if args.steps is not None else 8
@@ -451,6 +412,12 @@ def main() -> None:
     LM_TEMPERATURE = (args.lm_temperature if args.lm_temperature is not None
                       else prof_lm_temp if prof_lm_temp is not None
                       else LM_TEMPERATURE_LORA if lora_path else LM_TEMPERATURE_BASE)
+    # A profile may also set its own `lm_cfg_scale` (the EFFECTIVE turbo CFG — see LM_CFG_SCALE).
+    # Precedence: --lm-cfg > profile > module default.
+    prof_lm_cfg = genres[args.profiles[0]].get("lm_cfg_scale")
+    LM_CFG_SCALE = (args.lm_cfg if args.lm_cfg is not None
+                    else prof_lm_cfg if prof_lm_cfg is not None
+                    else LM_CFG_SCALE)
     if args.lyrics_file:
         fixed = Path(args.lyrics_file).read_text(encoding="utf-8")
         # Only VOCAL profiles get the fixed lyrics; instrumental profiles MUST keep the
@@ -463,30 +430,21 @@ def main() -> None:
     else:
         lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
     dit, llm = init_models(lora_path=lora_path, lora_scale=lora_scale)  # then ACE models load
+    # Models load ONCE; the loop stays in-process (no unmount/remount between tracks). Each track
+    # calls generate_one separately so it samples its OWN caption/bpm/key/length (anti-sameness) —
+    # no shared-style batching. Seedless by default (seed=None → random per track); an explicit
+    # --seed makes a reproducible seed, seed+1, … sequence for A/B.
     for p in args.profiles:
-        base_seed = seeds[p]
-        seed_list = [base_seed + i for i in range(args.count)]
-        try:
-            # Walk seed_list in steps of 2 — batch pairs, single for odd remainder.
-            i = 0
-            while i < len(seed_list):
-                if i + 1 < len(seed_list) and not args.cover:
-                    # batch_size=2: two tracks in one forward pass
-                    outs = generate_pair(dit, llm, genres[p], lyrics[p], out_dir,
-                                         seed1=seed_list[i], seed2=seed_list[i + 1],
-                                         force_instrumental=args.instrumental)
-                    for o in outs:
-                        print(f"Wrote {o}")
-                    i += 2
-                else:
-                    out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seed_list[i],
-                                       caption_override=args.caption, cover=args.cover,
-                                       cover_noise=args.cover_noise, cover_strength=args.cover_strength,
-                                       force_instrumental=args.instrumental)
-                    print(f"Wrote {out}")
-                    i += 1
-        except Exception as e:
-            print(f"FAILED {p}: {e}")
+        for i in range(args.count):
+            seed = None if args.seed is None else args.seed + i
+            try:
+                out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seed,
+                                   caption_override=args.caption, cover=args.cover,
+                                   cover_noise=args.cover_noise, cover_strength=args.cover_strength,
+                                   force_instrumental=args.instrumental)
+                print(f"Wrote {out}")
+            except Exception as e:
+                print(f"FAILED {p} track {i}: {e}")
 
 
 if __name__ == "__main__":

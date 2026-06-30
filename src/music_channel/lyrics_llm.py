@@ -65,10 +65,8 @@ DEFAULT_LYRIC_STYLE = (
 )
 
 
-# Two vocal arcs. The LONG arc (verse / verse / chorus / chorus) only fits tracks 2:30+; on
-# shorter tracks the words get crammed, so those use the SHORT arc (one verse + one repeated-hook
-# chorus -- one fewer verse + one fewer chorus-repeat). We generate BOTH at lyric time and pick
-# per track by its chosen length at generation (see ace15.write_lyrics + generate_one).
+# The one vocal arc (user 2026-06-30: the long arc is the standard; the short arc was dropped).
+# Verse / verse / chorus / chorus over dominant instrumental sections; the sung lines stay sparse.
 LYRIC_STRUCTURE_LONG = (
     "The track is instrumental-led but carries a slightly fuller vocal arc: open with an "
     "[Intro] instrumental section, then a short 2-line [Verse], an [Instrumental] break, a "
@@ -76,17 +74,6 @@ LYRIC_STRUCTURE_LONG = (
     "the [Chorus], and end on an [Outro] section. Keep the sung lines short and sparse over the "
     "instrumental bed."
 )
-LYRIC_STRUCTURE_SHORT = (
-    "The track is instrumental-led: open with an [Intro] instrumental section, then ONE short "
-    "2-line [Verse], an [Instrumental] break, then a [Chorus] of ONE short repeated hook "
-    "line (the song's emotional centre), and end on an [Outro] section. Vocals "
-    "are sparse, soulful accents floating over an instrumental bed."
-)
-# Tracks at/above this length (seconds) use the long arc; shorter use the short arc. 154s = 2:34
-# = 112 bars @174 BPM, the natural crossover: the biggest clean 16-bar SHORT arc and the smallest
-# clean 16-bar LONG arc both land here (below = 2-sung-section arc; above = room for 2nd verse +
-# chorus). BPM varies 170-180 so this is sized to the canonical 174.
-LONG_STRUCTURE_MIN_SEC = 154
 
 
 def _lyrics_system(style: str, lyric_style: str, voice: str | None) -> str:
@@ -115,14 +102,12 @@ def _lyrics_system(style: str, lyric_style: str, voice: str | None) -> str:
 def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = None,
                     seed: int | None = None, style: str = DEFAULT_STYLE,
                     lyric_style: str | None = None, voice: str | None = None,
-                    structure: str = "long",
                     model: str = DEFAULT_MODEL,
                     base_url: str = BASE_URL, timeout: float = 180.0) -> str | None:
     """Ask the local LLM for tagged lyrics. Returns the text, or None on failure.
 
     `style` = genre name, `lyric_style` = genre lyric character (delivery + subject world),
-    `voice` = the profile's voice descriptor — all genre-parameterized (defaults = DnB).
-    `structure` = "long" (full arc, 2:40+) or "short" (one verse + repeated hook, 4 fewer bars)."""
+    `voice` = the profile's voice descriptor — all genre-parameterized (defaults = DnB)."""
     details = []
     if bpm:
         details.append(f"~{bpm} BPM")
@@ -136,9 +121,9 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
     persp = (" Write the lyrics from a woman's first-person perspective." if "female" in g
              else " Write the lyrics from a man's first-person perspective." if "male" in g
              else "")
-    arc = LYRIC_STRUCTURE_SHORT if structure == "short" else LYRIC_STRUCTURE_LONG
     user = (
-        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline}{persp} {arc}"
+        f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline}{persp} "
+        f"{LYRIC_STRUCTURE_LONG}"
     )
     system = _lyrics_system(style, lyric_style or DEFAULT_LYRIC_STYLE, voice)
     body = {
@@ -181,6 +166,16 @@ def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
         f"You are a world-class lyricist for {style} — soulful, atmospheric, mostly instrumental "
         f"music where the voice is a sparse, emotive accent floating over an instrumental bed, NOT "
         f"wall-to-wall.{v} {lyric_style} "
+        "FRESHNESS FIRST — DO THIS BEFORE YOU WRITE (think it through silently, do NOT print it): "
+        "brainstorm FIVE genuinely DIFFERENT song premises for this track, each a DIFFERENT specific "
+        "human moment with its OWN situation, concrete object, point-of-view angle, setting and time "
+        "of day. Your first, most obvious ideas are the ones EVERY lyric writer reaches for (a woman "
+        "missing someone at night; reaching for the phone) — they are the high-probability default, "
+        "so deliberately SKIP them and pull from the tail: prefer a premise that is under ~10% likely "
+        "to be the first thing written, yet still true, plain and relatable. Then COMMIT to the ONE "
+        "freshest, least-clichéd premise and write only that — one song, fully inside that single "
+        "moment. Never settle for the generic version of a feeling; find the specific, unexpected, "
+        "real angle on it. "
         "WRITE LIKE THIS (priority order — get the first three right before any craft): "
         "(1) ABOUT A REAL, RELATABLE HUMAN EXPERIENCE — ONE real thing people actually go through "
         "and recognize (missing someone; reaching for your phone then remembering they're gone; "
@@ -210,8 +205,7 @@ def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
         "up', 'feel the bass', 'the drop', 'we are one', 'all night long', 'lose control', "
         "'dancefloor'); cliche love pairs (fire/desire, heart/apart, 'broken heart', 'dancing in "
         "the rain', 'forever and always'); strings of abstract nouns standing in for a real feeling. "
-        "Write TWO versions of the SAME song — a LONG and a SHORT version, both built on the "
-        "SAME hook and theme so they're interchangeable. Also propose FOUR candidate TITLES for "
+        "Propose FOUR candidate TITLES for "
         "the song, each INFERRED FROM the lyrics — capturing the theme, mood and feeling the "
         "words express, NOT necessarily a phrase that literally appears in them — so the title "
         "evokes what the song is about. Order them best first; the channel keeps a registry of "
@@ -226,34 +220,53 @@ def _variants_system(style: str, lyric_style: str, voice: str | None) -> str:
         "with long [Instrumental] sections dominating, and keep each sung line under 8 "
         "words. Output EXACTLY this and nothing else:\n"
         "=== TITLES ===\n<candidate>\n<candidate>\n<candidate>\n<candidate>\n"
-        "=== LONG ===\n<long version>\n=== SHORT ===\n<short version>"
+        "=== LYRICS ===\n<the lyrics>"
     )
 
 
-# Split a combined reply into its titles/long/short parts (the marker's own trailing `=` is eaten
+# Split a combined reply into its titles/lyrics parts (the marker's own trailing `=` is eaten
 # by the `=+`, so capture starts after it). Case-insensitive, DOTALL so tags span lines.
-_VARIANT_RE_TITLES = re.compile(r"=+\s*TITLES?\s*=+(.*?)(?==+\s*LONG\s*=+|\Z)", re.DOTALL | re.IGNORECASE)
-_VARIANT_RE_LONG = re.compile(r"=+\s*LONG\s*=+(.*?)(?==+\s*SHORT\s*=+|\Z)", re.DOTALL | re.IGNORECASE)
-_VARIANT_RE_SHORT = re.compile(r"=+\s*SHORT\s*=+(.*)\Z", re.DOTALL | re.IGNORECASE)
+# LONG is accepted as a legacy alias of LYRICS for the marker.
+_VARIANT_RE_TITLES = re.compile(r"=+\s*TITLES?\s*=+(.*?)(?==+\s*(?:LYRICS|LONG)\s*=+|\Z)", re.DOTALL | re.IGNORECASE)
+_VARIANT_RE_LYRICS = re.compile(r"=+\s*(?:LYRICS|LONG)\s*=+(.*)\Z", re.DOTALL | re.IGNORECASE)
+
+
+def first_hook(lyrics: str | None) -> str | None:
+    """The first [Chorus] line of a lyric block — a compact fingerprint of its premise, fed to the
+    next song's `avoid` list so siblings don't converge on the same hook. None if not found."""
+    if not lyrics:
+        return None
+    lines = lyrics.splitlines()
+    for i, ln in enumerate(lines):
+        if ln.strip().lower().startswith("[chorus]"):
+            for nxt in lines[i + 1:]:
+                if nxt.strip() and not nxt.strip().startswith("["):
+                    return nxt.strip()
+    return None
 
 
 def generate_lyrics_variants(bpm: int | None = None, key: str | None = None,
                              seed: int | None = None, style: str = DEFAULT_STYLE,
                              lyric_style: str | None = None, voice: str | None = None,
+                             avoid: list[str] | None = None,
                              model: str = DEFAULT_MODEL,
                              base_url: str = BASE_URL, timeout: float = 180.0) -> dict:
-    """Write BOTH the long and short vocal arc — plus a few lyrics-derived title candidates — in
-    ONE LLM call (the context window easily fits all of it) and split the reply. One call is
-    cheaper than separate ones and guarantees both arcs share the same hook/theme and the titles
-    are inferred from that theme. We ask for SEVERAL titles because the name registry rejects names
-    already used on past tracks, so a single suggestion would often collide; name_tracks takes the
-    first candidate that's still free. Returns {"long": str|None, "short": str|None,
-    "titles": list[str]}; an arc is None if the call failed or its marker was missing (caller
-    falls back per-field), and `titles` is [] if none were parsed.
+    """Write the vocal lyrics — plus a few lyrics-derived title candidates — in ONE LLM call (the
+    context window easily fits all of it) and split the reply. One call guarantees the titles are
+    inferred from the lyrics' own theme. We ask for SEVERAL titles because the name registry rejects
+    names already used on past tracks, so a single suggestion would often collide; name_tracks takes
+    the first candidate that's still free. Returns {"lyrics": str|None, "titles": list[str]};
+    `lyrics` is None if the call failed or its marker was missing (caller falls back), and `titles`
+    is [] if none were parsed.
 
     The old random "Mood: X. Theme: Y." driver is gone (see lyrics/ + TRACK_TO_BRIEF.md). The
-    craft + the genre's emotional world live in the system prompt (`_variants_system` + lyric_style);
-    here the per-track brief is the target tempo (phrasing) + the arc structure. `key` is unused
+    craft + the genre's emotional world live in the system prompt (`_variants_system` + lyric_style),
+    which now also carries a divergent→convergent + verbalized-sampling DIVERSITY directive (brainstorm
+    5 distinct premises, skip the obvious high-probability default, write the freshest) to fight the
+    RLHF mode-collapse that made every song sing the same theme. `avoid` = hooks/themes already used by
+    sibling tracks this batch (the per-song differentiator that replaces the removed Mood/Theme driver);
+    pass `first_hook()` of each prior song. Per-track brief = target tempo (phrasing) + arc + `avoid`.
+    See lyrics/LYRIC_CRAFT.md §"Diversity across songs". `key` is unused
     while vocals render free-key, but kept for the deferred audio-derived (instrumental→re-render)
     path, where the chosen track's measured key/brightness/energy fill a fuller brief."""
     g = (voice or "").lower()
@@ -262,15 +275,20 @@ def generate_lyrics_variants(bpm: int | None = None, key: str | None = None,
              else "")
     tempo = (f" This track is ~{bpm} BPM — phrase the vocal SPARSE and half-time, long held vowels "
              f"with space for the beat (the drums are fast; the voice moves slow)." if bpm else "")
+    # Cross-song distinctness: the hooks/themes already used by SIBLING tracks in this batch. The
+    # model is told to steer clear so a volume doesn't sing the same song twice (the avoid-list is
+    # the per-song differentiator that the removed Mood/Theme driver used to provide).
+    avoid_line = ""
+    if avoid:
+        avoid_line = (" These premises/hooks are ALREADY taken by other songs on this release — pick "
+                      "a DIFFERENT situation, hook, opening line and controlling image, and do NOT "
+                      "reuse or paraphrase any of them: " + "; ".join(a for a in avoid if a) + ".")
     user = (
-        f"Write the lyrics for this {style} track.{persp}{tempo} "
-        "Choose ONE concrete controlling image and stay inside it. Write BOTH versions on the same "
-        "hook and theme. "
-        f"LONG version structure: {LYRIC_STRUCTURE_LONG} "
-        f"SHORT version structure: {LYRIC_STRUCTURE_SHORT} "
+        f"Write the lyrics for this {style} track.{persp}{tempo}{avoid_line} "
+        "Choose ONE concrete controlling image and stay inside it. "
+        f"Structure: {LYRIC_STRUCTURE_LONG} "
         "List four distinct title candidates inferred from the lyrics' theme and mood (best "
-        "first, one per line) after '=== TITLES ===', the long version after '=== LONG ===', and "
-        "the short version after '=== SHORT ==='."
+        "first, one per line) after '=== TITLES ===', then the lyrics after '=== LYRICS ==='."
     )
     body = {
         "model": model,
@@ -294,16 +312,14 @@ def generate_lyrics_variants(bpm: int | None = None, key: str | None = None,
         text = data["choices"][0]["message"]["content"].strip()
     except (urllib.error.URLError, KeyError, TimeoutError, json.JSONDecodeError) as e:
         print(f"[lyrics_llm] variants fallback (LLM unavailable): {e}")
-        return {"long": None, "short": None, "titles": []}
+        return {"lyrics": None, "titles": []}
     if not text:
         print("[lyrics_llm] variants fallback (empty completion — model ran out of budget thinking)")
-        return {"long": None, "short": None, "titles": []}
+        return {"lyrics": None, "titles": []}
 
     mt = _VARIANT_RE_TITLES.search(text)
-    ml = _VARIANT_RE_LONG.search(text)
-    ms = _VARIANT_RE_SHORT.search(text)
-    long_ = _clean(ml.group(1)) if ml else None
-    short_ = _clean(ms.group(1)) if ms else None
+    ml = _VARIANT_RE_LYRICS.search(text)
+    lyrics_ = _clean(ml.group(1)) if ml else None
     # One candidate per line; drop blanks and any stray bullet/number prefixing. name_tracks
     # sanitizes + dedups these against the registry, so keep them raw-ish here.
     titles: list[str] = []
@@ -314,12 +330,12 @@ def generate_lyrics_variants(bpm: int | None = None, key: str | None = None,
             t = re.sub(r"^\s*(?:[-*•]\s+|\d+[.)]\s+)", "", ln).strip()
             if t:
                 titles.append(t)
-    if not long_ and not short_:
+    if not lyrics_:
         # Model ignored the === format — don't discard usable lyrics; treat the whole reply as
-        # the long arc, short falls back downstream.
-        print("[lyrics_llm] variants: no === markers found, using whole reply as long")
-        long_ = _clean(text)
-    return {"long": long_, "short": short_, "titles": titles}
+        # the lyrics.
+        print("[lyrics_llm] variants: no === markers found, using whole reply as lyrics")
+        lyrics_ = _clean(text)
+    return {"lyrics": lyrics_, "titles": titles}
 
 
 def _name_system(style: str) -> str:

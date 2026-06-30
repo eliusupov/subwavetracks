@@ -1,6 +1,6 @@
 ---
 name: youtube-metadata
-description: Generate a compiled mix video's YouTube title, description (tracklist + timestamps + hashtags), and Tags-box keywords. Use to write a title, description, tags, tracklist text, or upload metadata for a finished mix video.
+description: Generate YouTube title + description + Tags-box keywords for a SubWaveTracks upload — the full MIX video (metadata.py: tracklist + timestamps + hashtags, girl-fronted title) OR a SHORT (teaser/ad metadata, hand-written to the Shorts guideline since metadata.py is mix-only). Use to write a title, description, hashtags, or tags for any finished mix video or Short before upload.
 ---
 
 # Generate YouTube title/description/tags for a mix video
@@ -44,8 +44,16 @@ uploading (no upload automation exists yet — this only produces the text).
   ahead of** the genre hashtags, so the girl leads the tag list and her tags survive the
   12-tag cap. `run_full_flow.py --character <name>` passes this through automatically.
   Each girl has her own tags; see the `create-character` skill / `CHARACTER_PLAYBOOK.md`.
-- **Per-track profile lookup** — parses the `[profile_seed]` suffix already embedded
-  in mastered/named filenames (e.g. `Inner Bloom [liquid_dnb_more_melody_898518331].wav`)
+  Her personal tags are **genre-neutral** (brand + mood); the *genre* supplies genre tags,
+  so a girl who fronts multiple genres never carries a wrong-genre tag.
+- **`--genre <name>` — force the genre source** (e.g. `--genre citypop`). Loads that profile
+  directly as the metadata source, skipping per-track detection. Use when filenames don't carry
+  a resolvable `[profile_seed]` (curated/renamed tracklists, bare-UUID tracks, or a rebranded
+  genre whose old profile name no longer has a config). `build_tags` is genre-aware: DnB-specific
+  SEO phrases (`dnb mix`, `drum and bass mix`, `… bpm dnb`) appear **only** when the genre display
+  reads as DnB — City Pop etc. get clean genre tags.
+- **Per-track profile lookup** (when `--genre` is omitted) — parses the `[profile_seed]` suffix
+  embedded in mastered/named filenames (e.g. `Inner Bloom [liquid_dnb_more_melody_898518331].wav`)
   and loads each distinct profile via `profiles.load_genre` to aggregate moods/themes/
   hashtags across a mixed-profile session. Tracks must already be **mastered and
   named** (this is normally the last step before/after `video.py`).
@@ -148,6 +156,45 @@ Writes `<out>.youtube.md` (same stem as the mp4, `.youtube.md` suffix) with `# T
   without letting each unload first — they all compete for the same 16 GB VRAM.
   `load_model()` checks `/v1/models` first and skips the reload if the model's
   already resident (saves ~15-20s), so calling it redundantly is cheap, not free.
+
+## Shorts (teaser) metadata — different from a mix; hand-written to the guideline
+
+A Short is an **ad/teaser for the mix**, not a standalone release, so `metadata.py` does NOT apply
+(no tracklist, no `Vol N` title, no LLM blurb). The **agent writes the Short's `.youtube.md` directly**
+([[agent-does-text-when-driving]]) to the rules below, then `youtube_upload.py` reads it (same
+`# Title` / `# Description` / `# Tags` sidecar format, same `<video>.youtube.md` stem). See
+[[youtube-title-description-guidelines]] for the canonical format; the Short-specific shape:
+
+- **Title — FIRST-PERSON feeling/invite, NO girl-name, fit to HER personality** (user, 2026-06-30). A
+  short, warm *feeling* in her own voice — a "wish you were here" beat — NOT an activity description and
+  NOT a branded card. It must sound like *her*: for Mira (calm/warm/quietly inviting) → `wish you were
+  here 😊` / `come stay in with me 🌸` (both were Mira's **DnB Vol 1** lines — illustrative only).
+  **Write a FRESH, UNIQUE title for every Short — never reuse a prior volume's or another Short's line**
+  (user, 2026-06-30). A livelier girl gets a livelier line. Match the emoji + tone to the character
+  ([[character-lora-pipeline]]). **Do NOT** use her name or the mix's `<Girl>'s Mix | … | Vol N` format
+  (mix-only). Short, ≤1 emoji, never performative.
+- **Description — first-person diary→invite, warmer than the tight mix blurb. Four blocks:**
+  1. **A scene from the clip** — what she's doing, casual + in-character, ending with turning the camera
+     to you: *"Spent the afternoon digging through my records — figured I'd put one on and turn the
+     camera your way for a second."*
+  2. **The invite to the mix** — *"Come sit with me a while; the full mix is the one I saved for evenings
+     that don't rush."* (in-character motive, not a generic CTA; no purple prose).
+  3. **The mix-link line** — `▶ <Girl>'s Mix · <Genre(s)> · Vol N: <full-mix URL>` (this line DOES use the
+     mix's real branded title — only the Short's *title + prose* are first-person).
+  4. **The hashtag line.**
+  No `It's Mira.` self-intro (that's the mix blurb), no `SUBSCRIBE_NOTE`/`SUPPORT_NOTE`/`Tracklist:`
+  (mix-only). One emoji, hers. Locked example (Liquid DnB Short):
+  *"Found a quiet patch of beach all to myself today — figured I'd point the camera your way for a
+  second. / Put my mix on and come sit with me; it's the one I made for afternoons that don't rush. /
+  ▶ Mira's Mix · Liquid DnB · Vol 1: https://youtu.be/owMfgd3y3y0 / #mira #mirasmix #liquiddnb #dnb #shorts"*
+- **Hashtags (block 4)** — her personal tags FIRST (`#mira #mirasmix`), then 2–4 genre/season tags, then
+  `#shorts` (e.g. `#mira #mirasmix #citypop #シティポップ #shorts`).
+- **`# Tags` box** — girl + genre + `shorts` + a few SEO genre phrases (`city pop, citypop, city pop mix,
+  シティポップ, mira, aesthetic, shorts`). Genre-aware like the mix (no DnB phrases on a City Pop Short).
+- **The music the Short rides is picked by [[pick-short-music]]** — the teaser hook should match the
+  segment's vibe (a summer-tape segment → a summer-leaning title/emoji).
+- **After upload: link the Short → the full mix** via Studio's "Related video" — manual, the Data API
+  can't set it ([[shorts-related-video-link]]).
 
 ## Reporting back to the user
 

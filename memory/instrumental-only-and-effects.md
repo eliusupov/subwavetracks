@@ -15,13 +15,14 @@ metadata:
   sample-accurate (ACE isn't bar-locked; the 0.25s crossfade hides endings). We chose NOT to lock
   BPM to 174 (kills tempo variety, doesn't fix per-track phrasing) and NOT (yet) to bar-quantize
   the chosen duration — offered, deferred ("leave it at that for now").
-- **Lyric arc is always LONG (2026-06-26).** The short arc is no longer generated or used.
-  `_select_lyrics` always picks `"long"` from the dict; `pick_duration` removed from `generate_one`
-  and `generate_pair`. `write_lyrics` may still return a dict with both keys but only `"long"` is
-  ever consumed. ACE/vocals only — never SA3/instrumental/music params.
+- **Lyric arc is always LONG (2026-06-30 made it the ONLY arc).** The short arc was fully removed —
+  `LYRIC_STRUCTURE_SHORT`/`LONG_STRUCTURE_MIN_SEC` deleted, `generate_lyrics_variants` returns
+  `{"lyrics", "titles"}` (was `{"long","short",...}`), output contract is now
+  `=== TITLES === / === LYRICS ===` (parser keeps `=== LONG ===` as a legacy alias). `_select_lyrics`
+  pulls `"lyrics"` from the dict. ACE/vocals only — never SA3/instrumental/music params.
 - **Lyrics theme = LOVE** (`DEFAULT_LYRIC_STYLE`, user 2026-06-22): longing/desire/closeness/missing
   someone/falling-and-holding-on + sensory imagery; intimate, romantic, vulnerable. Affects ONLY
-  the sung lyrics, not music params. `MAX_TOKENS` doubled 8192→16384 (headroom for both arcs +
+  the sung lyrics, not music params. `MAX_TOKENS` doubled 8192→16384 (headroom for the lyrics +
   reasoning). Default LLM is `mythos-nano` everywhere (DEFAULT_MODEL=QWOPUS); fixed the lone gemma
   default in `male_vocal_full_sweep.py` (gemma kept only as the unavailable-fallback in the chain).
 

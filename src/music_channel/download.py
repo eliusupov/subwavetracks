@@ -31,19 +31,19 @@ def download(url: str, refs: Path = REFS) -> tuple[Path, Path]:
     """Download `url` to refs/mix.wav and write refs/mix.json. Returns both paths."""
     _ensure_ffmpeg_on_path()
     refs.mkdir(parents=True, exist_ok=True)
-    wav = refs / "mix.wav"
+    audio = refs / "mix.flac"   # FLAC = lossless + lighter than WAV
     meta = refs / "mix.json"
 
     cmd = [
         sys.executable, "-m", "yt_dlp",
         "-f", "bestaudio",
-        "-x", "--audio-format", "wav",
+        "-x", "--audio-format", "flac",
         "--write-info-json",
         "--no-playlist",
         "-o", str(refs / "mix.%(ext)s"),
         url,
     ]
-    print(f"[download] {url} -> {wav}")
+    print(f"[download] {url} -> {audio}")
     proc = subprocess.run(cmd, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         sys.exit(f"[download] yt-dlp failed (exit {proc.returncode})")
@@ -63,12 +63,12 @@ def download(url: str, refs: Path = REFS) -> tuple[Path, Path]:
         }, indent=2), encoding="utf-8")
         info_path.unlink(missing_ok=True)
 
-    if not wav.exists():
-        sys.exit(f"[download] expected {wav} but it is missing")
+    if not audio.exists():
+        sys.exit(f"[download] expected {audio} but it is missing")
     chapters = json.loads(meta.read_text(encoding="utf-8")).get("chapters", []) if meta.exists() else []
-    print(f"[download] wrote {wav} ({wav.stat().st_size // 1_000_000} MB); "
+    print(f"[download] wrote {audio} ({audio.stat().st_size // 1_000_000} MB); "
           f"{len(chapters)} chapter(s) in {meta.name}")
-    return wav, meta
+    return audio, meta
 
 
 if __name__ == "__main__":

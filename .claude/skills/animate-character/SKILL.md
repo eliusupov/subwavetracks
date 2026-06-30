@@ -9,7 +9,9 @@ Goal: take **one still image of a character girl** + **her personality** and pro
 (~2–3 s) **anime** clip where she comes alive *as herself*, with motion that fits who she is —
 clean, undistorted, the right amount of movement, ready to become a Short. This skill is the
 end-to-end method (inputs → prompt → settings → render → review). For just the prompt *text*,
-see `craft-motion-prompt`; for the retro cover-frame "alive cover", see `create-cover-animation`.
+see `craft-motion-prompt`; for the retro cover-frame "alive cover", see `create-cover-animation`. For
+the *motion craft itself* (easing, weight, follow-through, moving holds, gravity — and how to humanize a
+rendered clip by retiming it), see **`docs/ANIMATION_PRINCIPLES.md`**.
 
 Tool: `src/music_channel/animate_cover.py` (Wan 2.2 **TI2V-5B**, image-to-video). The `--image`
 locks identity/outfit/scene via the VAE latent; the **prompt steers motion**.
@@ -165,6 +167,31 @@ repeatedly). Use the frame-difference motion score (`output/mira_shorts_pool/cac
 
 ---
 
+## Chaining clips to complete a motion that won't render in one pass
+
+> **Use only when render-time budget remains** ([[render-time-budget]]) — chaining costs an extra
+> render per stage. It's the recovery move for a **problematic motion that won't complete in a single
+> clip** (the model averages a multi-beat sequence into mush, or a big move distorts at its peak), and
+> an alternative to dropping a doomed beat.
+
+**Split the motion into single-beat stages and chain them, each new clip starting from the previous
+clip's LAST FRAME.** Wan can only do one clean beat per clip — so render the beats separately and hand
+the end of one to the start of the next, so the action continues seamlessly across clips. Example:
+**raise a leg** (clip 1, init = the still) → **lower the leg** (clip 2, init = clip 1's last frame).
+The full raise-and-lower reads as one continuous motion that no single clip could hold.
+
+1. Render stage 1 normally (`--no-loop`, it ends in the new pose).
+2. **Extract its last frame** as the next init image:
+   `ffmpeg -y -sseof -0.05 -i stage1.mp4 -frames:v 1 stage1_end.png` (or `select='eq(n\,<last>)'`).
+3. Render stage 2 with `--image stage1_end.png` and the *next* beat's prompt (the return/continuation).
+4. Repeat for more stages; **concat** the stages (`-c copy` if same codec, else a short crossfade at
+   each seam). QC the whole chain — identity must hold across the handoff (each stage re-locks her
+   hair/eye color in the prompt; a drift compounds down the chain).
+
+This is the same principle as "**keep clips ≤ 5 s — chain segments for longer**" (gotchas), applied to
+*completing a single hard motion* rather than just extending duration. Each stage is still subtle-level
+(the hard ceiling still holds per stage); chaining buys a longer *arc*, not bigger per-clip motion.
+
 ## Proven render settings (the recipe)
 
 ```bash
@@ -179,7 +206,7 @@ $PY src/music_channel/animate_cover.py \
 |------|-------|-----|
 | `--gguf` | Q8_0 GGUF base 5B | lean (~5.4 GB), near-lossless; the standard base |
 | `--max-side` | **1280** | render at **720p vertical = 720×1280 (9:16), the YouTube Shorts spec.** Wan rounds to the /32 grid so the true render is **704×1280** — the 5B's *native portrait bucket*. **Feed a 9:16 image** (or crop to 9:16) so `--max-side 1280` yields 704×1280; a wider crop (e.g. 832×1216) gives 864×1280 — fine to render but **scale/crop the output to 720×1280 for the actual Short**. Never go below 720p (see gotchas). |
-| `--frames` | **65** (or 49) | VRAM-safe; **73+ spills to system RAM and thrashes** (one 73f took 36 min) |
+| `--frames` | **65** — the STANDARD for ALL video animations (idle/cover AND Shorts; user 2026-06-29) and now the **code default**, so you can omit `--frames` | VRAM-safe; **73+ spills to system RAM and thrashes** (one 73f took 36 min). 49 also fine for a shorter loop |
 | `--steps` | **30** | base wants ~30–50; 20 also works. Steps are *not* the reliability lever |
 | `--cfg` | **6** | sweet spot for base. 7–10 = tighter adherence but can over-cook/over-still; FastWan distill = cfg 1 |
 | `--count N` | 5–12 | **render N seeds in ONE model load** — the real speed win (amortizes the ~50 s load) |
@@ -207,14 +234,36 @@ A clip is a **keeper** when ALL of these hold:
 
 ## Workflow
 
+> **Render-time budget (autonomous runs):** the whole idle/cover video animation = **1h total**
+> across ALL renders incl. QC fails; **3 Shorts = 2h**. At ~9–10 min per 720p/81f/50-step clip that's
+> only **~6 idle renders** total — so compute `budget ÷ per-clip-time` FIRST and size the motion count
+> × takes × steps to fit (fewer motions, or fewer steps/frames, or draft cheap on FastWan distill and
+> finalize only the keeper at full steps). Quant is NOT a speed lever; steps/frames are. See the
+> `render-time-budget` memory.
+
 1. **Read** `characters/<name>.md` for personality.
 2. **Look at the image** — note pose and what can plausibly move; pick ONE motion.
 3. **Build** the prompt + negative (sections above), personality-aligned.
-4. **Render a seed sweep**: `--count 5–12` (one load) at the recipe settings, **no RIFE**.
-5. **Review the RAW clips** in playback (motion is temporal — the score/strips only catch
-   frozen/broken ones; you/the user judge the feel). Pick keepers.
-6. **Interpolate the keepers in post** (`--interpolate 2` → 48 fps, or RIFE-v4.6 to 60 fps; YouTube
-   caps at 60). Then they're Short-ready.
+4. **Render a seed sweep**: `--count 3` minimum per motion (one load) at the recipe settings,
+   **no RIFE** — within the render-time budget above (cut takes/steps or draft on distill to fit).
+   (Seeds are a lottery — a single take often draws a dud.)
+5. **QC + pick the best ONE** per motion: objective motion score + **playback** (motion is temporal —
+   the score/strips only catch frozen/broken ones; you/the user judge the feel). **Score the NAMED
+   region** — for a blink, crop the face/eye area and look for a transient diff spike; for a foot/toe
+   beat, crop the foot area — a global mean diff can't tell a blink from generic breathing (the three
+   subtle Mira idles all measured ~identical until region-scored). **If none of the 3 pass, render
+   another `--count 3` and repeat until a keeper exists** — never ship a single failing take.
+   **DEFAULT to re-rendering autonomously on a fail** (the pipeline runs overnight unattended); only
+   pause for a human if the user is present or attempts are exhausted ([[autonomous-rerender-on-qc-fail]]).
+   If the failure is a **framing limit** (a beat too small/distant to read at the shot scale, e.g. toes
+   in a wide reclining shot), **change the motion to one that reads** (toe-wiggle → foot/ankle sway),
+   don't re-roll a doomed prompt. (Standing rule, user 2026-06-29; QC lives here, no standalone qc skill.)
+5b. **SALVAGE before re-rolling.** Inspect every clip frame-by-frame (a warp/wiggle is a few frames a
+   glance misses). A near-miss is often rescuable without a GPU pass: **trim** the bad span (re-cut from
+   the original take, not a prior cut), or **stitch + recut across takes** (clean settle from one + the
+   blink from another + clean tail from a third). See [[autonomous-rerender-on-qc-fail]].
+6. **Interpolate the keeper in post** (`--interpolate 2` → 48 fps, or RIFE-v4.6 to 60 fps; YouTube
+   caps at 60). Then it's Short-ready.
 
 ---
 

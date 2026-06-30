@@ -80,12 +80,12 @@ def extract_one(dit, llm, src: Path, track: str, out_dir: Path, *,
         infer_method="ode", use_adg=False, dcw_enabled=False, seed=42,
         enable_normalization=normalize,   # OFF by default -> true-level stems for lossless reassembly
     )
-    config = GenerationConfig(batch_size=1, audio_format="wav")
+    config = GenerationConfig(batch_size=1, audio_format="flac")  # FLAC = lossless + lighter than WAV
     result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
     if not result.success:
         raise RuntimeError(result.status_message)
-    written = Path(result.audios[0]["path"])     # ACE writes a uuid filename
-    dst = out_dir / f"{src.stem}__{track}.wav"   # rename to our convention
+    written = Path(result.audios[0]["path"])      # ACE writes a uuid filename
+    dst = out_dir / f"{src.stem}__{track}.flac"   # rename to our convention
     written.replace(dst)
     return dst
 

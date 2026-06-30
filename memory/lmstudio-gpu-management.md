@@ -7,10 +7,13 @@ metadata:
   originSessionId: fc861172-51e2-49c3-a20a-905d6c0db8e7
 ---
 
-**GPU contention:** LM Studio's `qwen3.6-35b-a3b-mtp` (the model serving Claude Code
-itself, 15.86 GB) and `art.py`'s image model can't both fit on the RTX 4080 SUPER's
-16 GB. Unloading the LLM mid-conversation kills the calling Claude Code session, so
-the unload/generate/reload sequence must run fully detached.
+**GPU contention:** a local LM Studio LLM, *when loaded* (~15.9 GB, e.g. QWOPUS), and `art.py`'s
+image model can't both fit the RTX 4080 SUPER's 16 GB. **But do NOT assume an LLM is loaded** — this
+Claude Code session often runs in the CLOUD, leaving the GPU FREE; **check `nvidia-smi` first** and if
+free just run `art.py` foreground (see [[gpu-job-serialization]]). The detached unload/generate/reload
+path below matters only when a *local* model IS serving the session (unloading it mid-conversation
+would kill that session); `gen_image` auto-detects + unloads whatever's loaded and is a no-op if
+nothing is. (Corrected 2026-06-29 — the old "the model serving Claude Code itself" framing was wrong.)
 
 **Two image engines, chosen via `--engine` (2026-06-18 addition, default `flux`)** —
 see [[image-gen-model-upgrade]] for the model/VRAM details:

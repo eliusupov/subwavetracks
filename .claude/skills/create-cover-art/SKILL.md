@@ -58,13 +58,17 @@ public `fonts.googleapis.com/css2` API — don't substitute real console/brand
 logos like PlayStation/Namco into the frame; this is an *original* design only
 inspired by that retro box-art layout).
 
-## Frame styles (`--style`)
+## Cover styles (`--style`)
 
-`cover_art.py` has three frame looks; the still inside adapts its accent/palette to the art in all three:
+**The pipeline default is `plain` — the cover IS the full girl image, no frame** (she's the brand,
+edge-to-edge, nothing cropped or overlaid). `--crt` lays CRT scanlines over the whole image (vaporwave
+look). The three **framed** looks below still exist for manual use, but `run_full_flow.py` no longer
+reaches for them (it defaults to `--cover-style plain`, or `crt` for the CRT pass).
 
 | `--style` | look | extra flags |
 |---|---|---|
-| `boxart` (default) | retro VHS / mobile-suit-UI cream card | — |
+| `plain` (default) | the full girl image at 4K, no chrome; `--crt` = CRT scanlines over the whole image | `--crt` |
+| `boxart` | retro VHS / mobile-suit-UI cream card | — |
 | `vaporwave` | neon-sunset synthwave (perspective grid, chrome title, CRT tracklist) | `--vapor-palette ice\|aqua\|indigo\|gold\|chrome` |
 | `win98` | the cover styled as a **Windows-98 media-player window** (girl picture box left, listbox tracklist right, title bar / menu / status bar / taskbar with system tray) | `--win98-theme classic\|bios`, `--flair clean\|flashy\|thumb\|auto` |
 
@@ -78,16 +82,27 @@ inspired by that retro box-art layout).
 
 The win98 frame normally takes a pre-rendered character still via `--art` (e.g. a girl rendered with `gen_image.py --character`); `--art-prompt` works too but appends no genre style (the chrome is genre-neutral). Uses Tahoma (ships with Windows) + VT323.
 
-## win98 cover for a DnB or vaporwave volume
+## Default cover: full image (+ CRT) — no frame
 
-The win98 frame is genre-neutral chrome — it works for **drum & bass and vaporwave** alike (the only difference is the girl art you feed it). Two ways:
-
-**A) Through the pipeline (recommended)** — `run_full_flow.py` builds the cover for you; just pass `--cover-style win98` and it auto-picks fixed vs thumb from the cover image:
+**The flow no longer frames** (2026-06-29). The cover is the full girl image; for vaporwave it gets CRT
+scanlines over the whole picture. Through the pipeline:
 ```bash
 PY=D:/ai-music/.venv/Scripts/python.exe
-# vaporwave volume
-$PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 5 --cover-style win98
-# drum & bass volume (same flag)
+# plain full-image cover (DnB or any genre)
+$PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 6 --character mira
+# vaporwave: same, + CRT
+$PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 5 --cover-style crt
+```
+Direct: `cover_art.py --style plain [--crt] --art "$GIRL" --title "<name>" --volume N --out <out> $TRACKS`
+(title/tracks are ignored — there's no chrome to draw them on).
+
+## Manual win98 player frame (no longer the flow default)
+
+The win98 frame is genre-neutral chrome — it works for **drum & bass and vaporwave** alike (the only difference is the girl art you feed it). The flow doesn't use it anymore, but you can still render it by hand:
+
+**A) Through the pipeline** — pass `--cover-style win98` and it auto-picks fixed vs thumb from the cover image:
+```bash
+PY=D:/ai-music/.venv/Scripts/python.exe
 $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 6 --cover-style win98 --character mira
 ```
 
@@ -102,7 +117,7 @@ $PY src/music_channel/cover_art.py --style win98 --flair auto \
 # force the FIXED look:   --win98-theme classic --flair clean
 # force the THUMB look:   --win98-theme bios    --flair thumb
 ```
-DnB volumes still default to the `boxart` frame unless you pass `--cover-style win98`; vaporwave volumes should use `--cover-style win98`. Convention: set `--tagline "<GIRL> SOUND SERIES"` when a cover girl fronts the volume.
+All volumes now default to `--cover-style plain` (full image) / `crt` (vaporwave); the framed styles are opt-in. The `--tagline` is only drawn by the framed styles (plain has no chrome).
 
 **Vaporwave default look = the dark `bios`+`thumb` preset** (PS1-like, dark/grey — user, 2026-06-28). Force it (`--win98-theme bios --flair thumb`), *don't* use `--flair auto` for vaporwave: auto picks the light `classic`+`clean` ("fixed") look for bright art (e.g. a sunny-beach girl), but vaporwave wants the dark player regardless of how bright the girl render is. Reference renders + full spec: **`cover/`** (`cover/reference/win98_1_fixed.png` light vs `win98_3_thumb.png` dark; `cover/docs/WIN98_PLAYER_COVER.md`).
 

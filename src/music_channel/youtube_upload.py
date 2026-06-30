@@ -72,22 +72,27 @@ def parse_metadata(md_path: Path) -> tuple[str, str, list[str]]:
 
 
 def _prepare_thumbnail(src: Path) -> Path:
-    """Make a YouTube-compliant thumbnail and return its path. YouTube caps thumbnails at
-    **1280x720** (its max SERVED size — it re-encodes/downscales anything larger, so 4K gives
-    NO displayed gain), **2 MB**, and accepts **JPG/PNG/GIF/BMP only (WebP is REJECTED)**. A 4K
-    `framed_cover.png` is ~5 MB → `thumbnails().set` fails outright. So we ALWAYS downscale to a
-    **1280x720 lossless PNG** — lossless at the exact display resolution and always well under
-    2 MB (~0.7 MB for our covers). Returns the source unchanged only if it's already a small PNG.
-    (A 4K JPEG q96 4:4:4 also fits ~1.8 MB and is accepted, but YouTube downscales it anyway, so
-    720p PNG is the simpler, max-display-quality choice.)"""
+    """Return a YouTube-compliant thumbnail path, keeping the source's NATIVE resolution.
+    YouTube accepts **JPG/PNG/GIF/BMP** (WebP rejected), max **2 MB**. We upload the source AS-IS
+    at full resolution (a 4K thumbnail is the project standard — never pre-downscale to 720) as long
+    as it's already a JPG/PNG under the 2 MB cap. Only if it's too big or a rejected format do we
+    re-encode it as a **full-resolution JPEG**, dropping quality until it fits under 2 MB (a 4K
+    cover fits ~1.6 MB at q92); a half-size fallback only if even q75 won't fit.
+    (NB: YouTube only SERVES up to 1280x720, so it stores/downscales a 4K upload with no *displayed*
+    gain — but we honor the full-res source as the project standard.)"""
     from PIL import Image
-    if src.suffix.lower() == ".png" and src.stat().st_size < 2_000_000:
-        with Image.open(src) as im:
-            if im.size == (1280, 720):
-                return src
-    out = src.with_name(f"{src.stem}_yt720.png")
+    cap = 1_950_000  # stay just under YouTube's 2 MB
+    if src.suffix.lower() in (".jpg", ".jpeg", ".png") and src.stat().st_size < cap:
+        return src
+    out = src.with_name(f"{src.stem}_yt.jpg")
     with Image.open(src) as im:
-        im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(out, "PNG", optimize=True)
+        rgb = im.convert("RGB")
+        for q in (95, 92, 90, 88, 85, 82, 80, 75):
+            rgb.save(out, "JPEG", quality=q, optimize=True, progressive=True)
+            if out.stat().st_size < cap:
+                return out
+        rgb.resize((rgb.width // 2, rgb.height // 2), Image.LANCZOS).save(
+            out, "JPEG", quality=90, optimize=True, progressive=True)
     return out
 
 

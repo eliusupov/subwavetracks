@@ -3,6 +3,10 @@
 name: liquid_dnb_male_pendulum
 base: liquid_dnb
 display_name: "Pendulum-style Drum & Bass"
+# Shield from base's re-added ace_style (2026-06-29): empty string forces build_caption back to
+# the single-prompt path so this fork's own Pendulum music_prompt + male-tenor voice drive ACE,
+# not the base melodic-liquid flavors (which would be totally wrong for this fork).
+ace_style: ""
 # Migrated to SINGLE-PROMPT (ace_style removed) so build_caption uses this music_prompt
 # verbatim, identical to the base liquid_dnb approach. The base music_prompt describes
 # female vocals and is fully overridden here; the vocal.voice block below is kept for

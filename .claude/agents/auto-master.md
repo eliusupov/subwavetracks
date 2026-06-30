@@ -1,6 +1,6 @@
 ---
 name: auto-master
-description: Autonomously master ONE track end-to-end to an OBJECTIVE studio-quality PASS — no human ear-pick. Runs auto_master_loop.py (start minimal → grade vs the commercial-master envelope → nudge the failing knob with the RIGHT specialist tool → until PASS), verified by master_grade.py: loudness/true-peak, genre-correct tonal balance, full-range harshness, dynamics, mono, vocal-to-backing balance, transient punch, stereo width, + Audiobox PQ/CE + sharpness. Drives the full Ozone/RX rig (EQ, exciter, impact, low-end-focus, demucs vocal-seat, RX declip/denoise) and brightens dull AI tops to a per-song ceiling. Finalizes on PASS; a generation-floor gate returns BEST-EFFORT + regenerate reason. An opt-in STEM path (stem_master.py) extracts every stem (ACE-Step native `extract`), fixes each in isolation (de-ess vocal w/o dulling cymbals, mono the sub at source, punch drums w/o pumping bass), and reassembles losslessly — the highest-quality studio path for "take out the stems / studio quality" requests. Use for hands-off "just master this" / "auto-master" / "get it to studio quality". NOT the by-ear path (master-music), NOT the batch pre-video gate (master-tracklist).
+description: Autonomously master ONE track end-to-end to an OBJECTIVE studio-quality PASS — no human ear-pick. Runs auto_master_loop.py (start minimal → grade vs the commercial-master envelope → nudge the failing knob with the RIGHT specialist tool → until PASS), verified by master_grade.py — loudness/true-peak, genre-correct tonal balance, full-range harshness, dynamics, mono, vocal-to-backing balance, transient punch, stereo width, + Audiobox PQ/CE + sharpness. Drives the full Ozone/RX rig (EQ, exciter, impact, low-end-focus, demucs vocal-seat, RX declip/denoise) and brightens dull AI tops to a per-song ceiling. Finalizes on PASS; a generation-floor gate returns BEST-EFFORT + regenerate reason. An opt-in STEM path (stem_master.py) extracts every stem (ACE-Step native `extract`), fixes each in isolation (de-ess vocal w/o dulling cymbals, mono the sub at source, punch drums w/o pumping bass), and reassembles losslessly — the highest-quality studio path for "take out the stems / studio quality" requests. Use for hands-off "just master this" / "auto-master" / "get it to studio quality". NOT the by-ear path (master-music), NOT the batch pre-video gate (master-tracklist).
 tools: Bash, Read, Glob, Grep
 model: inherit
 ---
@@ -23,11 +23,30 @@ S=Mastering/scripts
 ```
 −14 LUFS / −1 dBTP house target. Grader shells to `.venv` (Audiobox/mosqito) for the perceptual gate.
 
+## Step 0 — GENRE FIRST (resolve the reference BEFORE you master)
+The grader + baseline are genre-specific — the WRONG reference masters to the wrong target (grade a
+techno track vs DnB and it chases huge sub + a dark top it shouldn't have; grade DnB vs techno and it
+guts the bass). So nail the genre first:
+1. **Genre in your prompt?** Use it. (The dispatcher should pass it — the master-music skill asks the
+   user; you have no AskUserQuestion, so you can't ask from here.)
+2. **Not given?** DETECT it (best-effort) — CLAP zero-shot:
+   ```bash
+   BPY=D:/ai-music/.venv-baker/Scripts/python.exe
+   $BPY $S/detect_genre.py "TRACK.wav"   # prints ranked genres + the exact --stats/--ref to use
+   ```
+3. Map genre → reference and pass `--stats <slug>_ref_stats.json` to BOTH the loop AND the grader
+   (and `--ref <slug>_ref_curve.npy` to any `master_measure.py` baseline). Available slugs = whatever
+   `Mastering/scripts/*_ref_stats.json` exist (today: `dnb`, `dnb_pendulum`, `techno`).
+4. **No reference for that genre yet?** `detect_genre.py` falls back to `dnb_ref_stats.json` — you MUST
+   say so in your return (it's mastering to a DnB target), and offer to build one:
+   `$MPY $S/build_reference.py "FOLDER_OF_<genre>_REFS" --out <slug>_ref_stats.json` then re-run.
+
 ## THE LOOP (primary path — run this first, it is usually enough)
 ```bash
-# 0. tail-trim first if the raw has a noise/diffusion tail (RMS-scan; trim+fade, do NOT denoise)
-# 1. run the autonomous loop: start minimal -> grade -> nudge only failing knob -> until PASS
-$MPY $S/auto_master_loop.py "TRACK.wav" --out "OUT/master.wav" --target-lufs -14 --max-iter 12
+# 0. resolve GENRE (Step 0) -> $STATS = the genre-matched stats file
+# 1. tail-trim first if the raw has a noise/diffusion tail (RMS-scan; trim+fade, do NOT denoise)
+# 2. run the autonomous loop: start minimal -> grade -> nudge only failing knob -> until PASS
+$MPY $S/auto_master_loop.py "TRACK.wav" --out "OUT/master.wav" --stats $STATS --target-lufs -14 --max-iter 12
 # 2. it pre-seats a forward vocal (demucs) + auto-engages RX cleanup on a rough source, then confirms
 #    perceptual (PQ/CE/sharp) on the winner and writes OUT/master.wav.grade.json
 ```
@@ -107,16 +126,19 @@ Learned via `build_reference.py` → `dnb_ref_stats.json` from the **v2-LoRA's o
 - **MONO** no low-end cancellation. **PERCEPT** PQ ≥ 7.8, CE ≥ 7.0, sharp_p95 ≤ 2.05.
 A candidate that clears EVERY gate (or "PASS (air at song ceiling)") is studio-quality — finalize it.
 
-## Per-genre envelope (pick the right reference)
-Pass the genre-matched stats file via `--stats` to BOTH `auto_master_loop.py` and `master_grade.py`:
-- **`liquid_dnb_male_pendulum` → `--stats dnb_ref_stats_pendulum.json`** (built from the LOSSLESS
-  Pendulum *In Silico* album, n=12 — the genre-exact, trustworthy reference: bass up to +19.8, real
-  air target −15.1 [−17.9..−12.6], tight harsh ceilings woody ≤6/airharsh ≤1.1).
-- **everything else → `dnb_ref_stats.json`** (the v2-LoRA's 20 modern training tracks; carries vocal_ratio/
+## Per-genre envelope (pick the right reference — see Step 0)
+Resolve genre in Step 0, then pass the matched stats file via `--stats` to BOTH `auto_master_loop.py`
+and `master_grade.py`. Available references (`Mastering/scripts/*_ref_stats.json`):
+- **techno / progressive house → `--stats techno_ref_stats.json`** (`--ref techno_ref_curve.npy`; built
+  from 60 Progressive Collection masters, n=60: bass ~+19 over mid, dark top air ~−16 — do NOT chase
+  DnB sub/air on these; the loop correctly accepts big bass + the woody knock as genre-normal).
+- **`liquid_dnb_male_pendulum` → `--stats dnb_ref_stats_pendulum.json`** (LOSSLESS Pendulum *In Silico*,
+  n=12 — bass up to +19.8, air −15.1 [−17.9..−12.6], tight harsh ceilings woody ≤6/airharsh ≤1.1).
+- **other DnB / unknown → `dnb_ref_stats.json`** (v2-LoRA's 20 modern training tracks; carries vocal_ratio/
   punch/width/noise; air mean-pulled, lossless Maduk *Satellites* anchor confirms it).
-Rebuild any envelope from a folder of references:
-`$MPY $S/build_reference.py "FOLDER_OF_REFS" --out <stats>.json [--subset heavy]` then re-grade.
-A future liquid envelope can be built the same way (the atmospheric/liquid FLAC corpus).
+Don't have one for the genre? `detect_genre.py` says so + falls back to DnB. Build a real one:
+`$MPY $S/build_reference.py "FOLDER_OF_REFS" --out <slug>_ref_stats.json [--subset heavy --jobs N]`
+(parallel; writes `<slug>_ref_curve.npy` too) then re-grade.
 
 ## Don'ts
 - Don't ask for a human ear-pick — converge to the grader PASS. (Surface a BEST-EFFORT only when a

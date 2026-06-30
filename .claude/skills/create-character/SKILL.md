@@ -23,6 +23,14 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    The girl also **names the cover series**: the retro frame's left-edge vertical tagline is
    `<GIRL> SOUND SERIES` (e.g. `MIRA SOUND SERIES`), passed via `cover_art.py --tagline`
    (default stays the generic constant; set it per cover to the active girl).
+   - **A girl MAY have two names — a stage/brand name + a real name.** When she does, use the gap
+     as a built-in, **SUBTLE stage-vs-real contrast** — the difference is her *guard / how open she
+     is*, **not** a personality flip (keep both selves the same temperament; never bubbly-on-stage /
+     ice-cold-off). The **stage name is the channel-facing brand** (cover tagline, hashtags, the
+     `name` field used in copy + DJ voice) and the **file name** (`characters/<stage>.md`,
+     `--character <stage>`); the **real name** adds backstory/depth and can be the *source* of a core
+     trait. (**Kira Vale** = stage / **Nadia** = real, Russian — on the decks the guard's down
+     (magnetic Kira), off it the wall's up (reserved Nadia); see `characters/kira.md`.)
 3. **The personality must come through in the photos** — encode it in the prompt's expression /
    pose / setting / lighting tags, every render (not just at training). **Wire this in via the
    sheet, not code:** her `characters/<name>.md` carries a fenced ```yaml **character-profile
@@ -99,21 +107,39 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
     shows** across (a) photos — expression/gaze/pose tags, (b) motion — winks/glances, (c)
     copy/captions — tone. A calm "comfort" girl is **subtly, warmly alluring** ("never trying," a
     soft knowing smile, gaze held a beat, the occasional flirty wink) — NOT sultry/explicit; a
-    bolder girl can be overtly playful/teasing. **Never push a girl past her character to force more
-    flirt.** This dial then flows into every render (`craft-image-prompt`, `character-scenarios`),
-    animation (`craft-motion-prompt`), and caption (`caption-character-short`) — at HER level. (Mira
-    = subtle/low–moderate; see `characters/mira.md → ### Flirtiness`.)
+    bolder girl can be overtly playful/teasing — and if it fits her, **she can know she's hot and use
+    it, on her terms** (deliberate, in command, never desperate — Kira). **Never push a girl past her
+    character to force more flirt.** This dial then flows into every render (`craft-image-prompt`,
+    `character-scenarios`), animation (`craft-motion-prompt`), and caption (`caption-character-short`)
+    — at HER level. (Mira = subtle/low–moderate; Kira = moderate/uses-it-on-her-terms. See each sheet's
+    `### Flirtiness`.)
+11. **Document her origin/nationality, where she lives now, and her food** — she's a person from
+    somewhere, not a floating mood.
+    - **Origin + current location:** where she's *from* and where she lives *now*.
+      **Nationality/heritage can be the ROOT of a core trait** (Kira is Russian → her hard, stiff,
+      guarded edge) and the relocation/émigré distance is good backstory texture (homesickness, roots).
+      Document both; pick a hometown that fits her (Kira: St. Petersburg → Brooklyn). Mira is American.
+    - **Food (a `### Food` block under Pastimes):** her **heritage / home cuisine** (comfort +
+      nostalgia — often a soft-side *tell*, e.g. cooking it for her few people) AND her **adopted /
+      local foods**, both derived from her origin + personality — plus a small **guilty-pleasure soft
+      spot** if it fits. (Kira: babushka's pelmeni/borscht/syrniki + American late-night diner food,
+      secret pancakes-drowned-in-syrup. Mira, American: cozy homemade, café brunch, baking.) See
+      `characters/kira.md → ### Food & home` and `characters/mira.md → Pastimes`.
 
 ## The stages (see playbook for detail)
 
-0. **Concept** — name, personality, appearance booru-tag lock, the expression/setting/pose tags
-   that express her, **and her pastimes** (hobbies + everyday life — Hard Rule 5). Write
-   `characters/<name>.md`. Include **height (cm) and measurements (bust/waist/hips cm)** under
-   `## Identity / appearance` — derive from her build and the Vol 1 cover as precedent
-   (Mira: 166 cm, 90/60/90).
-1. **Dataset** — ~50 varied WAI renders, identity locked + personality expressed (faces +
-   bodies, varied outfit/scene/pose/angle/expression).
-2. **Curate** — cull to ~20–25 best (consistent face, clean, varied; ~16 body + 8 face).
+0. **Concept** — name(s) (stage + real if she has both — Rule 2), personality,
+   **origin/nationality + where she lives now (Rule 11)**, appearance booru-tag lock, the
+   expression/setting/pose tags that express her, **her pastimes** (hobbies + everyday life — Rule 5),
+   **her food** (Rule 11), wardrobe (Rule 6) and flirtiness (Rule 10). Write `characters/<name>.md`
+   (file under the stage/brand name). Include **height (cm) and measurements (bust/waist/hips cm)**
+   under `## Identity / appearance` — derive from her build and a cover precedent (Mira: 166 cm,
+   90/60/90; Kira: ~172 cm, 86/61/90 medium bust).
+1. **Dataset** — **~100** varied WAI renders, identity locked + personality expressed (faces +
+   bodies, varied outfit/scene/pose/angle/expression). **Bigger pool = a stronger LoRA** (user
+   2026-06-29; was ~50).
+2. **Curate** — cull to **~40–50 best** (consistent face, clean, varied; ~2:1 body:face ≈ ~32 body
+   + 16 face).
 3. **Caption** — trigger + variable tags, **omit identity tags** (they bake into the trigger).
 4. **Train** — kohya `sd-scripts`, SDXL LoRA, **`PYTHONUTF8=1`** (else cp1252 crash).
 5. **Validate** — unseen-scene test + LoRA-scale sweep (keeper band 1.0–1.5) + CFG sweep

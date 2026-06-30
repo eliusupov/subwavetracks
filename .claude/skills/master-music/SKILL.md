@@ -38,13 +38,29 @@ S=Mastering/scripts
 ```
 Ozone Advanced 12 VST3s are hosted headless via `pedalboard` (no DAW). −14 LUFS / −1 dBTP default.
 
+## Step 0 — GENRE FIRST (ask, else detect — the reference is genre-specific)
+The whole rig (baseline curve + grader) judges against a per-genre reference. The WRONG reference
+masters to the wrong target — grade techno vs DnB and it chases huge sub + a dark top it shouldn't;
+grade DnB vs techno and it guts the bass. So before measuring, nail the genre:
+1. **ASK the user the genre** if they didn't say it (you're on the main thread — you can ask).
+2. **No answer / unsure?** DETECT it (best-effort) — CLAP zero-shot:
+   `BPY=D:/ai-music/.venv-baker/Scripts/python.exe; $BPY $S/detect_genre.py "track.wav"`
+   It prints ranked genres + the exact `--stats`/`--ref` to use.
+3. Use the matched reference everywhere: `master_measure.py … --ref <slug>_ref_curve.npy`,
+   `master_grade.py`/`auto_master_loop.py … --stats <slug>_ref_stats.json`. Slugs = whatever
+   `Mastering/scripts/*_ref_stats.json` exist (today: `dnb`, `dnb_pendulum`, `techno`).
+4. **No reference for the genre yet?** `detect_genre.py` falls back to DnB and SAYS SO — tell the user,
+   and offer to build one from a folder of that genre's masters:
+   `$MPY $S/build_reference.py "FOLDER_OF_REFS" --out <slug>_ref_stats.json [--jobs N]` (parallel;
+   writes `<slug>_ref_curve.npy` too), then proceed.
+
 ## Step 1 — Measure + auto-baseline
 ```bash
-$MPY $S/master_measure.py "track.wav" --render "track_BASELINE.wav"
+$MPY $S/master_measure.py "track.wav" --ref <slug>_ref_curve.npy --render "track_BASELINE.wav"
 ```
-Prints the track's tonal fingerprint vs the DnB reference and renders a starting master with
-per-band EQ already dialled (~80% there). **Always start from the raw**, not an already-mastered
-file. Play the baseline for the user. If `harsh prominence > ~3.5`, flag it as a possible
+Prints the track's tonal fingerprint vs the **genre** reference (omit `--ref` = DnB default) and renders
+a starting master with per-band EQ already dialled (~80% there). **Always start from the raw**, not an
+already-mastered file. Play the baseline for the user. If `harsh prominence > ~3.5`, flag it as a possible
 regeneration candidate (mastering can't fix a generation artifact).
 
 **READ the FULL-RANGE harshness scan it prints (2026-06-26) — look for harshness at ALL ranges, not

@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel import quality, session
+from music_channel import cache_env, quality, session
 
 ROOT = Path(__file__).resolve().parents[2]
 GENRES = ROOT / "config" / "genres"
@@ -58,7 +58,7 @@ DEFAULT_MAX_ATTEMPTS = 3
 # the prepare flow's 4 takes/profile that's 2 instrumental @ 0.35 + 2 vocal @ 0.4 per profile.
 VOCAL_TAKES = 2
 
-_WROTE = re.compile(r"Wrote (.+\.wav)\s*$")
+_WROTE = re.compile(r"Wrote (.+\.(?:wav|flac))\s*$")  # accept legacy wav + new flac
 
 
 def _run(py: str, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -100,6 +100,10 @@ def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None,
         print(f"  [{engine}] skipped — {eng['script']} not present yet")
         return []
 
+    # Full-flow GPU stage: wait for the 16 GB to be free before launching the engine (don't collide
+    # with the LLM or a parallel render). See cache_env.ensure_gpu_free.
+    cache_env.ensure_gpu_free()
+
     # ACE-Step-only knobs: the LoRA + the ALLOW_VOCALS escape hatch. sa3 ignores them.
     ace_args: list[str] = []
     env: dict | None = None
@@ -136,7 +140,7 @@ def _master(raw: Path) -> Path | None:
     master pass was over-processing/coloring the generator output. We keep the raw take
     untouched and only rename it to the `_master.wav` name that downstream naming/scoring
     still key off (the suffix is now just a label, not a processing step)."""
-    out = raw.with_name(raw.stem + "_master.wav")
+    out = raw.with_name(raw.stem + "_master.flac")
     raw.replace(out)
     return out
 

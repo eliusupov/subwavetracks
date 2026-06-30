@@ -12,7 +12,7 @@ The universal lyric craft (`lyrics/LYRIC_CRAFT.md` / `GUIDELINE_PROMPT.md`) is *
 **opposite** of vaporwave. Writing vaporwave vocals that way produces tidy little SONGS, not the
 genre (this is why the first sung takes read wrong; user, 2026-06-28).
 
-**Vaporwave lyric technique** (`lyrics/genres/vaporwave.md`, the per-genre override the fork added):
+**City Pop / vaporwave lyric technique** (`lyrics/genres/citypop.md`, the per-genre override):
 - **One short found-phrase (3–6 words), LOOPED** for most of the track (Eccojams blueprint).
 - **Chop & stutter:** cut words mid-phrase, stutter syllables, trailing `...`, parenthetical echoes
   `(...)` — `sta-stay... a while`, `on-only summer`. Fragmentation IS the genre.

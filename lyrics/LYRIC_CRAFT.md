@@ -2,7 +2,7 @@
 
 > **What this is.** The genre-agnostic rules for writing *good, coherent, relatable* lyrics. It is
 > the base layer. A genre file (`lyrics/genres/<genre>.md`) layers its world on top — and **a genre
-> may INVERT these rules**: vaporwave (`genres/vaporwave.md`) deliberately drops the coherence /
+> may INVERT these rules**: City Pop (`genres/citypop.md`) deliberately drops the coherence /
 > relatability / paraphrase gate (§1–§2) for chopped found-phrase loops. **The genre file wins where
 > it conflicts.** The per-track
 > brief (`lyrics/TRACK_TO_BRIEF.md`) adapts to one song; the model-facing prompt
@@ -234,6 +234,45 @@ Before a lyric ships, all of these should be **yes**:
 - [ ] Rhyme (if any) **never bends the sense**; nothing forced; no crutch pairs.
 - [ ] Lines **scan and sing** — stress on the beat, singable vowels, one breath per line; density fits tempo.
 - [ ] **No clichés / no banned phrases** (see genre file); no crutch words.
+- [ ] **Distinct from its siblings** — a different situation, hook, opening line and image than the
+      other songs on this release (§14).
 
 > With only a handful of lines, there's nowhere for a weak or meaningless one to hide. If you can't
 > check a box, rewrite.
+
+---
+
+## 14. Diversity across songs — don't sing the same song twice
+
+The single per-lyric checklist above makes one *good* lyric. But a volume is ~14 vocal tracks written
+by the **same model from the same prompt**, and instruction-tuned LLMs collapse to their *typical*
+output — every song comes out about "missing someone at night," same hook, same images. This is
+**mode collapse** (RLHF "typicality bias": the model is trained to prefer the familiar, safe answer),
+and it's a known, documented failure mode of LLM creative writing. The fix is structural, not a vibe —
+**you have to make the model leave its default and differ from its own siblings.** Four levers, all in
+use in `lyrics_llm.generate_lyrics_variants` (mirror them whenever you hand-write or re-prompt):
+
+1. **Divergent → converge (brainstorm, then commit).** Before writing, the model brainstorms FIVE
+   genuinely different premises — each a different *situation, concrete object, POV angle, setting,
+   time of day* — then writes only the freshest. Decoupling idea-exploration from drafting is a
+   research-backed diversity method; it stops the model committing to its first (most generic) idea.
+2. **Sample the tail, not the mode (Verbalized Sampling).** The first idea the model reaches for is
+   its highest-probability output — exactly what every other song already did. Instruct it to **skip
+   the obvious and prefer a premise under ~10% likely** yet still true and relatable. Asking for the
+   low-probability tail is what unlocks 2–3× diversity without losing quality (Verbalized Sampling,
+   Zhang et al. 2025).
+3. **Avoid-list the siblings.** Each song is told the **hooks/themes already used by earlier tracks
+   in the batch** and to pick a different situation, hook, opening line and image. This is the per-song
+   *differentiator* that the removed `Mood: X. Theme: Y.` driver used to supply — now it's
+   self-assembled from real sibling output (`first_hook()` of each prior song, accumulated in the
+   `write_lyrics` loop). The genre's emotional **world** stays constant (love/longing/escape/
+   bittersweet — `genres/<g>.md` §2); what varies is the **specific moment** inside it.
+4. **Keep sampling warm.** `temperature 1.0` (and a high `top_p`) are necessary but *not sufficient* —
+   they widen word choice, not premises. They support levers 1–3, they don't replace them.
+
+**When hand-writing or QC-ing a batch:** lay the songs side by side. If two share a situation, a hook
+shape, an opening line, or a controlling image — rewrite one. Same *feeling* is fine (it's the genre);
+same *song* is not. The genre file's emotional world is the soil; each track must be a different plant.
+
+> Re-distill any change here into `GUIDELINE_PROMPT.md` and `lyrics_llm._variants_system` so the
+> model-facing prompt stays in sync (the docs are the knowledge; the prompt is the distillation).
