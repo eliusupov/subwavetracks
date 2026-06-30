@@ -98,7 +98,9 @@ instrumental_structures:
 
 # Song length [min, max] sec — enforced only with ace15.py --bound-length (else model-inferred).
 # NOTE: ACE turbo caps duration at ~240s with the LM active, so keep the top realistic.
-length_range_sec: [215, 240]            # long-form hypnotic — favor the long end, up to ACE's ~240s cap
+length_range_sec: [210, 450]            # 3:30-7:30 — from real prog/techno tracks (deadmau5, n=199:
+                                        # p10 3:29 / median 6:11 / p90 8:21) + melodic-techno avg ~4:51.
+                                        # Wide: short edits to long hypnotic builds (NOT a 6-min floor).
 
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"

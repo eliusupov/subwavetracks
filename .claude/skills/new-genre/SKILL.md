@@ -24,8 +24,8 @@ This skill is the entry point + the guardrails.
    + sub-styles**, **vocals** (does it sing? delivery + lyrical subject world → the lyric flavour),
    **SONG STRUCTURE** (the genre's real arrangement forms — DnB two-drop, techno long-build, AABA pop,
    vaporwave loop — research them so the pools below are genre-true, not invented), **track DURATION**
-   (the genre's typical length — research it, then set `length_range_sec` to fit, capped at ACE turbo's
-   ~240s LM ceiling), and **visual** aesthetic. Confirm with the user — don't assume from the name
+   (MEASURE the genre's REAL track lengths — e.g. the LoRA reference tracks — for min/avg/max, then set
+   `length_range_sec` to fit; ACE hard cap is 600s), and **visual** aesthetic. Confirm with the user — don't assume from the name
    (vaporwave burned us twice: "no vocals" then "more jazz"; truth = mostly instrumental, chopped
    smooth-jazz/city-pop samples). **Everything must make sense for THIS genre — nothing inherited blindly.**
 3. **Intake** — fill `genre-initiator/specs/<genre>.yaml` from the template using the research:

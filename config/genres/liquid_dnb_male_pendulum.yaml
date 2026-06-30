@@ -26,6 +26,10 @@ music_prompt: "Pendulum-style drum and bass, anthemic and powerful, heavy punchy
 # In Silico + 4 Immersion dataset spanned ~136-184 BPM after half-time correction),
 # instead of the base's fixed 174. pick_bpm samples a random value in this range per run.
 bpm_range: [136, 184]
+# Own length range from the REAL Pendulum training sources (n=14: 4:12-7:28, median 5:14, p90 6:51) —
+# overrides the inherited liquid_dnb range; Pendulum tracks run a bit longer/anthemic.
+length_range_sec: [255, 405]            # 4:15-6:45
+vocal_length_range_sec: [240, 360]      # 4:00-6:00
 # Pendulum-specific LM levers (user 2026-06-30) — override the base liquid_dnb 0.3 / 3.0.
 lm_temperature: 0.4
 lm_cfg_scale: 2.7

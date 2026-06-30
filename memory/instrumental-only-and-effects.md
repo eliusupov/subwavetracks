@@ -7,6 +7,19 @@ metadata:
   originSessionId: d1295840-f05e-4ba9-9446-c439705a7383
 ---
 
+**UPDATE 2026-06-30 (supersedes ALL length numbers below + the single-arc note):** Durations are now
+set from MEASURED reference-track lengths (ffprobe over DnB Essentials Vol.2, the real Pendulum
+training sources, deadmau5, Tomoko Aran — see scratchpad/measure_lengths.py): liquid_dnb
+`length_range_sec [240,420]` (4:00-7:00) / `vocal_length_range_sec [210,360]`; liquid_dnb_male_pendulum
+own `[255,405]` / vocal `[240,360]` (real Pendulum 4:12-7:28 med 5:14); progressive_techno `[210,450]`
+(3:30-7:30 — deadmau5 p10 3:29, so NOT a 6-min floor); citypop `[240,300]` (4-5 min, Tomoko Aran);
+citypop_mallsoft `[360,540]` (6-9 min, ambient/mallsoft runs long). ACE hard cap = `DURATION_MAX`
+600s (8-min tracks confirmed working with CPU-offload+RAM; the with-LM VRAM-tier limits in gpu_config
+don't bind us; quality trained best ≤~240s so very long may drift at the end — judge by ear). Bind
+with `--bound-length`; default is still LM-inferred (now nudged by the structure skeleton). **And song STRUCTURE is now a per-genre POOL, not one fixed arc** — instrumental takes draw
+`instrumental_structures` (profile YAML, `pick_instrumental_structure`), vocal takes a `§4.5 Structure
+pool` (`lyrics/genres/<g>.md`). See [[lyrics-diversity]], [[genre-initiator]].
+
 **UPDATE 2026-06-22 (supersedes the lengths AND the single-arc lyric note below):**
 - **Lengths snapped to clean 16-bar phrase boundaries @ the canonical 174 BPM.** Vocal
   `vocal_length_range_sec: [110, 221]` (1:50–3:41 = 80→160 bars); instrumental

@@ -37,6 +37,10 @@ convention in — don't default. Everything must make sense for THIS genre; noth
 blindly.** The ones that bite hardest (BPM, KEY, lyric flavour, STRUCTURE, DURATION) are mandatory:
 - **Tempo (BPM):** search the genre's canonical BPM range/cluster (DnB ~174; vaporwave ~70–90; melodic
   techno ~120–126) → `bpm_pool`/`bpm_range`.
+- **DURATION:** search the genre's typical track length and set `length_range_sec` to it. ACE hard cap
+  is `DURATION_MAX` 600s (8-min tracks render fine with CPU-offload+RAM); quality is trained best ≤~240s
+  so very long tracks can drift at the very end — judge by ear. Lean to the genre: pop/DnB 3–6 min,
+  techno/ambient 6–8 min, short loop genres lower.
 - **KEY / harmony standards:** **search what keys, scales and modes the genre actually uses** and fill
   them in — don't pick a key blindly. e.g. DnB → minor keys (Am/Em/Fm/Gm…); melodic/prog techno →
   minor/Phrygian/Dorian, often left FREE/modal; city-pop → jazzy maj7/9th, ii-V-I, Lydian-tinged major.
@@ -49,10 +53,8 @@ blindly.** The ones that bite hardest (BPM, KEY, lyric flavour, STRUCTURE, DURAT
 - **SONG STRUCTURE:** **search how the genre actually arranges a track** (intro/build/drop/breakdown
   patterns, verse/chorus forms, loop/mantra habits) → author genre-true POOLS, not one skeleton:
   `instrumental_structures` in the YAML (every genre) + a vocal `## 4.5 Structure pool` in
-  `lyrics/genres/<genre>.md` (if it sings). See §2 checklist item 4.
-- **DURATION:** **search the genre's typical track length** (DnB 3–5 min, ambient/mallsoft long,
-  pop ~3–4 min) → set `length_range_sec` (+ `vocal_length_range_sec` if it sings) to fit it, **capped
-  at ACE turbo's ~240s LM ceiling**. Duration is the canvas; structure lays the arc within it. §2 item 5.
+  `lyrics/genres/<genre>.md` (if it sings). See §2 checklist item 4. (Duration is the canvas; structure
+  lays the arc within it — see the DURATION bullet above.)
 - **Visual:** the genre's cover aesthetic → the spec's `cover_prompt`.
 
 ### 1. Intake — write the genre spec
@@ -127,11 +129,12 @@ Every new genre (and each fork) MUST settle these or it generates off-genre / dr
      leaning the choice on the track brief. Vary the genre's OWN axis: DnB rearranges verse/chorus/drop;
      techno varies *where the mantra surfaces*; vaporwave varies *how the loop decays*.
 5. **DURATION — set it to the genre's real track length** (researched in stage 0), `length_range_sec`
-   (+ `vocal_length_range_sec` if it sings, usually a touch shorter for vocal coherence). **Hard ceiling
-   ~240s** — ACE turbo caps duration there with the LM active, so no upper bound above 240 (a 243 slips
-   past the cap and is silently clamped). Lean to the genre: pop/DnB 3–4 min, ambient/long-form push the
-   cap, short loop genres can sit lower. Binds with `--bound-length`; on auto runs the model infers
-   length (and the structure skeleton now nudges it). Forks inherit unless their length differs.
+   (+ `vocal_length_range_sec` if it sings, usually a touch shorter for vocal coherence). ACE hard cap
+   is `DURATION_MAX` **600s** (8-min tracks render fine with CPU-offload+RAM; gpu_config's with-LM
+   VRAM-tier limits don't bind us). Quality is trained best ≤~240s, so very long tracks can drift at
+   the very end — judge by ear. Lean to the genre: pop/DnB 3–6 min, techno/ambient 6–8 min, short loop
+   genres lower. Binds with `--bound-length`; on auto runs the model infers length (the structure
+   skeleton nudges it). Forks inherit unless their length differs.
 
 **OPTIONAL — per-flavour pairing (advanced; only if the genre has distinct sub-styles you want sampled
 per track, like DnB modern↔classic).** Put the sub-styles in `ace_style_pool`, then add PARALLEL pools

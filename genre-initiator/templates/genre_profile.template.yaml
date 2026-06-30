@@ -61,8 +61,9 @@ prompt_variations:                  # SA3 samples 2 of these per run
   - "<extra colour C>"
 
 # Length per kind (instrumental vs sung-vocal). Instrumental-only genres only need
-# length_range_sec. RESEARCH the genre's real track length and set these to fit it — HARD CEILING
-# ~240s (ACE turbo caps duration there with the LM active; an upper bound >240 is silently clamped).
+# length_range_sec. Set these from the genre's REAL track lengths (measure the LoRA reference tracks).
+# ACE hard cap = DURATION_MAX 600s (8-min tracks render fine with CPU-offload+RAM); quality trained
+# best <=~240s so very long tracks may drift at the end.
 length_range_sec: [150, 210]
 vocal_length_range_sec: [117, 165]
 
