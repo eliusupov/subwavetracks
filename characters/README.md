@@ -22,6 +22,7 @@ gotcha we hit. Or invoke the **`create-character`** skill.
 | Name | Trigger | LoRA | Scale / CFG | Sheet |
 | ---- | ------- | ---- | ----------- | ----- |
 | **Mira** | `bwtgirl` | `D:\ai-music\lora\bwtgirl\bwtgirl.safetensors` | 1.5 / CFG 7 | [mira.md](mira.md) |
+| **Nadia** | `nvgirl` | `D:\ai-music\lora\nadia\nadia-000006.safetensors` (ep6) | 1.0 / CFG 7 | [nadia.md](nadia.md) |
 
 (The LoRA `trigger` word is baked in at training time and can't change without retraining; the
 **name** is just the display/personality name and can differ from the trigger.)

@@ -7,13 +7,12 @@
 >   **now lives in Brooklyn, NYC** (Bushwick — the warehouse-techno scene she came for). The émigré
 >   distance — far from home, babushka, her roots — feeds the guarded melancholy under the cool.
 >
-> ⚠️ **LoRA not trained yet** — this sheet is Stage 0 (concept locked, dataset/train/validate still
-> to come). The render recipe below is **PLANNED**; the `lora_*`/`cfg`/`steps` get LOCKED after the
-> Stage 5 sweep. Until then `--character` is **tags-only** (no `lora_path` set).
->
-> ⚠️ **Filename note:** the sheet still lives at `characters/kira.md` and the active dataset run uses
-> `--character kira` (legacy slug). Rename `kira.md → nadia.md` + repoint the dataset script and
-> `characters.py` once the in-flight dataset run completes (don't break a running `--character kira`).
+> ✅ **LoRA trained + recipe LOCKED** (2026-06-30). Trained on 177 WAI dataset images
+> (`output/test/nadia`), kohya `nvgirl` trigger, ep6 keeper @ **scale 1.0 / CFG 7** UNet-only.
+> Validated by epoch sweep (ep4/6/8 equivalent) + a scaffold reval: the bare trigger drifts in
+> strong-context scenes (dark leather / neon night → black hair, braid dropped), so her identity
+> **scaffold** (`auburn hair, single braid, teal eyes`) is baked into `image_tags` and reinforces
+> auburn + the braid on every render. This is what makes "**always russian braid**" hold.
 
 ## Character profile — SINGLE SOURCE OF TRUTH (code reads this)
 
@@ -28,20 +27,22 @@ mood only) so she can front more than one genre without a wrong-genre tag leakin
 
 ```yaml
 name: Nadia
-image_tags:
+image_tags: nvgirl, 1girl, solo, auburn hair, single braid, teal eyes
 image_negatives: overexposed, washed out, six pack, defined muscles, defined abs, bubbles, green clothes
 dj_voice: confident, cool and a little dry — direct and unhurried, clipped where Mira is gushing; guarded and Russian-cool, reserved at first and slow to let you in, but she runs warmer than she seems once she's decided you're worth it; on the decks the wall drops and the warmth comes out
 hashtags: nadia, nadiasmix, afterdark, nocturnal, sleek
-# --- PLANNED render recipe (LOCK after Stage 5 validation; leave lora_path UNSET until trained) ---
-# lora_path: D:\ai-music\lora\nadia\nadia.safetensors   # UNet-only load (playbook gotcha)
-# lora_scale: 1.2   # planned start; sweep 1.0–1.5
-# cfg: 7
-# steps: 50
+lora_path: D:\ai-music\lora\nadia\nadia-000006.safetensors
+lora_scale: 1.0
+cfg: 7
+steps: 50
 ```
 
-> Until her LoRA exists, `--character` applies her tags only. Trigger word (baked at training):
-> **`nvgirl`**. Cover tagline / series (the girl names the series): **`NADIA SOUND SERIES`**
-> (`cover_art.py --tagline`).
+> `art.py --character nadia --engine wai` loads her LoRA **UNet-only @ 1.0** and appends her
+> `image_tags` scaffold (trigger **`nvgirl`** + `auburn hair, single braid, teal eyes`) — renders her
+> as *herself*, always braided, no need to type the trigger by hand. Scale 1.0 is the floor of the
+> keeper band; bump toward 1.2–1.5 (`--lora-scale`) if a busy scene still pulls her off-identity.
+> Cover tagline / series: **`NADIA SOUND SERIES`** (`cover_art.py --tagline`). Only the **ep6**
+> keeper (`nadia-000006.safetensors`) is retained; ep2/4/8 pruned after validation (ep8 was equivalent).
 
 ## Identity / appearance (will bake into the `nvgirl` trigger)
 
