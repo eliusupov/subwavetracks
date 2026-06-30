@@ -64,6 +64,30 @@ Use ACE's canonical tags: `[Intro]`, `[Verse]`, `[Chorus]`, `[Instrumental]`, `[
 
 The arc to feel: **groove builds in the dark → a voice surfaces and aches → the build carries it under.**
 
+### 4.5 Structure pool — vary WHERE the mantra surfaces
+
+Techno has no verse/chorus story to rearrange — so its structural variety is **where the phrase
+enters, how often it returns, and how it fragments.** Running the same "phrase loops over the build"
+shape every time is still same-y; **pick one form per (vocal) track and rotate** (`LYRIC_CRAFT.md` §14,
+lever 5). All stay `[Instrumental]`-dominant — this only applies on `ALLOW_VOCALS=1`.
+
+1. **Late-surfacing mantra** *(default)* — `[Intro] / [Instrumental] / [Chorus] / [Instrumental] /
+   [Chorus] / [Outro]`. Long instrumental build before any voice; the phrase enters deep in and loops out.
+2. **Two-fragment alternation** — `[Intro] / [Verse] / [Instrumental] / [Chorus] / [Instrumental] /
+   [Verse] / [Outro]`, where `[Verse]` = fragment A and `[Chorus]` = fragment B — two short phrases (or
+   a phrase and its half) trade across the build, neither resolving.
+3. **Stripping mantra** *(word-by-word dissolve)* — `[Intro] / [Chorus] / [Instrumental] / [Chorus] /
+   [Instrumental] / [Chorus] / [Outro]`, the **[Chorus] text eroding each pass** until it's a single
+   word, then a vowel.
+4. **Single appearance at the peak** — `[Intro] / [Instrumental] / [Chorus] / [Instrumental] /
+   [Outro]`. The phrase surfaces **once** at the emotional peak, then dissolves — never repeated.
+5. **Wordless surfacing** — `[Intro] / [Instrumental] / [Chorus] / [Instrumental] / [Chorus] /
+   [Outro]`, the `[Chorus]` a chopped **vowel/breath** (`aah…`, `ooh-ooh`) surfacing and receding — no
+   intelligible words at all. Fully on-genre.
+
+> The point isn't a new skeleton each time — it's *when* the glow appears and how it comes apart. Pick
+> one, and let the reverb decide exactly where it lands.
+
 ---
 
 ## 5. Banned clichés (hard rules for this channel)

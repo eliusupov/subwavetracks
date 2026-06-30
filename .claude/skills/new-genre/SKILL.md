@@ -22,8 +22,12 @@ This skill is the entry point + the guardrails.
    range/cluster), **KEY/harmony standards** (what keys, scales, modes the genre really uses — e.g.
    DnB minor keys; melodic techno minor/modal-often-free; city-pop jazzy maj7/9th), **instrumentation
    + sub-styles**, **vocals** (does it sing? delivery + lyrical subject world → the lyric flavour),
-   and **visual** aesthetic. Confirm with the user — don't assume from the name (vaporwave burned us
-   twice: "no vocals" then "more jazz"; truth = mostly instrumental, chopped smooth-jazz/city-pop samples).
+   **SONG STRUCTURE** (the genre's real arrangement forms — DnB two-drop, techno long-build, AABA pop,
+   vaporwave loop — research them so the pools below are genre-true, not invented), **track DURATION**
+   (the genre's typical length — research it, then set `length_range_sec` to fit, capped at ACE turbo's
+   ~240s LM ceiling), and **visual** aesthetic. Confirm with the user — don't assume from the name
+   (vaporwave burned us twice: "no vocals" then "more jazz"; truth = mostly instrumental, chopped
+   smooth-jazz/city-pop samples). **Everything must make sense for THIS genre — nothing inherited blindly.**
 3. **Intake** — fill `genre-initiator/specs/<genre>.yaml` from the template using the research:
    slug, reference URL, selection, vocal policy (`instrumental_only` / `vocal_tracks` if known by
    ear), `bpm_floor` (0 for slow genres), `lora_scale`, `cover_prompt`.
@@ -33,8 +37,20 @@ This skill is the entry point + the guardrails.
    set the BPM (`bpm_pool`/`bpm_range`; pool overrides range, forks override the pool); align the KEY
    (pin/pool a real key for singing genres, or free + chord-text `key_pool` for modal/instrumental —
    techno = no key needed); and if it sings, **flavour the lyrics** — create `lyrics/genres/<genre>.md`
-   AND set `vocal.lyric_style` (+ a `vocal.voice` sound profile, no artist names). **Also make 2–3
-   forks** (base + `prompt_add` + deltas), kept inside the tempo/feel the LoRA learned.
+   AND set `vocal.lyric_style` (+ a `vocal.voice` sound profile, no artist names). **Also settle SONG
+   STRUCTURE — as a POOL, never one fixed skeleton** (a fixed format is a documented diversity-collapse
+   driver that temperature can't fix; verified ACE responds to instrumental arrangement tags):
+   - **Vocal forms** (if it sings) → a `## Structure pool` (§4.5) in `lyrics/genres/<genre>.md`: 4–6
+     genre-true section arcs the agent picks from and ROTATES across same-style siblings (`LYRIC_CRAFT.md`
+     §14 lever 5). Look at the genre uniquely — DnB rearranges verse/chorus/drop; techno varies *where
+     the mantra surfaces*; vaporwave varies *how the loop decays*.
+   - **Instrumental forms** (every genre) → an `instrumental_structures:` pool in the profile YAML:
+     4–6 arrangement skeletons in ACE canonical tags (`[Intro][Build][Drop][Breakdown][Outro]`, etc.),
+     ALWAYS including a bare `"[Instrumental]"` member (= let ACE arrange, never regress).
+     `profiles.pick_instrumental_structure` samples one per take. Match the genre's real form (DnB
+     two-drop vs techno long-build vs mallsoft formless wash). Forks inherit the base pool unless their
+     arrangement genuinely differs (pendulum overrides DnB with a rock dynamic).
+   **Also make 2–3 forks** (base + `prompt_add` + deltas), kept inside the tempo/feel the LoRA learned.
 5. **Build the LoRA** — generic tuner (`build_dataset.py` → `annotate.py`) → ACE preprocess
    (`rm -rf tensors_xl` first if re-annotating) → train (xl_turbo, ~1 hr). May delegate the long
    run to the **`genre-initiator` agent**.
@@ -66,4 +82,6 @@ quality gate + chroma-check as original, and the spec/cover/docs are written. **
 researched conventions are filled in:** BPM (`bpm_pool`/`bpm_range`, verified via `pick_bpm`), KEY
 (researched genre standard — pinned/pooled `vocal.keyscale` for singing genres, or free + chord-text
 `key_pool` for modal/instrumental), and — if it sings — LYRIC FLAVOUR (`lyrics/genres/<genre>.md`
-authored + distilled into `vocal.lyric_style` + a `vocal.voice` sound profile).
+authored + distilled into `vocal.lyric_style` + a `vocal.voice` sound profile). **Plus SONG STRUCTURE
+as pools** — an `instrumental_structures:` pool in the YAML (every genre, incl. a bare `[Instrumental]`),
+and a vocal `## Structure pool` in `lyrics/genres/<genre>.md` §4.5 if it sings.

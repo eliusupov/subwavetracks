@@ -12,16 +12,24 @@ trained LoRA** (the part that made DnB land). Triggered by the **`new-genre` ski
 **`genre-initiator` agent** for the long unattended LoRA build); full process in
 `genre-initiator/NEW_GENRE_PLAYBOOK.md` (8 stages).
 
-**2026-06-30 — genre creator now MANDATES researching + filling BPM, KEY, and LYRIC FLAVOUR.** Stage 0
+**2026-06-30 — genre creator now MANDATES researching + filling BPM, KEY, LYRIC FLAVOUR, SONG STRUCTURE,
+and DURATION (user: "everything has to make sense for THIS genre, nothing inherited blindly").** Stage 0
 RESEARCH must look up the genre's REAL conventions and fill them (don't default): canonical BPM; the
 genre's actual KEY/scale/mode standards (DnB minor; melodic techno minor/modal-often-free; city-pop
 jazzy maj7/9th) → pinned/pooled `vocal.keyscale` for singing genres OR free + chord-text `key_pool` for
-modal/instrumental; and the LYRIC FLAVOUR — author `lyrics/genres/<genre>.md` + distil to
-`vocal.lyric_style` (+ a `vocal.voice` SOUND profile, no artist names). Stage 2 has a MANDATORY checklist
-(BPM gotcha: `bpm_pool` overrides `bpm_range`, forks override the pool) + an OPTIONAL per-flavour pairing
-block (`ace_style_pool` + parallel `ace_keyscale_pools`/`ace_voice_pools`/`ace_bpm_pools`, `ace_flavour_lock`).
-Template `genre_profile.template.yaml` carries stubs for all of it. See [[ace-caption-anti-sameness-pools]],
-[[lyrics-diversity]].
+modal/instrumental; the LYRIC FLAVOUR — author `lyrics/genres/<genre>.md` + distil to `vocal.lyric_style`
+(+ a `vocal.voice` SOUND profile, no artist names); **SONG STRUCTURE as POOLS** — `instrumental_structures`
+in the YAML (EVERY genre: 4–6 genre-true ACE-tag arrangement skeletons + a bare `[Instrumental]` member;
+`profiles.pick_instrumental_structure` samples one per take; `instrumental=True` keeps it vocal-free, tags
+only shape WHERE the build/drop/breakdown land — VERIFIED ACE responds at fixed seed/caption/duration) plus
+a vocal `## 4.5 Structure pool` in the genre lyric file if it sings; and **DURATION** — research the
+genre's real track length → `length_range_sec` (+ vocal), HARD CEILING ~240s (ACE turbo caps with the LM
+active; >240 silently clamped). Stage 2 has a MANDATORY checklist (5 items now; BPM gotcha: `bpm_pool`
+overrides `bpm_range`, forks override the pool) + an OPTIONAL per-flavour pairing block (`ace_style_pool`
++ parallel `ace_keyscale_pools`/`ace_voice_pools`/`ace_bpm_pools`, `ace_flavour_lock`). Template
+`genre_profile.template.yaml` carries stubs for all of it. The existing genres' durations were also refit
+to the ~240 cap + their real lengths (liquid 180-240/vocal 150-230, techno 215-240, citypop 175-235,
+mallsoft 200-240). See [[ace-caption-anti-sameness-pools]], [[lyrics-diversity]].
 
 **Decisions locked (user):** per-profile LoRA (each `config/genres/<genre>.yaml` carries a
 `lora: {path, scale}` block; `profiles.lora_for` → `ace15.py` resolves it, falling back to the

@@ -110,14 +110,22 @@ prompt_variations:
 - a slowed pitched-down city-pop vocal hook
 - warm walking-ish bass under shimmering keys
 - a nostalgic neon-drive groove, tape-warm
-length_range_sec:
-- 135
-- 190
+length_range_sec:          # 2:55-3:55 — real 80s city-pop song length (was 135-190, too short for verse/chorus)
+- 175
+- 235
 visual_prompt: vaporwave aesthetic, pink and teal neon grid horizon, Roman marble bust, palm trees, retro
   80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic
   haze, highly detailed
 visual_negative_prompt: text, watermark, blurry, low quality, harsh, modern
 title_template: '{{ theme }} | City Pop Mix | Vol {{ volume }}'
+# INSTRUMENTAL arrangement pool. Real 80s City Pop is structured POP — verse/chorus song form (the
+# mallsoft fork overrides this with a formless wash). Sampled per instrumental take.
+instrumental_structures:
+  - "[Intro]\n[Verse]\n[Chorus]\n[Verse]\n[Chorus]\n[Outro]"        # pop song form
+  - "[Intro]\n[Chorus]\n[Verse]\n[Chorus]\n[Outro]"                 # hook-led
+  - "[Intro]\n[Verse]\n[Chorus]\n[Instrumental]\n[Chorus]\n[Outro]" # with a mid instrumental break
+  - "[Instrumental]"                                                # let ACE arrange
+
 moods:
 - Nostalgic
 - Uplifting

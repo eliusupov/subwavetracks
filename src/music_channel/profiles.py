@@ -152,8 +152,18 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
         if is_instrumental(genre):
             # INSTRUMENTAL_ONLY forces this for every profile (channel is instrumental by
             # default); the ALLOW_VOCALS=1 escape hatch (see is_instrumental) flips it for
-            # vocal takes, where the prompt's own vocal description does the work instead.
+            # vocal takes, where the singer comes from voice_pool/music_prompt below instead.
             parts.append("instrumental, no vocals")
+        else:
+            # Vocal take. OPT-IN singer variety: if the profile sets `vocal.voice_pool`,
+            # sample ONE singer per run and append it (the music_prompt is production-only,
+            # so the volume's vocal takes alternate between e.g. an airy topline and a soul
+            # diva). Without a pool we append nothing — the voice stays baked in music_prompt
+            # (unchanged behaviour for every other single-prompt profile).
+            pool = (genre.get("vocal") or {}).get("voice_pool")
+            voice = voice_override or (rng.choice(pool) if pool else None)
+            if voice:
+                parts.append(voice)
         parts += pick_effects(genre, rng)
         return ", ".join(parts)
 
@@ -301,3 +311,17 @@ def ace_bpm_for(genre: dict, idx: int | None, rng: random.Random) -> int | None:
     if pools and idx is not None and idx < len(pools) and pools[idx]:
         return int(rng.choice(pools[idx]))
     return None
+
+
+def pick_instrumental_structure(genre: dict, rng: random.Random) -> str:
+    """Sample ONE arrangement skeleton from `instrumental_structures` for an INSTRUMENTAL take —
+    the instrumental twin of the vocal structure pool (lyrics_llm.LYRIC_STRUCTURES). ACE renders
+    `instrumental=True` (no vocals regardless), and the section tags shape WHERE the build/drop/
+    breakdown land across the (auto-)duration (verified: same seed+caption+duration, only the tags
+    differ → the energy arc changes). Each pool keeps a bare "[Instrumental]" member = "let ACE
+    arrange" so we never regress. Inherited via `base:` (load_genre merges parent keys). Empty/
+    missing pool → bare "[Instrumental]" (today's behaviour)."""
+    pool = genre.get("instrumental_structures")
+    if not pool:
+        return "[Instrumental]"
+    return rng.choice(pool)

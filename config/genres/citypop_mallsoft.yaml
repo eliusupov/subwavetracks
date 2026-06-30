@@ -38,8 +38,15 @@ prompt_variations:
   - "escalator hum and faint footstep ambience under the pads"
   - "a slow fountain-water field recording beneath the muzak"
   - "everything drenched in cavernous plate reverb, half-remembered"
-# Mallsoft is ambient and cavernous — tracks drift and dilate. Lean long.
-length_range_sec: [135, 215]
+# INSTRUMENTAL arrangement pool — overrides the citypop pop-form pool. Mallsoft is a formless
+# ambient WASH, not a song: minimal sections, the muzak drifts and dilates (no verse/chorus, no drop).
+instrumental_structures:
+  - "[Instrumental]"                          # formless drift (let ACE arrange) — the mallsoft default
+  - "[Intro]\n[Instrumental]\n[Outro]"        # a faint bookended wash
+  - "[Intro]\n[Instrumental]\n[Instrumental]\n[Outro]"  # two long dilating washes
+
+# Mallsoft is ambient and cavernous — tracks drift and dilate. Lean LONG, up to ACE's ~240s cap.
+length_range_sec: [200, 240]
 moods: ["Lonely", "Cavernous", "Nostalgic", "Liminal", "Hazy"]
 themes: ["Dead Mall", "Empty Atrium", "Food Court", "Closing Time", "Faded Memory"]
 # Shared City Pop brand tags + mallsoft's own (user 2026-06-29: whole volume reads as one City Pop release).

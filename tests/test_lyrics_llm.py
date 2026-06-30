@@ -169,6 +169,24 @@ class TestGenerateNames:
 
 
 # ---------------------------------------------------------------------------
+# pick_structure — seeded structure pool (varies the FORM, not just the words)
+# ---------------------------------------------------------------------------
+
+class TestPickStructure:
+    def test_deterministic_for_a_seed(self):
+        assert lyrics_llm.pick_structure(7) == lyrics_llm.pick_structure(7)
+
+    def test_varies_across_seeds(self):
+        # A batch of distinct seeds must not all collapse to one form (the whole point).
+        picks = {lyrics_llm.pick_structure(s) for s in range(20)}
+        assert len(picks) >= 3
+
+    def test_always_in_pool(self):
+        for s in range(20):
+            assert lyrics_llm.pick_structure(s) in lyrics_llm.LYRIC_STRUCTURES
+
+
+# ---------------------------------------------------------------------------
 # _already_loaded
 # ---------------------------------------------------------------------------
 

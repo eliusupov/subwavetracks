@@ -29,6 +29,16 @@ def test_write_lyrics_is_llm_free():
     assert not hasattr(ace15, "lyrics_llm")
 
 
+def test_parse_lyrics_files():
+    # one path per track, order preserved, blanks dropped (count = len)
+    assert ace15.parse_lyrics_files("a.txt,b.txt,c.txt") == ["a.txt", "b.txt", "c.txt"]
+    assert ace15.parse_lyrics_files(" a.txt , b.txt ") == ["a.txt", "b.txt"]  # trims whitespace
+    assert ace15.parse_lyrics_files("a.txt,,b.txt,") == ["a.txt", "b.txt"]   # drops empties
+    assert ace15.parse_lyrics_files("only.txt") == ["only.txt"]
+    assert ace15.parse_lyrics_files("") == []                                # empty -> SystemExit upstream
+
+
 if __name__ == "__main__":
     test_write_lyrics_is_llm_free()
-    print("OK: ace15 write_lyrics is LLM-free")
+    test_parse_lyrics_files()
+    print("OK: ace15 write_lyrics is LLM-free + parse_lyrics_files")

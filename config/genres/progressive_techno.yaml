@@ -86,9 +86,19 @@ prompt_variations:
   - "a percussive tribal interlude"
   - "an extended hypnotic outro that strips back to the bassline"
 
+# INSTRUMENTAL arrangement pool (sampled per take; techno is instrumental by default). Techno
+# structure = WHERE the long build peaks and the groove shifts, not DnB-style slams. Forks (deep,
+# melodic) inherit. A bare "[Instrumental]" member = let ACE arrange.
+instrumental_structures:
+  - "[Intro]\n[Build]\n[Breakdown]\n[Build]\n[Outro]"            # evolving, one long peak
+  - "[Intro]\n[Build]\n[Outro]"                                  # continuous hypnotic roller
+  - "[Intro]\n[Build]\n[Drop]\n[Breakdown]\n[Build]\n[Outro]"    # groove-shift drop
+  - "[Intro]\n[Breakdown]\n[Build]\n[Drop]\n[Outro]"             # breakdown-centered
+  - "[Instrumental]"                                             # let ACE arrange
+
 # Song length [min, max] sec — enforced only with ace15.py --bound-length (else model-inferred).
 # NOTE: ACE turbo caps duration at ~240s with the LM active, so keep the top realistic.
-length_range_sec: [200, 240]
+length_range_sec: [215, 240]            # long-form hypnotic — favor the long end, up to ACE's ~240s cap
 
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"

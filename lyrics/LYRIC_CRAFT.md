@@ -184,6 +184,8 @@ unresolved).
 Each section does a different job (our format leans on long instrumental sections; the sung parts are
 sparse accents between them). **Use ACE's canonical tags, capitalized exactly:** `[Intro]`, `[Verse]`,
 `[Chorus]`, `[Instrumental]`, `[Outro]` (and `[Pre-Chorus]`/`[Bridge]` if needed) — NOT `[inst]`.
+**The arrangement of these sections is NOT fixed** — each genre file offers a *pool* of forms; pick
+and vary per track (§14, lever 5). The list below is what each section *does*, not the order to use.
 - **[Verse]** — situate and advance the real situation; new information each time. *Show* here (§4).
 - **[Pre-Chorus]** (optional) — build into the hook so its arrival feels earned.
 - **[Chorus]** — the emotional centre; **same words each time**; the hook/thesis/title (§7).
@@ -234,8 +236,8 @@ Before a lyric ships, all of these should be **yes**:
 - [ ] Rhyme (if any) **never bends the sense**; nothing forced; no crutch pairs.
 - [ ] Lines **scan and sing** — stress on the beat, singable vowels, one breath per line; density fits tempo.
 - [ ] **No clichés / no banned phrases** (see genre file); no crutch words.
-- [ ] **Distinct from its siblings** — a different situation, hook, opening line and image than the
-      other songs on this release (§14).
+- [ ] **Distinct from its siblings** — a different situation, hook, opening line, image **and section
+      structure** than the other songs on this release (§14).
 
 > With only a handful of lines, there's nowhere for a weak or meaningless one to hide. If you can't
 > check a box, rewrite.
@@ -244,13 +246,22 @@ Before a lyric ships, all of these should be **yes**:
 
 ## 14. Diversity across songs — don't sing the same song twice
 
-The single per-lyric checklist above makes one *good* lyric. But a volume is ~14 vocal tracks written
-by the **same model from the same prompt**, and instruction-tuned LLMs collapse to their *typical*
-output — every song comes out about "missing someone at night," same hook, same images. This is
-**mode collapse** (RLHF "typicality bias": the model is trained to prefer the familiar, safe answer),
-and it's a known, documented failure mode of LLM creative writing. The fix is structural, not a vibe —
-**you have to make the model leave its default and differ from its own siblings.** Four levers, all in
-use in `lyrics_llm.generate_lyrics_variants` (mirror them whenever you hand-write or re-prompt):
+The single per-lyric checklist above makes one *good* lyric. But a volume is **many** vocal tracks —
+the count varies (often well past a dozen), and a volume is usually **MIXED across profiles/styles**:
+a DnB volume can carry liquid-vocal, liquid-*instrumental*, and Pendulum-style tracks side by side.
+That mix changes what "siblings" means:
+
+- **The collapse unit is *same-style siblings*, not the whole volume.** All the liquid-vocal tracks are
+  written from the **same prompt/voice/world**, so *they* are what collapse into "missing someone at
+  night," same hook, same images — instruction-tuned LLMs collapse to their *typical* output (**mode
+  collapse** / RLHF "typicality bias"). Cross-style tracks (a liquid song vs a Pendulum song) already
+  differ by construction — different prompt, voice, pool — so the levers fight sameness *within* each
+  style group. The more same-style tracks a volume has, the MORE these levers matter, not less.
+- **Instrumental tracks sit out** — no lyrics (`[Instrumental]`), so they aren't part of any sibling set.
+
+The fix is structural, not a vibe — **make the model leave its default and differ from its same-style
+siblings.** Five levers (mirror them whenever you hand-write or re-prompt; the legacy
+`lyrics_llm.generate_lyrics_variants` path uses levers 1–4):
 
 1. **Divergent → converge (brainstorm, then commit).** Before writing, the model brainstorms FIVE
    genuinely different premises — each a different *situation, concrete object, POV angle, setting,
@@ -268,11 +279,27 @@ use in `lyrics_llm.generate_lyrics_variants` (mirror them whenever you hand-writ
    `write_lyrics` loop). The genre's emotional **world** stays constant (love/longing/escape/
    bittersweet — `genres/<g>.md` §2); what varies is the **specific moment** inside it.
 4. **Keep sampling warm.** `temperature 1.0` (and a high `top_p`) are necessary but *not sufficient* —
-   they widen word choice, not premises. They support levers 1–3, they don't replace them.
+   they widen word choice, not premises. They support levers 1–4, they don't replace them.
+5. **Vary the STRUCTURE, not just the words.** A volume where every song is the same Intro/Verse/
+   Verse/Chorus/Chorus/Outro skeleton reads as same-y *even when the premise and images differ* — the
+   ear hears the shape. This is the same failure as levers 1–2 at the form level: a **fixed-format
+   template is a documented primary driver of diversity collapse, and high temperature does NOT fix
+   it** (*The Price of Format*, 2025). The fix mirrors the music side's anti-sameness pools: each
+   genre file (`genres/<g>.md`) carries a **structure pool** of genre-true forms (build-and-lift,
+   hook-first, refrain-roller, late-turn, linear/no-repeat, …). **Pick one form per track from THAT
+   track's style pool** (a Pendulum track draws the Pendulum pool, a liquid track the liquid pool —
+   cross-style tracks differ by pool already), **lean the choice on the track's brief** (a build→drop
+   wants a lift form; a steady roller wants a refrain form), and **rotate within each style group** —
+   never give two same-style songs the same form back-to-back. When a style group has **more tracks
+   than its pool has forms** (a big volume), you can't avoid every repeat — so **spread the repeats
+   apart** (don't cluster the same form) and re-pick the bend each time. Then let the chosen form
+   *bend* slightly (a moving hold, a hook a beat early, a verse a line long) — rigid adherence to even
+   a varied template still reads as machine-stamped; a little give is what feels human.
 
 **When hand-writing or QC-ing a batch:** lay the songs side by side. If two share a situation, a hook
-shape, an opening line, or a controlling image — rewrite one. Same *feeling* is fine (it's the genre);
-same *song* is not. The genre file's emotional world is the soil; each track must be a different plant.
+shape, an opening line, a controlling image, **or the same section structure** — rewrite one. Same
+*feeling* is fine (it's the genre); same *song* is not. The genre file's emotional world is the soil;
+each track must be a different plant — and not every plant the same height.
 
 > Re-distill any change here into `GUIDELINE_PROMPT.md` and `lyrics_llm._variants_system` so the
 > model-facing prompt stays in sync (the docs are the knowledge; the prompt is the distillation).

@@ -61,9 +61,20 @@ prompt_variations:                  # SA3 samples 2 of these per run
   - "<extra colour C>"
 
 # Length per kind (instrumental vs sung-vocal). Instrumental-only genres only need
-# length_range_sec.
+# length_range_sec. RESEARCH the genre's real track length and set these to fit it — HARD CEILING
+# ~240s (ACE turbo caps duration there with the LM active; an upper bound >240 is silently clamped).
 length_range_sec: [150, 210]
 vocal_length_range_sec: [117, 165]
+
+# INSTRUMENTAL arrangement pool (EVERY genre). RESEARCH how the genre arranges a track, then list 4-6
+# genre-true skeletons in ACE canonical tags — ALWAYS keep a bare "[Instrumental]" (= let ACE arrange,
+# never regress). profiles.pick_instrumental_structure samples one per take; instrumental=True keeps it
+# vocal-free, the tags only shape WHERE the build/drop/breakdown land. Forks inherit unless they differ.
+# (Vocal genres ALSO get a `## 4.5 Structure pool` in lyrics/genres/<genre>.md — see the playbook §2.)
+instrumental_structures:
+  - "[Intro]\n[Build]\n[Drop]\n[Breakdown]\n[Drop]\n[Outro]"   # <- replace with the genre's real forms
+  - "[Intro]\n[Build]\n[Drop]\n[Outro]"
+  - "[Instrumental]"                                           # keep this one (let ACE arrange)
 
 # --- OPTIONAL: per-flavour pairing (advanced) -------------------------------
 # Only if the genre has 2+ distinct sub-styles you want sampled per track (like DnB modern↔classic).

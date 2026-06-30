@@ -21,7 +21,7 @@ ace_style: ""
 #   processed through 1176 compressor for a polished sheen. No raw amen loops — programmed.
 # - Rob Swire vocal = commanding melodic tenor, clean and slightly nasal, reaches bright airy
 #   falsetto, always belted as the front-and-centre lead, not a background accent.
-music_prompt: "Pendulum-style drum and bass, anthemic and powerful, heavy punchy breakbeats with a kick and sharp Ludwig-snare crack, layered hi-hats and precision-programmed ghost patterns, deep pure sine sub-bass doubled with a high-cutting mid-range synth line for full-range club weight, buzzing reese bass woven in the mid-range, walls of processed electric guitar textured into the electronic mix, dramatic breakdown sections and explosive drops, commanding male tenor riding up front as a belted anthemic lead, clean and slightly nasal with a polished processed sheen, soaring to bright airy falsetto on peaks, emotive and powerful, dark defiant energy, dense layered cinematic production"
+music_prompt: "Pendulum-style drum and bass, anthemic and powerful, heavy punchy breakbeats with a kick and sharp Ludwig-snare crack, layered hi-hats and precision-programmed ghost patterns, deep pure sine sub-bass doubled with a high-cutting mid-range synth line for full-range club weight, buzzing reese bass woven in the mid-range, walls of processed electric guitar textured into the electronic mix, dramatic breakdown sections and explosive drops, commanding male tenor in the style of Rob Swire of Pendulum riding up front as a belted anthemic lead, clean and slightly nasal with a polished processed sheen, soaring to bright airy falsetto on peaks, emotive and powerful, dark defiant energy, dense layered cinematic production"
 # Generate across the tempo range the Pendulum LoRA actually learned (the curated
 # In Silico + 4 Immersion dataset spanned ~136-184 BPM after half-time correction),
 # instead of the base's fixed 174. pick_bpm samples a random value in this range per run.
@@ -49,6 +49,16 @@ vocal:
 # Pendulum LoRA wants a stronger blend than the liquid_dnb default to land the rock character).
 # Pendulum-specific additions — appended to the inherited base negative_prompt.
 negative_add: "female vocals, whispered, breathy, intimate, soulful liquid, screamed, growled, spoken word, ragga, trap, hip hop, reggae, clean melodic not screamed"
+
+# INSTRUMENTAL arrangement pool — overrides the base liquid_dnb pool with the rock-infused dynamic:
+# quiet/held sections that EXPLODE into drops, breakdown bridges, guitar-wall peaks. (sampled per
+# instrumental take; instrumental=True keeps it vocal-free.)
+instrumental_structures:
+  - "[Intro]\n[Build]\n[Drop]\n[Breakdown]\n[Drop]\n[Outro]"          # explosive two-drop
+  - "[Intro]\n[Verse]\n[Build]\n[Drop]\n[Bridge]\n[Drop]\n[Outro]"    # rock arc: quiet section -> explosion
+  - "[Intro]\n[Drop]\n[Breakdown]\n[Build]\n[Drop]\n[Outro]"          # front-loaded
+  - "[Intro]\n[Build]\n[Build]\n[Drop]\n[Outro]"                      # one massive long-build drop
+  - "[Instrumental]"                                                  # let ACE arrange
 
 lora:
   path: 'D:\ai-music\lora\pendulum\final'

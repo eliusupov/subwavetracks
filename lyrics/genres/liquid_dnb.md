@@ -111,6 +111,36 @@ The arc to feel: **instrumental world → a voice enters and aches → the music
 
 ---
 
+## 4.5 Structure pool — vary the FORM, not just the words
+
+The arc above is **one** shape, not THE shape. Handing every track the same Intro/Verse/Verse/
+Chorus/Chorus/Outro skeleton is what makes a volume sound same-y even when the words differ (it's a
+documented LLM failure — *fixed-format diversity collapse*, which high temperature does **not** fix).
+So **pick one of these forms per track, and rotate across the batch** (`LYRIC_CRAFT.md` §14, lever 5).
+Let the track's brief lean the choice (a build→drop wants a lift form; a steady roller wants the
+refrain form). All stay instrumental-led with sparse, half-time vocals.
+
+1. **Build-and-lift** *(the default)* — `[Intro] / [Verse] / [Instrumental] / [Verse] / [Chorus] /
+   [Instrumental] / [Chorus] / [Outro]`. A held-back verse opens into the anthem hook on the drop.
+2. **Hook-first** — `[Intro] / [Chorus] / [Verse] / [Instrumental] / [Chorus] / [Verse] / [Chorus] /
+   [Outro]`. The crowd-singalong lands *immediately*; the verses justify it after. Very modern/anthemic.
+3. **Refrain-roller** *(no separate chorus)* — `[Intro] / [Verse] / [Instrumental] / [Verse] /
+   [Instrumental] / [Verse] / [Outro]`, each verse opening or closing on the **same refrain line**.
+   One mood, looped — for steady hypnotic rollers (§6); don't force a narrative.
+4. **Double-lift** *(two drops)* — `[Intro] / [Verse] / [Chorus] / [Instrumental] / [Chorus] /
+   [Instrumental] / [Chorus] / [Outro]`. No second verse; two euphoric hook peaks around a mid break.
+5. **Late turn** *(a bridge before the last lift)* — `[Intro] / [Verse] / [Chorus] / [Instrumental] /
+   [Verse] / [Bridge] / [Chorus] / [Outro]`. A short bridge — a new admission — re-engages before the
+   final chorus.
+6. **Linear / no repeat** *(intimate, classic-leaning)* — `[Intro] / [Verse] / [Instrumental] /
+   [Verse] / [Chorus] / [Outro]`. The hook stated **once** and never repeated — the ache left hanging.
+   Suits the parked-classic register or a track with no second drop.
+
+> Don't treat a form as rigid either — a moving hold, an extra instrumental bar, a chorus that lands a
+> beat early is what makes it feel human. Pick the form, then let the track bend it slightly.
+
+---
+
 ## 5. Banned clichés (hard rules for this channel)
 
 These read as generic AI/EDM filler and are **not allowed**:

@@ -39,7 +39,7 @@ from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches 
 from music_channel import session
 from music_channel.profiles import (
     ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, is_instrumental, load_genre,
-    lora_for, pick_ace_style, pick_bpm, vocal_keyscale,
+    lora_for, pick_ace_style, pick_bpm, pick_instrumental_structure, vocal_keyscale,
 )
 
 # Turbo is the PROVEN-WORKING render (~34s/track, comprehensible music). Switching to 2B SFT
@@ -148,6 +148,12 @@ def init_models(lora_path: str | None = None, lora_scale: float = 1.0):
     if not ok:
         raise RuntimeError(f"LLM init failed: {msg}")
     return dit, llm
+
+
+def parse_lyrics_files(spec: str) -> list[str]:
+    """Split a --lyrics-files spec (comma-separated paths) into an ordered, de-blanked list.
+    One path per track; order is preserved (track i sings file i)."""
+    return [f.strip() for f in spec.split(",") if f.strip()]
 
 
 def write_lyrics(genres: dict, seeds: dict, count: int = 1,
@@ -270,6 +276,13 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
         # the pinned/pool key when the flavour has no paired pool.
         keyscale = ace_keyscale_for(genre, flavour_idx, rng) or vocal_keyscale(genre, rng)
         dur = _pick_duration(genre, rng)
+        # Instrumental arrangement: replace the bare "[Instrumental]" token with a per-track skeleton
+        # from the genre's pool (the instrumental twin of the vocal structure pool) so the build/drop/
+        # breakdown arc varies track-to-track instead of every take landing the same shape. Picked
+        # AFTER the keyscale/dur draws so their rng order (hence values) is unchanged. instrumental=True
+        # below still forces no vocals regardless of these tags.
+        if inst:
+            lyrics = pick_instrumental_structure(genre, rng)
         print(f"[ace15][seed {seed}] dur={'auto' if dur < 0 else f'{dur:.0f}s'} {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(
@@ -337,6 +350,11 @@ def main() -> None:
     ap.add_argument("--lyrics-file", default=None,
                     help="use these fixed lyrics for ALL profiles (skip the lyric LLM). For A/B "
                          "tests that must hold lyrics constant while varying another knob.")
+    ap.add_argument("--lyrics-files", default=None,
+                    help="comma-separated list of lyrics files, ONE PER TRACK — renders all of them "
+                         "in a single invocation so the model loads ONCE (no per-track remount). "
+                         "Sets count = number of files; track i sings file i. The agent-driven "
+                         "multi-song vocal path (vs per-song processes that reload every time).")
     ap.add_argument("--lm-temperature", type=float, default=None,
                     help="Override the 5Hz LM temperature (default: 0.1 with LoRA, 0.7 without). "
                          "Lower = tighter caption execution; higher = more variation.")
@@ -391,15 +409,27 @@ def main() -> None:
     LM_CFG_SCALE = (args.lm_cfg if args.lm_cfg is not None
                     else prof_lm_cfg if prof_lm_cfg is not None
                     else LM_CFG_SCALE)
-    if args.lyrics_file:
+    if args.lyrics_files and args.lyrics_file:
+        raise SystemExit("pass --lyrics-files OR --lyrics-file, not both")
+    # is_instrumental honours ALLOW_VOCALS, so on a non-vocal take every profile correctly gets
+    # the "[Instrumental]" token instead of the lyrics. The instrumental= param alone does NOT
+    # stop ACE singing non-empty lyrics, so without this a mixed run makes instrumental tracks
+    # sing the words (user, 2026-06-28).
+    def _for_profile(p, text):
+        return text if not is_instrumental(genres[p]) else "[Instrumental]"
+    if args.lyrics_files:
+        # ONE FILE PER TRACK, single invocation → model loads once (no per-track remount). This is
+        # the multi-song vocal path: track i sings file i; count is derived from the file list.
+        files = parse_lyrics_files(args.lyrics_files)
+        if not files:
+            raise SystemExit("--lyrics-files was empty")
+        args.count = len(files)
+        contents = [Path(f).read_text(encoding="utf-8") for f in files]
+        lyrics = {p: [_for_profile(p, c) for c in contents] for p in args.profiles}
+    elif args.lyrics_file:
+        # Same fixed lyrics across the whole count (A/B: hold lyrics constant, vary another knob).
         fixed = Path(args.lyrics_file).read_text(encoding="utf-8")
-        # Only VOCAL profiles get the fixed lyrics; instrumental profiles MUST keep the
-        # "[Instrumental]" token. The instrumental= param alone does NOT stop ACE singing
-        # non-empty lyrics, so a mixed instr+vocal --lyrics-file run otherwise makes the
-        # INSTRUMENTAL tracks sing the lyrics (user, 2026-06-28). is_instrumental honours
-        # ALLOW_VOCALS, so on a non-vocal take every profile correctly gets [Instrumental].
-        lyrics = {p: ([fixed if not is_instrumental(genres[p]) else "[Instrumental]"] * args.count)
-                  for p in args.profiles}   # no lyric LLM either way; same file across the count
+        lyrics = {p: ([_for_profile(p, fixed)] * args.count) for p in args.profiles}
     else:
         lyrics = write_lyrics(genres, seeds, args.count, force_instrumental=args.instrumental)  # LLM loaded then unloaded
     # Invariant: one lyric set per track (a --count N run is N independent songs).

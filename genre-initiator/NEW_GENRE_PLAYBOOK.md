@@ -33,7 +33,8 @@ confirm findings with the user. Don't guess from the name — assumptions were w
 (vaporwave was assumed "no vocals", then "more jazz"; the truth: overwhelmingly instrumental,
 and its vocals are chopped/slowed/reverbed *samples* of 80s–90s smooth jazz / city pop / R&B).
 Capture, for the spec + profile. **For each of these, GO LOOK IT UP for THIS genre and fill the real
-convention in — don't default.** The three that bite hardest (BPM, KEY, lyric flavour) are mandatory:
+convention in — don't default. Everything must make sense for THIS genre; nothing is inherited
+blindly.** The ones that bite hardest (BPM, KEY, lyric flavour, STRUCTURE, DURATION) are mandatory:
 - **Tempo (BPM):** search the genre's canonical BPM range/cluster (DnB ~174; vaporwave ~70–90; melodic
   techno ~120–126) → `bpm_pool`/`bpm_range`.
 - **KEY / harmony standards:** **search what keys, scales and modes the genre actually uses** and fill
@@ -45,6 +46,13 @@ convention in — don't default.** The three that bite hardest (BPM, KEY, lyric 
   **author `lyrics/genres/<genre>.md`** (the genre's lyric character — same shape as `liquid_dnb.md`)
   and distil it into `vocal.voice` (a SOUND profile, no artist names) + `vocal.lyric_style`. Also the
   `vocal_tracks`/`instrumental_only` policy.
+- **SONG STRUCTURE:** **search how the genre actually arranges a track** (intro/build/drop/breakdown
+  patterns, verse/chorus forms, loop/mantra habits) → author genre-true POOLS, not one skeleton:
+  `instrumental_structures` in the YAML (every genre) + a vocal `## 4.5 Structure pool` in
+  `lyrics/genres/<genre>.md` (if it sings). See §2 checklist item 4.
+- **DURATION:** **search the genre's typical track length** (DnB 3–5 min, ambient/mallsoft long,
+  pop ~3–4 min) → set `length_range_sec` (+ `vocal_length_range_sec` if it sings) to fit it, **capped
+  at ACE turbo's ~240s LM ceiling**. Duration is the canvas; structure lays the arc within it. §2 item 5.
 - **Visual:** the genre's cover aesthetic → the spec's `cover_prompt`.
 
 ### 1. Intake — write the genre spec
@@ -84,8 +92,8 @@ come out as DnB.
 - Effects are OFF channel-wide (`ENABLE_EFFECTS=False`); keep `effects_pool` present but inert.
 - Length is split by kind; instrumental genres only need `length_range_sec`.
 
-**MANDATORY per-genre checklist — BPM, KEY, LYRIC FLAVOUR (codified 2026-06-30).** Every new genre
-(and each fork) MUST settle these three or it generates off-genre / drifting:
+**MANDATORY per-genre checklist — BPM, KEY, LYRIC FLAVOUR, SONG STRUCTURE (codified 2026-06-30).**
+Every new genre (and each fork) MUST settle these or it generates off-genre / drifting / same-y:
 
 1. **BPM — always set it**, to the genre's real tempo. `bpm_pool` (discrete, repeat values to weight a
    cluster) or `bpm_range` (uniform). **GOTCHA: `bpm_pool` OVERRIDES `bpm_range`, and forks INHERIT the
@@ -103,6 +111,27 @@ come out as DnB.
    **sound profile** — describe how it SOUNDS, never name artists). Forks inherit it; give a fork its
    OWN `lyric_style` only if its world differs (e.g. `citypop_mallsoft`). The cross-song diversity
    directive + avoid-list are global (`lyrics_llm` / `LYRIC_CRAFT.md §14`) — you don't re-add them.
+4. **SONG STRUCTURE — author it as a POOL, never one fixed skeleton** (a fixed format is a documented
+   diversity-collapse driver temperature can't fix; "different words/notes, same song"). Look at the
+   genre uniquely. Two pools:
+   - **Instrumental (EVERY genre):** `instrumental_structures:` in the YAML — 4–6 arrangement skeletons
+     in ACE canonical tags (e.g. `"[Intro]\n[Build]\n[Drop]\n[Breakdown]\n[Drop]\n[Outro]"`), ALWAYS
+     incl. a bare `"[Instrumental]"` (= let ACE arrange, never regress). `pick_instrumental_structure`
+     samples one per take; `instrumental=True` keeps it vocal-free, the tags only shape WHERE the
+     build/drop/breakdown land (verified ACE responds). Match the real form: DnB two-drop, techno
+     long-build/groove-shift, mallsoft formless wash, city-pop verse/chorus. **Duration is orthogonal**
+     — it sets the canvas length; structure lays the arc out within it. Forks inherit the base pool
+     unless their arrangement genuinely differs (pendulum overrides DnB with a rock dynamic).
+   - **Vocal (if it sings):** a `## 4.5 Structure pool` in `lyrics/genres/<genre>.md` — 4–6 section
+     arcs the agent picks from and ROTATES across same-style siblings (`LYRIC_CRAFT.md` §14 lever 5),
+     leaning the choice on the track brief. Vary the genre's OWN axis: DnB rearranges verse/chorus/drop;
+     techno varies *where the mantra surfaces*; vaporwave varies *how the loop decays*.
+5. **DURATION — set it to the genre's real track length** (researched in stage 0), `length_range_sec`
+   (+ `vocal_length_range_sec` if it sings, usually a touch shorter for vocal coherence). **Hard ceiling
+   ~240s** — ACE turbo caps duration there with the LM active, so no upper bound above 240 (a 243 slips
+   past the cap and is silently clamped). Lean to the genre: pop/DnB 3–4 min, ambient/long-form push the
+   cap, short loop genres can sit lower. Binds with `--bound-length`; on auto runs the model infers
+   length (and the structure skeleton now nudges it). Forks inherit unless their length differs.
 
 **OPTIONAL — per-flavour pairing (advanced; only if the genre has distinct sub-styles you want sampled
 per track, like DnB modern↔classic).** Put the sub-styles in `ace_style_pool`, then add PARALLEL pools

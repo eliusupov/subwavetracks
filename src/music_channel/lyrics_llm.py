@@ -17,6 +17,7 @@ can't consume the whole window and leave content empty.
 Returns None on any failure so the caller can fall back to pooled/fixed lyrics.
 """
 import json
+import random
 import re
 import shutil
 import subprocess
@@ -65,15 +66,48 @@ DEFAULT_LYRIC_STYLE = (
 )
 
 
-# The one vocal arc (user 2026-06-30: the long arc is the standard; the short arc was dropped).
-# Verse / verse / chorus / chorus over dominant instrumental sections; the sung lines stay sparse.
-LYRIC_STRUCTURE_LONG = (
-    "The track is instrumental-led but carries a slightly fuller vocal arc: open with an "
-    "[Intro] instrumental section, then a short 2-line [Verse], an [Instrumental] break, a "
-    "second short 2-line [Verse], a short 2-line [Chorus], an [Instrumental] break, then repeat "
-    "the [Chorus], and end on an [Outro] section. Keep the sung lines short and sparse over the "
-    "instrumental bed."
-)
+# Vocal STRUCTURE — a pool, not one fixed skeleton. Handing every song the same Intro/Verse/
+# Verse/Chorus/Chorus/Outro arc is the single biggest cause of "different words, same song":
+# diversity collapse is driven by a fixed format template and persists at high temperature, so
+# vary the FORM, not just the words (The Price of Format, 2025; Verbalized Sampling, 2025). These
+# are the DnB-default forms — all instrumental-led, sung lines sparse; `pick_structure(seed)` draws
+# one deterministically per track (same mechanism as ACE's anti-sameness pools).
+#
+# ponytail: the LIVE lyric path is the driving agent writing to the genre docs (lyrics/genres/<g>.md
+# carry each genre's OWN structure pool — this code is the agent-removed fallback). This pool is the
+# DnB default kept in sync with GUIDELINE_PROMPT.md per the re-distill rule; the genre-unique pools
+# live in the docs where the agent reads them.
+LYRIC_STRUCTURES = [
+    # build-and-lift (the classic arc): held-back verse opens into the hook
+    "Open on an [Intro], a short 2-line [Verse], an [Instrumental] break, a second 2-line [Verse], "
+    "a 2-line [Chorus] hook, an [Instrumental] break, then repeat the [Chorus], and ride out on an [Outro].",
+    # hook-first: the singalong lands immediately, verses justify it after
+    "Open on an [Intro], then go STRAIGHT to the 2-line [Chorus] hook, a [Verse], an [Instrumental] "
+    "break, the [Chorus] again, a second [Verse], a last [Chorus], and an [Outro].",
+    # refrain-roller: one returning line, no separate chorus (steady/hypnotic tracks)
+    "No separate chorus — write ONE short refrain line and return to it. [Intro], [Verse] ending on "
+    "the refrain, [Instrumental], [Verse] ending on the same refrain, [Instrumental], the refrain "
+    "alone, [Outro]. One mood, looped — don't force a narrative.",
+    # double-lift: two hook peaks around a mid break, no 2nd verse
+    "Two hook peaks: [Intro], a 2-line [Verse], the [Chorus] hook, an [Instrumental] break, the "
+    "[Chorus] again, an [Instrumental] break, a final [Chorus], [Outro]. No second verse — let the hook carry it.",
+    # late turn: a short bridge before the final chorus
+    "[Intro], a [Verse], the [Chorus] hook, an [Instrumental] break, a second [Verse], a short "
+    "[Bridge] (a new admission — never restate the verse), the final [Chorus], [Outro].",
+    # linear / no repeat: the hook stated ONCE, left hanging (intimate)
+    "Linear, no repeats: [Intro], a [Verse], an [Instrumental] break, a second [Verse], the "
+    "[Chorus] hook stated ONCE and never repeated, [Outro] — the ache left hanging.",
+]
+
+
+def pick_structure(seed: int | None = None) -> str:
+    """Draw one vocal structure from the pool — deterministic for a given seed, varied across
+    seeds (so a seeded batch rotates forms instead of stamping one skeleton on every track)."""
+    return random.Random(seed).choice(LYRIC_STRUCTURES)
+
+
+# Backward-compat alias: the seedless default form, for any caller that still imports the old name.
+LYRIC_STRUCTURE_LONG = LYRIC_STRUCTURES[0]
 
 
 def _lyrics_system(style: str, lyric_style: str, voice: str | None) -> str:
@@ -123,7 +157,7 @@ def generate_lyrics(guideline: str, bpm: int | None = None, key: str | None = No
              else "")
     user = (
         f"Write lyrics for a mostly-instrumental {style} track{meta}. {guideline}{persp} "
-        f"{LYRIC_STRUCTURE_LONG}"
+        f"Structure: {pick_structure(seed)} Keep the sung lines short and sparse over the instrumental bed."
     )
     system = _lyrics_system(style, lyric_style or DEFAULT_LYRIC_STYLE, voice)
     body = {
@@ -286,7 +320,7 @@ def generate_lyrics_variants(bpm: int | None = None, key: str | None = None,
     user = (
         f"Write the lyrics for this {style} track.{persp}{tempo}{avoid_line} "
         "Choose ONE concrete controlling image and stay inside it. "
-        f"Structure: {LYRIC_STRUCTURE_LONG} "
+        f"Structure: {pick_structure(seed)} Keep the sung lines short and sparse over the instrumental bed. "
         "List four distinct title candidates inferred from the lyrics' theme and mood (best "
         "first, one per line) after '=== TITLES ===', then the lyrics after '=== LYRICS ==='."
     )

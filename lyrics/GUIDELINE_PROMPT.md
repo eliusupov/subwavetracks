@@ -157,7 +157,7 @@ TRACK BRIEF
                                                situation, hook, opening line and image (omit if first song)
 
 Pick ONE controlling image from the imagery world and stay inside it.
-Structure: {LYRIC_STRUCTURE_LONG}
+Structure: {structure} — sung lines short and sparse over the instrumental bed.
 List four distinct title candidates inferred from the lyrics (best first, one per line) after
 "=== TITLES ===", then the lyrics after "=== LYRICS ===".
 ```
@@ -166,8 +166,11 @@ List four distinct title candidates inferred from the lyrics (best first, one pe
 `{valence}`, `{key}`, `{bpm}`, `{imagery_world}`, `{energy_arc}`, `{texture}`, `{arc_hint}` —
 resolved by the feature→decision mapping in `TRACK_TO_BRIEF.md` §3. `{avoid}` = the running list of
 sibling hooks/themes (cross-song diversity, `LYRIC_CRAFT.md` §14), assembled by the `write_lyrics`
-loop from `first_hook()` of each prior song. `{LYRIC_STRUCTURE_LONG}` reuses the existing constant in
-`lyrics_llm.py` (the [Instrumental]-dominant arc).
+loop from `first_hook()` of each prior song. `{structure}` = **one form drawn from the genre's
+structure pool** (`genres/<g>.md` §4.5), leaned on the track's brief and **rotated across the batch**
+so no two consecutive songs share a form (`LYRIC_CRAFT.md` §14, lever 5). The legacy code path samples
+it with `lyrics_llm.pick_structure(seed)` from the DnB-default `LYRIC_STRUCTURES` pool; the agent path
+picks from the genre file.
 
 ---
 

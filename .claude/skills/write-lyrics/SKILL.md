@@ -39,7 +39,10 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
 4. **Fill the guideline prompt** (`GUIDELINE_PROMPT.md`): system prompt from the genre + voice (it
    carries the **diversity directive** — brainstorm-5-then-commit + skip-the-obvious-tail, `LYRIC_CRAFT.md`
    §14); user prompt with the brief fields **plus the `{avoid}` list** = the hooks/themes already used by
-   sibling songs in this batch. Keep the output contract (`=== TITLES === / === LYRICS ===`, tags, lines < 8 words).
+   sibling songs in this batch, **plus `{structure}` = one form picked from the genre file's structure
+   pool** (`genres/<g>.md` §4.5), leaned on the track's brief and **rotated across the batch** so no two
+   consecutive songs share a form (`LYRIC_CRAFT.md` §14, lever 5 — vary the FORM, not just the words).
+   Keep the output contract (`=== TITLES === / === LYRICS ===`, tags, lines < 8 words).
 5. **Generate** via the local LLM (QWOPUS) — same HTTP/load/unload path as
    `src/music_channel/lyrics_llm.py` (`generate_lyrics_variants`, which takes `avoid=`). Writing a whole
    batch: thread the avoid-list — feed each new song the `first_hook()` of every prior one (the

@@ -128,6 +128,34 @@ The arc to feel: **tension builds in the verse → the pre-chorus tightens it �
 explodes → the drop carries it → the bridge turns it → the chorus comes back harder → the hook
 echoes out.**
 
+### 4.5 Structure pool — vary the FORM, not just the words
+
+The full arc above is the **richest** shape, not the only one — and running it on every track makes a
+volume predictable (the *fixed-format diversity collapse* that high temperature can't fix). So **pick
+one form per track and rotate across the batch** (`LYRIC_CRAFT.md` §14, lever 5); let the track's
+brief lean it (a big build→drop wants the slow-burn; a relentless roller wants the single-stance).
+All keep the defiant belted lead and heavy instrumental bed.
+
+1. **Full rock anthem** *(the default — the §4 arc)* — `[Intro] / [Verse] / [Pre-Chorus] / [Chorus] /
+   [Instrumental] / [Verse] / [Pre-Chorus] / [Chorus] / [Bridge] / [Chorus] / [Outro]`.
+2. **Battle-cry first** — `[Intro] / [Chorus] / [Verse] / [Pre-Chorus] / [Chorus] / [Instrumental] /
+   [Bridge] / [Chorus] / [Outro]`. The rallying line is **declared up front**, then the verses earn it.
+3. **Stripped two-rounds** *(no bridge)* — `[Intro] / [Verse] / [Pre-Chorus] / [Chorus] /
+   [Instrumental] / [Verse] / [Pre-Chorus] / [Chorus] / [Outro]`. Tighter, relentless — one refusal
+   driven twice, no turn.
+4. **Breakdown-turn** — `[Intro] / [Verse] / [Pre-Chorus] / [Chorus] / [Instrumental] / [Bridge] /
+   [Chorus] / [Chorus] / [Outro]`. A long stripped, near-spoken, exposed [Bridge] (the doubt) before
+   the chorus comes back **harder**.
+5. **Single-stance roller** *(relentless)* — `[Intro] / [Verse] / [Chorus] / [Instrumental] / [Verse]
+   / [Chorus] / [Outro]`. No pre-chorus, no bridge — one rallying line, momentum over dynamics; for a
+   driving relentless track.
+6. **Slow-burn to one explosion** — `[Intro] / [Verse] / [Instrumental] / [Verse] / [Pre-Chorus] /
+   [Chorus] / [Chorus] / [Outro]`. Long held-back near-spoken verses; the hook **withheld** until late,
+   then hit hard and repeated.
+
+> The form is a frame, not a cage — a hook that lands a beat early, a verse that runs one line long is
+> what keeps it from sounding machine-stamped. Pick the form, then let the fight bend it.
+
 ---
 
 ## 5. Banned clichés (hard rules — this channel)

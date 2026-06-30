@@ -58,6 +58,28 @@ Macintosh Plus *Floral Shoppe*, Chuck Person *Eccojams Vol. 1*, 猫 シ Corp (ma
 Saint Pepsi / Skylar Spence (brighter, funkier). The throughline: a half-remembered ad, slowed
 until it aches.
 
+## 6.5 Structure pool — vary HOW the loop is placed and decays
+
+A vaporwave track has no narrative to rearrange — its structure is **how the found phrase is placed,
+traded and degraded.** Looping ONE phrase the same way every track is still same-y; **pick one form
+per track and rotate** (`LYRIC_CRAFT.md` §14, lever 5). All keep the chopped, half-buried,
+sign-grammar inversion.
+
+1. **Single looped phrase** *(the Eccojams default — §7 below)* — one phrase chopped across `[Chorus]`
+   blocks with `[Instrumental]` between.
+2. **Phrase + wordless vowel** — alternate the chopped phrase with a pure chopped-vowel loop:
+   `[Chorus]` (phrase) → `[Instrumental]` → `[Chorus]` (`ooh… ooh-ooh`) → `[Instrumental]` →
+   `[Chorus]` (phrase, more chopped) → `[Outro]`.
+3. **Two found-phrases trading** — two half-heard ad fragments alternate, neither resolving:
+   A → `[Instrumental]` → B → `[Instrumental]` → A (degraded) → `[Outro]`.
+4. **Degrading loop** *(tape-warp)* — the **same** phrase returns more chopped / warped / buried each
+   pass — clean-ish → stuttered → barely-there — until it falls apart.
+5. **Mostly-instrumental diegetic** *(mallsoft)* — almost no vocal: one half-heard mall-PA /
+   closing-time line surfaces once or twice, far back — `[Intro] / [Instrumental] / [Chorus]
+   (single far-off line) / [Instrumental] / [Outro]`.
+
+> It's a tape someone half-remembers — let the chop and the warp differ each time; that's the variation.
+
 ## 7. Example shape (a loop, not a song)
 
 ```
