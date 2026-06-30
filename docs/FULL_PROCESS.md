@@ -1,0 +1,79 @@
+# FULL_PROCESS.md — autonomous volume runbook (genre-agnostic)
+
+The one end-to-end runbook for an **autonomous** volume: runs hands-off after kickoff, stopping only
+at the two human gates below. The flow is **identical for every genre** — the per-genre differences
+live in a small **addon** that gets layered on (see *Genre addon*). CLAUDE.md is the pipeline map;
+the per-stage how-to lives in the skills/agents this points to. Un-parked 2026-06-30.
+
+## Inputs (set at kickoff, then hands-off)
+- **Genre** — `dnb`, `citypop`, or `techno`. Each genre's LoRA/params are already dialed in
+  `config/genres/*.yaml`. Choosing the genre **loads its addon** (`docs/genres/<genre>.md`).
+- **Girl** — the recurring character who fronts it (`characters/<name>.md`). **Read her sheet first** —
+  render recipe, `dj_voice`, hashtags, flirtiness. Genre is chosen first, girl second.
+
+## Human gates (the ONLY two stops)
+1. **Track pick** — you choose keepers from the candidate pool into `output/<ts>/tracklist/` (prefix
+   files `NN ` — `01 sunbeam.flac` — to set a custom DJ order; the prefix is stripped for display). The
+   flow **does NOT block** on this — Lane A keeps running (Stage 2).
+2. **Final review** — flow stops at "video built"; nothing uploads until you sign off
+   ([[no-upload-until-user-reviews]]).
+
+Everything between and after is autonomous. Seedless on every run ([[always-seedless-generation]]).
+The agent writes lyrics/names/metadata/cover-prompt when driving — QWOPUS never loads
+([[agent-does-text-when-driving]]).
+
+## Genre addon
+Choosing a genre loads `docs/genres/<genre>.md`, which overrides ONLY these slots — everything else
+is this file:
+- **generation** — candidate count, vocal/instrumental split, profiles, entry script, lyric world
+- **mastering** — which master path (Stage 3)
+- **cover scene** — the genre-appropriate scene for the girl (she stays full-frame, on-recipe, clean)
+- **metadata** — genre tags + any required `--genre` pin
+
+Adding a genre = drop a new `docs/genres/<g>.md` addon; the flow below is unchanged.
+
+## Stage 1 — Generate the candidate pool *(per addon: count / split / profiles / entry)*
+Generate per the addon's spec; LoRA/temp/length come from the genre profile. Output to
+`output/<ts>/candidates/`. No `--seed`.
+
+## Stage 2 — Fork into two lanes
+On generation done the flow splits:
+
+**Lane A — girl visuals (runs WHILE you pick; needs the girl, not the tracklist):**
+- **Cover** — render the girl on-recipe (`gen_image.py --engine wai --character <name>`, 1920×1080,
+  `--hidiffusion` above 720), composed full-frame via `cover_art.py --style plain` (4K), **clean** —
+  no frame/overlay/text, she IS the brand. Scene from the addon.
+- **Idle-loop animation** — `create-cover-animation` / `animate_cover.py` (Wan is 720p-native:
+  downscale the still to the 720 bucket → animate → upscale the clip back to 4K); QC (`inspect-video`)
+  → salvage → re-render autonomously until a keeper ([[autonomous-rerender-on-qc-fail]]).
+- **Shorts heroes** — fresh vertical 1080×1920 gens + `animate-character`; scenario = *her hobbies/life*,
+  NOT the genre ([[shorts-images-separate-from-cover]]).
+
+**Lane B — tracklist (gated on your pick):** waits for `tracklist/`, then runs Stages 3–6.
+
+## Stage 3 — Master the picked tracklist *(per addon: which path)*
+Hands-off, no by-ear gate. Default = the **auto-master agent**; each genre is graded against its OWN
+reference envelope (dnb / techno / citypop), so none are graded against a foreign curve:
+- **auto-master agent** — per-song objective studio PASS (`auto_master_loop.py` + `master_grade.py`),
+  resolved by `detect_genre.py` → the genre's `*_ref_stats.json`.
+- **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, for a genre
+  that has no grader envelope yet).
+
+## Stage 4 — Compile the mix video
+`compile-video` / `build_idle_video.py`: idle cover loop + mastered tracks → **static** full mix
+(no zoom/EQ/overlays), 60 fps (RIFE), 4K H.265 + AAC 320k. Write `BUILD_LOG.md` in the video folder.
+
+## Stage 5 — Shorts
+`pick-short-music` (ad-worthy track + beat-aligned hook from the **mastered** tracklist) →
+`compose-video` builds the Short to that music (true 9:16, 60 fps) → **4K is the last step**. Caption
+in her voice (`caption-character-short`).
+
+## Stage 6 — Metadata, then gated upload
+`youtube-metadata` / `metadata.py --character <name>` *(+ addon's `--genre` pin)* → girl-fronted title,
+tracklist + timestamps, her hashtags ahead of genre tags. **Stop for review.** After sign-off:
+`youtube_upload.py --privacy private` (default), cover set as the custom thumbnail.
+
+## Pointers
+Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `MASTERING_PLAYBOOK.md`
+· Animation → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md` · Gaps log
+→ `docs/PROCESS_GAPS.md` · Genre addons → `docs/genres/`.

@@ -78,5 +78,5 @@ flow that wasn't yet codified for the gentle (non-dance) Shorts path.
   it ([[shorts-related-video-link]]).
 - **Live description edits** — `youtube_upload.py` is upload-scope; it can't edit an already-uploaded
   Short's title/description. To change live copy: re-upload, or edit in Studio.
-- **`FULL_PROCESS.md`** (one end-to-end autonomous runbook) — parked at the user's request; this gaps log
-  + the skills/memories are the interim record.
+- **`FULL_PROCESS.md`** — un-parked 2026-06-30: now `docs/FULL_PROCESS.md` (genre-agnostic autonomous
+  runbook) + per-genre addons `docs/genres/<genre>.md`. This gaps log stays the "what we learned" record.

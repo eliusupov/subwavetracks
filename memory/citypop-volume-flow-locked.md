@@ -7,7 +7,8 @@ metadata:
   originSessionId: b0d3b848-297a-4815-b5e8-fc427716fce7
 ---
 
-The Mira **City Pop** volume flow → full spec in `docs/CITYPOP_FLOW.md`. (Rebranded from "vaporwave"
+The Mira **City Pop** volume flow → addon `docs/genres/citypop.md` (layers on the genre-agnostic
+`docs/FULL_PROCESS.md`); this memory holds the locked defaults. (Rebranded from "vaporwave"
 2026-06-29: the base vaporwave profile drifted to oscillating noise and was DROPPED. The genre is now
 **City Pop**, made of two profiles — `citypop` + `citypop_mallsoft` — both of which sound great. The
 LoRA artifact is still the vaporwave-trained adapter; branding ≠ retraining.)

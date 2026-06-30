@@ -26,6 +26,7 @@ GENRES = {
     "progressive house": ("melodic emotional progressive house, deep, four-on-the-floor, 122-126 bpm", "techno"),
     "house":             ("groovy four-on-the-floor house music, steady kick, soulful, 120-128 bpm", "house"),
     "trance":            ("uplifting trance, supersaw leads, big breakdown, driving kick, 138 bpm", "trance"),
+    "city pop":          ("bright 80s japanese city pop, lush chords, funky bass, polished, melodic vocals, 90-115 bpm", "citypop"),
     "vaporwave":         ("slow chopped and screwed vaporwave, nostalgic, lo-fi, hazy, 70-90 bpm", "vaporwave"),
     "lofi hip hop":      ("mellow lo-fi hip hop beats, dusty, jazzy, relaxed, vinyl crackle, 70-90 bpm", "lofi"),
     "ambient":           ("beatless ambient soundscape, atmospheric pads, drone, no drums", "ambient"),

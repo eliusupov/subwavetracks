@@ -16,6 +16,7 @@ SA3 drives instrumentals, ACE-Step 1.5 drives vocals, behind one orchestrator.
 Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 
 **Detailed references** (CLAUDE.md is the lean map — depth lives in these):
+- Autonomous end-to-end runbook (genre→girl→gen→fork→master→video→shorts→review), genre-agnostic + per-genre addons → **`docs/FULL_PROCESS.md`**, **`docs/genres/<genre>.md`**
 - Engine params, sound profiles, image-gen → **`docs/ENGINE_NOTES.md`**
 - Pre-video + per-song mastering → **`MASTERING_PLAYBOOK.md`**, **`Mastering/README.md`**
 - Character animation → **`animate-character` skill**, **`ANIMATION.md`**
@@ -23,7 +24,7 @@ Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 - Dance Shorts → **`SHORTS_ANIMATION_PLAYBOOK.md`**, **`SHORTS_CAMERA_SCENARIOS.md`**
 - New genres → **`genre-initiator/NEW_GENRE_PLAYBOOK.md`**; characters → **`characters/CHARACTER_PLAYBOOK.md`**
 - Process gaps we found & fixed (QC motion/shimmer gates, 4K-last, pick-short-music, Shorts metadata voice) → **`docs/PROCESS_GAPS.md`**
-- City Pop volume flow (genre = **city pop + mallsoft**, base vaporwave dropped; LoRA 0.3, temp 0.4; cover = girl image only) → **`docs/CITYPOP_FLOW.md`**
+- City Pop volume flow (genre = **city pop + mallsoft**, base vaporwave dropped; LoRA 0.3, temp 0.4; cover = girl image only) → **`docs/genres/citypop.md`** (addon)
 
 ### ⭐ Brand focus — the girls + the music
 

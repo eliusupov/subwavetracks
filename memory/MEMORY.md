@@ -43,10 +43,10 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 
 ## Genres & LoRAs
 - [Genre initiator](genre-initiator.md) — add a NEW genre (profile + own LoRA) via new-genre skill/agent; RESEARCH first; 2-3 forks; first = vaporwave (trained)
-- [Liquid-DnB LoRA](liquid-dnb-lora.md) — v1 live default; v2 trained (800ep) but not yet wired (needs ear-validation)
+- [Liquid-DnB LoRA](liquid-dnb-lora.md) — v2 (800ep) WIRED as the modern-DnB default @ scale 0.5 (temp 0.3, lm_cfg 2.5); v1 kept as rollback
 - [Pendulum LoRA](pendulum-lora.md) — COMPLETE (epoch 400); profile single-prompt; default LoRA scale 0.5
 - [Progressive techno genre done](progressive-techno-genre-staged.md) — prog_techno DONE: 3 profiles + dataset + LoRA (ep200 = final, wired @ scale 0.5); genre is live
-- [City Pop volume flow locked](citypop-volume-flow-locked.md) — genre = City Pop (citypop + mallsoft; base vaporwave DROPPED); LoRA 0.3, temp 0.4; cover = girl image only; spec in docs/CITYPOP_FLOW.md
+- [City Pop volume flow locked](citypop-volume-flow-locked.md) — genre = City Pop (citypop + mallsoft; base vaporwave DROPPED); LoRA 0.3, temp 0.4; cover = girl image only; addon docs/genres/citypop.md
 - [Vaporwave lyrics are choppy](vaporwave-lyrics-are-choppy.md) — vaporwave lyrics INVERT DnB/pop craft (one looped chopped found-phrase, Eccojams); lyrics/genres/<g>.md overrides LYRIC_CRAFT
 
 ## Mastering

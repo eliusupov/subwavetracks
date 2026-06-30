@@ -33,7 +33,7 @@ SCAN = {"woody": (800, 2000), "bite": (2000, 4000), "presence": (4000, 6000),
 def loudness(path):
     m = subprocess.run(["ffmpeg", "-i", path, "-af",
                         "loudnorm=I=-14:TP=-1:LRA=11:print_format=json", "-f", "null", "-"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")  # ffmpeg echoes UTF-8 tags; default cp1252 decode crashes on non-ASCII metadata
     d = json.loads(re.search(r"\{[^{}]*input_i[^{}]*\}", m.stderr, re.S).group(0))
     return float(d["input_i"]), float(d["input_tp"]), float(d["input_lra"])
 
