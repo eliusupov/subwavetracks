@@ -45,7 +45,7 @@ sys.path.insert(0, ACE_ROOT)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
-from music_channel import lyrics_llm, session
+from music_channel import session
 # Reuse the turbo engine's lyric pre-compute + helpers verbatim (no turbo-global coupling).
 from music_channel.ace15 import FALLBACK_LYRICS, _dcw_kwargs, _select_lyrics, write_lyrics
 from music_channel.profiles import (
@@ -182,7 +182,7 @@ def main() -> None:
     ap.add_argument("--instrumental", action="store_true",
                     help="force instrumental (no sung vocals).")
     ap.add_argument("--lyrics-file", default=None,
-                    help="use these fixed lyrics for ALL profiles (skip the lyric LLM) — for A/B.")
+                    help="agent-written lyrics file, used for ALL profiles — for A/B.")
     ap.add_argument("--lora", default=None,
                     help="OPT-IN base-targeted LoRA adapter dir. Default: none (LoRA-free base). "
                          "Do NOT pass the turbo liquid_dnb LoRA here — it targets the turbo DiT.")

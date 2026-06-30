@@ -4,11 +4,8 @@ Runs under `D:\\ai-music\\.venv-ace15`. Uses the pure-PyTorch LM backend
 (`backend="pt"`) so no vllm/nano-vllm is needed on Windows. The same
 `config/genres/*.yaml` profiles that drive SA3 drive this engine: the caption is
 the profile prompt + a sung-vocal descriptor (`profiles.build_caption`), and
-lyrics are written per run by the local LLM (`lyrics_llm`), themed from the
-profile's moods/themes — unless the profile's `vocal.lyrics` is set.
-
-To dodge VRAM contention on the 16 GB card, ALL lyrics are written first (LLM
-loaded, then unloaded) before the ACE models load.
+vocal lyrics are supplied by the driving agent (Claude Code) via `--lyrics-file`
+(instrumental runs need none). No local LLM is involved.
 
 Usage (one or more profiles in a single process = models load once):
   D:/ai-music/.venv-ace15/Scripts/python.exe src/music_channel/ace15.py \
@@ -39,7 +36,7 @@ sys.path.insert(0, ACE_ROOT)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
-from music_channel import lyrics_llm, session
+from music_channel import session
 from music_channel.profiles import (
     ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, is_instrumental, load_genre,
     lora_for, pick_ace_style, pick_bpm, vocal_keyscale,
@@ -153,61 +150,32 @@ def init_models(lora_path: str | None = None, lora_scale: float = 1.0):
     return dit, llm
 
 
-def write_lyrics(genres: dict, seeds: dict, force_instrumental: bool = False) -> dict:
-    """Pre-compute lyrics for every profile while the lyric LLM is loaded.
+def write_lyrics(genres: dict, seeds: dict, count: int = 1,
+                 force_instrumental: bool = False) -> dict:
+    """Return `count` lyric sets per profile — NO local LLM.
 
-    Instrumental profiles need no sung lyrics (just the ACE [Instrumental] token),
-    so they skip the LLM entirely — and if EVERY profile is instrumental we never
-    load the lyric model at all. `force_instrumental` (the remix default) makes
-    every profile instrumental, so the LLM is never loaded.
+    The channel writes vocal lyrics with the driving agent (Claude Code) and feeds them
+    in via `--lyrics-file`; this is the fallback for a run launched WITHOUT that flag.
+    Per profile:
+      - instrumental / `force_instrumental` → the ACE `[Instrumental]` token
+      - a profile carrying fixed `vocal.lyrics` → those lyrics
+      - a vocal profile with nothing supplied → FALLBACK_LYRICS (+ a warning to pass
+        `--lyrics-file` with agent-written lyrics for real, per-song vocals)
+    Returns `{profile: [entry, ...]}` (length `count`) so a `--count N` run stays N tracks.
+    `seeds` is unused (kept for the call signature ace15_base shares).
     """
-    if force_instrumental:
-        return {name: "[Instrumental]" for name in genres}
-    out = {name: "[Instrumental]" for name, g in genres.items() if is_instrumental(g)}
-    vocal_genres = {name: g for name, g in genres.items() if not is_instrumental(g)}
-    if not vocal_genres:
-        return out
-    lyrics_llm.load_model()
-    # Hooks/themes used so far this batch, fed to each next song's `avoid` list so a volume doesn't
-    # sing the same song twice (the per-song differentiator that replaces the removed Mood/Theme
-    # driver — see lyrics/LYRIC_CRAFT.md §"Diversity across songs").
-    used: list[str] = []
-    try:
-        vocal_names = list(vocal_genres)
-        for i, (name, genre) in enumerate(vocal_genres.items(), 1):
-            fixed = (genre.get("vocal") or {}).get("lyrics")
-            if fixed:
-                out[name] = fixed
-                print(f"[lyrics {i}/{len(vocal_names)}] {name}: fixed (profile lyrics)", flush=True)
-                continue
-            rng = random.Random(seeds[name])
-            vocal = genre.get("vocal") or {}
-            print(f"[lyrics {i}/{len(vocal_names)}] {name}: writing lyrics...", flush=True)
-            # Write the lyrics in ONE call (the long arc is the standard; short was dropped).
-            # Craft + genre world + a diversity directive live in the system prompt; the per-song
-            # brief is target tempo + arc + the running `avoid` list of sibling hooks/themes.
-            variants = lyrics_llm.generate_lyrics_variants(
-                bpm=pick_bpm(genre, rng), seed=seeds[name],
-                style=genre.get("display_name", genre.get("name")),
-                lyric_style=vocal.get("lyric_style"), voice=vocal.get("voice"),
-                avoid=used,
-            )
-            lg = "ok" if variants.get("lyrics") else "FALLBACK"
-            titles = variants.get("titles") or []
-            # Record this song's hook (+ best title as backup) so later songs steer away from it.
-            hook = lyrics_llm.first_hook(variants.get("lyrics")) or (titles[0] if titles else None)
-            if hook:
-                used.append(hook)
-            print(f"[lyrics {i}/{len(vocal_names)}] {name}: lyrics={lg} "
-                  f"titles={titles or 'none'}", flush=True)
-            # Keep the lyrics (falling back if missing) and carry the lyrics-derived title candidates
-            # alongside so name_tracks can name the track after what it actually sings.
-            entry = {"lyrics": variants.get("lyrics") or FALLBACK_LYRICS}
-            if titles:
-                entry["titles"] = titles
-            out[name] = entry
-    finally:
-        lyrics_llm.unload_model()
+    out = {}
+    for name, g in genres.items():
+        if force_instrumental or is_instrumental(g):
+            out[name] = ["[Instrumental]"] * count
+            continue
+        fixed = (g.get("vocal") or {}).get("lyrics")
+        if fixed:
+            out[name] = [fixed] * count
+            continue
+        print(f"[lyrics] {name}: no --lyrics-file supplied — using fallback lyrics; pass "
+              f"--lyrics-file with agent-written lyrics for real per-song vocals", flush=True)
+        out[name] = [FALLBACK_LYRICS] * count
     return out
 
 
@@ -378,8 +346,10 @@ def main() -> None:
                          "Profiles without length_range_sec fall back to model-inferred either way.")
     ap.add_argument("--count", type=int, default=1,
                     help="Number of tracks per profile, generated one at a time in-process (models "
-                         "load once, no remount). Each track samples its OWN caption/bpm/key/length. "
-                         "Seedless by default; with --seed: seed, seed+1, …. Default: 1.")
+                         "load once, no remount). Each track is a fully independent song — its OWN "
+                         "caption/bpm/key/length AND its OWN fresh lyrics (avoid-list threaded so no "
+                         "two share a hook). --count N == N seedless runs. With --seed: seed, seed+1, "
+                         "…. Default: 1.")
     args = ap.parse_args()
 
     STEPS = args.steps if args.steps is not None else 8
@@ -425,10 +395,12 @@ def main() -> None:
         # non-empty lyrics, so a mixed instr+vocal --lyrics-file run otherwise makes the
         # INSTRUMENTAL tracks sing the lyrics (user, 2026-06-28). is_instrumental honours
         # ALLOW_VOCALS, so on a non-vocal take every profile correctly gets [Instrumental].
-        lyrics = {p: (fixed if not is_instrumental(genres[p]) else "[Instrumental]")
-                  for p in args.profiles}   # no lyric LLM either way
+        lyrics = {p: ([fixed if not is_instrumental(genres[p]) else "[Instrumental]"] * args.count)
+                  for p in args.profiles}   # no lyric LLM either way; same file across the count
     else:
-        lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
+        lyrics = write_lyrics(genres, seeds, args.count, force_instrumental=args.instrumental)  # LLM loaded then unloaded
+    # Invariant: one lyric set per track (a --count N run is N independent songs).
+    assert all(len(v) == args.count for v in lyrics.values()), "lyrics must be count-length per profile"
     dit, llm = init_models(lora_path=lora_path, lora_scale=lora_scale)  # then ACE models load
     # Models load ONCE; the loop stays in-process (no unmount/remount between tracks). Each track
     # calls generate_one separately so it samples its OWN caption/bpm/key/length (anti-sameness) —
@@ -438,7 +410,7 @@ def main() -> None:
         for i in range(args.count):
             seed = None if args.seed is None else args.seed + i
             try:
-                out = generate_one(dit, llm, genres[p], lyrics[p], out_dir, seed,
+                out = generate_one(dit, llm, genres[p], lyrics[p][i], out_dir, seed,
                                    caption_override=args.caption, cover=args.cover,
                                    cover_noise=args.cover_noise, cover_strength=args.cover_strength,
                                    force_instrumental=args.instrumental)

@@ -93,15 +93,15 @@ def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None,
     `vocal`/`lora_scale` apply to ACE-Step 1.5 only: `vocal=True` flips a take to sung
     vocals (ALLOW_VOCALS=1, lyrics auto-written) and `lora_scale` overrides the style-LoRA
     strength (instrumentals 0.35 / vocals 0.4 — the user's chosen per-kind sweet spots).
-    `lyrics_file` (ace15 only) feeds fixed lyrics (e.g. Claude-written) instead of the lyric
-    LLM; ace15 applies them only to actually-vocal profiles."""
+    `lyrics_file` (ace15 only) feeds agent-written lyrics; ace15 applies them only to
+    actually-vocal profiles."""
     eng = ENGINES[engine]
     if not (ROOT / eng["script"]).exists():
         print(f"  [{engine}] skipped — {eng['script']} not present yet")
         return []
 
     # Full-flow GPU stage: wait for the 16 GB to be free before launching the engine (don't collide
-    # with the LLM or a parallel render). See cache_env.ensure_gpu_free.
+    # with a parallel render). See cache_env.ensure_gpu_free.
     cache_env.ensure_gpu_free()
 
     # ACE-Step-only knobs: the LoRA + the ALLOW_VOCALS escape hatch. sa3 ignores them.
@@ -302,13 +302,12 @@ def main() -> None:
                          "/ 0.30 vocal are liquid-DnB-tuned). Set the profile's own scale for a "
                          "non-DnB genre, e.g. --lora-scale 0.7 for vaporwave. Applies to all takes.")
     ap.add_argument("--lyrics-file", default=None, dest="lyrics_file",
-                    help="feed fixed lyrics (e.g. Claude-written) to ace15 instead of the local "
-                         "lyric LLM; applied to vocal takes only (instrumental profiles ignore it). "
-                         "Skips QWOPUS for lyrics entirely.")
+                    help="feed agent-written lyrics to ace15; applied to vocal takes only "
+                         "(instrumental profiles ignore it).")
     ap.add_argument("--no-name", action="store_true", dest="no_name",
-                    help="skip the final name_tracks.py pass (which loads the local naming LLM). Use "
-                         "when the agent names tracks itself, or to keep candidates' strain-tagged "
-                         "<profile>_<seed> names for easier picking. Nothing then touches QWOPUS.")
+                    help="skip the final name_tracks.py pass. Use when the agent names tracks "
+                         "itself, or to keep candidates' strain-tagged <profile>_<seed> names "
+                         "for easier picking.")
     ap.add_argument("--min-pq", type=float, default=None, help="override quality.PQ_MIN")
     ap.add_argument("--min-ce", type=float, default=None, help="override quality.CE_MIN")
     args = ap.parse_args()

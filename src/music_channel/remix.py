@@ -18,8 +18,8 @@ tracks is takedown-bait; we use the input only as STYLE INSPIRATION instead. (Th
 
 Multiple inputs/profiles are allowed (repeat the flag) — each gets its OWN batch.
 
-GPU discipline: CLAP (analysis) is freed before generation; ace15 loads its own lyric LLM
-+ audio model per call; mastering/scoring shell out to .venv. Quality-only gate (Audiobox).
+GPU discipline: CLAP (analysis) is freed before generation; ace15 loads its own audio
+model per call; mastering/scoring shell out to .venv. Quality-only gate (Audiobox).
 
     PY=D:/ai-music/.venv-baker/Scripts/python.exe
     $PY src/music_channel/remix.py --url "https://www.youtube.com/watch?v=XXXX" --tracks 3
@@ -216,7 +216,7 @@ def input_profile(name: str, agg: dict) -> str:
 
 
 def _free_clap() -> None:
-    """Free CLAP from VRAM before ace15/qwopus generation needs the 16 GB."""
+    """Free CLAP from VRAM before ace15 generation needs the 16 GB."""
     import gc
     clap_util._MODEL = None
     gc.collect()

@@ -65,8 +65,8 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel.auto_cover import build_cover, loaded_models, restore_models  # noqa: E402
-from music_channel.lyrics_llm import unload_model  # noqa: E402
 
+LMS = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 PYTHON = r"D:\ai-music\.venv\Scripts\python.exe"      # .venv: master/quality/cover/video/meta/upload
 PY_BAKER = r"D:\ai-music\.venv-baker\Scripts\python.exe"  # remix inspiration generator (CLAP venv)
 SELF = Path(__file__).resolve()
@@ -459,16 +459,14 @@ def work(params_file: str) -> None:
             log.write(line + "\n")
             log.flush()
 
-        # Free the GPU BEFORE any generation: unload whatever LM model(s) were resident at
-        # dispatch -- typically the local Claude Code model (~15.9 GB), a *different* identifier
-        # than QWOPUS, so the downstream unload_model(QWOPUS) calls would never evict it and the
-        # very first GPU stage (remix/ACE) would OOM/thrash. Each later stage loads+unloads its
-        # own model and runs sequentially, so this one up-front unmount is enough; restore_models
-        # in the finally remounts them when the flow ends (same contract as gen_image.py).
+        # Free the GPU BEFORE any generation: unload whatever LM Studio model(s) were resident
+        # at dispatch -- typically the local Claude Code chat model (~15.9 GB) -- so the very
+        # first GPU stage (remix/ACE) doesn't OOM/thrash. Each later stage runs sequentially;
+        # restore_models in the finally remounts them when the flow ends (same as gen_image.py).
         if restore:
             emit(f"=== freeing GPU: unloading {', '.join(restore)} ===")
             for m in restore:
-                unload_model(m)
+                subprocess.run([LMS, "unload", m], capture_output=True, text=True)
 
         try:
             mode = params.get("mode", "remix")

@@ -8,7 +8,7 @@ single `config/genres/*.yaml` profile drives both engines.
 - SA3 (instrumental) uses `build_prompt` (core prompt + BPM + sampled *_pool +
   variations).
 - ACE-Step 1.5 (vocals) uses `build_caption` (the same prompt plus a sung-vocal
-  descriptor) and sources lyrics via `lyrics_llm` (see the engine scripts).
+  descriptor) and sources lyrics from the agent's `--lyrics-file` (see the engine scripts).
 """
 import os
 import random
@@ -25,8 +25,8 @@ BAKED_DIR = Path(__file__).resolve().parents[2] / "output" / "remix" / "profiles
 
 # INSTRUMENTAL-ONLY MODE (user, 2026-06-19): the channel no longer ships vocal tracks —
 # ACE's sung vocals were never good enough ("vocals are still junk"). This hard-blocks sung
-# vocals in code: `is_instrumental` is forced True for EVERY profile, so write_lyrics never
-# loads the lyric LLM, generate_one always passes instrumental=True, and build_caption emits
+# vocals in code: `is_instrumental` is forced True for EVERY profile, so write_lyrics returns
+# the [Instrumental] token, generate_one always passes instrumental=True, and build_caption emits
 # "instrumental, no vocals" (never a voice descriptor). The `vocal:` blocks in the profiles
 # and DEFAULT_VOICE are left in place but inert. Flip this to False to re-enable the old
 # vocal path. Generation is ace15-only now.

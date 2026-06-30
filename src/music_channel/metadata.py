@@ -6,16 +6,14 @@ tracklist here can never drift from the actual rendered video) and pulls genre
 metadata (moods/themes/hashtags/title_template) from each track's profile via
 profiles.load_genre. The title is templated (Jinja2: profile's `title_template`
 + a sampled mood/theme — deterministic, no LLM needed); the tracklist and tags
-are fully deterministic too. Only the evocative intro paragraph asks the local
-LLM (qwopus by default, `--llm gemma`/`none` to fall back) — loaded then
-unloaded around that one call, same discipline as lyrics_llm's other callers.
-The blurb is inferred from the FINISHED mix's vibe — its actual songs (their
-lyric-derived titles) — not the profile's mood/theme lists (user, 2026-06-24).
+are fully deterministic too. The evocative intro paragraph is written by the
+driving agent (Claude Code) and passed in via `--blurb-file`; without it a plain
+deterministic fallback blurb is used. No local LLM.
 
 Usage (same track list + crossfade you gave video.py, plus its --out path):
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/metadata.py \
       --out videos/Liquid_DnB_Mix_Vol1.mp4 --volume 1 [--crossfade 0.25] [--seed N] \
-      [--character mira] [--llm qwopus|qwopus_fallback|gemma|none] \
+      [--character mira] [--blurb-file blurb.txt] \
       "Track A [profile_seed].wav" "Track B [...].wav" ...
 """
 import argparse
@@ -30,7 +28,6 @@ import jinja2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel import characters
-from music_channel import lyrics_llm
 from music_channel import profiles as profiles_mod
 from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
 
@@ -140,10 +137,9 @@ def main() -> None:
                     help="volume number for the title (e.g. 1 -> '... | Vol 1'), same as cover_art.py's --volume")
     ap.add_argument("--title-theme", default=None,
                     help="pin the title's theme/'mix name' (matches cover_art.py's --title)")
-    ap.add_argument("--llm", choices=["qwopus", "qwopus_fallback", "gemma", "none"], default="qwopus")
     ap.add_argument("--blurb-file", default=None, dest="blurb_file",
-                    help="use this file's text as the description blurb (e.g. Claude-written); "
-                         "skips the local LLM entirely.")
+                    help="use this file's text as the description blurb (agent-written). "
+                         "Omitted → a plain deterministic fallback blurb.")
     ap.add_argument("--character", default=None,
                     help="featured cover girl (e.g. 'mira'); prepends her personal hashtags "
                          "(#mira #mirasmix) ahead of the genre tags — the girl is the brand")
@@ -187,16 +183,6 @@ def main() -> None:
     blurb = None
     if args.blurb_file:
         blurb = Path(args.blurb_file).read_text(encoding="utf-8").strip()
-    elif args.llm != "none":
-        model = {"qwopus": lyrics_llm.QWOPUS, "qwopus_fallback": lyrics_llm.QWOPUS_FALLBACK,
-                 "gemma": lyrics_llm.GEMMA}[args.llm]
-        lyrics_llm.load_model(model)
-        try:
-            blurb = lyrics_llm.generate_description_blurb(
-                display, track_titles, total, len(tracks), seed=seed, model=model,
-            )
-        finally:
-            lyrics_llm.unload_model(model)
     if not blurb:
         blurb = f"I made this one for the late nights — {total} of {display.lower()}."
 

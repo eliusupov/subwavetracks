@@ -4,14 +4,14 @@ Each girl's `characters/<name>.md` sheet carries a fenced ```yaml "character pro
 flat `key: value` lines. This module pulls those values so her personality is managed in ONE
 place (the .md) and reused everywhere:
   - `image_tags` -> appended to every image prompt by `art.py --character <name>`
-  - `dj_voice` + `name` -> the YouTube description voice (`lyrics_llm._blurb_system`)
+  - `dj_voice` + `name` -> the voice the agent writes the YouTube description blurb in
   - `hashtags` -> her personal YouTube hashtags, prepended ahead of the genre tags by
     `metadata.py --character <name>` (the girl is the brand, so her tags lead)
 
 Edit a value in the sheet and every render / description reflects it -- no values are duplicated
 in code. **Personality drives images + description text ONLY; it never touches music generation.**
 
-Stdlib only (a tiny flat-key parser, NOT PyYAML) so `lyrics_llm` stays dep-free and `art.py`'s
+Stdlib only (a tiny flat-key parser, NOT PyYAML) so this module stays dep-free and `art.py`'s
 cache-env import order is unaffected. The block is fenced as ```yaml purely so the sheet renders
 nicely; we only read top-level `key: value` lines (values are single-line strings).
 """

@@ -67,15 +67,16 @@ Other venvs: `.venv-matchering` (per-song Ozone/RX mastering), `.venv-demucs` (s
 - Workspace data lives on D:, junctioned into the repo: `output/` → `D:\ai-music\yt-workspace\*`.
   Don't `rm` and recreate as real dirs on C:.
 - `.env` (gitignored): `HF_TOKEN`, `HF_HOME`, `PIP_CACHE_DIR=D:\ai-music\pip-cache`.
-- **Text LLM:** LM Studio serves `qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive` (`QWOPUS` /
-  `DEFAULT_MODEL` — lyrics, naming, metadata; ~19.6 GB, MoE-CPU-offload to fit 16 GB; load is
-  fragile, **verify it loaded**); fallback `google/gemma-4-e4b` on `http://localhost:1234`.
+- **Text is written by the agent (Claude Code) — no local text LLM.** Lyrics, track names, and the
+  YouTube description blurb are written by the driving agent and fed to the scripts: vocal lyrics via
+  `ace15.py --lyrics-file`, the blurb via `metadata.py --blurb-file`, names from the agent's lyric
+  titles (else a deterministic vibe+seed fallback in `name_tracks.py`).
 - **GPU contention:** **always CHECK the GPU before any GPU job** (`nvidia-smi
   --query-gpu=memory.used,memory.total,utilization.gpu --format=csv,noheader`) — **don't ASSUME it's
   occupied** (this Claude session often runs in the cloud, leaving the 16 GB free; if free, run the
-  GPU job foreground). A loaded local LM Studio LLM (~15.9 GB) can't co-fit `art.py` on 16 GB; when
-  one IS loaded, image gen runs detached via **`gen_image.py`** (unload LLM → generate → reload). If
-  the GPU is busy, **re-check after ~5 min** rather than forcing it. Logs: `output/gen_image_logs/`.
+  GPU job foreground). If another model (e.g. a chat model) is resident and can't co-fit `art.py` on
+  16 GB, image gen runs detached via **`gen_image.py`** (frees whatever's loaded → generate → reload).
+  If the GPU is busy, **re-check after ~5 min** rather than forcing it. Logs: `output/gen_image_logs/`.
   See the **gpu-job-serialization** memory.
 
 ---

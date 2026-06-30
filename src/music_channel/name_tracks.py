@@ -1,8 +1,9 @@
-"""Name mastered tracks with the local LLM, then rename + log them.
+"""Name mastered tracks (agent-written titles + a deterministic fallback), then rename + log.
 
 Renames output/<profile>_<seed>_master.wav to "<Name> [<profile>_<seed>].wav"
 (keeping profile+seed so a track stays reproducible) and writes a mapping to
-output/track_names.md. Unloads the LLM when done. Run with LM Studio serving.
+output/track_names.md. Vocal tracks take their agent-written lyric title; instrumentals
+(and any collided slot) get a deterministic vibe+seed name. No local LLM.
 
 `baked_*` profiles are SKIPPED by default: those are the profile baker's domain and
 the baker names its own takes (pass --baked to include them, as the baker does). This
@@ -17,7 +18,6 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel import lyrics_llm
 from music_channel import name_registry
 from music_channel import session
 
@@ -57,80 +57,44 @@ def sanitize(name: str) -> str:
     return name[:60] or "untitled"
 
 
-_MAX_RETRIES = 20  # safety cap against infinite loops
+def _fallback_name(profile: str, seed: str, taken: set[str]) -> str:
+    """Deterministic, LLM-free name for an instrumental (or a vocal slot whose agent-written
+    candidates all collided): the genre vibe's first word + the track's unique seed tail,
+    deduped against everything taken. The seed makes collisions essentially impossible."""
+    words = sanitize(vibe_for(profile)).split()
+    base = words[0] if words else "track"
+    name = f"{base}-{seed[-4:]}"
+    i = 0
+    while name in taken:
+        i += 1
+        name = f"{base}-{seed[-4:]}-{i}"
+    return name
 
 
 def _resolve_names(
     tracks: list[tuple[str, str, Path]],
     used_names: set[str],
-    style: str,
     candidates: list[list[str]],
 ) -> list[str]:
-    """Name every track uniquely across the registry and the current batch.
+    """Name every track uniquely across the registry and the current batch — NO local LLM.
 
-    `candidates` is aligned to `tracks`: each entry is a list of lyrics-derived title
-    candidates (best-first) for a vocal track, or [] for an instrumental (no lyrics).
-    For vocal tracks we honor the words the song actually sings — taking the first
-    candidate still free in the registry; we ask the lyric LLM for several precisely
-    because the registry rejects already-used names. Instrumental tracks (and any vocal
-    slot whose candidates all collided) fall back to vibe-based LLM naming, deduped with
-    the same retry loop. Raises RuntimeError if still unresolved after _MAX_RETRIES."""
-    vibes = [vibe_for(profile) for profile, _seed, _path in tracks]
-    accepted: dict[int, str] = {}
+    `candidates` is aligned to `tracks`: each entry is a list of agent-written, lyrics-derived
+    title candidates (best-first) for a vocal track, or [] for an instrumental. Vocal tracks
+    take the first candidate still free in the registry (honoring the words the song sings);
+    instrumentals and exhausted-candidate slots get a deterministic `_fallback_name`."""
+    accepted: list[str] = []
     in_batch: set[str] = set()
-
-    leftover: list[int] = []
-    for i, cands in enumerate(candidates):
+    for cands, (profile, seed, _path) in zip(candidates, tracks):
         chosen = next(
             (s for c in cands
              if (s := sanitize(c)) and s not in used_names and s not in in_batch),
             None,
         )
-        if chosen:
-            accepted[i] = chosen
-            in_batch.add(chosen)
-        else:
-            leftover.append(i)
-
-    # Vibe-name whatever's left (instrumentals + exhausted-candidate vocal slots).
-    raw: dict[int, str | None] = {}
-    if leftover:
-        named = lyrics_llm.generate_names(
-            [vibes[i] for i in leftover],
-            length_hint="mostly one word, two at most",
-            style=style,
-            exclude=used_names | in_batch,
-        )
-        raw = dict(zip(leftover, named))
-
-    for attempt in range(_MAX_RETRIES):
-        retry: list[int] = []
-        for i in leftover:
-            name = sanitize(raw.get(i) or "")
-            if name and name not in used_names and name not in in_batch:
-                accepted[i] = name
-                in_batch.add(name)
-            else:
-                retry.append(i)
-
-        if not retry:
-            return [accepted[i] for i in range(len(tracks))]
-
-        print(f"[name_registry] {len(retry)} conflict(s) — retrying slots {retry} (attempt {attempt + 1})")
-        retry_raw = lyrics_llm.generate_names(
-            [vibes[i] for i in retry],
-            length_hint="mostly one word, two at most",
-            style=style,
-            exclude=used_names | in_batch,
-        )
-        for idx, r in zip(retry, retry_raw):
-            raw[idx] = r
-        leftover = retry
-
-    raise RuntimeError(
-        f"[name_registry] could not resolve unique names after {_MAX_RETRIES} attempts — "
-        f"still conflicting: {[sanitize(raw.get(i) or '') for i in retry]}"
-    )
+        if not chosen:
+            chosen = _fallback_name(profile, seed, used_names | in_batch)
+        accepted.append(chosen)
+        in_batch.add(chosen)
+    return accepted
 
 
 def find_tracks(out_dir: Path, baked_only: bool) -> list[tuple[str, str, Path]]:
@@ -172,7 +136,6 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
 
     tracks = find_tracks(out_dir, baked_only)
 
-    style = style_for(tracks[0][0]) if tracks else "liquid drum and bass"
     used_names = name_registry.load_names()
     if used_names:
         print(f"[name_registry] excluding {len(used_names)} previously used names")
@@ -181,9 +144,7 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
     # the name reflects what the song sings. Instrumentals have none and get vibe-based names.
     candidates = [_title_candidates(out_dir, profile, seed) for profile, seed, _ in tracks]
 
-    lyrics_llm.load_model()
-    resolved = _resolve_names(tracks, used_names, style, candidates)
-    lyrics_llm.unload_model()
+    resolved = _resolve_names(tracks, used_names, candidates)
 
     rows = []
     for (profile, seed, path), name in zip(tracks, resolved):
