@@ -8,12 +8,13 @@ metadata:
 ---
 
 **UPDATE 2026-06-30 (supersedes ALL length numbers below + the single-arc note):** Durations are now
-set from MEASURED reference-track lengths (ffprobe over DnB Essentials Vol.2, the real Pendulum
-training sources, deadmau5, Tomoko Aran — see scratchpad/measure_lengths.py): liquid_dnb
-`length_range_sec [240,420]` (4:00-7:00) / `vocal_length_range_sec [210,360]`; liquid_dnb_male_pendulum
-own `[255,405]` / vocal `[240,360]` (real Pendulum 4:12-7:28 med 5:14); progressive_techno `[210,450]`
-(3:30-7:30 — deadmau5 p10 3:29, so NOT a 6-min floor); citypop `[240,300]` (4-5 min, Tomoko Aran);
-citypop_mallsoft `[360,540]` (6-9 min, ambient/mallsoft runs long). ACE hard cap = `DURATION_MAX`
+set to STREAMING/release length (measured refs ran long = club/album edits; user "all except techno
+feel long"; Chosic Spotify data → electronic streams cluster 3:30-5:00, melodic-techno avg 4:51):
+liquid_dnb `[195,300]` (3:15-5:00) / vocal `[180,270]`; progressive_techno `[210,450]` (3:30-7:30 —
+KEPT, user happy; deadmau5 p10 3:29 so NOT a 6-min floor); citypop `[195,270]` (3:15-4:30);
+citypop_mallsoft `[240,390]` (4:00-6:30, ambient trimmed for the channel). **Pendulum is the exception
+— kept at real ALBUM length `[280,450]` / vocal `[270,420]` (4:40-7:30, In Silico; user "do pendulum
+as album").** ACE hard cap = `DURATION_MAX`
 600s (8-min tracks confirmed working with CPU-offload+RAM; the with-LM VRAM-tier limits in gpu_config
 don't bind us; quality trained best ≤~240s so very long may drift at the end — judge by ear). Bind
 with `--bound-length`; default is still LM-inferred (now nudged by the structure skeleton). **And song STRUCTURE is now a per-genre POOL, not one fixed arc** — instrumental takes draw

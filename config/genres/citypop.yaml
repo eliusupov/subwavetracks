@@ -110,9 +110,9 @@ prompt_variations:
 - a slowed pitched-down city-pop vocal hook
 - warm walking-ish bass under shimmering keys
 - a nostalgic neon-drive groove, tape-warm
-length_range_sec:          # 4:00-5:00 — from real city pop (Tomoko Aran, n=14: 4:02-5:30, median 4:33);
-- 240                      # city pop runs a touch longer than generic 3-4min pop.
-- 300
+length_range_sec:          # 3:15-4:30 — city-pop song length, leaning to the streaming/release end
+- 195                      # (real albums e.g. Tomoko Aran run ~4:30; trimmed for a listening channel).
+- 270
 visual_prompt: vaporwave aesthetic, pink and teal neon grid horizon, Roman marble bust, palm trees, retro
   80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic
   haze, highly detailed

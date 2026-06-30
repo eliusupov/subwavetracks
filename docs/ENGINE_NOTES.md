@@ -66,9 +66,11 @@ These reduce how much the pre-video master must repair — they don't replace it
   → {A,E,D,F}m. This supersedes liquid_dnb's old single F-minor pin (now only the fallback).
 - **Duration:** DEFAULT is MODEL-INFERRED (`duration=-1.0`) — the thinking LM plans length from
   caption+lyrics (now incl. the structure skeleton, which nudges it), not snapped to 16-bar phrases.
-  Each profile's **`length_range_sec`/`vocal_length_range_sec` are set from MEASURED reference-track
-  lengths** (DnB Essentials, real Pendulum sources, deadmau5, Tomoko Aran): DnB 4:00-7:00, Pendulum
-  4:15-6:45, techno 3:30-7:30, citypop 4:00-5:00, mallsoft 6:00-9:00. They BIND when a run passes
+  Each profile's **`length_range_sec`/`vocal_length_range_sec`** are set to STREAMING/release length
+  (measured refs ran long because they were club/album edits; Chosic Spotify data → electronic streams
+  cluster 3:30-5:00): DnB 3:15-5:00, techno 3:30-7:30 (melodic-techno avg 4:51), citypop 3:15-4:30,
+  mallsoft 4:00-6:30. **Pendulum is the exception — kept at real ALBUM length 4:40-7:30** (In Silico,
+  user "do pendulum as album"). They BIND when a run passes
   **`--bound-length`** (`pick_duration` samples the range by take kind). ACE's hard cap is
   `DURATION_MAX` **600s**; with-LM VRAM-tier limits exist (`gpu_config`) but CPU-offload + RAM let us
   run long (8-min tracks confirmed). Quality is trained best ≤~240s, so very long tracks can drift at

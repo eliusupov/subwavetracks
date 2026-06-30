@@ -79,10 +79,10 @@ lm_cfg_scale: 3.0       # the EFFECTIVE turbo CFG (5Hz-LM CFG), read by ace15.ma
 
 # Length randomized each run, split by kind (instrumental leans longer; sung-vocal shorter so the
 # vocal line stays coherent). Bounds snapped to clean 16-bar phrase boundaries at 174 BPM.
-length_range_sec: [240, 420]            # 4:00-7:00 — from real DnB tracks (DnB Essentials Vol.2,
-                                        # n=97: p10 4:37 / median 6:16 / p90 8:21); floor pulled under
-                                        # p10 for variety, top kept saner than p90 for AI coherence.
-vocal_length_range_sec: [210, 360]      # 3:30-6:00 — a verse/chorus vocal song, a touch shorter than instr.
+length_range_sec: [195, 300]            # 3:15-5:00 — STREAMING/release length (not the 6-min club edits
+                                        # in DnB Essentials). Chosic Spotify data: electronic streaming
+                                        # tracks cluster 3:30-5:00; this is the listenable channel length.
+vocal_length_range_sec: [180, 270]      # 3:00-4:30 — a verse/chorus vocal song, a touch shorter than instr.
 
 # Module D — background art (SDXL), liquid vibe
 visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm water, misty atmosphere, lo-fi aesthetic, cinematic, deep blues and purples, highly detailed"

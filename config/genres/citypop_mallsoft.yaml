@@ -45,9 +45,9 @@ instrumental_structures:
   - "[Intro]\n[Instrumental]\n[Outro]"        # a faint bookended wash
   - "[Intro]\n[Instrumental]\n[Instrumental]\n[Outro]"  # two long dilating washes
 
-# Mallsoft is ambient and cavernous — tracks drift and dilate. Lean LONG: real mallsoft runs 6+ min
-# (Cat System Corp "Palm Mall" title track is 22 min); 6-9 min is a sane middle for a mix track.
-length_range_sec: [360, 540]
+# Mallsoft is ambient/cavernous — genuinely long by design (Cat System Corp "Palm Mall" title = 22 min),
+# but trimmed to 4:00-6:30 for a listening channel (still the longest of our genres).
+length_range_sec: [240, 390]
 moods: ["Lonely", "Cavernous", "Nostalgic", "Liminal", "Hazy"]
 themes: ["Dead Mall", "Empty Atrium", "Food Court", "Closing Time", "Faded Memory"]
 # Shared City Pop brand tags + mallsoft's own (user 2026-06-29: whole volume reads as one City Pop release).
