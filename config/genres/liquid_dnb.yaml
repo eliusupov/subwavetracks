@@ -1,69 +1,28 @@
-# Genre profile — liquid drum & bass (smooth, soulful, atmospheric). North-star base.
+# Genre profile — liquid drum & bass (modern, bright, euphoric — Liquicity festival style).
 name: liquid_dnb
 display_name: "Liquid Drum & Bass"
 
 # --- The one prompt -----------------------------------------------------------
-# ONE self-contained caption drives the model (ACE-Step 1.5), plus the basic
-# generation SETTINGS below (bpm_range, lengths, lora, and the instrumental flag).
-# UPDATE 2026-06-29 (user): a melodic `ace_style` + `ace_style_pool` were RE-ADDED
-# to give DnB *vocal* takes variety (the single-prompt path fed ACE an identical caption
-# every run → same-y). `music_prompt` is RETAINED — it still drives the SA3 *instrumental*
-# takes verbatim (build_prompt) and documents the genre — but ACE's build_caption now takes
-# the LEGACY path: display_name + ace_style + ONE sampled flavor + vocal voice/mix. The two
-# forks keep their own single-prompt tuning via `ace_style: ""` (shields them from inheriting
-# this). The `vocal:` block now also carries `voice` — the soulful-female character that used
-# to live inside music_prompt, which the legacy path reads from `vocal.voice`.
-# `profiles.build_caption` uses `music_prompt` verbatim when a profile sets no
-# `ace_style`; for an instrumental take it appends "instrumental, no vocals" (the
-# `instrumental=` generation param is the real driver — this just reinforces it,
-# so the prompt's vocal line is dropped). For a vocal take the prompt's own vocal
-# description carries it.
+# ONE self-contained caption drives the model. `profiles.build_caption` uses this
+# `music_prompt` VERBATIM as the ACE caption (single-prompt path — no `ace_style`), and
+# `build_prompt` uses it for the SA3 instrumental takes. For an INSTRUMENTAL take
+# build_caption appends "instrumental, no vocals" so the prompt's vocal line is dropped
+# (the `instrumental=` param is the real driver; this reinforces it). For a VOCAL take the
+# prompt's own vocal description carries it — nothing extra is layered on. Per-take variety
+# comes from the agent-written lyrics + the sampled key (vocal.keyscale_pool) + bpm + effects,
+# NOT from rewriting the caption (an earlier `ace_style`/flavour-pool layer was removed
+# 2026-06-30 — each profile is now self-contained, like the pendulum fork).
 #
-# DO NOT put a BPM number in the prompt — tempo is a generation PARAM (ACE
-# tutorial: fix metadata in params, not in caption text; it conflicts otherwise).
+# DO NOT put a BPM number in the prompt — tempo is a generation PARAM (ACE tutorial: fix
+# metadata in params, not caption text; it conflicts otherwise).
 #
-# Research-grounded liquid-DnB signatures (edmprod.com / microgenremusic.com):
-# three pillars = pitched-up old-school breakbeats, smooth sub-bass, subdued melodic
-# sounds. Specific additions: canonical two-step rhythm, compositional bassline with
-# silky harmonic content (not a blank sub), driving synth arps, funky guitar licks,
-# chopped vocal samples woven as texture alongside the main vocal. Off-genre SOLO
-# leads (sax, strings, grand-piano) deliberately omitted — they pulled ACE off-genre.
-music_prompt: "melodic liquid drum and bass, smooth soulful and atmospheric, crisp two-step rolling breakbeats with intricate hi-hats, ghost snares, and warm vintage drum break texture, deep rolling sub-bass with silky warm harmonics and compositional low-end movement, lush extended chords on warm Rhodes and electric piano, guitar licks adding organic groove, expressive evolving lead melodies, spacious reverb-soaked pads and airy dreamy atmosphere, wide stereo depth, soulful emotive female vocals mixed up front, breathy and intimate, warm analog character, organic and musical, high fidelity"
+# SOUND = MODERN Liquicity/Maduk festival liquid: bright, euphoric, anthemic, emotional —
+# big soaring synth leads + piano, punchy hard-hitting breaks, weighty driving sub, lush
+# euphoric pads, a climactic uplifting drop, polished hi-fi. Deliberately NOT the classic
+# deep-rolling jazzy-Rhodes/soul-sample sound (that's a separate register, parked). Off-genre
+# solo leads (sax, strings, grand piano) stay omitted — they pulled ACE off-genre.
+music_prompt: "modern melodic liquid drum and bass in the bright euphoric Liquicity festival style, anthemic uplifting and emotional, crisp punchy two-step rolling breakbeats with tight hi-hats and snappy snares, deep weighty driving sub-bass with clean low-end punch, big soaring euphoric synth lead melodies layered with bright piano and warm plucks, lush shimmering reverb-washed pads and wide spacious atmosphere, chopped vocal textures woven through, building tension into a massive climactic uplifting drop, polished modern hi-fi production, a bright airy soaring female topline vocal mixed up front, clear light and breathy, heartfelt and emotive"
 
-# ACE vocal-caption levers (re-added 2026-06-29). build_caption legacy path = display_name +
-# this ace_style + ONE sampled flavor + vocal voice/mix. 2 POWERFUL liquid directions (user
-# 2026-06-30): MODERN/Maduk-festival vs CLASSIC-deep-rolling, both punched up. On-genre (Rhodes/keys
-# — NO solo sax/strings/grand piano, which pulled ACE off-genre). NOTE: build_prompt also samples
-# any *_pool, so these flavours layer onto the SA3 instrumental music_prompt too, not just ACE.
-ace_style: "rolling two-step liquid breakbeats, deep warm sub-bass, lush jazzy Rhodes chords, soulful smooth and atmospheric"
-ace_style_pool:
-  # Two directions (user 2026-06-30). Flavour 1 = MODERN power (Maduk / Liquicity festival style —
-  # anthemic, big uplifting euphoric melodic leads). Flavour 2 = CLASSIC (deep soulful rolling —
-  # jazz/soul sample textures, Rhodes, atmospheric pads, hard-hitting Amen-style breaks, SPARSE
-  # spacious arrangement; power comes from the BREAK + weighty sub, not density). Power kept INSIDE
-  # liquid — negative_prompt bans aggressive/neuro/harsh, so euphoric/driving, never hard/dark.
-  - "modern anthemic liquid drum and bass, festival style, big uplifting euphoric melodic lead, punchy hard-hitting breakbeats and a powerful weighty driving sub-bass, building to a massive emotional climactic drop, bright polished and energetic"
-  - "classic deep rolling liquid drum and bass, warm soulful late-night character, chopped jazz and soul sample textures, lush Rhodes chords and atmospheric reverb-soaked pads, hypnotic compositional bassline, crisp hard-hitting Amen-style breakbeats and a weighty driving sub, sparse and spacious arrangement with room to breathe, deep emotive and sophisticated"
-# Per-flavour key pools (user 2026-06-30), PARALLEL to ace_style_pool by index — the chosen flavour
-# and its key are sampled TOGETHER (profiles.pick_ace_style + ace_keyscale_for), so festive never
-# lands in a classic-only key and vice-versa. This SUPERSEDES the single F-minor pin below for
-# liquid_dnb (a volume now spans these minor keys, not one). Format = ACE canonical "<Note> minor".
-ace_keyscale_pools:
-  - ["A minor", "E minor", "F minor", "G minor", "C minor"]   # [0] modern / festive-powerful
-  - ["A minor", "E minor", "D minor", "F minor"]              # [1] classic-powerful
-# Per-flavour FEMALE vocal sound profiles (user 2026-06-30), PARALLEL to ace_style_pool by index —
-# the singer follows the flavour (modern→airy topline, classic→soul-diva), sampled with the flavour
-# (profiles.ace_voice_for). List-of-lists so a flavour can hold >1 voice later (one each for now).
-# Described by SOUND only (no artist names). Both are real liquid-DnB female archetypes.
-ace_voice_pools:
-  - ["bright airy female vocal, clear light and breathy, heartfelt and soaring, a delicate emotive modern topline"]                          # [0] modern → airy topline
-  - ["rich soulful jazz-inflected female vocal, warm and emotive with a swooping gospel-tinged depth, intimate yet powerful, classic and timeless"]  # [1] classic → soul-diva
-# Per-flavour BPM (user 2026-06-30), PARALLEL to ace_style_pool by index, sampled with the flavour
-# (profiles.ace_bpm_for). Modern stays on the canonical 174; classic liquid can run a touch slower /
-# headsier (165-170). Falls back to bpm_range below when no flavour is picked.
-ace_bpm_pools:
-  - [174]                                # [0] modern — canonical 174
-  - [165, 166, 167, 168, 169, 170]       # [1] classic — slightly slower, headsier
 # Base quality-control tags inherited by all child profiles via negative_add.
 negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt cutoff, incomplete arrangement, silence, dead air, stuck loop, repetitive glitch, off-beat, sloppy timing, bad rhythm, out of tune, pitch drift, atonal, clipping, distortion, audio artifacts, static, noise floor, muddy mix, poor separation, over-compressed, pumping, thin mix, unbalanced, low fidelity, low quality, amateur recording, harsh, piercing, thin weak bass, boomy, cluttered, autotuned, robotic vocals, sterile, lifeless, cheesy, aggressive, neurofunk"
 
@@ -71,43 +30,29 @@ negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt
 # overrides this to its LoRA's 136-184 range.
 bpm_range: [174, 174]
 
-# `keyscale` = FALLBACK key only. The per-flavour `ace_keyscale_pools` above now drive the key for
-# liquid_dnb (the flavour and its key are picked together), so this F-minor pin is used only when no
-# flavour is sampled (single-prompt path / a fork without pools). Kept so the meta stays set and
-# vocals don't drift atonal. Format = ACE canonical "<Note> minor" (acestep/constants.py
-# VALID_KEYSCALES). Originally a hard F-minor pin (user 2026-06-25) for single-key mixability;
-# superseded by per-flavour key variety (user 2026-06-30).
 vocal:
+  # `keyscale_pool` (sampled per track) gives the volume key variety on the single-prompt path;
+  # `keyscale` is the fallback when a caller has no rng. Modern liquid sits in bright-ish minors.
+  # Format = ACE canonical "<Note> minor" (acestep/constants.py VALID_KEYSCALES).
+  keyscale_pool: ["A minor", "E minor", "F minor", "G minor", "C minor"]
   keyscale: "F minor"
-  # `voice` = FALLBACK singer (used when no flavour is picked — single-prompt path / forks — and by
-  # lyrics_llm for the female perspective). The per-flavour singer lives in `ace_voice_pools` above.
-  voice: "soulful emotive female vocal, breathy and intimate, warm and smooth"
-  # lyric_style = MODERN register (user 2026-06-30) — since classic is PARKED, every track is modern,
-  # so lyrics default to the modern "lift" (anthemic/euphoric/singalong). Overrides the code
-  # DEFAULT_LYRIC_STYLE (which is the classic/intimate register). To restore classic: remove this
-  # line (falls back to DEFAULT_LYRIC_STYLE). Full distinction: lyrics/genres/liquid_dnb.md §2.5.
+  # voice = the singer character. The single-prompt caption carries the vocal via music_prompt
+  # above; this is kept as the documented fallback descriptor.
+  voice: "bright airy soaring female topline vocal, clear light and breathy, heartfelt and emotive"
+  # lyric_style = MODERN register: the lift — anthemic, euphoric, crowd-singalong (Liquicity).
+  # Full distinction: lyrics/genres/liquid_dnb.md §2.5. The driving agent writes the lyrics.
   lyric_style: "Modern festival liquid drum and bass: the same intimate love/longing world, but pointed UP and OUT — anthemic, euphoric, hopeful and cathartic (euphoria with a tear in it). The female vocal is a clear, soaring topline; build a fuller, plainer HOOK made to be sung back by a crowd — open, vowel-forward, the emotional release landing on the drop. Still ONE real, relatable moment, plain and true, a little vulnerable under the uplift — lifted, never whispered. Keep it coherent and grounded in one concrete detail."
 
 # Per-genre style LoRA (ace15.py loads the FIRST profile's adapter; forks inherit this).
-# Resolved by profiles.lora_for -> ace15. A new genre points this at its OWN trained adapter.
-# MODERN DnB settings (user 2026-06-30): DnB LoRA v2 @ scale 0.5, lm_temperature 0.3, lm_cfg_scale 2.5.
-# (Classic DnB is PARKED — ace_flavour_lock below — because it needs its OWN LoRA to be great; these
-# profile-level settings are tuned for MODERN, the only active flavour for now. v1 path kept in a
-# comment for the rollback.)
+# MODERN DnB (user 2026-06-30): DnB LoRA v2 @ scale 0.5, lm_temperature 0.3, lm_cfg_scale 2.7.
 lora:
   path: 'D:\ai-music\lora\liquid_dnb_v2\final'   # v2 (800ep); v1 = D:\ai-music\lora\liquid_dnb\final
   scale: 0.5     # modern DnB (user 2026-06-30)
-lm_temperature: 0.3     # modern DnB (user 2026-06-30); read by ace15.main(), precedence below base/lora default
-lm_cfg_scale: 2.5       # modern DnB (user 2026-06-30); the EFFECTIVE turbo CFG (5Hz-LM CFG), read by ace15.main()
-# PARK classic, run MODERN only (user 2026-06-30): lock the sampled flavour to index 0 (= modern) so
-# classic [1] is never picked. Nothing is deleted — all the classic pools (style/key/voice/bpm) stay,
-# and removing this line re-enables random modern↔classic. Classic returns with its own LoRA later.
-ace_flavour_lock: 0
+lm_temperature: 0.3     # read by ace15.main(); precedence below base/lora default
+lm_cfg_scale: 2.7       # the EFFECTIVE turbo CFG (5Hz-LM CFG), read by ace15.main() (user 2026-06-30)
 
 # Length randomized each run, split by kind (instrumental leans longer; sung-vocal shorter so the
-# vocal line stays coherent). Bounds snapped to clean 16-bar phrase boundaries at the canonical
-# 174 BPM (user 2026-06-22): instrumental 112 bars (2:34) -> 176 bars (4:02); vocal 80 bars (1:50)
-# -> 160 bars (3:41). Long-arc lyric threshold sits at 112 bars (2:34) = LONG_STRUCTURE_MIN_SEC.
+# vocal line stays coherent). Bounds snapped to clean 16-bar phrase boundaries at 174 BPM.
 length_range_sec: [154, 243]
 vocal_length_range_sec: [110, 221]
 
@@ -116,8 +61,5 @@ visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm
 visual_negative_prompt: "text, watermark, people, blurry, low quality, harsh"
 
 # Module D — metadata
-# Canonical title format: char name -> genre -> vol (no mood/theme placeholder).
 title_template: "Mira Mix | Liquid Drum & Bass | Vol {{ volume }}"
-# Curated hashtags for the YouTube description (metadata.py); forks inherit these unless they
-# override. metadata.py falls back to auto-slugged display_name for any profile that doesn't set this.
 hashtags: ["liquiddnb", "drumandbass", "dnb", "liquidfunk", "melodicdnb", "atmosphericmusic", "chilldnb", "nightdrive"]

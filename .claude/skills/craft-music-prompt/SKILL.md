@@ -26,27 +26,43 @@ fixed prompt usually makes a profile *worse* (every track rolls the same way).
 
 ## How a profile actually becomes a prompt (`profiles.py`)
 
-Two engines, two assembly paths — they do NOT read the same fields:
+Two engines, two assembly paths — they do NOT read the same fields. And ACE has TWO
+wirings, chosen by whether the profile sets `ace_style`:
+
+- **Single-prompt (the norm now — no `ace_style`):** `build_caption` uses
+  `music_prompt` **VERBATIM** as the caption (+ `instrumental, no vocals` for an
+  instrumental take). Editing `music_prompt` IS how you steer ACE. This is what
+  `liquid_dnb`, the pendulum fork, and the other genres use. A self-contained
+  `music_prompt` per profile — no shared base layer (the old `ace_style`/flavour-pool
+  system was removed 2026-06-30).
+- **Legacy (`ace_style` set):** the deliberately SHORT caption =
+  `display_name` + `ace_style` + (optional sampled `ace_style_pool` flavour) + the
+  appended `vocal.voice`. Here `music_prompt` is IGNORED by ACE. Kept for any profile
+  that still wants the curated-short caption, but it is no longer the default shape.
 
 | field | SA3 `build_prompt` (instrumental) | ACE `build_caption` (vocal) |
 |---|---|---|
-| `music_prompt` | **core of the prompt** | **IGNORED** |
+| `music_prompt` | **core of the prompt** | **the caption** (single-prompt) / IGNORED (legacy) |
 | `bpm_range` | sampled → "`N bpm`" | sampled → "`N bpm`" |
 | every `*_pool` (except effects) | one sampled per run | **only `bass_pool`** is used |
 | `prompt_variations` | 2 sampled per run | **IGNORED** |
 | `effects_pool` | ~1 in 3 runs, 1–2 picked | same |
-| `display_name` | — | **the genre anchor** of the caption |
-| `vocal.voice` | ignored | appended (or `DEFAULT_VOICE`) |
+| `display_name` | — | genre anchor (legacy path only) |
+| `vocal.voice` | ignored | appended (legacy path) / carried by `music_prompt` (single-prompt) |
+| `vocal.keyscale_pool` | — | sampled per run → the pinned key (single-prompt variety) |
 | `negative_prompt` | used by SA3 | not part of the caption |
 
 
 Consequences you must respect:
 - **To improve the SA3 sound:** edit `music_prompt`, the `*_pool` lists, and
   `prompt_variations`. This is where "elaborate, layered, specific" pays off.
-- **To improve the ACE vocal sound:** editing `music_prompt` does **nothing**. Your
-  levers are `display_name`, `vocal.voice`, `bass_pool`, `effects_pool`. `build_caption`
-  is short *on purpose* — the full SA3 prompt dragged in off-genre instruments (sax,
-  grand piano, strings from `lead_pool`). Do not "fix" it by feeding it more.
+- **To improve the ACE vocal sound (single-prompt profiles):** edit `music_prompt`
+  directly — it IS the caption. Keep it curated and on-genre (do NOT pull in random
+  SA3 `lead_pool` instruments like sax/grand piano/strings — those pull ACE off-genre).
+  Per-track variety comes from the agent-written lyrics + sampled `vocal.keyscale_pool`
+  + bpm + effects, NOT from rewriting the caption per run.
+- **(Legacy `ace_style` profiles only):** editing `music_prompt` does nothing for ACE;
+  the levers are `display_name`, `ace_style`(`_pool`), `vocal.voice`, `bass_pool`.
 - A fork inherits everything; it states only its **delta**. `prompt_add` is appended to
   the parent `music_prompt`; any other key (e.g. its own `prompt_variations`,
   `length_range_sec`) overrides. Keep forks tiny — that's what keeps them unique
@@ -74,8 +90,8 @@ rather than writing prose:
    wrong last time" into exclusions (`harsh, muddy, thin weak bass, clipping`).
 6. **Vocals: match the genre's role for voice, and keep it sparse for DnB.** Liquid DnB
    uses voice as *texture/hook*, not narrative — so `vocal.voice` describes timbre and
-   register, and lyrics (auto-written by the LLM, or pinned via `vocal.lyrics`) stay
-   minimal: one repeated hook + wordless ad-libs, not dense verses. **Register matters
+   register, and lyrics (agent-written via `--lyrics-file`, or pinned via `vocal.lyrics`)
+   stay minimal: one repeated hook + wordless ad-libs, not dense verses. **Register matters
    for ACE:** a warm, LOW descriptor; breathy/airy/high pushes ACE shrill and
    over-autotuned (see the ACE SFT vocal fix). Pin `vocal.keyscale` to a low minor.
    Set `vocal.instrumental: true` for a no-vocal profile (the caption then says

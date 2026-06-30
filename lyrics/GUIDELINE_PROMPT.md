@@ -124,6 +124,18 @@ seaside highway, faded VHS/cassette memory, corporate calm.
 
 ---
 
+## Genre lyric style is DERIVED FROM THE PROFILE
+
+Every genre owns its lyric style in its **profile**: `config/genres/<profile>.yaml` →
+`vocal.lyric_style` (+ `vocal.voice`). That field IS the genre's lyric directive — the
+write-lyrics skill **resolves the genre, reads that profile field, and writes to it** (the deep
+craft lives in `lyrics/genres/<genre>.md`). So Pendulum's defiant belted-male-LEAD stance is NOT
+hand-maintained here — it's in `liquid_dnb_male_pendulum.yaml` `vocal.lyric_style`; the skill derives
+from it on genre detection. Same for any genre. (City Pop keeps a spelled-out override above only
+because it *structurally inverts* the base craft beyond what one `lyric_style` line carries.)
+
+---
+
 ## USER PROMPT (template)
 
 The user message carries the **TRACK BRIEF** (derived per `TRACK_TO_BRIEF.md`) in place of the old

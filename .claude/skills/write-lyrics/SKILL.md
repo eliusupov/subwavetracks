@@ -53,8 +53,13 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
 
 ## Genre dispatch
 
-**Each genre flavors the lyrics slightly differently.** Resolve the genre in step 1, then apply the
-matching `lyrics/genres/<genre>.md` on top of `LYRIC_CRAFT.md`. The current genres:
+**Each genre owns its lyric style in its PROFILE; this skill DERIVES from it.** Resolve the genre in
+step 1 (detect from the profile/filenames, or ask). Then **read that genre's
+`config/genres/<profile>.yaml` → `vocal.lyric_style` (+ `vocal.voice`) and write to it** — that field
+IS the genre's lyric directive (delivery, stance, subject world, key bans). Apply it on top of
+`LYRIC_CRAFT.md`, with the matching `lyrics/genres/<genre>.md` as the deep craft (structure, phrasing,
+section feel, full ban list). If a profile sets no `vocal.lyric_style`, fall back to the genre `.md` /
+the under-file default. The current genres:
 
 | Genre (ask as) | File | Lyric flavor |
 |---|---|---|
@@ -65,9 +70,12 @@ matching `lyrics/genres/<genre>.md` on top of `LYRIC_CRAFT.md`. The current genr
 
 If the genre isn't one of these (or can't be resolved), **default to `liquid_dnb.md`** — the normal
 flow. A NEW genre adds its own file (same shape: sound + vocal role, themes, phrasing-vs-tempo, section
-feel, banned clichés, references) — mirroring how the music side adds a genre profile. Each genre file
-is distilled into that profile's **`vocal.lyric_style`** (+ `voice`) — the runtime injection point read
-by `lyrics_llm.generate_lyrics_variants` (`liquid_dnb` sets none → falls back to the code default).
+feel, banned clichés, references) — mirroring how the music side adds a genre profile — AND distills the
+directive into its profile's **`vocal.lyric_style`** (+ `voice`). **That profile field is the single
+source this skill derives from on genre detection** (read by the driving agent now — the local lyric
+LLM was removed). Every active genre sets it: `liquid_dnb` = the MODERN register,
+`liquid_dnb_male_pendulum` = the defiant belted-male-LEAD register, etc. A profile that sets none falls
+back to its genre `.md`.
 
 ## Authoring / tuning the prompt
 
