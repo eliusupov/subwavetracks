@@ -35,54 +35,43 @@ vocal:
   # `keyscale_pool` (sampled per track) gives the volume key variety on the single-prompt path;
   # `keyscale` is the fallback when a caller has no rng. Modern liquid sits in bright-ish minors.
   # Format = ACE canonical "<Note> minor" (acestep/constants.py VALID_KEYSCALES).
-  keyscale_pool: ["A minor", "E minor", "F minor", "G minor", "C minor"]
+  keyscale_pool: ["E minor", "F minor", "G minor"]
   keyscale: "F minor"
   # voice = the singer character. `music_prompt` above is now production-only; the singer is
   # appended at caption time. `voice_pool` (sampled per VOCAL take by build_caption) gives the
-  # volume two real, contrasting female deliveries chosen at random — modern airy topline vs the
-  # classic Hospital-Records liquid-funk soul diva (researched, not invented; see the
+  # volume two real, contrasting female deliveries chosen at random — airy festival topline vs a
+  # grittier modern festival-powerhouse delivery (researched, not invented; see the
   # research-vocal-profile skill). `voice` is the single no-rng fallback + the lyrics_llm reference.
-  voice: "a bright airy soaring female topline vocal mixed up front, clear light and breathy, heartfelt and emotive"
+  voice: "a bright airy soaring female topline vocal, clear light and breathy, heartfelt and emotive"
   voice_pool:
     # Modern Liquicity/Maduk festival topline (the original baked voice). Archetype = the bright
     # airy festival-liquid singers: Amanda Collis (Maduk - "Fire Away"), Amy J Pryce (Fred V &
     # Grafix - "Oxygen"), Lottie Jones (Fred V & Grafix - "Rain is Falling"). NOTE: this descriptor
     # predates the research and was hand-written; the names retro-fit the archetype it targets.
-    - "a bright airy soaring female topline vocal mixed up front, clear light and breathy, heartfelt and emotive"
-    # Classic liquid-funk soul (Hospital Records lineage) - based on Jenna G (Netsky "Moving With
-    # You", London Elektricity), Liane Carroll & Emer Dineen. Warm + low (also safer for ACE than
-    # airy/high), soulful R&B/jazz runs, intimate close-mic.
-    - "a warm soulful female vocal mixed up front in the classic liquid-funk tradition, rich and intimate with jazzy R&B-inflected runs, close-mic'd, dynamic and emotive"
+    - "a bright airy soaring female topline vocal, clear light and breathy, heartfelt and emotive"
+    # Modern festival-powerhouse delivery (2026-06-30, replaces the classic Hospital-soul entry) -
+    # based on Emily Makis, the current "voice of the new generation of drum & bass" (Liquicity/
+    # Beats for Love 2026 main-stage PA, collabs w/ Maduk-adjacent acts), and Diandra Faye (Maduk -
+    # "Leave A Light On"). Described as ethereal but gritty-and-sweet, balancing gentleness with
+    # raw club energy - dynamic, vigorous, full-chested. Distinct from the airy topline above and
+    # warmer/lower (ACE-safer) than pure breathy-high.
+    - "a powerful gritty-sweet modern female vocal, dynamic and vigorous with full-chested club energy, festival-anthem-ready, balancing raw power with melodic warmth"
   # lyric_style = MODERN register: the lift — anthemic, euphoric, crowd-singalong (Liquicity).
   # Full distinction: lyrics/genres/liquid_dnb.md §2.5. The driving agent writes the lyrics.
   lyric_style: "Modern festival liquid drum and bass: the same intimate love/longing world, but pointed UP and OUT — anthemic, euphoric, hopeful and cathartic (euphoria with a tear in it). The female vocal is a clear, soaring topline; build a fuller, plainer HOOK made to be sung back by a crowd — open, vowel-forward, the emotional release landing on the drop. Still ONE real, relatable moment, plain and true, a little vulnerable under the uplift — lifted, never whispered. Keep it coherent and grounded in one concrete detail."
-
-# INSTRUMENTAL arrangement pool (sampled per instrumental take by profiles.pick_instrumental_structure,
-# fed to ACE as the lyrics field; instrumental=True keeps it vocal-free). Varies WHERE the build/drop/
-# breakdown land so instrumental takes don't all share one energy arc (verified ACE responds to the
-# tags). A bare "[Instrumental]" member = let ACE arrange (never regress). Forks inherit unless they
-# override (pendulum does). DnB = smooth rolling, euphoric build→drop.
-instrumental_structures:
-  - "[Intro]\n[Drop]\n[Breakdown]\n[Drop]\n[Outro]"            # classic two-drop
-  - "[Intro]\n[Build]\n[Drop]\n[Outro]"                        # long roller, one sustained peak
-  - "[Intro]\n[Breakdown]\n[Build]\n[Drop]\n[Breakdown]\n[Outro]"  # liquid breakdown-led, emotive
-  - "[Intro]\n[Build]\n[Drop]\n[Breakdown]\n[Build]\n[Drop]\n[Outro]"  # double-build, two peaks
-  - "[Instrumental]"                                           # let ACE arrange
 
 # Per-genre style LoRA (ace15.py loads the FIRST profile's adapter; forks inherit this).
 # MODERN DnB (user 2026-06-30): DnB LoRA v2 @ scale 0.5, lm_temperature 0.3, lm_cfg_scale 3.0.
 lora:
   path: 'D:\ai-music\lora\liquid_dnb_v2\final'   # v2 (800ep); v1 = D:\ai-music\lora\liquid_dnb\final
-  scale: 0.5     # modern DnB (user 2026-06-30)
+  scale: 0.7     # modern DnB (user 2026-07-01, was 0.5)
 lm_temperature: 0.3     # read by ace15.main(); precedence below base/lora default
 lm_cfg_scale: 3.0       # the EFFECTIVE turbo CFG (5Hz-LM CFG), read by ace15.main() (user 2026-06-30)
 
-# Length randomized each run, split by kind (instrumental leans longer; sung-vocal shorter so the
-# vocal line stays coherent). Bounds snapped to clean 16-bar phrase boundaries at 174 BPM.
-length_range_sec: [195, 300]            # 3:15-5:00 — STREAMING/release length (not the 6-min club edits
-                                        # in DnB Essentials). Chosic Spotify data: electronic streaming
-                                        # tracks cluster 3:30-5:00; this is the listenable channel length.
-vocal_length_range_sec: [180, 270]      # 3:00-4:30 — a verse/chorus vocal song, a touch shorter than instr.
+# Length cap (see CLAUDE.md "Song-length cap"): vocals 3:15 max (coherence), INSTRUMENTALS 4:45 max
+# (user 2026-06-30, raised to 4:45). Split by kind. Duration: instr = random-lean-long, vocal = lyric count.
+length_range_sec: [150, 285]            # 2:30-4:45 — DnB instrumental
+vocal_length_range_sec: [135, 195]      # 2:15-3:15 — vocal song, kept under the cap so the vocal stays coherent
 
 # Module D — background art (SDXL), liquid vibe
 visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm water, misty atmosphere, lo-fi aesthetic, cinematic, deep blues and purples, highly detailed"

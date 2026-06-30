@@ -38,8 +38,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
 from music_channel import session
 from music_channel.profiles import (
-    ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, is_instrumental, load_genre,
-    lora_for, pick_ace_style, pick_bpm, pick_instrumental_structure, vocal_keyscale,
+    ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, duration_for, is_instrumental,
+    load_genre, lora_for, pick_ace_style, pick_bpm, vocal_keyscale,
 )
 
 # Turbo is the PROVEN-WORKING render (~34s/track, comprehensible music). Switching to 2B SFT
@@ -208,16 +208,6 @@ def _select_lyrics(lyrics) -> str:
     return lyrics
 
 
-def _pick_duration(genre: dict, rng: random.Random) -> float:
-    """-1.0 (model-inferred) unless --bound-length, then a length sampled within the profile's
-    length_range_sec so every track lands inside the set [min,max] (varies per call → seedless)."""
-    if BOUND_LENGTH:
-        lr = genre.get("length_range_sec")
-        if lr:
-            return round(rng.uniform(float(lr[0]), float(lr[1])), 1)
-    return -1.0
-
-
 def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None = None, *,
                  caption_override: str | None = None, cover: str | None = None,
                  cover_noise: float = 0.2, cover_strength: float = 0.7,
@@ -275,14 +265,10 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
         # Key PAIRED to the flavour picked above (ace_keyscale_pools[flavour_idx]); falls back to
         # the pinned/pool key when the flavour has no paired pool.
         keyscale = ace_keyscale_for(genre, flavour_idx, rng) or vocal_keyscale(genre, rng)
-        dur = _pick_duration(genre, rng)
-        # Instrumental arrangement: replace the bare "[Instrumental]" token with a per-track skeleton
-        # from the genre's pool (the instrumental twin of the vocal structure pool) so the build/drop/
-        # breakdown arc varies track-to-track instead of every take landing the same shape. Picked
-        # AFTER the keyscale/dur draws so their rng order (hence values) is unchanged. instrumental=True
-        # below still forces no vocals regardless of these tags.
-        if inst:
-            lyrics = pick_instrumental_structure(genre, rng)
+        # No structure pool: instrumental takes render the bare "[Instrumental]" token and ACE
+        # self-arranges. Duration — instrumental = random leaning long; vocal = counted from the
+        # agent's lyrics. --no-bound-length forces -1.0 (model-inferred). See profiles.duration_for.
+        dur = duration_for(genre, lyrics, inst, rng) if BOUND_LENGTH else -1.0
         print(f"[ace15][seed {seed}] dur={'auto' if dur < 0 else f'{dur:.0f}s'} {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(

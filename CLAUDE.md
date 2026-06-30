@@ -143,6 +143,18 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
 
 ## Hard rules
 
+- **Song-length cap.** ACE turbo can't hold a coherent song much past ~4 min. **Instrumentals cap at
+  4:45 (285 s)** (user 2026-06-30, raised from 4:15); **vocals stay shorter (≤3:15, 195 s — every
+  profile's `vocal_length_range_sec` converges on [135, 195]) for vocal coherence.** Per-profile
+  ranges live in `config/genres/*.yaml` (`length_range_sec` /
+  `vocal_length_range_sec`), enforced with `ace15.py --bound-length`. **Duration — NO structure pools
+  (removed 2026-06-30):** instrumental takes get a **random length that leans long**
+  (`profiles.duration_for`, triangular biased to the max) and render the bare `[Instrumental]` token so
+  ACE self-arranges; **vocal length is COUNTED from the agent's lyrics** (~7 s/sung line + ~18 s/empty
+  `[Intro]`/`[Instrumental]`/`[Outro]` section, clamped to range). When writing vocal lyrics the agent
+  is **handed a target duration** so the count lands in range — see the **`write-lyrics`** skill.
+  (Retires the earlier structure-driven duration + the "240 s is a myth" experiment.) See
+  [[duration-from-structure]].
 - **Pre-video mastering is MANDATORY** before compiling ANY video — master every tracklist track in
   place. `src/music_channel/master_tracklist.py` (`.venv`), wired into `--mode assemble`. Fixes the
   ACE/SA3 harsh-highs resonance, applies tone, levels to −12 LUFS. **Mastering is polish, not

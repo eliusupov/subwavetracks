@@ -16,6 +16,21 @@ ace_style_pool:
   - "slow fountain-water ambience under drowned synth pads, narcotic and beatless, drifting"
   - "a lonely saxophone drifting through a dead shopping mall, washed-out and faint, melancholy"
   - "PA-system muzak heard from three floors away, muffled lowpass haze, vast and empty"
+# Override citypop's singer pool with mallsoft's OWN diegetic voices (inherited pool would be the
+# city-pop chanteuse — wrong register). Flat 2-voice pool shared across flavours via &mallvoices:
+# a vocal take alternates between the ghostly mall-PA announcement and a chopped muzak vocal sample.
+ace_voice_pools:
+- &mallvoices
+  # [0] existing ghostly mall-PA announcement (= vocal.voice fallback below)
+  - "a ghostly distant mall-PA announcement voice, muffled and far-off, slowed and hyper-reverbed, swallowed by cavernous empty-atrium echo, eerie and serene, barely a melody"
+  # [1] chopped muzak vocal sample — 猫シ Corp "Palm Mall" mallsoft tradition: a short slowed/pitched-
+  # down sung lounge phrase looped hypnotically, drowned in cavernous reverb, half-remembered
+  - "a chopped, slowed, pitched-down muzak vocal-sample, a short sung lounge phrase looped hypnotically in the classic Palm Mall mallsoft tradition, drowned in cavernous empty-atrium reverb, hazy and half-remembered"
+- *mallvoices
+- *mallvoices
+- *mallvoices
+- *mallvoices
+- *mallvoices
 # Mallsoft's voice is DIEGETIC: a ghostly mall-PA announcement, not a singer. Half-buried in
 # cavernous reverb, muffled and far-off. Only sings with ALLOW_VOCALS=1; instrumental otherwise.
 vocal:
@@ -38,16 +53,11 @@ prompt_variations:
   - "escalator hum and faint footstep ambience under the pads"
   - "a slow fountain-water field recording beneath the muzak"
   - "everything drenched in cavernous plate reverb, half-remembered"
-# INSTRUMENTAL arrangement pool — overrides the citypop pop-form pool. Mallsoft is a formless
-# ambient WASH, not a song: minimal sections, the muzak drifts and dilates (no verse/chorus, no drop).
-instrumental_structures:
-  - "[Instrumental]"                          # formless drift (let ACE arrange) — the mallsoft default
-  - "[Intro]\n[Instrumental]\n[Outro]"        # a faint bookended wash
-  - "[Intro]\n[Instrumental]\n[Instrumental]\n[Outro]"  # two long dilating washes
-
-# Mallsoft is ambient/cavernous — genuinely long by design (Cat System Corp "Palm Mall" title = 22 min),
-# but trimmed to 4:00-6:30 for a listening channel (still the longest of our genres).
-length_range_sec: [240, 390]
+# Mallsoft is ambient/cavernous — genuinely long by design (Cat System Corp "Palm Mall" = 22 min),
+# but the model's cap overrides that (see CLAUDE.md "Song-length cap"). Instrumental duration is a
+# random length leaning long (no structure pool), so it sits near the 4:45 top. Most formless genre.
+length_range_sec: [135, 285]            # 2:15-4:45 — "other" instrumental (mallsoft sits near the top)
+vocal_length_range_sec: [135, 195]      # 2:15-3:15 — diegetic mall-PA take, kept under the cap
 moods: ["Lonely", "Cavernous", "Nostalgic", "Liminal", "Hazy"]
 themes: ["Dead Mall", "Empty Atrium", "Food Court", "Closing Time", "Faded Memory"]
 # Shared City Pop brand tags + mallsoft's own (user 2026-06-29: whole volume reads as one City Pop release).

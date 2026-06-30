@@ -35,6 +35,7 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 - [ACE caption anti-sameness pools](ace-caption-anti-sameness-pools.md) — ACE caption is identical every run unless you add ace_style_pool + bpm_pool + keyscale_pool (anti same-y)
 - [Track-driven lyrics + metadata](track-driven-lyrics-and-metadata.md) — lyrics from a CRAFT guideline + lyrics/ knowledge base (mood/theme driver removed); YT description inferred from song titles
 - [Lyrics diversity](lyrics-diversity.md) — fixed same-y song-to-song lyrics (LLM mode collapse): diversity directive (brainstorm-5 + skip-the-obvious tail) + cross-song avoid-list of sibling hooks; LYRIC_CRAFT.md §14
+- [Duration from structure](duration-from-structure.md) — NO structure pools (removed); instrumental duration = random leaning long, vocal = counted from the agent's lyrics; cap 4:15 instr / 3:45 vocal
 - [Vocal track names from lyrics](vocal-track-names-from-lyrics.md) — vocal tracks named after their own hook; generate_lyrics_variants emits 4 title candidates per call
 - [Remix / inspiration mode](remix-inspiration-mode.md) — make tracks from an input song via ACE "inspiration" (analyze→original), NOT cover (copyright-unsafe)
 - [Multi-source volume workflow](multi-source-volume-workflow.md) — N-track volume, each inspired by a different source: remix --input xN → build_combined_report → run_full_flow --reuse-report
@@ -44,6 +45,7 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 ## Genres & LoRAs
 - [Genre initiator](genre-initiator.md) — add a NEW genre (profile + own LoRA) via new-genre skill/agent; RESEARCH first; 2-3 forks; first = vaporwave (trained)
 - [Liquid-DnB LoRA](liquid-dnb-lora.md) — v2 (800ep) WIRED as the modern-DnB default @ scale 0.5 (temp 0.3, lm_cfg 2.5); v1 kept as rollback
+- [Music-LoRA genre-aware cut](music-lora-genre-aware-cut.md) — peak-centered build->drop->breakdown window per song (build_dataset.py --audio-dir); NEVER energy-max-sum; genre decides approach; see train-music-lora skill
 - [Pendulum LoRA](pendulum-lora.md) — COMPLETE (epoch 400); profile single-prompt; default LoRA scale 0.5
 - [Progressive techno genre done](progressive-techno-genre-staged.md) — prog_techno DONE: 3 profiles + dataset + LoRA (ep200 = final, wired @ scale 0.5); genre is live
 - [City Pop volume flow locked](citypop-volume-flow-locked.md) — genre = City Pop (citypop + mallsoft; base vaporwave DROPPED); LoRA 0.3, temp 0.4; cover = girl image only; addon docs/genres/citypop.md

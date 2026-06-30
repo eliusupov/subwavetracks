@@ -106,11 +106,11 @@ rather than writing prose:
       pools and variations carry that).
 - [ ] `vocal.voice` is warm/low if female; `vocal.keyscale` pinned; sparse-lyric intent.
 - [ ] `negative_prompt` lists the genre's real failure modes.
-- [ ] `bpm_range`, `length_range_sec` (set to the genre's REAL track length — DnB 4-6 min, techno
-      6-8, citypop 3:20-4:50, mallsoft 5:30-8; ACE hard cap 600s), `display_name`, `moods`/`themes`,
-      `visual_prompt` set (forks inherit these unless they need to differ).
-- [ ] **`instrumental_structures`** pool present (4-6 genre-true ACE-tag arrangement skeletons + a
-      bare `[Instrumental]`) — varies the instrumental energy arc; see the **new-genre** skill §2 item 4.
+- [ ] `bpm_range`, `length_range_sec`/`vocal_length_range_sec` (CAP: instrumentals 4:45, vocals ≤3:45 —
+      ACE can't hold a coherent song past ~4 min), `display_name`, `moods`/`themes`, `visual_prompt`
+      set (forks inherit these unless they need to differ).
+- [ ] **No structure pools** (removed 2026-06-30) — instrumental takes render the bare `[Instrumental]`
+      token and ACE self-arranges; duration = random-lean-long (instr) / lyric-count (vocal).
 - [ ] It loads: `load_genre("<name>")` resolves; preview both compiled prompts before
       a full run (cheap sanity check):
       ```bash

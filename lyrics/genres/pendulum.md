@@ -88,45 +88,54 @@ The drums are fast and heavy, so the voice must still be **economical** — but 
 Use ACE's canonical tags (capitalized): `[Intro]`, `[Verse]`, `[Pre-Chorus]`, `[Chorus]`,
 `[Instrumental]`, `[Bridge]`, `[Outro]`.
 
-The full arc of a developed track:
+> **⏱ LENGTH BUDGET — size the lyric to 2:15–3:15, not album length.** A vocal track's duration is
+> now COUNTED from the lyrics you write (`profiles._estimate_vocal_seconds`): **~7 s per sung line
+> + ~18 s per empty `[Intro]`/`[Instrumental]`/`[Outro]` break**, clamped to
+> `vocal_length_range_sec` = **[135, 195] s**. With the two usual breaks (Intro + Instrumental)
+> that leaves room for only **~16–22 sung lines TOTAL across the whole song** (`(target − 36) ÷ 7`).
+> Real Pendulum album tracks run 4:40–7:30 with ~38 sung lines — **we cannot render that** (the
+> model caps coherence at ~3:15). So the album arc below is the *feel* condensed, not the length:
+> **two verse rounds, not three; one pre-chorus, not two; ≤2 chorus appearances; an Outro of ~2
+> lines.** If your line count exceeds ~22, the engine crams it and the take runs long/rushed — cut
+> to the rallying core. The forms in §4.5 are already drawn to this budget; follow them.
+
+The arc of a developed track (capped form):
 
 ```
-[Intro] → [Verse] → [Pre-Chorus] → [Chorus] → [Instrumental]
-        → [Verse] → [Pre-Chorus] → [Chorus]
-        → [Bridge] → [Chorus] → [Outro]
+[Intro] → [Verse] → [Pre-Chorus] → [Chorus] → [Instrumental] → [Verse] → [Chorus] → [Outro]
 ```
 
-Each section has a distinct job:
+Each section has a distinct job (line counts are the CAPPED budget, not album length):
 
 - **`[Intro]`** — the heavy bed alone; establishes tension before any voice. The first sung line
   is an *entrance*, not a start — it arrives charged.
 
-- **`[Verse]`** — 4 lines, ABCB rhyme, lower and near-spoken. *Show* one concrete moment of the
+- **`[Verse]`** — 3–4 lines, ABCB rhyme, lower and near-spoken. *Show* one concrete moment of the
   real fight (action + specific detail). New information in the second verse; don't repeat the
   first. Restraint here makes the hook land harder.
 
-- **`[Pre-Chorus]`** — 3–4 lines that tighten the screw. This is where the singer names what's
-  happening — the recognition, the rising pressure — before the hook explodes. Can repeat
-  identically both times. Ends on a line that makes the chorus feel inevitable.
+- **`[Pre-Chorus]`** — 2 lines that tighten the screw. This is where the singer names what's
+  happening — the recognition, the rising pressure — before the hook explodes. Ends on a line that
+  makes the chorus feel inevitable. **Use it once, not before every chorus** (budget).
 
-- **`[Chorus]`** — 4–5 lines built around the **hook** (the short, belted, vowel-forward anthem
-  line). The hook is not just one line repeated; it's the payoff of the whole build. The other
-  chorus lines set it up or echo it. The hook itself repeats at the bottom of the chorus and
-  again in the outro.
+- **`[Chorus]`** — 3–4 lines built around the **hook** (the short, belted, vowel-forward anthem
+  line). The hook is the payoff of the whole build; the other chorus lines set it up or echo it.
+  The hook repeats at the bottom of the chorus and once more in the outro — **two chorus
+  appearances is plenty** at this length; a third blows the budget.
 
 - **`[Instrumental]`** — the heavy drop; the bed does the talking. No voice here.
 
-- **`[Bridge]`** — a **turn**: a different angle on the same experience, shorter stripped-down
-  lines, sometimes lower and more exposed. It re-engages before the final chorus; it can be an
-  admission, a doubt, or the moment the defiance becomes fully earned. Never restate what the
-  verses already said.
+- **`[Bridge]`** — a **turn**: a different angle on the same experience, 2 stripped-down lines,
+  lower and more exposed. It re-engages before the final chorus — an admission, a doubt, or the
+  moment the defiance becomes fully earned. Never restate what the verses already said. **Optional
+  — only some forms have room for it** (budget).
 
-- **`[Outro]`** — the hook repeated, stripped, no build. Let it land three or four times and
-  ride out. The final note of the song.
+- **`[Outro]`** — the hook stripped, no build. Let it land ~2 lines and ride out. The final note
+  of the song.
 
 The arc to feel: **tension builds in the verse → the pre-chorus tightens it → the chorus
-explodes → the drop carries it → the bridge turns it → the chorus comes back harder → the hook
-echoes out.**
+explodes → the drop carries it → the chorus comes back → the hook echoes out** — condensed into
+~3 minutes, not stretched to album length.
 
 ### 4.5 Structure pool — vary the FORM, not just the words
 
@@ -136,25 +145,28 @@ one form per track and rotate across the batch** (`LYRIC_CRAFT.md` §14, lever 5
 brief lean it (a big build→drop wants the slow-burn; a relentless roller wants the single-stance).
 All keep the defiant belted lead and heavy instrumental bed.
 
+All forms are drawn to the §4 length budget (~16–22 sung lines, ≤8 sections, two breaks). Stay
+inside them — don't re-add a second pre-chorus or a third chorus.
+
 1. **Full rock anthem** *(the default — the §4 arc)* — `[Intro] / [Verse] / [Pre-Chorus] / [Chorus] /
-   [Instrumental] / [Verse] / [Pre-Chorus] / [Chorus] / [Bridge] / [Chorus] / [Outro]`.
+   [Instrumental] / [Verse] / [Chorus] / [Outro]`. Two verse rounds, one pre-chorus, the chorus twice.
 2. **Battle-cry first** — `[Intro] / [Chorus] / [Verse] / [Pre-Chorus] / [Chorus] / [Instrumental] /
-   [Bridge] / [Chorus] / [Outro]`. The rallying line is **declared up front**, then the verses earn it.
-3. **Stripped two-rounds** *(no bridge)* — `[Intro] / [Verse] / [Pre-Chorus] / [Chorus] /
-   [Instrumental] / [Verse] / [Pre-Chorus] / [Chorus] / [Outro]`. Tighter, relentless — one refusal
-   driven twice, no turn.
+   [Outro]`. The rallying line is **declared up front**, then the verse earns it.
+3. **Stripped two-rounds** *(no bridge)* — `[Intro] / [Verse] / [Chorus] / [Instrumental] / [Verse] /
+   [Pre-Chorus] / [Chorus] / [Outro]`. Tighter, relentless — one refusal driven twice, no turn.
 4. **Breakdown-turn** — `[Intro] / [Verse] / [Pre-Chorus] / [Chorus] / [Instrumental] / [Bridge] /
-   [Chorus] / [Chorus] / [Outro]`. A long stripped, near-spoken, exposed [Bridge] (the doubt) before
-   the chorus comes back **harder**.
+   [Chorus] / [Outro]`. A stripped, near-spoken, exposed [Bridge] (the doubt) before the chorus comes
+   back **harder**.
 5. **Single-stance roller** *(relentless)* — `[Intro] / [Verse] / [Chorus] / [Instrumental] / [Verse]
    / [Chorus] / [Outro]`. No pre-chorus, no bridge — one rallying line, momentum over dynamics; for a
    driving relentless track.
 6. **Slow-burn to one explosion** — `[Intro] / [Verse] / [Instrumental] / [Verse] / [Pre-Chorus] /
-   [Chorus] / [Chorus] / [Outro]`. Long held-back near-spoken verses; the hook **withheld** until late,
-   then hit hard and repeated.
+   [Chorus] / [Outro]`. Long held-back near-spoken verses; the hook **withheld** until late, then hit
+   hard once.
 
 > The form is a frame, not a cage — a hook that lands a beat early, a verse that runs one line long is
-> what keeps it from sounding machine-stamped. Pick the form, then let the fight bend it.
+> what keeps it from sounding machine-stamped. Pick the form, then let the fight bend it — **but keep
+> the total inside ~22 sung lines** (over that, the take runs long and rushed).
 
 ---
 
@@ -213,11 +225,12 @@ something. That is the bar.
       not whiny**.
 - [ ] First-person **man to a "you" or to himself**; real vulnerability **under** the bravado.
 - [ ] About ONE specific, recognizable real fight — not abstract "war within" filler.
-- [ ] **Verses** are 4 lines, ABCB, near-spoken, lower energy — they *show* a real moment.
-- [ ] **Pre-chorus** tightens the screw — names what's happening, makes the chorus feel inevitable.
-- [ ] **Chorus** is 4–5 lines built around the hook; the hook repeats at the bottom of the chorus
-      and again in the outro (3–4 times stripped).
-- [ ] **Bridge** turns the narrative — a new angle or admission, never a restatement of the verse.
+- [ ] **Length budget honoured** — ~16–22 sung lines TOTAL (2:15–3:15), not an album-length arc.
+- [ ] **Verses** are 3–4 lines, ABCB, near-spoken, lower energy — they *show* a real moment.
+- [ ] **Pre-chorus** (2 lines, used once) tightens the screw — makes the chorus feel inevitable.
+- [ ] **Chorus** is 3–4 lines built around the hook; the hook repeats at the bottom of the chorus
+      and once more in the outro (~2 lines stripped) — two chorus appearances, not three.
+- [ ] **Bridge** (optional, 2 lines) turns the narrative — a new angle or admission, never a restatement.
 - [ ] **Zero** banned clichés — **no neon**, no edgelord/emo stock phrases, no abstraction stacks.
 - [ ] The artist/band is **never named**; the persona is encoded as traits only.
 - [ ] The hook is short, vowel-forward, belt-it-back — if it can't be felt in one breath, cut it.

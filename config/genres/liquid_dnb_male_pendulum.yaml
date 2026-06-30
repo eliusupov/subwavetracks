@@ -19,28 +19,32 @@ ace_style: ""
 #   sit naturally in dance contexts; multisampled into Kontakt, mixed with programmed ghosts.
 # - Synths = soaring anthemic leads (often synth-led, sometimes guitar-led); vocals/vocoders
 #   processed through 1176 compressor for a polished sheen. No raw amen loops — programmed.
-# - Rob Swire vocal = commanding melodic tenor, clean and slightly nasal, reaches bright airy
-#   falsetto, always belted as the front-and-centre lead, not a background accent.
-music_prompt: "Pendulum-style drum and bass, anthemic and powerful, heavy punchy breakbeats with a kick and sharp Ludwig-snare crack, layered hi-hats and precision-programmed ghost patterns, deep pure sine sub-bass doubled with a high-cutting mid-range synth line for full-range club weight, buzzing reese bass woven in the mid-range, walls of processed electric guitar textured into the electronic mix, dramatic breakdown sections and explosive drops, commanding male tenor in the style of Rob Swire of Pendulum riding up front as a belted anthemic lead, clean and slightly nasal with a polished processed sheen, soaring to bright airy falsetto on peaks, emotive and powerful, dark defiant energy, dense layered cinematic production"
+# - Rob Swire vocal = commanding melodic tenor, clean and slightly nasal, Australian-accented (NOT
+#   American), reaches bright airy falsetto, always belted as the front-and-centre lead. ACCENT NOTE:
+#   this profile is single-prompt (ace_style: ""), so ONLY music_prompt reaches ACE — the vocal.voice
+#   block below is NOT appended. The accent MUST live in music_prompt or ACE defaults American.
+music_prompt: "Pendulum-style rock-infused drum and bass, anthemic and powerful, heavy punchy breakbeats with a kick and sharp Ludwig-snare crack, layered hi-hats and precision-programmed ghost patterns, deep pure sine sub-bass doubled with a high-cutting mid-range synth line for full-range club weight, buzzing Reese bass woven in the mid-range, walls of processed electric guitar textured into the electronic mix, dramatic breakdown sections and explosive drops, commanding Australian-accented male tenor riding up front as a belted anthemic lead, clean and slightly nasal with a polished processed sheen, soaring to bright airy falsetto on peaks, an Aussie rock voice, emotive and powerful, dark defiant energy, dense layered cinematic production, rock-infused drum and bass"
 # Generate across the tempo range the Pendulum LoRA actually learned (the curated
 # In Silico + 4 Immersion dataset spanned ~136-184 BPM after half-time correction),
 # instead of the base's fixed 174. pick_bpm samples a random value in this range per run.
 bpm_range: [136, 184]
-# Own length range = the REAL Pendulum ALBUM (In Silico, Desktop/pendulum n=12: 4:41-7:27, median 5:30).
-# User: "do pendulum as album" — keep the genuine album-length anthems, NOT shortened streaming edits.
-length_range_sec: [280, 450]            # 4:40-7:30 (album span)
-vocal_length_range_sec: [270, 420]      # 4:30-7:00 — Pendulum's album tracks are vocal-led anthems
-# Pendulum-specific LM levers (user 2026-06-30) — override the base liquid_dnb 0.3 / 3.0.
+# Pendulum album tracks run 4:40-7:30, but the model's cap overrides that (see CLAUDE.md "Song-length
+# cap"): instrumentals 4:45 max, vocals 3:15 here. Genuine album length is no longer achievable.
+length_range_sec: [150, 285]            # 2:30-4:45 — DnB instrumental
+vocal_length_range_sec: [135, 195]      # 2:15-3:15 — tighter belted anthem (was album-length, now capped)
+# Pendulum-specific LM levers (user 2026-07-01) — override the base liquid_dnb 0.3 / 3.0.
 lm_temperature: 0.4
-lm_cfg_scale: 2.7
+lm_cfg_scale: 3.0
 vocal:
-  # Pin the key to A minor (user 2026-06-25). Overrides the base liquid_dnb "F minor".
-  # Applies to BOTH instrumental and vocal text2music takes (ace15.py uses vocal_keyscale
-  # for both): every track renders in A minor instead of a free/auto key, so the volume is
-  # harmonically consistent and the belted tenor stops drifting high/atonal. Must be ACE's
-  # canonical "<Note> minor" (lowercase mode — see acestep/constants.py VALID_KEYSCALES).
-  keyscale: "A minor"
-  voice: "strictly male vocal in the style of Rob Swire of Pendulum, no female voices, a commanding melodic straight-sung tenor (not a screamer) with a high agile range reaching bright airy falsetto, clean and slightly nasal with a polished processed sheen, heavy rock-infused drum and bass, emotive, powerful and double-tracked"
+  # Key VARIES per track from the real Pendulum-catalogue minor keys (user 2026-06-30) — the unique
+  # keys of In Silico tracks (Showdown/Different=Em, Visions/Granite=F#m, Midnight Runner=Dm,
+  # The Other Side/The Tempest=Fm; G major, Gm, G#m, Cm dropped — narrowed to D-F# range).
+  # `keyscale_pool` (sampled per run, profiles.vocal_keyscale) takes priority over the single
+  # `keyscale` below; the pin stays as the no-rng fallback. Must be ACE's canonical "<Note> minor"
+  # (lowercase mode — see acestep/constants.py VALID_KEYSCALES).
+  keyscale_pool: ["E minor", "F# minor", "D minor", "F minor"]
+  keyscale: "E minor"
+  voice: "strictly male vocal in the style of Rob Swire of Pendulum, no female voices, a commanding melodic straight-sung tenor (not a screamer) with a high agile range reaching bright airy falsetto, clean and slightly nasal, Australian-accented (not American) with a polished processed sheen, heavy rock-infused drum and bass, emotive, powerful and double-tracked"
   language: en
   # Lyric world (the genre's lyrical character) — distilled from lyrics/genres/pendulum.md and fed
   # to lyrics_llm.generate_lyrics_variants as `lyric_style`. NOT band-named. Craft rules
@@ -49,21 +53,11 @@ vocal:
   lyric_style: "Dark, defiant ANTHEMS of inner conflict and survival, carried by a commanding male voice that rides ON TOP as a belted, anthemic LEAD (not an intimate whisper-accent): the war between two sides of the self, refusing someone or something that tries to control or crush you, alienation turned to resolve, escape and transformation, going under and coming back up for air. Defiant, powerful and restless, with real vulnerability under the bravado — earned, never whiny or emo. Anchor every song in ONE specific, recognizable real fight, shown plainly in the verses, then a short vowel-forward hook belted like a battle cry. Imagery is elemental, dystopian and nocturnal — storms, fire, deep water, a flooded street, a locked door, the edge of an apocalypse — but NEVER neon, and no edgelord stock phrases ('demons inside me', 'my own worst enemy', 'burn it all down'). Never name the artist or band."
 # Own Pendulum-trained LoRA (rank 64, In Silico + 4 Immersion, epoch 400 / loss 0.7746,
 # 2026-06-22). Overrides the inherited base liquid_dnb LoRA so this profile renders the
-# rock-infused Pendulum sound it was trained on. Default scale 0.5 (user 2026-06-26 — the
-# Pendulum LoRA wants a stronger blend than the liquid_dnb default to land the rock character).
+# rock-infused Pendulum sound it was trained on. Default scale 1.0 (user 2026-07-01 — full
+# blend to land the rock character; was 0.5).
 # Pendulum-specific additions — appended to the inherited base negative_prompt.
 negative_add: "female vocals, whispered, breathy, intimate, soulful liquid, screamed, growled, spoken word, ragga, trap, hip hop, reggae, clean melodic not screamed"
 
-# INSTRUMENTAL arrangement pool — overrides the base liquid_dnb pool with the rock-infused dynamic:
-# quiet/held sections that EXPLODE into drops, breakdown bridges, guitar-wall peaks. (sampled per
-# instrumental take; instrumental=True keeps it vocal-free.)
-instrumental_structures:
-  - "[Intro]\n[Build]\n[Drop]\n[Breakdown]\n[Drop]\n[Outro]"          # explosive two-drop
-  - "[Intro]\n[Verse]\n[Build]\n[Drop]\n[Bridge]\n[Drop]\n[Outro]"    # rock arc: quiet section -> explosion
-  - "[Intro]\n[Drop]\n[Breakdown]\n[Build]\n[Drop]\n[Outro]"          # front-loaded
-  - "[Intro]\n[Build]\n[Build]\n[Drop]\n[Outro]"                      # one massive long-build drop
-  - "[Instrumental]"                                                  # let ACE arrange
-
 lora:
   path: 'D:\ai-music\lora\pendulum\final'
-  scale: 0.5
+  scale: 1.0

@@ -83,9 +83,9 @@ def main():
     vocal_tracks = spec.get("vocal_tracks")
     vocal_set = {int(n) for n in vocal_tracks} if vocal_tracks else None
 
-    wavs = sorted(dataset.glob("*.wav"))
+    wavs = sorted([*dataset.glob("*.wav"), *dataset.glob("*.flac")])  # FLAC-everywhere
     if not wavs:
-        sys.exit(f"no wavs in {dataset} — run build_dataset.py first")
+        sys.exit(f"no wav/flac in {dataset} — run build_dataset.py first")
 
     # Whisper is needed if any track can be vocal: explicit list, or auto-detect mode.
     need_whisper = vocal_set is not None or not spec.get("instrumental_only")

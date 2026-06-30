@@ -14,17 +14,23 @@ negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt
 ace_style: "driving and hypnotic, rolling sidechained bass, evolving analog arps, deep and propulsive, atmospheric and melodic"
 
 # THE main ACE variation lever — build_caption samples ONE per run, so MORE entries = more variety.
-# 6 MELODIC progressive/melodic-techno directions (trimmed from 11 to the most melodic, user
-# 2026-06-29), each a whole sonic vignette naming at most ONE signature element so a single
-# caption stays on-genre. Dark/acid/tribal/industrial/modular flavors dropped — kept the
-# emotional/harmonic/uplifting core (the channel's melodic-techno lane).
+# 2 MOST-melodic directions (trimmed from 6, user 2026-06-30) — minimal/dub/prog-house/supersaw
+# flavors dropped (the supersaw "main-stage" entry also fought negative_prompt's
+# "cheesy supersaw trance, hands-up EDM, big-room drop"); kept the two explicitly melodic,
+# Afterlife/progressive-house-hook core.
 ace_style_pool:
   - "emotional melodic techno, a soaring detuned synth arpeggio building to a euphoric breakdown, cinematic and uplifting, Afterlife-style"
-  - "deep hypnotic minimal, stripped dub-techno chord stabs over a rolling groove, spacious and narcotic, late-night"
-  - "atmospheric beatless breakdown blooming into a four-on-the-floor return, lush evolving pads, vast and emotional"
-  - "warm analog prog house, a plucky Juno bassline and dubby chords, hypnotic and groovy, deep and rolling"
-  - "euphoric melodic uplift, wide super-saw chords swelling over a punchy kick, main-stage and emotional"
-  - "driving melodic progressive house, a catchy emotive synth hook over a rolling propulsive groove, energetic and uplifting, polished festival progressive"
+  - "upbeat melodic techno, a bouncy rolling bassline under catchy chant-like vocal-chop hooks, tribal percussion groove, infectious feel-good festival energy"
+
+# Singer paired to each ace_style_pool flavour (ace_voice_for samples per-index, parallel
+# arrays). Both real, contrasting melodic-techno/progressive-house vocal lineages
+# (research-vocal-profile, 2026-07-01) are offered for either flavour, so a vocal take picks
+# one independently of which flavour was rolled.
+ace_voice_pools:
+  - - "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # Evelynka — organic house / melodic techno
+    - "warm articulate female vocal, soulful and emotionally rich, soaring and powerful through the breakdown"   # Sarah de Warren — trance / progressive house / melodic techno
+  - - "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # Evelynka
+    - "warm articulate female vocal, soulful and emotionally rich, soaring and powerful through the breakdown"   # Sarah de Warren
 
 # 0.4 (user 2026-06-29): a touch more LM freedom than the 0.1 LoRA-default for variety across
 # takes, while the style LoRA still anchors the genre. Paired with lora scale 0.5.
@@ -35,13 +41,13 @@ lm_temperature: 0.4
 # Distilled from lyrics/genres/progressive_techno.md — keep in sync.
 vocal:
   instrumental: true
-  voice: "ethereal breathy female vocal, processed and reverb-soaked, restrained and a little cold"
+  voice: "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # single-voice fallback (Evelynka); per-take variety is ace_voice_pools above
   lyric_style: "Melodic/progressive techno: the voice is a HYPNOTIC, ethereal accent — a short repeated mantra-like phrase, NOT a story. Atmospheric, nocturnal, introspective and a little cold; themes of surrender, motion and time dissolving in a 4am dark room, losing yourself, being pulled forward. Breathy, processed, half-submerged in the mix. Repetition and mood over narrative — one phrase, looped, that becomes a feeling. Sparse, vowel-forward, lots of space; never busy or wordy. NO neon, no cheesy-EDM phrasing."
 
 # Per-genre style LoRA (genre-initiator). final/ appears after training.
 lora:
   path: 'D:\ai-music\lora\progressive_techno\final'
-  scale: 0.5             # user 2026-06-29 (was 0.35); sweep 0.4-0.6 at validation
+  scale: 1.0             # user 2026-07-01 (was 0.5)
 
 # Tempo — DERIVED from the 120-track dataset (annotate.py, floor=75): 67x123 + 42x118 + a few
 # 129, i.e. a tight ~118-124 pocket (9 octave-error outliers at 81/96/162 excluded). pick_bpm
@@ -86,21 +92,11 @@ prompt_variations:
   - "a percussive tribal interlude"
   - "an extended hypnotic outro that strips back to the bassline"
 
-# INSTRUMENTAL arrangement pool (sampled per take; techno is instrumental by default). Techno
-# structure = WHERE the long build peaks and the groove shifts, not DnB-style slams. Forks (deep,
-# melodic) inherit. A bare "[Instrumental]" member = let ACE arrange.
-instrumental_structures:
-  - "[Intro]\n[Build]\n[Breakdown]\n[Build]\n[Outro]"            # evolving, one long peak
-  - "[Intro]\n[Build]\n[Outro]"                                  # continuous hypnotic roller
-  - "[Intro]\n[Build]\n[Drop]\n[Breakdown]\n[Build]\n[Outro]"    # groove-shift drop
-  - "[Intro]\n[Breakdown]\n[Build]\n[Drop]\n[Outro]"             # breakdown-centered
-  - "[Instrumental]"                                             # let ACE arrange
-
-# Song length [min, max] sec — enforced only with ace15.py --bound-length (else model-inferred).
-# NOTE: ACE turbo caps duration at ~240s with the LM active, so keep the top realistic.
-length_range_sec: [210, 450]            # 3:30-7:30 — from real prog/techno tracks (deadmau5, n=199:
-                                        # p10 3:29 / median 6:11 / p90 8:21) + melodic-techno avg ~4:51.
-                                        # Wide: short edits to long hypnotic builds (NOT a 6-min floor).
+# Song length [min, max] sec — enforced with ace15.py --bound-length. Instrumental duration is a
+# random length that LEANS LONG (no structure pool); techno wants the top of the range. Cap: 4:45
+# instrumental (user 2026-06-30), 3:15 vocal here (see CLAUDE.md "Song-length cap").
+length_range_sec: [200, 285]            # 3:20-4:45 — techno instrumental
+vocal_length_range_sec: [135, 195]      # 2:15-3:15 — rare ALLOW_VOCALS mantra take, kept under the cap
 
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"

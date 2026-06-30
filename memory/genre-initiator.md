@@ -18,11 +18,10 @@ RESEARCH must look up the genre's REAL conventions and fill them (don't default)
 genre's actual KEY/scale/mode standards (DnB minor; melodic techno minor/modal-often-free; city-pop
 jazzy maj7/9th) → pinned/pooled `vocal.keyscale` for singing genres OR free + chord-text `key_pool` for
 modal/instrumental; the LYRIC FLAVOUR — author `lyrics/genres/<genre>.md` + distil to `vocal.lyric_style`
-(+ a `vocal.voice` SOUND profile, no artist names); **SONG STRUCTURE as POOLS** — `instrumental_structures`
-in the YAML (EVERY genre: 4–6 genre-true ACE-tag arrangement skeletons + a bare `[Instrumental]` member;
-`profiles.pick_instrumental_structure` samples one per take; `instrumental=True` keeps it vocal-free, tags
-only shape WHERE the build/drop/breakdown land — VERIFIED ACE responds at fixed seed/caption/duration) plus
-a vocal `## 4.5 Structure pool` in the genre lyric file if it sings; and **DURATION** — research the
+(+ a `vocal.voice` SOUND profile, no artist names); **SONG STRUCTURE** — no yaml pools (removed 2026-06-30:
+instrumental takes render the bare `[Instrumental]` token, ACE self-arranges); a singing genre still gets a
+vocal `## 4.5 Structure pool` in the genre lyric file as a lyric-FORM variety aid (not duration); and
+**DURATION** (instrumental = random leaning long, vocal = lyric count; cap 4:45 instr / 3:45 vocal) — research the
 genre's real track length → `length_range_sec` (+ vocal), HARD CEILING ~240s (ACE turbo caps with the LM
 active; >240 silently clamped). Stage 2 has a MANDATORY checklist (5 items now; BPM gotcha: `bpm_pool`
 overrides `bpm_range`, forks override the pool) + an OPTIONAL per-flavour pairing block (`ace_style_pool`

@@ -12,6 +12,7 @@ single `config/genres/*.yaml` profile drives both engines.
 """
 import os
 import random
+import re
 from pathlib import Path
 
 import yaml
@@ -313,15 +314,35 @@ def ace_bpm_for(genre: dict, idx: int | None, rng: random.Random) -> int | None:
     return None
 
 
-def pick_instrumental_structure(genre: dict, rng: random.Random) -> str:
-    """Sample ONE arrangement skeleton from `instrumental_structures` for an INSTRUMENTAL take —
-    the instrumental twin of the vocal structure pool (lyrics_llm.LYRIC_STRUCTURES). ACE renders
-    `instrumental=True` (no vocals regardless), and the section tags shape WHERE the build/drop/
-    breakdown land across the (auto-)duration (verified: same seed+caption+duration, only the tags
-    differ → the energy arc changes). Each pool keeps a bare "[Instrumental]" member = "let ACE
-    arrange" so we never regress. Inherited via `base:` (load_genre merges parent keys). Empty/
-    missing pool → bare "[Instrumental]" (today's behaviour)."""
-    pool = genre.get("instrumental_structures")
-    if not pool:
-        return "[Instrumental]"
-    return rng.choice(pool)
+_SEC_PER_LINE = 7.0    # ~seconds a sung lyric line occupies (incl. its musical space)
+_SEC_PER_BREAK = 18.0  # ~seconds for a section with no sung line ([Intro]/[Instrumental]/[Outro])
+
+
+def _estimate_vocal_seconds(text: str) -> float:
+    """Rough sung length of a lyric by COUNTING it: each sung line ≈ _SEC_PER_LINE, each section
+    with no sung line ([Intro]/[Instrumental]/[Outro]) ≈ _SEC_PER_BREAK. Deliberately approximate
+    (±) — the agent sizes the lyric to a target up front, this just reads its length back."""
+    sung = brk = 0
+    for seg in re.split(r"\[[A-Za-z][^\]]*\]", text or "")[1:]:   # [0] = preamble before first tag
+        n = sum(1 for ln in seg.splitlines() if ln.strip())
+        sung += n
+        brk += (n == 0)
+    return _SEC_PER_LINE * sung + _SEC_PER_BREAK * brk
+
+
+def duration_for(genre: dict, lyrics: str, instrumental: bool, rng: random.Random) -> float:
+    """Target duration (seconds), clamped to the genre's kind range. NO structure pools:
+    - INSTRUMENTAL → a random length that LEANS LONG (triangular, mode at the max) across
+      `length_range_sec`; the take renders the bare "[Instrumental]" token and ACE self-arranges.
+    - VOCAL → COUNTED from the agent's lyrics (_estimate_vocal_seconds), clamped to
+      `vocal_length_range_sec` (falls back to `length_range_sec`). The lyric is written to a target
+      duration up front (see the write-lyrics skill); this reads its actual length back.
+    Returns -1.0 (model-inferred) when the genre sets no range."""
+    lr = genre.get("length_range_sec") if instrumental else (
+        genre.get("vocal_length_range_sec") or genre.get("length_range_sec"))
+    if not lr:
+        return -1.0
+    lo, hi = float(lr[0]), float(lr[1])
+    if instrumental:
+        return round(rng.triangular(lo, hi, hi), 1)        # random, biased to the long end
+    return round(max(lo, min(hi, _estimate_vocal_seconds(lyrics))), 1)

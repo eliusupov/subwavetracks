@@ -17,9 +17,10 @@ citypop_mallsoft `[240,390]` (4:00-6:30, ambient trimmed for the channel). **Pen
 as album").** ACE hard cap = `DURATION_MAX`
 600s (8-min tracks confirmed working with CPU-offload+RAM; the with-LM VRAM-tier limits in gpu_config
 don't bind us; quality trained best ≤~240s so very long may drift at the end — judge by ear). Bind
-with `--bound-length`; default is still LM-inferred (now nudged by the structure skeleton). **And song STRUCTURE is now a per-genre POOL, not one fixed arc** — instrumental takes draw
-`instrumental_structures` (profile YAML, `pick_instrumental_structure`), vocal takes a `§4.5 Structure
-pool` (`lyrics/genres/<g>.md`). See [[lyrics-diversity]], [[genre-initiator]].
+with `--bound-length`; default is still LM-inferred. **STRUCTURE pools were REMOVED (2026-06-30)** —
+instrumental takes render the bare `[Instrumental]` token (ACE self-arranges); vocal lyric FORM still
+varies via the `§4.5 Structure pool` in `lyrics/genres/<g>.md` (a lyric aid, not duration). Duration:
+instrumental = random leaning long, vocal = lyric count ([[duration-from-structure]]). See [[lyrics-diversity]], [[genre-initiator]].
 
 **UPDATE 2026-06-22 (supersedes the lengths AND the single-arc lyric note below):**
 - **Lengths snapped to clean 16-bar phrase boundaries @ the canonical 174 BPM.** Vocal

@@ -99,12 +99,15 @@ def pick_window(mono, sr: int, window_sec: float, lead_frac: float = 0.45):
     return start, start + window_sec
 
 
-def build_local(audio_dirs: list[str], out_dir: str, window_sec: float):
+def build_local(audio_dirs: list[str], out_dir: str, window_sec: float,
+                min_sec: float = 0.0, max_sec: float = float("inf")):
     """Local-folder mode: one energy-centered window per song (no URL/chapters/manual cues).
 
     Drop N full songs in one or more folders -> N training WAVs, fully automatic. Used
     instead of the URL+chapter path when the dataset is curated local files. Subfolders are
-    scanned recursively. Next stage is annotate.py.
+    scanned recursively. min_sec/max_sec skip fragments + continuous DJ megamixes (a label
+    discography often bundles a 60-70 min "Album Mix" that's transition-contaminated).
+    Next stage is annotate.py.
     """
     import librosa
     _ensure_ffmpeg_on_path()                       # mp3/m4a decode via ffmpeg backend
@@ -117,8 +120,16 @@ def build_local(audio_dirs: list[str], out_dir: str, window_sec: float):
                    if p.suffix.lower() in exts)    # recurse all given folders
     if not files:
         sys.exit(f"[build] no audio files in {audio_dirs}")
-    written = []
+    written, skipped = [], []
     for n, f in enumerate(files, 1):
+        try:
+            fdur = sf.info(str(f)).duration                 # header read, no full decode
+        except Exception:
+            fdur = librosa.get_duration(path=str(f))
+        if fdur < min_sec or fdur > max_sec:                # fragment / megamix guard
+            skipped.append(f.name)
+            print(f"  SKIP {f.name}  ({fdur:.0f}s outside [{min_sec:.0f},{max_sec:.0f}]s)")
+            continue
         y, sr = librosa.load(str(f), sr=None, mono=False)   # native sr, keep stereo
         mono = y if y.ndim == 1 else y.mean(axis=0)
         start, end = pick_window(mono, sr, window_sec)
@@ -128,7 +139,7 @@ def build_local(audio_dirs: list[str], out_dir: str, window_sec: float):
         sf.write(str(out_path), data, sr)
         written.append(out_path.name)
         print(f"  {out_path.name:48s} {start:6.0f}-{end:6.0f}s  <- {f.name}")
-    print(f"\n[build] wrote {len(written)} windows -> {out}")
+    print(f"\n[build] wrote {len(written)} windows ({len(skipped)} skipped) -> {out}")
     return written
 
 
@@ -202,11 +213,15 @@ if __name__ == "__main__":
     ap.add_argument("--out", help="output dataset dir for --audio-dir mode (use <workspace>\\dataset)")
     ap.add_argument("--window-sec", type=float, default=150.0,
                     help="window length per song in --audio-dir mode (default 150; keep <=180 for 16GB)")
+    ap.add_argument("--min-sec", type=float, default=0.0,
+                    help="--audio-dir mode: skip songs shorter than this (fragments/interludes)")
+    ap.add_argument("--max-sec", type=float, default=float("inf"),
+                    help="--audio-dir mode: skip songs longer than this (continuous DJ megamixes)")
     args = ap.parse_args()
     if args.audio_dir:                              # local-files path: no spec required
         if not args.out:
             sys.exit("[build] --audio-dir requires --out (the workspace dataset dir)")
-        build_local(args.audio_dir, args.out, args.window_sec)
+        build_local(args.audio_dir, args.out, args.window_sec, args.min_sec, args.max_sec)
         sys.exit(0)
     if not args.spec:
         sys.exit("[build] need --spec (URL mode) or --audio-dir + --out (local mode)")

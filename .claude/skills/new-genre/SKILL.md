@@ -44,16 +44,15 @@ This skill is the entry point + the guardrails.
      genre-true section arcs the agent picks from and ROTATES across same-style siblings (`LYRIC_CRAFT.md`
      §14 lever 5). Look at the genre uniquely — DnB rearranges verse/chorus/drop; techno varies *where
      the mantra surfaces*; vaporwave varies *how the loop decays*.
-   - **Instrumental forms** (every genre) → an `instrumental_structures:` pool in the profile YAML:
-     4–6 arrangement skeletons in ACE canonical tags (`[Intro][Build][Drop][Breakdown][Outro]`, etc.),
-     ALWAYS including a bare `"[Instrumental]"` member (= let ACE arrange, never regress).
-     `profiles.pick_instrumental_structure` samples one per take. Match the genre's real form (DnB
-     two-drop vs techno long-build vs mallsoft formless wash). Forks inherit the base pool unless their
-     arrangement genuinely differs (pendulum overrides DnB with a rock dynamic).
+   - **Instrumental forms** → NO yaml pool (removed 2026-06-30): instrumental takes render the bare
+     `[Instrumental]` token and ACE self-arranges. The only structure work is the vocal lyric-form pool
+     above (if the genre sings).
    **Also make 2–3 forks** (base + `prompt_add` + deltas), kept inside the tempo/feel the LoRA learned.
 5. **Build the LoRA** — generic tuner (`build_dataset.py` → `annotate.py`) → ACE preprocess
    (`rm -rf tensors_xl` first if re-annotating) → train (xl_turbo, ~1 hr). May delegate the long
-   run to the **`genre-initiator` agent**.
+   run to the **`genre-initiator` agent**. The cut/annotate knobs are **genre-dependent**
+   (peak-centered window for drop genres, `bpm_floor`, vocal policy, epochs-by-size) — see the
+   **`train-music-lora`** skill for the decision tables.
 6. **Wire + validate** — verify `profiles.lora_for` and generate validation takes with
    `--profile <genre>` (run ace15 under **`.venv-ace15`**), sweep the LoRA scale, quality-gate,
    and **chroma-check for originality**.
@@ -82,6 +81,6 @@ quality gate + chroma-check as original, and the spec/cover/docs are written. **
 researched conventions are filled in:** BPM (`bpm_pool`/`bpm_range`, verified via `pick_bpm`), KEY
 (researched genre standard — pinned/pooled `vocal.keyscale` for singing genres, or free + chord-text
 `key_pool` for modal/instrumental), and — if it sings — LYRIC FLAVOUR (`lyrics/genres/<genre>.md`
-authored + distilled into `vocal.lyric_style` + a `vocal.voice` sound profile). **Plus SONG STRUCTURE
-as pools** — an `instrumental_structures:` pool in the YAML (every genre, incl. a bare `[Instrumental]`),
-and a vocal `## Structure pool` in `lyrics/genres/<genre>.md` §4.5 if it sings.
+authored + distilled into `vocal.lyric_style` + a `vocal.voice` sound profile). **SONG STRUCTURE:** no
+yaml pools (instrumental takes get the bare `[Instrumental]`, ACE self-arranges); a singing genre still
+gets a vocal `## Structure pool` in `lyrics/genres/<genre>.md` §4.5 as a lyric-form variety aid only.

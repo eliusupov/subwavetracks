@@ -60,22 +60,15 @@ prompt_variations:                  # SA3 samples 2 of these per run
   - "<extra colour B>"
   - "<extra colour C>"
 
-# Length per kind (instrumental vs sung-vocal). Instrumental-only genres only need
-# length_range_sec. Set these from the genre's REAL track lengths (measure the LoRA reference tracks).
-# ACE hard cap = DURATION_MAX 600s (8-min tracks render fine with CPU-offload+RAM); quality trained
-# best <=~240s so very long tracks may drift at the end.
-length_range_sec: [150, 210]
-vocal_length_range_sec: [117, 165]
-
-# INSTRUMENTAL arrangement pool (EVERY genre). RESEARCH how the genre arranges a track, then list 4-6
-# genre-true skeletons in ACE canonical tags — ALWAYS keep a bare "[Instrumental]" (= let ACE arrange,
-# never regress). profiles.pick_instrumental_structure samples one per take; instrumental=True keeps it
-# vocal-free, the tags only shape WHERE the build/drop/breakdown land. Forks inherit unless they differ.
-# (Vocal genres ALSO get a `## 4.5 Structure pool` in lyrics/genres/<genre>.md — see the playbook §2.)
-instrumental_structures:
-  - "[Intro]\n[Build]\n[Drop]\n[Breakdown]\n[Drop]\n[Outro]"   # <- replace with the genre's real forms
-  - "[Intro]\n[Build]\n[Drop]\n[Outro]"
-  - "[Instrumental]"                                           # keep this one (let ACE arrange)
+# Length per kind (instrumental vs sung-vocal). Instrumental-only genres only need length_range_sec.
+# Set from the genre's REAL track lengths, but CAP: instrumentals 4:45 (285s), vocals <=3:15 — ACE
+# can't hold a coherent song much past ~4 min (absolute DURATION_MAX is 600s; quality trained best
+# <=~240s). Duration (profiles.duration_for): instrumental = random leaning long within the range;
+# vocal = COUNTED from the agent's lyrics (~7s/sung line + ~18s/empty section). No structure pools —
+# instrumental takes render the bare "[Instrumental]" token and ACE self-arranges. (Vocal genres get a
+# `## 4.5 Structure pool` in lyrics/genres/<genre>.md as a lyric-FORM variety aid — see the playbook §2.)
+length_range_sec: [150, 240]
+vocal_length_range_sec: [135, 195]
 
 # --- OPTIONAL: per-flavour pairing (advanced) -------------------------------
 # Only if the genre has 2+ distinct sub-styles you want sampled per track (like DnB modern↔classic).

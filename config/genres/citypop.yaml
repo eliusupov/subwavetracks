@@ -29,12 +29,34 @@ ace_style_pool:
 - a slowed pitched-down city-pop vocal-sample hook, chopped and reverb-soaked, hazy and longing
 - warm walking bass under shimmering keys, a seaside-highway drive at dusk, nostalgic and smooth
 - a melodic muted-trumpet line, late-70s Tokyo-night glow, intimate and bittersweet
+# Singer sound-profile pool (legacy path: sampled per vocal take via ace_voice_for, indexed by the
+# chosen ace_style_pool flavour). Each flavour shares the SAME flat 2-voice pool via the &cityvoices
+# anchor, so a vocal take randomly alternates between the chopped sample voice and a real city-pop
+# singer (NOT paired to a flavour). PLACEMENT lives per-voice here (the sample stays submerged, the
+# real singer sits forward) because `vocal.mix` is shared and can't bury one while fronting the other.
+ace_voice_pools:
+- &cityvoices
+  # [0] existing washed-out chopped sample (= vocal.voice fallback below) — stays low/submerged
+  - slowed and pitched-down chopped vocal sample, synthed and vocoder-tinged, breathy hazy female
+    voice, drenched in cavernous plate reverb, lo-fi and washed-out, sitting low and submerged under
+    the pads as a dreamy textural accent
+  # [1] real city-pop singer — Mariya Takeuchi ("Queen of City Pop") / Anri lineage: warm, smooth,
+  # emotive mezzo, polished early-80s Tokyo-pop delivery (warm/low per the ACE register rule) — FORWARD
+  - a warm, smooth, expressive female city-pop lead in the classic early-80s Japanese city-pop
+    chanteuse tradition, clear melodic phrasing, polished and emotive, sung clear and present up front
+    as the main lead
+- *cityvoices
+- *cityvoices
+- *cityvoices
+- *cityvoices
+- *cityvoices
 lm_temperature: 0.4   # user 2026-06-29: default 0.4 (was 0.2). mallsoft inherits.
 vocal:
   voice: slowed and pitched-down chopped vocal sample, synthed and vocoder-tinged, breathy hazy female
     voice, drenched in cavernous plate reverb, lo-fi and washed-out
-  mix: the vocal sits low and submerged in the mix, hazy and washed-out, sometimes barely audible — a
-    dreamy textural sample accent woven under the pads, never a clear or forward lead
+  # Neutral haze bed only — NO forward/submerged dictate here (that's per-voice in ace_voice_pools, so
+  # the real singer can sit forward while the chopped sample stays submerged). Shared by every take.
+  mix: in a warm, hazy, reverb-soaked city-pop mix with tape warmth and long plate-reverb tails
   language: en
   lyric_style: 'City-pop-leaning vaporwave: the voice is a chopped, slowed, reverb-soaked sample-like
     accent, never wall-to-wall. Write EXTREMELY sparse, repetitive, dreamy hooks in the world of 80s/90s
@@ -110,22 +132,13 @@ prompt_variations:
 - a slowed pitched-down city-pop vocal hook
 - warm walking-ish bass under shimmering keys
 - a nostalgic neon-drive groove, tape-warm
-length_range_sec:          # 3:15-4:30 — city-pop song length, leaning to the streaming/release end
-- 195                      # (real albums e.g. Tomoko Aran run ~4:30; trimmed for a listening channel).
-- 270
+length_range_sec: [135, 285]        # 2:15-4:45 — city pop instrumental (cap 4:45; see CLAUDE.md "Song-length cap")
+vocal_length_range_sec: [135, 195]  # 2:15-3:15 — chopped found-phrase vocal take, kept under the cap
 visual_prompt: vaporwave aesthetic, pink and teal neon grid horizon, Roman marble bust, palm trees, retro
   80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic
   haze, highly detailed
 visual_negative_prompt: text, watermark, blurry, low quality, harsh, modern
 title_template: '{{ theme }} | City Pop Mix | Vol {{ volume }}'
-# INSTRUMENTAL arrangement pool. Real 80s City Pop is structured POP — verse/chorus song form (the
-# mallsoft fork overrides this with a formless wash). Sampled per instrumental take.
-instrumental_structures:
-  - "[Intro]\n[Verse]\n[Chorus]\n[Verse]\n[Chorus]\n[Outro]"        # pop song form
-  - "[Intro]\n[Chorus]\n[Verse]\n[Chorus]\n[Outro]"                 # hook-led
-  - "[Intro]\n[Verse]\n[Chorus]\n[Instrumental]\n[Chorus]\n[Outro]" # with a mid instrumental break
-  - "[Instrumental]"                                                # let ACE arrange
-
 moods:
 - Nostalgic
 - Uplifting

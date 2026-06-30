@@ -30,6 +30,21 @@ appended to the ACE caption.
 wiring meant inheriting a fragment of that female description. Giving the Pendulum fork its own
 `music_prompt` cleanly overrides the base and gives ACE a coherent single caption.
 
+**GOTCHA — single-prompt drops `vocal.voice` (2026-06-30):** in single-prompt mode (`ace_style: ""`)
+`build_caption` (profiles.py) sends ONLY `music_prompt` to ACE — the `vocal.voice` block is NEVER
+appended (no `voice_pool`/`ace_voice_pools` here). So singer ACCENT/character must live in
+`music_prompt`. Pendulum sounded **American instead of Rob Swire (Australian)** because the accent was
+only in the unused `voice` block; fix = added "Australian-accented … an Aussie rock voice not an
+American one" to `music_prompt`. Applies to ANY single-prompt vocal fork.
+
+**GOTCHA — lyric doc was album-length (2026-06-30):** `lyrics/genres/pendulum.md` §4/§4.5 described the
+real album arc (~11 sections, ~38 sung lines ≈ 5:00), but vocal length is COUNTED from the lyrics
+(`profiles._estimate_vocal_seconds`: ~7 s/sung line + ~18 s/break) and clamped to
+`vocal_length_range_sec` [135,195] = 2:15–3:15 → only ~16–22 sung lines fit. Lyrics came out "too
+long" (crammed/rushed). Fix = trimmed §4 section line-counts + all six §4.5 forms to ≤8 sections /
+≤22 sung lines + added a length-budget box. Verified: trimmed Form 1 = 176 s (in range). See
+[[duration-from-structure]].
+
 **bpm_range [136, 184]** matches the LoRA's training data range (not the base's fixed 174).
 
 Related: [[liquid-dnb-lora]], [[genre-initiator]]

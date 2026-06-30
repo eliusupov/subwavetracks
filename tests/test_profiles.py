@@ -308,3 +308,50 @@ class TestVocalKeyscale:
     def test_returns_default_when_missing(self, genre_dir):
         g = profiles.load_genre("test_base")
         assert profiles.vocal_keyscale(g) == profiles.DEFAULT_KEYSCALE
+
+
+class TestDurationFor:
+    """duration_for: instrumental = random length leaning long (no structure pools); vocal =
+    estimated by counting the agent's lyrics. Both clamped to the genre's kind range."""
+    INST = {"length_range_sec": [100, 200]}
+    VOC = {"length_range_sec": [100, 200], "vocal_length_range_sec": [120, 240]}
+    LONG_LYRIC = ("[Intro]\n[Verse]\n" + "\n".join(f"l{i}" for i in range(12))
+                  + "\n[Chorus]\nbig hook\n[Outro]\n")
+
+    def test_instrumental_random_within_range_and_leans_long(self):
+        rng = random.Random(0)
+        vals = [profiles.duration_for(self.INST, "[Instrumental]", True, rng) for _ in range(3000)]
+        assert all(100 <= v <= 200 for v in vals)          # never escapes the range
+        assert min(vals) < 130 and max(vals) > 195         # spans the whole range
+        assert sum(vals) / len(vals) > 150                 # biased to the long end (mode at hi)
+
+    def test_vocal_counts_lyrics_more_lines_longer(self):
+        rng = random.Random(0)
+        short = profiles.duration_for(self.VOC, "[Intro]\n[Chorus]\nhook\n[Outro]\n", False, rng)
+        long = profiles.duration_for(self.VOC, self.LONG_LYRIC, False, rng)
+        assert 120 <= short <= long <= 240                 # count-based, monotonic, bounded
+
+    def test_vocal_clamps_to_range(self):
+        rng = random.Random(0)
+        huge = "[Verse]\n" + "\n".join(f"line {i}" for i in range(100))
+        assert profiles.duration_for(self.VOC, huge, False, rng) == 240          # clamp hi
+        assert profiles.duration_for(self.VOC, "[Intro]\n[Outro]\n", False, rng) == 120  # clamp lo
+
+    def test_vocal_falls_back_to_length_range(self):
+        g = {"length_range_sec": [100, 200]}               # no vocal_length_range_sec
+        d = profiles.duration_for(g, self.LONG_LYRIC, False, random.Random(0))
+        assert 100 <= d <= 200
+
+    def test_no_range_is_model_inferred(self):
+        assert profiles.duration_for({}, "[Verse]\nx\n", False, random.Random(0)) == -1.0
+        assert profiles.duration_for({}, "[Instrumental]", True, random.Random(0)) == -1.0
+
+    def test_real_pendulum_yaml_bounded(self):
+        g = profiles.load_genre("liquid_dnb_male_pendulum")
+        rng = random.Random(0)
+        lo, hi = g["length_range_sec"]
+        assert all(lo <= profiles.duration_for(g, "[Instrumental]", True, rng) <= hi
+                   for _ in range(200))
+        vlo, vhi = g["vocal_length_range_sec"]
+        d = profiles.duration_for(g, self.LONG_LYRIC, False, rng)
+        assert vlo <= d <= vhi

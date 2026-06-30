@@ -1,7 +1,7 @@
 # MALE — Pendulum / Rob Swire style. Inherits the male gender-lock base.
 name: vocal_male_pendulum
 base: vocal_male_base
-prompt_add: "energetic melodic singing in the style of Pendulum and Rob Swire, powerful emotive drum and bass vocal, soaring and anthemic, slightly raspy rock-influenced, passionate and driving high male tenor"
+prompt_add: "energetic melodic singing in the style of Pendulum and Rob Swire, Australian accent, powerful emotive drum and bass vocal, soaring and anthemic, slightly raspy rock-influenced, passionate and driving high male tenor"
 lyrics: |
   [verse]
   Hold the line, we're breaking through the night

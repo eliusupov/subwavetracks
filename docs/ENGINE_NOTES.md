@@ -65,22 +65,22 @@ These reduce how much the pre-video master must repair — they don't replace it
   `ace_keyscale_for`, threaded through `ace15`/`ace15_base`): festive flavour → {A,E,F,G,C}m, classic
   → {A,E,D,F}m. This supersedes liquid_dnb's old single F-minor pin (now only the fallback).
 - **Duration:** DEFAULT is MODEL-INFERRED (`duration=-1.0`) — the thinking LM plans length from
-  caption+lyrics (now incl. the structure skeleton, which nudges it), not snapped to 16-bar phrases.
-  Each profile's **`length_range_sec`/`vocal_length_range_sec`** are set to STREAMING/release length
-  (measured refs ran long because they were club/album edits; Chosic Spotify data → electronic streams
-  cluster 3:30-5:00): DnB 3:15-5:00, techno 3:30-7:30 (melodic-techno avg 4:51), citypop 3:15-4:30,
-  mallsoft 4:00-6:30. **Pendulum is the exception — kept at real ALBUM length 4:40-7:30** (In Silico,
-  user "do pendulum as album"). They BIND when a run passes
-  **`--bound-length`** (`pick_duration` samples the range by take kind). ACE's hard cap is
-  `DURATION_MAX` **600s**; with-LM VRAM-tier limits exist (`gpu_config`) but CPU-offload + RAM let us
-  run long (8-min tracks confirmed). Quality is trained best ≤~240s, so very long tracks can drift at
-  the very end — judge by ear.
-- **Song STRUCTURE is a per-genre POOL, not one fixed arc** (fixed-format = documented diversity
-  collapse). Instrumental takes draw an arrangement skeleton from the profile's **`instrumental_structures`**
-  (`profiles.pick_instrumental_structure`, fed to ACE's lyrics field; `instrumental=True` keeps it
-  vocal-free, tags only shape where the build/drop/breakdown land — verified ACE responds). Vocal
-  takes get a genre **`§4.5 Structure pool`** in `lyrics/genres/<g>.md` (agent picks + rotates). See
-  the **write-lyrics** / **new-genre** skills + `LYRIC_CRAFT.md §14`.
+  caption+lyrics, not snapped to 16-bar phrases. With **`--bound-length`** the length is set by
+  **`profiles.duration_for` (NO structure pools, 2026-06-30):** an INSTRUMENTAL take gets a **random
+  length that LEANS LONG** (triangular biased to the max of `length_range_sec`) and renders the bare
+  `[Instrumental]` token so ACE self-arranges; a VOCAL take's length is **COUNTED from the agent's
+  lyrics** (~7 s/sung line + ~18 s/empty `[Intro]`/`[Instrumental]`/`[Outro]` section), clamped to
+  `vocal_length_range_sec` (falls back to `length_range_sec`). The agent is handed a target duration
+  when writing the lyrics so the count lands in range (**write-lyrics** skill). **Caps: instrumentals
+  4:45 (285s), vocals ≤3:45** — ACE can't hold a coherent song much past 4 min. ACE's absolute
+  `DURATION_MAX` is 600s, but quality is trained best ≤~240s, so judge longer tracks by ear. (Replaced
+  both the old `rng.uniform` sampler AND the short-lived structure-calibrated `duration_for`.)
+- **No structure pools (removed 2026-06-30).** Instrumental takes render the bare `[Instrumental]`
+  token and ACE self-arranges (the old `instrumental_structures` + `pick_instrumental_structure` are
+  gone). The vocal lyric FORM is still guided by the genre **`§4.5 Structure pool`** in
+  `lyrics/genres/<g>.md` (the agent picks + rotates a form for variety — `LYRIC_CRAFT.md §14`), but
+  there's no yaml `vocal_structures` and form no longer drives duration (that's now the lyric count —
+  see Duration above). See **write-lyrics** / **new-genre**.
 - Musical metadata (BPM/key/timesig) goes in **PARAMS, not caption text**; lyrics use ACE's
   capitalized canonical tags `[Intro] [Verse] [Chorus] [Instrumental] [Outro]`; `timesignature="4"`
   (ACE's canonical numerator — valid set `[2,3,4,6]`; "4/4" is NOT valid).
@@ -156,13 +156,13 @@ ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` bl
     vaporwave uses its LoRA dataset's actual key spread (jazzy majors + wistful minors).
 - **Per-profile LoRA:** each profile carries a `lora: {path, scale}` block → `profiles.lora_for` →
   `ace15.py`. **Never mix genres in one ACE call.**
-- **Length:** ACE infers duration by default (`duration=-1.0`); `length_range_sec`/`pick_duration`
-  bind only with `--bound-length`, and are now set to each genre's real track length (see the Duration
-  bullet above). Hard cap 600s.
+- **Length:** ACE infers duration by default (`duration=-1.0`); with `--bound-length`,
+  `length_range_sec`/`vocal_length_range_sec` bind and the length is inferred from the song's
+  structure (`profiles.duration_for`, not random — see the Duration bullet above). Hard cap 600s.
 - **Lyric arc is a per-genre POOL, not one fixed arc** (was "one standard arc" — superseded 2026-06-30):
-  vocal takes pick + rotate a section form from `lyrics/genres/<g>.md §4.5`; instrumental takes draw a
-  skeleton from the profile's `instrumental_structures`. `_select_lyrics` pulls the `"lyrics"` key from
-  the dict `write_lyrics` returns. ACE only.
+  vocal takes pick + rotate a section form from `lyrics/genres/<g>.md §4.5`; instrumental takes render
+  the bare `[Instrumental]` token (no structure pool — ACE self-arranges). `_select_lyrics` pulls the
+  `"lyrics"` key from the dict `write_lyrics` returns. ACE only.
 - **Lyric craft is track-driven** (not mood/theme): QWOPUS writes from a craft-based guideline
   (`lyrics_llm._variants_system`) — show-don't-tell, coherence, sparse half-time phrasing, hook
   discipline, explicit cliché bans; the genre's emotional world lives in `lyric_style`. Full

@@ -1,0 +1,24 @@
+# liquid_dnb_v3 — modern liquid/melodic DnB style LoRA, trained on the real Liquicity
+# Records catalog (366 energy-picked 220s segments from 371 FLAC tracks; 4 album-mix
+# megamixes + 1 fragment excluded). Successor to liquid_dnb_v2 (which was trained on
+# single-mix slices); v2 stays the default/rollback until v3 validates.
+# Dataset staged by build_dataset.py --audio-dir (peak-centered 220s build->drop->breakdown
+# windows, WAV) into <workspace>/dataset:
+#   PYB genre-initiator/tuner/build_dataset.py --audio-dir "D:\Downloads\Liquicity Records [FLAC]" \
+#       --out "D:\ai-music\liquicity-tuner-workspace\dataset" --window-sec 220 --min-sec 90 --max-sec 1200
+
+genre: liquid_dnb_v3
+display_name: "modern liquid drum and bass, rolling breakbeats, deep sub bass, lush atmospheric pads and melodic vocal hooks, clean Liquicity-style production"
+workspace: D:\ai-music\liquicity-tuner-workspace
+
+# Caption stem prepended to every clip (annotate.py appends vocal/instr + bpm + key).
+base_style: "modern liquid and melodic drum and bass, rolling 174 bpm breakbeats, warm rolling sub bass, lush atmospheric pads, bright melodic leads, clean polished Liquicity-style production"
+
+# DnB ~172-176 BPM; librosa half-times it -> double anything under 120.
+bpm_floor: 120
+
+# Liquicity is heavily vocal but plenty of clips are instrumental (intros, breakdowns,
+# the back half of a song). Leave instrumental_only unset + no vocal_tracks list ->
+# Whisper auto-detects per clip (>=vocal_min_chars transcribed text = a vocal track).
+language: en
+vocal_min_chars: 25

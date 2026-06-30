@@ -34,8 +34,8 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
    ```
    (or `src/music_channel/features.py` for the fuller feature set).
 3. **Build the brief** per `TRACK_TO_BRIEF.md` §3–4: map each signal to a decision (valence from
-   mode, imagery from brightness, arc from dynamics, phrasing from BPM, arc length from duration),
-   and write out the compact `TRACK BRIEF` block.
+   mode, imagery from brightness, arc from dynamics, phrasing from BPM, **and SIZE the lyric to the
+   target duration** — see the box below), and write out the compact `TRACK BRIEF` block.
 4. **Fill the guideline prompt** (`GUIDELINE_PROMPT.md`): system prompt from the genre + voice (it
    carries the **diversity directive** — brainstorm-5-then-commit + skip-the-obvious-tail, `LYRIC_CRAFT.md`
    §14); user prompt with the brief fields **plus the `{avoid}` list** = the hooks/themes already used by
@@ -53,6 +53,15 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
    nothing forced. Across the batch: **lay the songs side by side — if two share a situation, hook shape,
    opening line or controlling image, rewrite one** (same feeling is fine, same song is not). If a box
    fails, **regenerate or rewrite** — don't ship a weak line; sparse vocals hide nothing.
+
+> **Size the lyric to its target duration.** A vocal track's length is now COUNTED from the lyrics you
+> write (`profiles.duration_for`) — there's no structure-pool calibration anymore. You're handed (or
+> pick, leaning toward the long end) a **target duration** inside the genre's `vocal_length_range_sec`;
+> write enough that the count lands there, using the engine's own rule: **~7 s per sung line + ~18 s per
+> empty `[Intro]`/`[Instrumental]`/`[Outro]` section.** Rough math: `(target − 18×instrumental_sections) ÷ 7
+> ≈ sung lines to write`. Too short clamps to the range min, too long to the max — aim *inside* the range.
+> (Instrumentals don't use this — their duration is a random, long-leaning value and they render the bare
+> `[Instrumental]` token while ACE self-arranges.)
 
 ## Genre dispatch
 
