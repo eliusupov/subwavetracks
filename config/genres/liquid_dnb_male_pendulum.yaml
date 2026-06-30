@@ -21,11 +21,14 @@ ace_style: ""
 #   processed through 1176 compressor for a polished sheen. No raw amen loops — programmed.
 # - Rob Swire vocal = commanding melodic tenor, clean and slightly nasal, reaches bright airy
 #   falsetto, always belted as the front-and-centre lead, not a background accent.
-music_prompt: "Pendulum-style rock-infused drum and bass, anthemic and powerful, heavy punchy breakbeats with a kick and sharp Ludwig-snare crack, layered hi-hats and precision-programmed ghost patterns, deep pure sine sub-bass doubled with a high-cutting mid-range synth line for full-range club weight, buzzing reese bass woven in the mid-range, walls of processed electric guitar textured into the electronic mix, dramatic breakdown sections and explosive drops, commanding male tenor riding up front as a belted anthemic lead, clean and slightly nasal with a polished processed sheen, soaring to bright airy falsetto on peaks, emotive and powerful, dark defiant energy, dense layered cinematic production, rock-infused drum and bass"
+music_prompt: "Pendulum-style drum and bass, anthemic and powerful, heavy punchy breakbeats with a kick and sharp Ludwig-snare crack, layered hi-hats and precision-programmed ghost patterns, deep pure sine sub-bass doubled with a high-cutting mid-range synth line for full-range club weight, buzzing reese bass woven in the mid-range, walls of processed electric guitar textured into the electronic mix, dramatic breakdown sections and explosive drops, commanding male tenor riding up front as a belted anthemic lead, clean and slightly nasal with a polished processed sheen, soaring to bright airy falsetto on peaks, emotive and powerful, dark defiant energy, dense layered cinematic production"
 # Generate across the tempo range the Pendulum LoRA actually learned (the curated
 # In Silico + 4 Immersion dataset spanned ~136-184 BPM after half-time correction),
 # instead of the base's fixed 174. pick_bpm samples a random value in this range per run.
 bpm_range: [136, 184]
+# Pendulum-specific LM levers (user 2026-06-30) — override the base liquid_dnb 0.3 / 3.0.
+lm_temperature: 0.4
+lm_cfg_scale: 2.7
 vocal:
   # Pin the key to A minor (user 2026-06-25). Overrides the base liquid_dnb "F minor".
   # Applies to BOTH instrumental and vocal text2music takes (ace15.py uses vocal_keyscale
