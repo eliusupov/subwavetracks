@@ -214,27 +214,23 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
     guidance). Either way the report still tags each take `kind` (instr/vocal).
 
     **The LAST `VOCAL_TAKES` takes of each profile SING (ace15 only, user 2026-06-19/-06-20):**
-    so the prepare flow's 7-profile × 4-take run yields 14 instrumental @ LoRA 0.35 + 14
-    sung-vocal @ LoRA 0.4 (the per-kind sweet spots — instrumentals sound best at 0.35, vocals
-    nail it at 0.4). Each qc_report row is tagged `kind` (instr/vocal) so the vocal candidates
-    are findable."""
+    so the prepare flow's 7-profile × 4-take run yields 14 instrumental + 14 sung-vocal takes.
+    LoRA scale is NOT forced per-kind here — each profile uses its own `lora.scale` from the yaml
+    (default 1.0); pass `--lora-scale` to override all takes. Each qc_report row is tagged `kind`
+    (instr/vocal) so the vocal candidates are findable."""
     kept = 0
     for take in range(1, takes + 1):
         # the last VOCAL_TAKES takes per profile sing (e.g. takes=4, VOCAL_TAKES=2 -> takes 3,4)
         is_vocal = (engine == "ace15" and take > takes - VOCAL_TAKES)
         kind = "vocal" if is_vocal else "instr"
-        # Per-kind LoRA scale. The liquid-DnB LoRA was trained on atmospheric /
-        # chopped-vocal-texture DnB (its profile even lists "chopped soulful
-        # vocal-like textures" as a variation), so a HIGH scale on a SUNG take
-        # biases the model toward treating the voice as instrumental texture —
-        # the vocal gets baked into the bed instead of riding on top as a lead.
-        # Pull the LoRA back for vocal takes so the base ACE-Step model's clean
-        # lead-vocal capability comes through; instrumentals keep 0.403. These are
-        # liquid-DnB-tuned; --lora-scale overrides them for another genre (vaporwave -> 0.7).
-        scale = lora_scale if lora_scale is not None else (0.30 if is_vocal else 0.403)
+        # LoRA scale: each profile carries its own `lora.scale` (default 1.0; user 2026-07-01),
+        # so let ace15 read it from the yaml — pass --lora-scale ONLY when the caller explicitly
+        # overrides (None => omit the flag => profile scale flows through). The old per-kind
+        # 0.403/0.30 hardcode predated per-profile scales and silently clobbered them.
+        scale = lora_scale  # None unless --lora-scale was passed
         # distinct seed per take so takes differ; None => engine draws a fresh random seed.
         seed = None if base_seed is None else base_seed + take - 1
-        print(f"  [{engine}] take {take}/{takes} ({kind}, lora {scale}) — {len(profiles)} profile(s)")
+        print(f"  [{engine}] take {take}/{takes} ({kind}, lora {scale or 'profile'}) — {len(profiles)} profile(s)")
         raws = generate(engine, profiles, sub, seed, vocal=is_vocal, lora_scale=scale,
                         lyrics_file=lyrics_file)
         for raw in raws:
@@ -298,9 +294,8 @@ def main() -> None:
                     help="session output dir (default: a fresh output/<timestamp>); used by "
                          "run_full_flow.py's prepare phase to control where the candidates land")
     ap.add_argument("--lora-scale", type=float, default=None, dest="lora_scale",
-                    help="--takes mode: override the per-kind LoRA scale (the hardcoded 0.403 instr "
-                         "/ 0.30 vocal are liquid-DnB-tuned). Set the profile's own scale for a "
-                         "non-DnB genre, e.g. --lora-scale 0.7 for vaporwave. Applies to all takes.")
+                    help="--takes mode: force a single LoRA scale on ALL takes, overriding each "
+                         "profile's own `lora.scale` (default: omit => profiles use their yaml scale).")
     ap.add_argument("--lyrics-file", default=None, dest="lyrics_file",
                     help="feed agent-written lyrics to ace15; applied to vocal takes only "
                          "(instrumental profiles ignore it).")

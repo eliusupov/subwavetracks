@@ -1,11 +1,20 @@
 ---
 name: instrumental-only-and-effects
-description: Vocals BACK in mixed volumes (14 instr + 14 vocal per prepare run via ALLOW_VOCALS); LoRA scale UNIFIED 0.403 both kinds (2026-06-21); INSTRUMENTAL_ONLY stays True; effects OFF
+description: Vocals BACK in mixed volumes (14 instr + 14 vocal per prepare run via ALLOW_VOCALS); LoRA scale = each profile's own lora.scale (default 1.0), NOT forced per-kind (2026-07-01); INSTRUMENTAL_ONLY stays True; effects OFF
 metadata: 
   node_type: memory
   type: project
   originSessionId: d1295840-f05e-4ba9-9446-c439705a7383
 ---
+
+**UPDATE 2026-07-01 (supersedes ALL LoRA-scale numbers below):** No per-kind/forced scale anymore.
+`ace15.DEFAULT_LORA_SCALE = 1.0` is only a fallback; **each profile carries its own `lora.scale`**
+(`liquid_dnb` 0.7, `male_pendulum` 1.0) and ace15 reads it from the yaml. `run_engine_takes` NO
+LONGER hardcodes 0.403/0.30 — it passes `--lora-scale` only when the caller explicitly overrides, so
+the prepare/`--takes` path now honors each profile's scale instead of clobbering it. Precedence:
+`--lora-scale` > profile `lora.scale` > 1.0. The 14-instr + 14-vocal SPLIT (kind/lyrics/ALLOW_VOCALS)
+is unchanged — only the scale forcing is gone. LM temp likewise unified to 0.4 default, profile
+overrides (liquid_dnb 0.3). See [[liquid-dnb-lora]].
 
 **UPDATE 2026-06-30 (supersedes ALL length numbers below + the single-arc note):** Durations are now
 set to STREAMING/release length (measured refs ran long = club/album edits; user "all except techno

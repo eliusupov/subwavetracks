@@ -100,8 +100,10 @@ profiles) are excluded until promoted to `config/genres/`. Direct engines: `musi
 - **Quality** (`quality.py`): Audiobox Aesthetics — gates **PQ ≥ 6.5**, **CE ≥ 5.0**. Skipped with
   `--no-score` (`--takes` prepare flow, human picks by ear); `--max-attempts N` for best-of-N.
   **"Off"/harsh output is a GENERATION problem — regenerate, don't master.**
-- **Vocals — mixed volumes:** a prepare run = **14 instrumental @ LoRA 0.35 + 14 vocal @ LoRA 0.4**
-  (4 takes/profile; last 2 sing via `ALLOW_VOCALS=1`, `VOCAL_TAKES=2`). Effects **off**
+- **Vocals — mixed volumes:** a prepare run = **14 instrumental + 14 vocal takes** (4 takes/profile;
+  last 2 sing via `ALLOW_VOCALS=1`, `VOCAL_TAKES=2`). **LoRA scale = each profile's own `lora.scale`**
+  (default 1.0; `liquid_dnb` 0.7) — `run_engine_takes` no longer forces a per-kind scale; pass
+  `--lora-scale` to override all takes. Effects **off**
   (`ENABLE_EFFECTS=False`; `EFFECTS=1` to re-enable). Skills: **`generate-tracks`**, **`write-lyrics`**.
 
 ### Remix / inspiration — `remix.py` (`.venv-baker`), skill **`remix-songs`**
