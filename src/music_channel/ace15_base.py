@@ -144,10 +144,12 @@ def generate_one_base(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int, *
         vocal_language=lang, duration=duration, lm_negative_prompt=neg_prompt,
         inference_steps=STEPS, guidance_scale=GUIDANCE, use_adg=ADG,
         cfg_interval_start=0.0, cfg_interval_end=1.0, shift=SHIFT, infer_method="ode",
-        seed=seed, enable_normalization=False,   # raw level — only mastering alters volume
+        seed=-1, enable_normalization=False,   # ACE self-seeds (UI default); raw level — only mastering alters volume
         **(_dcw_kwargs(thinking=thinking) if DCW_ON else dict(dcw_enabled=False)),
     )
-    config = GenerationConfig(batch_size=1, audio_format="flac")  # FLAC = lossless + lighter than WAV
+    # use_random_seed=True (ACE UI default) => ACE draws its own DiT noise seed each render, ignoring
+    # params.seed. The `seed` arg above only drives our picks rng + the output filename.
+    config = GenerationConfig(batch_size=1, audio_format="flac", use_random_seed=True)  # FLAC = lossless + lighter than WAV
     result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
     if not result.success:
         raise RuntimeError(f"generate failed: {result.status_message}")

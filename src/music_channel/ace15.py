@@ -215,6 +215,10 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
                  force_instrumental: bool = False) -> Path:
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
+    # `seed` drives OUR picks only (caption/bpm/key/flavour rng) + logging — seed=None => fresh
+    # per take, --seed N => reproducible picks for A/B. The DIFFUSION seed is left to ACE: we pass
+    # seed=-1 + use_random_seed=True (the ACE UI default) so ACE draws its own noise seed every
+    # render. Our seed never touches the audio (GenerationConfig.use_random_seed ignores params.seed).
     if seed is None:
         seed = random.randint(0, 2**31 - 1)
     rng = random.Random(seed)
@@ -256,7 +260,7 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
             cover_noise_strength=cover_noise,
             bpm=bpm, keyscale="", timesignature="4",
             vocal_language=lang, lm_negative_prompt=neg_prompt,
-            inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed,
+            inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=-1,  # ACE self-seeds (UI default)
             infer_method="ode",
             enable_normalization=False,   # raw level — only mastering alters volume
             **_dcw_kwargs(thinking=False),
@@ -278,14 +282,16 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
             bpm=bpm, keyscale=keyscale, timesignature="4",
             vocal_language=lang, duration=dur,
             lm_negative_prompt=neg_prompt, lm_cfg_scale=LM_CFG_SCALE,   # the EFFECTIVE turbo CFG
-            inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=seed,
+            inference_steps=STEPS, guidance_scale=GUIDANCE, shift=SHIFT, seed=-1,  # ACE self-seeds (UI default)
             infer_method="ode", lm_temperature=LM_TEMPERATURE,
             use_cot_caption=USE_COT_CAPTION,   # False = DiT gets our caption verbatim (see note above)
             enable_normalization=False,   # raw level: ACE's default -1 dBFS peak-normalize is OFF;
                                           # ALL volume/loudness comes from the mastering stage only
             **_dcw_kwargs(thinking=True),
         )
-    config = GenerationConfig(batch_size=1, audio_format="flac")  # FLAC = lossless + lighter/faster than WAV
+    # use_random_seed=True (the ACE UI default) => ACE draws its own DiT noise seed every render,
+    # ignoring params.seed. Explicit here so the seed semantics are obvious on this path.
+    config = GenerationConfig(batch_size=1, audio_format="flac", use_random_seed=True)  # FLAC = lossless + lighter/faster than WAV
     result = generate_music(dit, llm, params=params, config=config, save_dir=str(out_dir))
     if not result.success:
         raise RuntimeError(f"generate failed: {result.status_message}")
