@@ -50,10 +50,10 @@ DIT_CONFIG = "acestep-v15-xl-turbo"   # 4B XL turbo — same 8-step/no-CFG rende
                                        # fits 16 GB per the repo's own tier6a calibration (offload
                                        # VAE/text-encoder, DiT stays on GPU). 2B turbo is the fallback.
 LM_MODEL = "acestep-5Hz-lm-1.7B"      # text/lyric-aware 5Hz LM
-STEPS = 20                            # turbo documented max (1–20); distilled for 8, extra passes
-                                       # add refinement — ODE solver is iterative so steps > 8 work;
-                                       # no hard clamp in inference.py (verified). Use --steps 8 to
-                                       # revert to the distillation sweet-spot if quality regresses.
+STEPS = 8                             # turbo distillation sweet-spot (user 2026-07-01) — the model
+                                       # is distilled FOR 8 steps; extra passes just add cost, not
+                                       # quality. ODE solver accepts 1–20 (no hard clamp) but 8 is
+                                       # the intended turbo render. Override with --steps if needed.
 GUIDANCE = 7.0                        # DiT CFG is turbo-IGNORED (inference.py docstring: "Only
                                        # support for non-turbo model") so this is a no-op on turbo;
                                        # set to the UI default 7.0 anyway (user 2026-07-01).
@@ -74,6 +74,9 @@ SHIFT = 3.0
 # --lm-temperature still overrides (precedence in main()).
 LM_TEMPERATURE_DEFAULT = 0.4
 LM_TEMPERATURE = LM_TEMPERATURE_DEFAULT   # live value generate_one reads; main() may override per profile/CLI
+# PMI "Global Quality Score" pass threshold (--score-min). None = gate OFF (one-shot, legacy behaviour);
+# a float turns on best-of-N-until-pass per song slot. See pmi_score.py.
+SCORE_MIN = None
 # CoT caption rewrite. ACE's GenerationParams defaults `use_cot_caption=True`, which makes the 5Hz
 # LM PARAPHRASE/expand our caption (Chain-of-Thought) before the DiT ever sees it — UNLESS all four
 # metas (bpm+keyscale+timesig+duration) are pinned, and we deliberately leave KEY free, so the bypass
@@ -196,9 +199,13 @@ def _dcw_kwargs(thinking: bool) -> dict:
     (scaler 0.02 / high 0.06); non-Think the reverse (0.05 / 0.02). Our text2music path runs
     thinking=True, the cover path thinking=False — so we key the values off `thinking` rather than
     inheriting the single (non-Think) installed default for both."""
+    # dcw_wavelet="haar" is ACE's own default AND the only natively-fast basis (non-Haar falls
+    # back to the slower PyTorch path — service_generate_execute.py); pin it explicitly.
     if thinking:
-        return dict(dcw_enabled=True, dcw_mode="double", dcw_scaler=0.02, dcw_high_scaler=0.06)
-    return dict(dcw_enabled=True, dcw_mode="double", dcw_scaler=0.05, dcw_high_scaler=0.02)
+        return dict(dcw_enabled=True, dcw_mode="double", dcw_wavelet="haar",
+                    dcw_scaler=0.02, dcw_high_scaler=0.06)
+    return dict(dcw_enabled=True, dcw_mode="double", dcw_wavelet="haar",
+                dcw_scaler=0.05, dcw_high_scaler=0.02)
 
 
 def _select_lyrics(lyrics) -> str:
@@ -303,11 +310,27 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
     # name_tracks names this track after its own words. Consumed + deleted there.
     if title_cands:
         dst.with_suffix(".lyrictitle").write_text("\n".join(title_cands), encoding="utf-8")
-    return dst
+    # ACE-native PMI "Global Quality Score" gate (only when --score-min is set). Instrument-aware:
+    # score_take drops lyrics+language for an instrumental. Scorer failure must NOT kill a run —
+    # fall back to score=None (unscored → the caller keeps the take). See pmi_score.py.
+    score = None
+    if SCORE_MIN is not None:
+        try:
+            from music_channel.pmi_score import score_take
+            a0 = result.audios[0]
+            score, cond = score_take(llm, a0.get("audio_codes", ""), caption, lyrics,
+                                     (result.extra_outputs or {}).get("lm_metadata"),
+                                     instrumental=inst)
+            print(f"[ace15][seed {seed}] score={score:.4f} min={SCORE_MIN} "
+                  f"{'PASS' if score >= SCORE_MIN else ('UNSCORED' if score < 0 else 'FAIL')} :: {cond}")
+        except Exception as e:
+            print(f"[ace15][seed {seed}] score failed (keeping take): {e}")
+            score = None
+    return dst, score
 
 
 def main() -> None:
-    global STEPS, SHIFT, USE_COT_CAPTION, LM_TEMPERATURE, LM_CFG_SCALE, BOUND_LENGTH
+    global STEPS, SHIFT, USE_COT_CAPTION, LM_TEMPERATURE, LM_CFG_SCALE, BOUND_LENGTH, SCORE_MIN
     ap = argparse.ArgumentParser()
     ap.add_argument("profiles", nargs="+")
     ap.add_argument("--seed", type=int, default=None)
@@ -364,12 +387,22 @@ def main() -> None:
                          "caption/bpm/key/length AND its OWN fresh lyrics (avoid-list threaded so no "
                          "two share a hook). --count N == N seedless runs. With --seed: seed, seed+1, "
                          "…. Default: 1.")
+    ap.add_argument("--score-min", type=float, default=None,
+                    help="Reject takes below this ACE-native PMI 'Global Quality Score' (0-1) and "
+                         "REGENERATE that song slot until one passes (or --max-attempts runs out, "
+                         "then keep the best). Instrument-aware: instrumentals are graded on "
+                         "caption+metadata only (lyrics+language dropped). Off by default (one-shot). "
+                         "Try 0.5. See pmi_score.py.")
+    ap.add_argument("--max-attempts", type=int, default=6,
+                    help="With --score-min: max renders per song slot before keeping the best-scoring "
+                         "take. Default 6.")
     args = ap.parse_args()
 
     STEPS = args.steps if args.steps is not None else 8
     SHIFT = args.shift if args.shift is not None else 3.0   # documented turbo recommendation
     USE_COT_CAPTION = args.cot_caption                      # default False — feed caption raw to DiT
     BOUND_LENGTH = args.bound_length                        # sample length within length_range_sec
+    SCORE_MIN = args.score_min                               # None = gate off; float = best-of-N per slot
 
     out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -432,15 +465,44 @@ def main() -> None:
     # calls generate_one separately so it samples its OWN caption/bpm/key/length (anti-sameness) —
     # no shared-style batching. Seedless by default (seed=None → random per track); an explicit
     # --seed makes a reproducible seed, seed+1, … sequence for A/B.
+    def _gen(p, i, seed):
+        return generate_one(dit, llm, genres[p], lyrics[p][i], out_dir, seed,
+                            caption_override=args.caption, cover=args.cover,
+                            cover_noise=args.cover_noise, cover_strength=args.cover_strength,
+                            force_instrumental=args.instrumental)
+
+    def _discard(path):
+        # Housekeeping: drop a rejected take and its lyric-title sidecar.
+        path.unlink(missing_ok=True)
+        path.with_suffix(".lyrictitle").unlink(missing_ok=True)
+
     for p in args.profiles:
         for i in range(args.count):
             seed = None if args.seed is None else args.seed + i
             try:
-                out = generate_one(dit, llm, genres[p], lyrics[p][i], out_dir, seed,
-                                   caption_override=args.caption, cover=args.cover,
-                                   cover_noise=args.cover_noise, cover_strength=args.cover_strength,
-                                   force_instrumental=args.instrumental)
-                print(f"Wrote {out}")
+                if SCORE_MIN is None:
+                    out, _ = _gen(p, i, seed)
+                    print(f"Wrote {out}")
+                    continue
+                # Best-of-N until this slot's render clears the score gate; keep the best either way.
+                # Retries reuse the slot's lyrics (we're rejecting bad RENDERS, not the words), so no
+                # LLM reload. seed advances per attempt so an explicit --seed stays reproducible.
+                best = None   # (score, path)
+                for attempt in range(args.max_attempts):
+                    aseed = None if args.seed is None else args.seed + i * args.max_attempts + attempt
+                    out, score = _gen(p, i, aseed)
+                    s = -1.0 if score is None else score
+                    if best is None or s > best[0]:
+                        if best is not None:
+                            _discard(best[1])
+                        best = (s, out)
+                    else:
+                        _discard(out)
+                    if s >= SCORE_MIN:
+                        break
+                passed = best[0] >= SCORE_MIN
+                print(f"{'Wrote' if passed else 'KEPT BEST (no pass)'} {best[1]} "
+                      f"score={best[0]:.4f} min={SCORE_MIN} attempts={attempt + 1}")
             except Exception as e:
                 print(f"FAILED {p} track {i}: {e}")
 
