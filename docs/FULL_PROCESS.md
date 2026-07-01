@@ -44,8 +44,9 @@ artifact veto, the ONE metric that matched the user's ear; PMI/CE/CLAP/PAM/FAD a
 human track-pick (gate 1) chooses from vetted takes instead of the raw pool. Floors are
 **ear-calibrated per genre** (techno 7.85, liquid_dnb 7.90, citypop 8.15, mallsoft 7.95) and
 **kind-aware** — SUNG takes cluster higher, so a genre can carry a separate `pq_floor_vocal`
-(liquid_dnb vocal **8.08**; techno vocal TBD). Move a floor DOWN only for a take the user calls good
-that it wrongly rejected, never to admit "decent."
+(liquid_dnb vocal **8.08**; techno is instrumental — vocal deferred until a vocal-techno LoRA, its
+current LoRA is instrumental-trained). Move a floor DOWN only for a take the user calls good that it
+wrongly rejected, never to admit "decent."
 See [[autonomous-quality-gate]] + [[duration-from-structure]].
 
 ## Stage 2 — Fork into two lanes

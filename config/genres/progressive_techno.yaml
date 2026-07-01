@@ -42,12 +42,14 @@ ace_voice_pools:
 lm_temperature: 0.4
 lm_cfg_scale: 2.6
 
-# Instrumental by DEFAULT via the global INSTRUMENTAL_ONLY (profiles.py) — so NO per-profile
-# `instrumental: true` here. That flag was REMOVED 2026-07-01: it won even under ALLOW_VOCALS=1, so a
-# `--vocal` run rendered instrumental and IGNORED the mantra lyrics. Without it, techno is still
-# instrumental normally (global flag), and `--vocal` (ALLOW_VOCALS=1) now actually sings the mantra.
-# lyric_style/voice below are read on a vocal take; distilled from lyrics/genres/progressive_techno.md.
+# INSTRUMENTAL — vocals DROPPED for now (user 2026-07-01). This LoRA was trained on 120 fully
+# instrumental tracks (spec `instrumental_only: true`), so it has NO vocal to reinforce — a sung line
+# sits ON TOP of the instrumental world and doesn't fit (verified: DnB's vocal-trained LoRA fits, this
+# one doesn't). `instrumental: true` guards against an accidental `ALLOW_VOCALS=1` producing bad vocal
+# techno. The vocal wiring below (2 validated voices, submerged mix, mantra lyric_style) is kept
+# DORMANT — ready to re-enable (drop this flag) once a VOCAL-techno LoRA is trained.
 vocal:
+  instrumental: true
   # ALWAYS pass a real key (empty keyscale = ACE auto-detect → the (none) we saw in the score sheet).
   # Pool sampled per take (profiles.vocal_keyscale); `keyscale` is the no-rng fallback. Keys = the
   # prog/melodic-techno minor core the user picked by ear (2026-07-01): dark, emotional, cinematic.

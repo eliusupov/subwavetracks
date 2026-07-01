@@ -34,9 +34,14 @@ transfers across genres. **PQ catches the "off/harsh" PRODUCTION sound, NOT musi
   cluster), so a genre can carry a separate vocal floor. **`liquid_dnb` vocal = 8.08** (by ear — top
   half of the spread; instr stays 7.90). `gate_params(genre, vocal=True)` swaps in `pq_floor_vocal`
   when present (else falls back to the instrumental floor); `run_engine_gated` passes `vocal=`.
-  **Techno vocal floor still OPEN** (its 10 distinct-lyric takes clustered 8.04–8.23, lone dud 7.81 —
-  awaiting the user's ear). Calibrate vocal floors on DISTINCT-lyric runs (same-lyric clusters too
-  tight to read — 0.11 spread vs 0.44 distinct).
+  **Techno vocal DROPPED for now** (user 2026-07-01): root-caused NOT to lyrics/mix but to the
+  `progressive_techno` LoRA being **instrumental-trained** (`instrumental_only: true`, 120 instr
+  tracks) — it has no vocal to reinforce, so grafted vocals sit ON TOP and don't fit (DnB's
+  vocal-trained LoRA fits; this one can't). Techno = instrumental; vocal groundwork (voices, submerged
+  mix, mantra craft) kept dormant pending a future vocal-techno LoRA. **LESSON: a vocals-only genre
+  needs a VOCAL-trained LoRA — an instrumental LoRA can't be talked into fitting vocals via
+  lyric/mix/floor tweaks.** Calibrate vocal floors on DISTINCT-lyric runs (same-lyric clusters too
+  tight — 0.11 spread vs 0.44 distinct).
 - CLI: `PYTHONPATH=src .venv/python -m music_channel.quality_gate <folder|file> --genre <g>`. Tests:
   `tests/test_quality_gate.py` (decision logic, no models).
 
