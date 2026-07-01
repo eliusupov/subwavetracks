@@ -46,6 +46,11 @@ DEFAULT_VOICE = "natural relaxed female vocal, breathy and emotive"
 # "" let ACE auto-detect, which is what caused the high/atonal vocal complaint).
 DEFAULT_KEYSCALE = ""  # empty = ACE auto-detects; LoRA nudges toward liquid DnB harmony
 
+# ONE shared negative for every genre (user 2026-07-01): a few pure music-quality tags, NO
+# genre/style-fencing words (those fought the LoRA/prompt and made trash). load_genre forces this
+# for all genres — per-yaml negative_prompt/negative_add are ignored. Edit here, nowhere else.
+NEGATIVE_PROMPT = "distorted, low quality"
+
 
 def load_genre(name: str) -> dict:
     """Load a genre, resolving `base:` inheritance and `prompt_add` merging.
@@ -60,15 +65,15 @@ def load_genre(name: str) -> dict:
         cfg = yaml.safe_load(f)
     parent_name = cfg.get("base")
     if not parent_name:
+        cfg["negative_prompt"] = NEGATIVE_PROMPT   # single source; ignore any per-yaml value
         return cfg
     parent = load_genre(parent_name)
     prompt_add = cfg.pop("prompt_add", None)
-    negative_add = cfg.pop("negative_add", None)
+    cfg.pop("negative_add", None)                   # style-fencing negatives dropped (see NEGATIVE_PROMPT)
     merged = {**parent, **cfg}
     if prompt_add:
         merged["music_prompt"] = parent["music_prompt"] + ", " + prompt_add
-    if negative_add:
-        merged["negative_prompt"] = parent.get("negative_prompt", "") + ", " + negative_add
+    merged["negative_prompt"] = NEGATIVE_PROMPT
     merged.pop("base", None)
     return merged
 
@@ -150,12 +155,11 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
     ace_style = genre.get("ace_style")
     if not ace_style:
         parts = [genre["music_prompt"]]
-        if is_instrumental(genre):
-            # INSTRUMENTAL_ONLY forces this for every profile (channel is instrumental by
-            # default); the ALLOW_VOCALS=1 escape hatch (see is_instrumental) flips it for
-            # vocal takes, where the singer comes from voice_pool/music_prompt below instead.
-            parts.append("instrumental, no vocals")
-        else:
+        # NO "instrumental, no vocals" text (user 2026-07-01: it produced trash music). The
+        # `instrumental=` param + the `[Instrumental]` lyrics token are the real drivers — the
+        # caption text was redundant reinforcement that fought the DiT. Vocal takes still append
+        # their singer below (ALLOW_VOCALS=1 flips is_instrumental).
+        if not is_instrumental(genre):
             # Vocal take. OPT-IN singer variety: if the profile sets `vocal.voice_pool`,
             # sample ONE singer per run and append it (the music_prompt is production-only,
             # so the volume's vocal takes alternate between e.g. an airy topline and a soul
@@ -179,11 +183,10 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
         parts.append(style_override)          # flavour pre-picked by pick_ace_style (key-paired)
     elif ace_variations:
         parts.append(rng.choice(ace_variations))
-    if is_instrumental(genre):
-        # No sung voice: appending a singer descriptor here fights the instrumental
-        # flag and produces the unwanted high vocals.
-        parts.append("instrumental, no vocals")
-    else:
+    # NO "instrumental, no vocals" text on instrumental takes (user 2026-07-01: trash music).
+    # The `instrumental=` param + `[Instrumental]` lyrics token carry it; the caption text was
+    # redundant and steered the DiT badly. Only a vocal take appends its mix framing + singer.
+    if not is_instrumental(genre):
         # A sung vocal. DEFAULT: emphasize a clear, up-front lead so the voice doesn't
         # collapse into the bed (ACE-Step's docs warn a caption fighting the lyrics buries
         # the voice). A profile can OVERRIDE this mix framing via `vocal.mix` — e.g.

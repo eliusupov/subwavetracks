@@ -13,13 +13,7 @@ music_prompt: vaporwave, slowed-down chopped-and-screwed 80s and 90s sample-base
   melodic, warm late-70s/80s city-pop chords, expressive sax and Rhodes leads, gentle funky groove, chorus-soaked
   guitars, sophisticated jazzy harmony, warm funky slap bass or mellow walking bass restrained and groovy,
   slowed and tape-warm but songful and uplifting, neon-city nostalgia
-negative_prompt: incoherent music, random unrelated notes, no structure, abrupt cutoff, incomplete arrangement,
-  silence, dead air, stuck loop, repetitive glitch, off-beat, sloppy timing, bad rhythm, out of tune,
-  pitch drift, clipping, distortion, audio artifacts, static, noise floor, muddy mix, poor separation,
-  over-compressed, pumping, thin mix, unbalanced, low fidelity, low quality, amateur recording, harsh,
-  distorted, aggressive, fast tempo, modern EDM drop, thin weak bass, sterile digital brightness, off-key,
-  busy, over-produced, noisy, atonal, dissonant, harsh noise, noise wall, lo-fi mush, formless texture,
-  no melody
+# negative_prompt is centralized in profiles.NEGATIVE_PROMPT (one place, quality tags only).
 ace_style: bright nostalgic Japanese city-pop, warm melodic and groovy, chorus-soaked and jazzy, slowed
   and tape-warm but songful and uplifting
 ace_style_pool:
@@ -132,8 +126,10 @@ prompt_variations:
 - a slowed pitched-down city-pop vocal hook
 - warm walking-ish bass under shimmering keys
 - a nostalgic neon-drive groove, tape-warm
-length_range_sec: [135, 285]        # 2:15-4:45 — city pop instrumental (cap 4:45; see CLAUDE.md "Song-length cap")
-vocal_length_range_sec: [135, 195]  # 2:15-3:15 — chopped found-phrase vocal take, kept under the cap
+# 3:15-4:30 — city-pop song length, leaning to the streaming/release end (real albums e.g. Tomoko
+# Aran run ~4:30; trimmed for a listening channel). No vocal override — the chopped found-phrase
+# vocal take falls back to this same range (user 2026-07-01, restored from the pre-cap measured range).
+length_range_sec: [195, 270]
 visual_prompt: vaporwave aesthetic, pink and teal neon grid horizon, Roman marble bust, palm trees, retro
   80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic
   haze, highly detailed
