@@ -263,65 +263,95 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
     return kept
 
 
-DEFAULT_GATE_ROUNDS = 8   # budget: at most this many cycles PER PROFILE before giving up
+DEFAULT_GATE_ROUNDS = 0   # 0 = UNLIMITED: run until --target passers per profile (user 2026-07-01:
+                          # "run forever until it gets to the target, unless I manually stop it").
+                          # Set >0 to cap the cycles per profile (safety bound).
 
 
 def run_engine_gated(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
                      target: int, rows: list[dict], max_rounds: int = DEFAULT_GATE_ROUNDS,
                      lora_scale: float | None = None, lyrics_file: str | None = None,
-                     vocal: bool = False, batch: int = 1, keep_rejects: bool = False) -> int:
+                     vocal: bool = False, batch: int = 1, keep_rejects: bool = False,
+                     lyrics_files: list[str] | None = None) -> int:
     """AUTONOMOUS quality loop (user 2026-07-01): generate RAW takes and keep only those that clear the
     per-genre quality gate (`quality_gate`: Audiobox **PQ** floor + artifact veto — the formula that
     reproduced the user's good/bad ear on techno, where PMI/CE/CLAP all failed). No human in the loop.
+    PROFILE-SERIAL: finish one profile, then the next. Two shapes:
 
-    PROFILE-SERIAL (user 2026-07-01): finish one profile entirely, then the next. Each **cycle**
-    generates exactly `batch` songs on ONE ACE model load (so `--batch 2` = 2 songs/cycle, NOT
-    2×profiles — the reload is amortized across the batch), gates them, and repeats until the profile
-    has `target` passers or `max_rounds` cycles are spent. `batch` seedless takes = `batch` DISTINCT
-    songs (ace15 `--count`), not copies. A cycle may overshoot `target` (both of a batch pass) — extras
-    are kept.
+    INSTRUMENTAL / count mode (default): each **cycle** makes `batch` seedless songs on ONE ACE load
+    (distinct songs, ace15 `--count`), gates them, repeats until the profile has `target` passers.
 
-    Gates the RAW take (PRE-master): that's what the PQ floor was calibrated on, and rejecting a bad
-    *generation* before a master pass follows the project rule ("off/harsh is a generation problem —
-    regenerate, don't master"). Passers are kept unmastered; the mandatory pre-video master stays a
-    later stage. Rejects are DELETED by default (full-flow behavior, user 2026-07-01: a take that
-    fails the gate isn't a deliverable — only the good ones survive). `keep_rejects=True`
-    (`--keep-rejects`) preserves them tagged `fail` in qc_report so a floor can be RE-CALIBRATED by
-    ear (the "calibrate down for a good take wrongly rejected" rule needs to hear the reject). Either
-    way the reject's score is logged to qc_report before the file is dropped. Genre-general: the floor
-    comes from `quality_gate.gate_params(profile)` (per-genre table, default for unknowns)."""
+    VOCAL-SLOT mode (`vocal=True` + `lyrics_files`, user 2026-07-01): one distinct agent-written lyric
+    per SONG (`lyrics_files` = N lyric paths, N = the target). Each lyric already fixes its own duration
+    (vocal length is COUNTED from the lyric — `profiles.duration_for`), so a SLOT re-rolls the SAME
+    lyric+duration with a fresh seed until that render clears the gate, then moves to the next lyric →
+    N distinct, PQ-passed vocal songs (unique lyrics AND unique lengths).
+
+    `max_rounds=0` (default) = UNLIMITED — run until every target/slot passes, or the user stops it;
+    `max_rounds>0` caps cycles-per-profile (count mode) or takes-per-slot (vocal mode).
+
+    Gates the RAW take (PRE-master): that's what the PQ floor was calibrated on. Rejects are DELETED by
+    default (full-flow behavior, user 2026-07-01: a failed take isn't a deliverable — only good ones
+    survive); `keep_rejects=True` (`--keep-rejects`) preserves them (tagged `fail` in qc_report) so a
+    floor can be RE-CALIBRATED by ear. Either way the reject's score is logged first. Floor comes from
+    `quality_gate.gate_params(profile)` (per-genre table, default for unknowns)."""
     from music_channel import quality_gate
     kept = 0
+
+    def _judge(raw: Path, prof: str, floor: float, attempt: int) -> bool:
+        """Score one raw take → log a qc row, keep-or-delete, return whether it passed."""
+        g = quality_gate.score_take(str(raw), genre=prof)
+        passed = (not g["veto"]) and g["PQ"] >= floor
+        why = ([g["veto_reason"]] if g["veto"] else
+               ([] if passed else [f"PQ {g['PQ']} < floor {floor}"]))
+        rows.append({"engine": engine, "profile": prof, "attempt": attempt,
+                     "kind": "vocal" if vocal else "instr", "file": raw.name,
+                     "PQ": g["PQ"], "CE": g["CE"], "CU": g["CU"], "PC": g["PC"],
+                     "passed": passed, "reasons": why})
+        print(f"    {'PASS' if passed else 'fail'}  PQ {g['PQ']} (floor {floor})  {raw.name}"
+              + ("" if passed else f"  ({'; '.join(why)})"))
+        if not passed and not keep_rejects:
+            raw.unlink(missing_ok=True)           # reject isn't a deliverable — drop it (scored above)
+        return passed
+
     for prof in profiles:                          # PROFILE-SERIAL: finish one, then the next
         floor = quality_gate.gate_params(prof)["pq_floor"]
-        got = 0
-        for cyc in range(1, max_rounds + 1):
-            if got >= target:
+
+        if vocal and lyrics_files:                 # VOCAL-SLOT: one distinct lyric+duration per song
+            for slot, lf in enumerate(lyrics_files, 1):
+                take = 0
+                while True:                        # re-roll THIS lyric (fresh seed) until it passes
+                    if max_rounds and take >= max_rounds:
+                        print(f"  [{engine}] {prof}: slot {slot}/{len(lyrics_files)} — {max_rounds} takes, no pass, SKIPPED")
+                        break
+                    take += 1
+                    seed = None if base_seed is None else base_seed + slot * 1000 + take
+                    print(f"  [{engine}] {prof}: slot {slot}/{len(lyrics_files)} take {take} — lyric {Path(lf).name}")
+                    raws = generate(engine, [prof], sub, seed, vocal=True, lora_scale=lora_scale,
+                                    lyrics_file=lf, score_min=0, count=1)
+                    if any(_judge(raw, prof, floor, take) for raw in raws):
+                        kept += 1
+                        break                      # slot won — next distinct lyric
+            continue
+
+        got = 0                                    # INSTRUMENTAL / count mode
+        cyc = 0
+        while got < target:                        # max_rounds=0 ⇒ UNLIMITED: loop until `target` pass
+            if max_rounds and cyc >= max_rounds:   # optional safety cap (>0)
+                print(f"  [{engine}] {prof}: budget spent ({max_rounds} cycles) — got {got}/{target}, kept those")
                 break
+            cyc += 1
             # seedless by default (base_seed None → fresh random per take). If seeded, stride by
             # `batch` so cycles don't reuse seeds.
             seed = None if base_seed is None else base_seed + (cyc - 1) * batch
-            print(f"  [{engine}] {prof}: cycle {cyc}/{max_rounds} (batch {batch}) — have {got}/{target}")
+            cap = f"/{max_rounds}" if max_rounds else ""
+            print(f"  [{engine}] {prof}: cycle {cyc}{cap} (batch {batch}) — have {got}/{target}")
             raws = generate(engine, [prof], sub, seed, vocal=vocal, lora_scale=lora_scale,
                             lyrics_file=lyrics_file, score_min=0, count=batch)  # `batch` songs this cycle
             for raw in raws:
-                g = quality_gate.score_take(str(raw), genre=prof)
-                passed = (not g["veto"]) and g["PQ"] >= floor
-                why = ([g["veto_reason"]] if g["veto"] else
-                       ([] if passed else [f"PQ {g['PQ']} < floor {floor}"]))
-                rows.append({"engine": engine, "profile": prof, "attempt": cyc,
-                             "kind": "vocal" if vocal else "instr", "file": raw.name,
-                             "PQ": g["PQ"], "CE": g["CE"], "CU": g["CU"], "PC": g["PC"],
-                             "passed": passed, "reasons": why})
-                print(f"    {'PASS' if passed else 'fail'}  PQ {g['PQ']} (floor {floor})  {raw.name}"
-                      + ("" if passed else f"  ({'; '.join(why)})"))
-                if passed:
+                if _judge(raw, prof, floor, cyc):
                     kept += 1
                     got += 1
-                elif not keep_rejects:
-                    raw.unlink(missing_ok=True)   # reject isn't a deliverable — drop it (scored above)
-        if got < target:
-            print(f"  [{engine}] {prof}: budget spent ({max_rounds} cycles) — got {got}/{target}, kept those")
     return kept
 
 
@@ -360,11 +390,13 @@ def main() -> None:
                          "Overrides --max-attempts.")
     ap.add_argument("--target", type=int, default=None,
                     help="AUTONOMOUS QUALITY-GATE mode: keep generating RAW takes per profile until N "
-                         "clear the per-genre quality_gate (Audiobox PQ floor + artifact veto), or "
-                         "--max-rounds is spent. No human. Overrides --takes/--max-attempts.")
+                         "clear the per-genre quality_gate (Audiobox PQ floor + artifact veto). By "
+                         "default runs until N pass (or you stop it). No human. Overrides "
+                         "--takes/--max-attempts.")
     ap.add_argument("--max-rounds", type=int, default=DEFAULT_GATE_ROUNDS, dest="max_rounds",
-                    help=f"--target mode: max generate-rounds per profile before giving up (default "
-                         f"{DEFAULT_GATE_ROUNDS}).")
+                    help="--target mode: OPTIONAL safety cap on generate-rounds per profile. Default "
+                         "0 = UNLIMITED (run until --target passers, or you manually stop). Set >0 to "
+                         "give up after that many cycles.")
     ap.add_argument("--batch", type=int, default=1,
                     help="--target mode: takes generated per profile per round on ONE ACE model load "
                          "(default 1). Higher = fewer reloads = faster, at the cost of slight overshoot "
@@ -386,6 +418,14 @@ def main() -> None:
     ap.add_argument("--lyrics-file", default=None, dest="lyrics_file",
                     help="feed agent-written lyrics to ace15; applied to vocal takes only "
                          "(instrumental profiles ignore it).")
+    ap.add_argument("--vocal", action="store_true",
+                    help="--target mode: generate SUNG vocal takes (ALLOW_VOCALS=1) instead of "
+                         "instrumental. Pair with --lyrics-files (distinct lyric per song) or "
+                         "--lyrics-file (same lyric every take). Default: instrumental.")
+    ap.add_argument("--lyrics-files", default=None, dest="lyrics_files",
+                    help="--target --vocal VOCAL-SLOT mode: comma-separated distinct lyric files, ONE "
+                         "per song (each agent-written to its own vocal duration). N files = N songs; "
+                         "the gate re-rolls a slot (same lyric+duration, fresh seed) until it passes.")
     ap.add_argument("--no-name", action="store_true", dest="no_name",
                     help="skip the final name_tracks.py pass. Use when the agent names tracks "
                          "itself, or to keep candidates' strain-tagged <profile>_<seed> names "
@@ -431,10 +471,13 @@ def main() -> None:
         sub.mkdir(parents=True, exist_ok=True)
         print(f"\n=== {engine}: {len(profiles)} profile(s) ===")
         if args.target:
+            lyrics_files = ([f.strip() for f in args.lyrics_files.split(",") if f.strip()]
+                            if args.lyrics_files else None)
             kept = run_engine_gated(engine, profiles, sub, args.seed, args.target, rows,
                                     max_rounds=args.max_rounds, lora_scale=args.lora_scale,
                                     lyrics_file=args.lyrics_file, batch=args.batch,
-                                    keep_rejects=args.keep_rejects)
+                                    keep_rejects=args.keep_rejects, vocal=args.vocal,
+                                    lyrics_files=lyrics_files)
         elif args.takes:
             kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows,
                                     score=not args.no_score, lora_scale=args.lora_scale,

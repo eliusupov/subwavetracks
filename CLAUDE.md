@@ -104,12 +104,16 @@ profiles) are excluded until promoted to `config/genres/`. Direct engines: `musi
   --target N`): **Audiobox PQ is the ONE metric that matches the user's ear** (validated on techno; PMI/
   CE/CLAP/PAM/FAD all failed, PMI even inverted). `quality_gate.py` = per-genre **`pq_floor`** (techno
   **7.85**, calibrated by ear; default 7.5) + artifact veto + best-of-N leeway. `--target N` runs the
-  **autonomous loop** (`run_engine_gated`, no human): PROFILE-SERIAL, each cycle makes `--batch B`
-  distinct songs on one ACE load, gates the **RAW** take (pre-master), regenerates until N pass/profile
-  or `--max-rounds`. **Rejects are DELETED by default** (a failed take isn't a deliverable — only the
-  N good ones survive; its score is logged to `qc_report.md` first); **`--keep-rejects`** preserves
-  them for RE-CALIBRATING a floor by ear. **CALIBRATE the floor DOWN only for a track the user calls
-  GOOD that was rejected — never to admit "decent."** See [[autonomous-quality-gate]].
+  **autonomous loop** (`run_engine_gated`, no human): PROFILE-SERIAL, regenerates until N pass/profile,
+  **unlimited by default** (runs until N pass or you stop it; `--max-rounds M` is an optional cap). Two
+  shapes: **instrumental/count** (`--batch B` distinct songs/cycle, count passers to N) and
+  **vocal-slot** (`--vocal --lyrics-files l1,…,lN`: one DISTINCT agent-written lyric per song — the
+  lyric fixes its own duration since vocal length is counted from it — each a slot re-rolled with a
+  fresh seed until it clears the floor → N unique lyrics/lengths). Gates the **RAW** take (pre-master).
+  **Rejects are DELETED by default** (a failed take isn't a deliverable — only the good ones survive;
+  its score is logged to `qc_report.md` first); **`--keep-rejects`** preserves them for RE-CALIBRATING
+  a floor by ear. **CALIBRATE the floor DOWN only for a track the user calls GOOD that was rejected —
+  never to admit "decent."** See [[autonomous-quality-gate]].
 - **ACE PMI score gate** (`ace15.py --score-min`, `pmi_score.py`): reuses ACE-Step's native "Global
   Quality Score" (PMI reward: caption 50 / lyrics 30 / metadata 20, renormalized) as a per-slot
   best-of-N gate — **default 0.4 across all profiles/genres** (user 2026-07-01), `--max-attempts 6`.

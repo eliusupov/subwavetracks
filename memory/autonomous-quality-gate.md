@@ -37,10 +37,18 @@ USER calls good/nice that was wrongly rejected** — NEVER to admit "decent." *"
 find good music there"* + *"I want good, not decent."* (7.90→7.85 happened because a "nice" melodic
 take sat at 7.89, in a natural gap above the "decent" rejects at ≤7.74.)
 
-**The autonomous loop — `run_full_generation.py --target N [--batch B] [--max-rounds R]`:**
-- **PROFILE-SERIAL:** finish one profile, then the next. Each **cycle** generates `B` songs on ONE ACE
-  load (`--batch 2` = 2 songs/cycle, seedless → 2 DISTINCT songs, not copies), gates them, repeats
-  until the profile has `N` passers or `R` cycles spent. `run_engine_gated`.
+**The autonomous loop — `run_full_generation.py --target N [--batch B] [--max-rounds R] [--vocal --lyrics-files …]`:**
+- **PROFILE-SERIAL:** finish one profile, then the next. **UNLIMITED by default** (user 2026-07-01:
+  "run forever until it gets to the target, unless I manually stop it") — `DEFAULT_GATE_ROUNDS = 0`;
+  `--max-rounds R` (R>0) is an OPTIONAL safety cap. `run_engine_gated`. Two shapes:
+  - **INSTRUMENTAL / count** (default): each **cycle** makes `B` seedless songs on ONE ACE load
+    (`--batch 2` = 2 DISTINCT songs/cycle), gates them, repeats until `N` passers. City pop/techno-instr.
+  - **VOCAL-SLOT** (`--vocal --lyrics-files l1,…,lN`, user 2026-07-01): ONE distinct agent-written
+    lyric per SONG (N files = N songs; `--target` is derived from the list). Each lyric already fixes
+    its own duration (vocal length is COUNTED from the lyric), so a SLOT re-rolls the **same
+    lyric+duration with a fresh seed** until that render clears the floor, then moves to the next lyric
+    → N unique lyrics AND unique lengths, all PQ-passed. DnB (25) + techno (20) are vocals-only.
+    `ace15.py --lyrics-files` (plural) already mapped file i → track i; the gate threads a list in.
 - Gates the **RAW take PRE-master** (what the floor was fit on; rejects bad *generation* before wasting
   a master pass — "off/harsh is a generation problem"). Passers kept unmastered; mandatory pre-video
   master stays later. **Rejects are DELETED by default** (full-flow behavior, user 2026-07-01: a take

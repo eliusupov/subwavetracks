@@ -160,3 +160,55 @@ class TestConstants:
 
     def test_sa3_is_not_multi(self):
         assert rfg.ENGINES["sa3"]["multi"] is False
+
+
+# ---------------------------------------------------------------------------
+# run_engine_gated — the two gate shapes (mock generate + scorer, no models/IO)
+# ---------------------------------------------------------------------------
+
+class TestRunEngineGated:
+    def _wire(self, monkeypatch, tmp_path, pq_seq):
+        """Mock generate() to emit one fake take per count, and quality_gate.score_take to
+        return PQ values from `pq_seq` (consumed in order). Returns the qc rows list."""
+        from music_channel import quality_gate
+        counter = {"n": 0}
+
+        def fake_generate(engine, profiles, sub, seed, *, vocal=False, lora_scale=None,
+                          lyrics_file=None, score_min=None, count=1):
+            out = []
+            for _ in range(count):
+                counter["n"] += 1
+                out.append(tmp_path / f"{profiles[0]}_{counter['n']}.flac")   # never actually created
+            return out
+
+        pqs = iter(pq_seq)
+        def fake_score(path, genre=None):
+            pq = next(pqs)
+            return {"PQ": pq, "CE": 6.0, "CU": 6.0, "PC": 6.0, "veto": False, "veto_reason": ""}
+
+        monkeypatch.setattr(rfg, "generate", fake_generate)
+        monkeypatch.setattr(quality_gate, "score_take", fake_score)
+        return []
+
+    def test_instrumental_count_stops_at_target(self, monkeypatch, tmp_path):
+        # floor 7.5 (unknown genre). fail, pass, pass -> 2 passers, 3 gens.
+        rows = self._wire(monkeypatch, tmp_path, [5.0, 9.0, 9.0])
+        kept = rfg.run_engine_gated("ace15", ["gtest"], tmp_path, None, target=2, rows=rows,
+                                    max_rounds=0, batch=1)
+        assert kept == 2
+        assert sum(r["passed"] for r in rows) == 2 and len(rows) == 3
+
+    def test_vocal_slot_one_passer_per_lyric_with_retry(self, monkeypatch, tmp_path):
+        # 2 distinct lyrics. slot1: fail then pass; slot2: pass -> kept 2, one PASS per slot.
+        rows = self._wire(monkeypatch, tmp_path, [5.0, 9.0, 9.0])
+        kept = rfg.run_engine_gated("ace15", ["gtest"], tmp_path, None, target=99, rows=rows,
+                                    max_rounds=0, vocal=True, lyrics_files=["a.txt", "b.txt"])
+        assert kept == 2                          # exactly one per distinct lyric, never more
+        assert sum(r["passed"] for r in rows) == 2
+
+    def test_vocal_slot_skips_when_maxrounds_cap_hit(self, monkeypatch, tmp_path):
+        # max_rounds=1 caps each slot to one take; both fail -> nothing kept, slots skipped.
+        rows = self._wire(monkeypatch, tmp_path, [5.0, 5.0])
+        kept = rfg.run_engine_gated("ace15", ["gtest"], tmp_path, None, target=99, rows=rows,
+                                    max_rounds=1, vocal=True, lyrics_files=["a.txt", "b.txt"])
+        assert kept == 0 and sum(r["passed"] for r in rows) == 0

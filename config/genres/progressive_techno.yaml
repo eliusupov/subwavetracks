@@ -106,9 +106,12 @@ prompt_variations:
 # Song length [min, max] sec — enforced with ace15.py --bound-length. Instrumental duration is a
 # random length that LEANS LONG (no structure pool); techno wants the top of the range. From real
 # prog/techno tracks (deadmau5, n=199: p10 3:29 / median 6:11 / p90 8:21) + melodic-techno avg ~4:51
-# (user 2026-07-01, restored from the pre-cap measured range). No vocal override — rare ALLOW_VOCALS
-# mantra takes fall back to this same range.
+# (user 2026-07-01, restored from the pre-cap measured range).
 length_range_sec: [210, 450]            # 3:30-7:30 — techno instrumental
+# Vocal takes are sized SHORTER than the long instrumental DJ tools (user 2026-07-01: techno vocals
+# went from a rare ALLOW_VOCALS fallback to a first-class vocals-only volume). The agent writes the
+# mantra lyric to this target and profiles.duration_for counts it back, clamped here.
+vocal_length_range_sec: [210, 300]      # 3:30-5:00 — sung techno (hypnotic mantra, not a 7-min DJ tool)
 
 # Instrumental structure — canonical techno arc (research 2026-07-01: a single linear journey, ONE
 # big breakdown, TWO drops; NO [Rebuild], NO per-minute breakdown spam; NO cold [Intro] — user
