@@ -8,9 +8,11 @@ Overrides for `docs/FULL_PROCESS.md` when genre = `techno`. Everything else = th
   [118,130]), length **[210,450]s (3:30-7:30 — from real prog/techno tracks, deadmau5 p10 3:29 /
   median 6:11; user 2026-07-01, restored from the pre-cap measured range)**. ACE-only. Each instrumental take renders the
   genre's `structure:` block (Build→Drop→Breakdown→Build→Drop→Outro, no cold `[Intro]`); duration is uniformly random across the range.
-- **Generation:** **INSTRUMENTAL only** — **20 on `progressive_techno`** via the autonomous PQ gate,
-  run until 20 pass (or you stop it): `run_full_generation.py --engine ace15 --profile
-  progressive_techno --target 20` (instr `pq_floor` **7.85**); rejects deleted. **Vocals DROPPED
+- **Generation:** **INSTRUMENTAL only** — **BOTH profiles, 13 each = 26 total** (`progressive_techno`
+  + `progressive_techno_melodic`) via the autonomous PQ gate. `--target` is PER-PROFILE (the loop is
+  profile-serial), so run until 13 pass on each: `run_full_generation.py --engine ace15 --profile
+  progressive_techno,progressive_techno_melodic --target 13` (instr `pq_floor` **7.85**); rejects
+  deleted. **Vocals DROPPED
   2026-07-01** (user "drop vocal for now, I'll train a new LoRA later"): this LoRA is
   instrumental-trained (`instrumental_only: true`, 120 instr tracks) so grafted vocals don't fit —
   DnB's vocal-trained LoRA fits, this one can't. The vocal groundwork (2 validated voices, submerged
