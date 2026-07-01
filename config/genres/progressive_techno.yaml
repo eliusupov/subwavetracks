@@ -51,8 +51,8 @@ lora:
 # Tempo — DERIVED from the 120-track dataset (annotate.py, floor=75): 67x123 + 42x118 + a few
 # 129, i.e. a tight ~118-124 pocket (9 octave-error outliers at 81/96/162 excluded). pick_bpm
 # samples bpm_pool (priority over range), weighted to the real 123/118 cluster.
-bpm_pool: [118, 120, 122, 123, 124]
-bpm_range: [118, 124]  # capped at 124 (user 2026-07-01), was 130
+bpm_pool: [118, 120, 122, 123, 124, 125, 126, 128]
+bpm_range: [118, 128]  # capped at 128 (user 2026-07-01)
 
 # --- per-run variation pools (SA3 build_prompt; vestigial for ACE-only but kept) -------------
 key_pool:
