@@ -317,14 +317,20 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
     if SCORE_MIN is not None:
         try:
             from music_channel.pmi_score import score_take
+            # audio_codes live in audios[i]["params"] (the audio dict is {path,tensor,key,
+            # sample_rate,params}), NOT at top level; lm_metadata is in extra_outputs.
             a0 = result.audios[0]
-            score, cond = score_take(llm, a0.get("audio_codes", ""), caption, lyrics,
+            audio_codes = (a0.get("params") or {}).get("audio_codes", "")
+            score, cond = score_take(llm, audio_codes, caption, lyrics,
                                      (result.extra_outputs or {}).get("lm_metadata"),
                                      instrumental=inst)
             print(f"[ace15][seed {seed}] score={score:.4f} min={SCORE_MIN} "
-                  f"{'PASS' if score >= SCORE_MIN else ('UNSCORED' if score < 0 else 'FAIL')} :: {cond}")
+                  f"{'PASS' if score >= SCORE_MIN else ('UNSCORED' if score < 0 else 'FAIL')} :: {cond}",
+                  flush=True)
         except Exception as e:
-            print(f"[ace15][seed {seed}] score failed (keeping take): {e}")
+            import traceback
+            print(f"[ace15][seed {seed}] score failed (keeping take): {e!r}", flush=True)
+            traceback.print_exc()
             score = None
     return dst, score
 
@@ -498,7 +504,7 @@ def main() -> None:
                         best = (s, out)
                     else:
                         _discard(out)
-                    if s >= SCORE_MIN:
+                    if s >= SCORE_MIN or s < 0:   # pass, or unscorable (can't gate → keep, don't re-roll)
                         break
                 passed = best[0] >= SCORE_MIN
                 print(f"{'Wrote' if passed else 'KEPT BEST (no pass)'} {best[1]} "
