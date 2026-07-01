@@ -47,7 +47,10 @@ GENRE_GATES = {
     "progressive_techno_melodic": {"pq_floor": 7.85},
     # DnB — SEEDED at techno's 7.85 (user 2026-07-01: "start with same gate 7.85"); refine per profile
     # by ear. Move DOWN only for a take the user calls GOOD that this rejects.
-    "liquid_dnb":                 {"pq_floor": 7.90},   # user 2026-07-01: 7.85→7.90 by ear (tighten — "good, not decent" on our star profile)
+    # `pq_floor_vocal` = a SEPARATE, higher floor for SUNG takes: DnB vocals cluster ~8.0–8.2 on PQ
+    # (calibrated by ear over a 10-take distinct-lyric run, user 2026-07-01 — the top 5 were 8.08+),
+    # so the instrumental 7.90 is too low for vocals. gate_params(..., vocal=True) picks this.
+    "liquid_dnb":                 {"pq_floor": 7.90, "pq_floor_vocal": 8.08},   # user 2026-07-01: instr 7.85→7.90; vocal 8.08 by ear
     "liquid_dnb_atmospheric":     {"pq_floor": 7.80},   # user 2026-07-01: 7.85→7.80 by ear (atmospheric renders softer/less-punchy, scores ~0.1 lower; a good 7.80 take was rejected)
     "liquid_dnb_male_pendulum":   {"pq_floor": 7.85},
     # City pop — production scores clean/HIGH on PQ (batch ran 7.9-8.3), so its floor sits well above
@@ -57,9 +60,11 @@ GENRE_GATES = {
 }
 
 
-def gate_params(genre: str | None) -> dict:
+def gate_params(genre: str | None, vocal: bool = False) -> dict:
     p = dict(DEFAULT)
     p.update(GENRE_GATES.get(genre or "", {}))
+    if vocal and "pq_floor_vocal" in p:      # sung takes cluster higher on PQ → their own floor
+        p["pq_floor"] = p["pq_floor_vocal"]
     return p
 
 

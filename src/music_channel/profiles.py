@@ -209,7 +209,11 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
         # vaporwave WANTS the voice synthed and half-submerged ("sometimes inaudible"), the
         # opposite of a clear DnB lead. Gender/character still comes from `voice`/DEFAULT_VOICE.
         vocal = genre.get("vocal") or {}
-        mix = vocal.get("mix", "with a clear lead vocal, vocals mixed up front and present")
+        # Neutral default — NO forced "mixed up front" (user 2026-07-01: it shoved every legacy vocal
+        # genre's voice forward like a pop lead, wrong for e.g. techno's half-submerged texture). A
+        # genre that wants a specific placement sets `vocal.mix` (techno = submerged; a lead genre =
+        # forward). Default just marks presence, not position.
+        mix = vocal.get("mix", "with a lead vocal")
         parts.append(mix)
         # Singer sound profile. `voice_override` = the per-flavour voice pre-picked by the caller
         # (paired to the flavour via ace_voice_for) — so modern gets the airy topline, classic the

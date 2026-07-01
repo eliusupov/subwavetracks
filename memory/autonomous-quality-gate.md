@@ -29,6 +29,14 @@ transfers across genres. **PQ catches the "off/harsh" PRODUCTION sound, NOT musi
   production scores clean/HIGH on PQ, batch ran 7.9-8.3, so its floor sits well above DnB; `citypop_
   mallsoft` = **7.95** by ear 2026-07-01, batch ran 7.85-8.17 — a touch lower/tighter than citypop).
   Unknown genres fall back to `DEFAULT` 7.50 (≈ real pro-track PQ mean).
+- **KIND-AWARE floor — `pq_floor_vocal` (user 2026-07-01):** SUNG takes cluster HIGHER on PQ than
+  instrumentals (DnB vocals ran 7.99–8.18 over a 10-take distinct-lyric run vs the instrumental
+  cluster), so a genre can carry a separate vocal floor. **`liquid_dnb` vocal = 8.08** (by ear — top
+  half of the spread; instr stays 7.90). `gate_params(genre, vocal=True)` swaps in `pq_floor_vocal`
+  when present (else falls back to the instrumental floor); `run_engine_gated` passes `vocal=`.
+  **Techno vocal floor still OPEN** (its 10 distinct-lyric takes clustered 8.04–8.23, lone dud 7.81 —
+  awaiting the user's ear). Calibrate vocal floors on DISTINCT-lyric runs (same-lyric clusters too
+  tight to read — 0.11 spread vs 0.44 distinct).
 - CLI: `PYTHONPATH=src .venv/python -m music_channel.quality_gate <folder|file> --genre <g>`. Tests:
   `tests/test_quality_gate.py` (decision logic, no models).
 

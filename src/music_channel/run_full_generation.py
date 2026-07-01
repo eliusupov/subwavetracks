@@ -315,7 +315,7 @@ def run_engine_gated(engine: str, profiles: list[str], sub: Path, base_seed: int
         return passed
 
     for prof in profiles:                          # PROFILE-SERIAL: finish one, then the next
-        floor = quality_gate.gate_params(prof)["pq_floor"]
+        floor = quality_gate.gate_params(prof, vocal=vocal)["pq_floor"]   # vocal takes → the vocal floor
 
         if vocal and lyrics_files:                 # VOCAL-SLOT: one distinct lyric+duration per song
             for slot, lf in enumerate(lyrics_files, 1):

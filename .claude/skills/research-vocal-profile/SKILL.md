@@ -37,7 +37,9 @@ profiles unless converting). So adding a voice = add a `voice_pool` entry; the r
    submerged texture). Cite 2–3 real names/sources in your summary to the user.
 
 3. **Write ONE tight descriptor** from the traits (12–25 words). Name the lineage/tradition, not the
-   artist verbatim. Anchor with `mixed up front` (or the genre's mix role) so it doesn't bury.
+   artist verbatim. Set the placement to the GENRE'S mix role via the profile's `vocal.mix` — a lead
+   genre sits forward, a texture genre (e.g. melodic techno) sits low/submerged. Do NOT default to
+   "mixed up front" (user 2026-07-01: that forced textures forward and they didn't fit the music).
    - **ACE register rule:** prefer **warm / low**; `airy / breathy / high` pushes ACE shrill and
      over-autotuned (see the ACE SFT vocal memory). A contrasting voice that is warmer is a feature.
    - Keep it on-genre — don't pull in off-genre solo instruments (they drag ACE off-genre).

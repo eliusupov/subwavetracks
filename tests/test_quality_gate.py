@@ -44,3 +44,10 @@ class TestDecide:
         # City pop scores clean/high on PQ; floor seeded well above DnB. Mallsoft calibrated by ear at 7.95.
         assert gate_params("citypop")["pq_floor"] == 8.15
         assert gate_params("citypop_mallsoft")["pq_floor"] == 7.95
+
+    def test_vocal_floor_overrides_when_singing(self):
+        # DnB sung takes cluster higher on PQ → separate vocal floor 8.08 (by ear); instr stays 7.90.
+        assert gate_params("liquid_dnb")["pq_floor"] == 7.90
+        assert gate_params("liquid_dnb", vocal=True)["pq_floor"] == 8.08
+        # a genre with no vocal floor set falls back to its instrumental floor even when vocal=True
+        assert gate_params("citypop", vocal=True)["pq_floor"] == 8.15
