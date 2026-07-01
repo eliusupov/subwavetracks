@@ -3,9 +3,10 @@
 DEFAULT MODE = `prepare` (pick-your-own volume, 2026-06-19): the channel now generates a POOL
 of candidates and the user hand-picks the tracklist:
 
-  prepare   run_full_generation.py --engine ace15 --takes 4  -> 28 candidates (7 profiles
-            x 4 takes, no effects; the LAST 2 takes of each profile SING, so 14 instrumental @ LoRA
-            0.35 + 14 sung-vocal @ LoRA 0.4; ALL kept, kind logged to qc_report.md) + builds
+  prepare   run_full_generation.py --engine ace15 --takes 4  -> 24 candidates (6 ENABLED
+            profiles x 4 takes — pendulum is `disabled: true`, benched; no effects; the LAST 2 takes
+            of each profile SING, so 12 instrumental + 12 sung-vocal, each at the profile's own
+            lora.scale; ALL kept, kind logged to qc_report.md) + builds
             the cover image, then leaves an empty <session>/tracklist/ folder and STOPS. The user
             copies the keepers into tracklist/.
   assemble  reads <session>/tracklist/*.wav (the user's picks) + the prepared cover ->
@@ -289,16 +290,17 @@ def run_flow(params: dict, out_dir: Path, emit) -> Path | None:
 
 
 def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
-    """PREPARE phase (profile-based, pick-your-own volume): generate 4 takes of every profile
-    (= 28 candidates, all kept) — the last 2 takes of each profile SING, so 7 profiles
-    yields 14 instrumental @ LoRA 0.35 + 14 sung-vocal @ LoRA 0.4 — build the cover image, and
+    """PREPARE phase (profile-based, pick-your-own volume): generate 4 takes of every ENABLED profile
+    (= 24 candidates, all kept — pendulum is benched via `disabled: true`) — the last 2 takes of each
+    profile SING, so 6 profiles yields 12 instrumental + 12 sung-vocal (each at the profile's own
+    lora.scale) — build the cover image, and
     leave an empty `tracklist/` folder for the user to drop their chosen tracks into. Everything
     EXCEPT the final tracklist (the user's manual choice) is prepared here; run_assemble finishes it."""
     volume = params["volume"]
     takes = params.get("takes") or DEFAULT_TAKES
 
     # STAGE 1 -- generate N takes per profile, KEEP ALL (--takes), no effects. The last 2 takes of
-    # each profile are VOCAL takes: 14 instrumental @ LoRA 0.35 + 14 sung-vocal @ LoRA 0.4. qc_report
+    # each profile are VOCAL takes: 12 instrumental + 12 sung-vocal (each at the profile's own lora.scale). qc_report
     # logs every take and tags kind (instr/vocal). Lands in <session>/candidates/ace15/.
     cand_dir = out_dir / "candidates"
     emit(f"=== stage 1: generate {takes} takes/profile (keep all, no score) -> {cand_dir} ===")
@@ -329,7 +331,7 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
 
     emit("")
     emit("=== PREPARE DONE — your turn ===")
-    emit(f"  {len(cands)} candidates:  {ace_dir}  (14 instrumental + 14 vocal; see kind in qc_report)")
+    emit(f"  {len(cands)} candidates:  {ace_dir}  (12 instrumental + 12 vocal; see kind in qc_report)")
     emit(f"  scores:              {cand_dir / 'qc_report.md'}")
     emit(f"  cover:               {candidate}")
     emit(f"  >> COPY the tracks you want into:  {tracklist}")

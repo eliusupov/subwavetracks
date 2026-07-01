@@ -55,7 +55,8 @@ DEFAULT_ENGINES = ["sa3", "ace15"]
 DEFAULT_MAX_ATTEMPTS = 3
 # How many of a profile's takes SING (ace15 only): the LAST N takes per profile are vocal,
 # the rest instrumental. 2 (user 2026-06-20: "generate 7 more vocal tracks per run") -> with
-# the prepare flow's 4 takes/profile that's 2 instrumental @ 0.35 + 2 vocal @ 0.4 per profile.
+# the prepare flow's 4 takes/profile that's 2 instrumental + 2 vocal per profile (each at the
+# profile's own lora.scale).
 VOCAL_TAKES = 2
 
 # ace15 announces a file as "Wrote <path>" OR, on the --score-min path, "Wrote <path> score=… min=…"
@@ -223,7 +224,7 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
     guidance). Either way the report still tags each take `kind` (instr/vocal).
 
     **The LAST `VOCAL_TAKES` takes of each profile SING (ace15 only, user 2026-06-19/-06-20):**
-    so the prepare flow's 7-profile × 4-take run yields 14 instrumental + 14 sung-vocal takes.
+    so the prepare flow's 6-enabled-profile × 4-take run yields 12 instrumental + 12 sung-vocal takes.
     LoRA scale is NOT forced per-kind here — each profile uses its own `lora.scale` from the yaml
     (default 1.0); pass `--lora-scale` to override all takes. Each qc_report row is tagged `kind`
     (instr/vocal) so the vocal candidates are findable."""
@@ -268,7 +269,7 @@ DEFAULT_GATE_ROUNDS = 8   # budget: at most this many cycles PER PROFILE before 
 def run_engine_gated(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
                      target: int, rows: list[dict], max_rounds: int = DEFAULT_GATE_ROUNDS,
                      lora_scale: float | None = None, lyrics_file: str | None = None,
-                     vocal: bool = False, batch: int = 1) -> int:
+                     vocal: bool = False, batch: int = 1, keep_rejects: bool = False) -> int:
     """AUTONOMOUS quality loop (user 2026-07-01): generate RAW takes and keep only those that clear the
     per-genre quality gate (`quality_gate`: Audiobox **PQ** floor + artifact veto — the formula that
     reproduced the user's good/bad ear on techno, where PMI/CE/CLAP all failed). No human in the loop.
@@ -283,9 +284,12 @@ def run_engine_gated(engine: str, profiles: list[str], sub: Path, base_seed: int
     Gates the RAW take (PRE-master): that's what the PQ floor was calibrated on, and rejecting a bad
     *generation* before a master pass follows the project rule ("off/harsh is a generation problem —
     regenerate, don't master"). Passers are kept unmastered; the mandatory pre-video master stays a
-    later stage. Rejects are LEFT on disk during tuning so the gate can be audited by ear (tagged
-    `fail` in qc_report; purge is a later opt-in). Genre-general: the floor comes from
-    `quality_gate.gate_params(profile)` (per-genre table, default for unknowns)."""
+    later stage. Rejects are DELETED by default (full-flow behavior, user 2026-07-01: a take that
+    fails the gate isn't a deliverable — only the good ones survive). `keep_rejects=True`
+    (`--keep-rejects`) preserves them tagged `fail` in qc_report so a floor can be RE-CALIBRATED by
+    ear (the "calibrate down for a good take wrongly rejected" rule needs to hear the reject). Either
+    way the reject's score is logged to qc_report before the file is dropped. Genre-general: the floor
+    comes from `quality_gate.gate_params(profile)` (per-genre table, default for unknowns)."""
     from music_channel import quality_gate
     kept = 0
     for prof in profiles:                          # PROFILE-SERIAL: finish one, then the next
@@ -314,6 +318,8 @@ def run_engine_gated(engine: str, profiles: list[str], sub: Path, base_seed: int
                 if passed:
                     kept += 1
                     got += 1
+                elif not keep_rejects:
+                    raw.unlink(missing_ok=True)   # reject isn't a deliverable — drop it (scored above)
         if got < target:
             print(f"  [{engine}] {prof}: budget spent ({max_rounds} cycles) — got {got}/{target}, kept those")
     return kept
@@ -363,6 +369,10 @@ def main() -> None:
                     help="--target mode: takes generated per profile per round on ONE ACE model load "
                          "(default 1). Higher = fewer reloads = faster, at the cost of slight overshoot "
                          "past --target within a round (extra passers are kept).")
+    ap.add_argument("--keep-rejects", action="store_true", dest="keep_rejects",
+                    help="--target mode: keep takes that FAIL the gate on disk (default: delete them — "
+                         "a reject isn't a deliverable). Use when RE-CALIBRATING a PQ floor by ear "
+                         "(you need to hear a good take the floor wrongly rejected).")
     ap.add_argument("--no-score", action="store_true",
                     help="skip the Audiobox PQ/CE scoring pass (--takes mode only): when you pick "
                          "the tracklist by ear the scores gate nothing, so this saves the score "
@@ -423,7 +433,8 @@ def main() -> None:
         if args.target:
             kept = run_engine_gated(engine, profiles, sub, args.seed, args.target, rows,
                                     max_rounds=args.max_rounds, lora_scale=args.lora_scale,
-                                    lyrics_file=args.lyrics_file, batch=args.batch)
+                                    lyrics_file=args.lyrics_file, batch=args.batch,
+                                    keep_rejects=args.keep_rejects)
         elif args.takes:
             kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows,
                                     score=not args.no_score, lora_scale=args.lora_scale,

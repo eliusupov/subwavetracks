@@ -1,6 +1,6 @@
 ---
 name: full-flow-orchestrator
-description: run_full_flow.py — --mode prepare/assemble (default; generate 28 candidates (14 instr + 14 vocal) + cover, user picks into tracklist/, then finish) or remix (one-URL flow); detached, GPU unmount up front / remount at end
+description: run_full_flow.py — --mode prepare/assemble (default; generate 24 candidates (12 instr + 12 vocal, 6 enabled profiles) + cover, user picks into tracklist/, then finish) or remix (one-URL flow); detached, GPU unmount up front / remount at end
 metadata: 
   node_type: memory
   type: project
@@ -11,15 +11,16 @@ metadata:
 now has `--mode {prepare,assemble,remix}`, **default `prepare`**. The user wants to hand-pick the
 tracklist from a pool:
 - **`prepare --volume N`** → shells `run_full_generation.py --engine ace15 --takes 4 --no-score
-  --out-dir <session>/candidates` (7 profiles × 4 = **28 candidates: 14 instrumental @ LoRA 0.35 +
-  14 sung-vocal @ LoRA 0.4** — the LAST 2 takes of each profile sing via `ALLOW_VOCALS=1`
+  --out-dir <session>/candidates` (6 ENABLED profiles × 4 = **24 candidates: 12 instrumental +
+  12 sung-vocal, each at the profile's own `lora.scale`** — pendulum is `disabled: true`, benched;
+  the LAST 2 takes of each profile sing via `ALLOW_VOCALS=1`
   (`VOCAL_TAKES=2`); no effects, ALL kept; **scoring SKIPPED (`--no-score`, 2026-06-20)** since the
   user picks by ear — `qc_report.md` still lists each candidate with its `kind` instr/vocal tag, just
   no PQ/CE; see [[music-quality-gate]])
   → builds the cover image
   (`build_cover`, inline) → creates an EMPTY `<session>/tracklist/` folder + writes `prepare.json`
   (cover path + volume) → STOPS and prints next-step instructions. The mixed-vocal split is
-  `run_engine_takes` (last 2 takes per profile → `generate(vocal=True, lora_scale=0.4)`); see
+  `run_engine_takes` (last 2 takes per profile → `generate(vocal=True)` at the profile's own scale); see
   [[instrumental-only-and-effects]] + [[liquid-dnb-lora]]. "Prepare everything apart from the tracklist."
 - user manually copies the keepers into `<session>/tracklist/`. (Folder renamed `selected/`→`tracklist/`
   on 2026-06-20, user: "create the tracklist folder that I will put the songs in".)

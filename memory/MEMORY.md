@@ -23,8 +23,8 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 ## Music generation (engines, lyrics, pipeline)
 - [Two-engine music pipeline](two-engine-music-pipeline.md) — SA3 (instr) + ACE-Step 1.5 (vocals) behind one orchestrator, shared profiles (YuE + ACE-v1 removed)
 - [Music output is FLAC](music-output-is-flac.md) — all music is FLAC now (was WAV); lossless but lighter/faster; writes .flac everywhere, readers accept both .flac + legacy .wav; master_tracklist codec-by-container
-- [Full-flow orchestrator](full-flow-orchestrator.md) — run_full_flow.py --mode prepare/assemble (28 candidates + cover, pick into tracklist/, finish) or remix; detached
-- [Vocals back (mixed volumes) + effects off](instrumental-only-and-effects.md) — prepare run = 14 instr @0.35 + 14 vocal @0.4 (last 2 sing); effects OFF; lengths snapped to 16-bar @174
+- [Full-flow orchestrator](full-flow-orchestrator.md) — run_full_flow.py --mode prepare/assemble (24 candidates + cover, pick into tracklist/, finish) or remix; detached
+- [Vocals back (mixed volumes) + effects off](instrumental-only-and-effects.md) — prepare run = 12 instr + 12 vocal (6 enabled profiles, pendulum benched; last 2 sing, each at profile's own lora.scale); effects OFF
 - [Music quality gate](music-quality-gate.md) — "off" is a generation problem; Audiobox PQ/CE gate + regenerate, not mastering; scoring SKIPPED in --takes flow
 - [Autonomous quality gate (good/bad selector)](autonomous-quality-gate.md) — PQ is the ONLY metric that matched the user's ear (PMI/CE/CLAP/PAM/FAD failed); quality_gate.py per-genre PQ floor (techno 7.85) + run_full_generation --target loop; calibrate DOWN only for a "good" track wrongly rejected, never for "decent"
 - [ACE-Step 1.5 pt backend unparks vocals](ace15-pt-backend-unparks-vocals.md) — Windows runs ACE without nano-vllm via backend="pt"

@@ -1,6 +1,6 @@
 ---
 name: instrumental-only-and-effects
-description: Vocals BACK in mixed volumes (14 instr + 14 vocal per prepare run via ALLOW_VOCALS); LoRA scale = each profile's own lora.scale (default 1.0), NOT forced per-kind (2026-07-01); INSTRUMENTAL_ONLY stays True; effects OFF
+description: Vocals BACK in mixed volumes (12 instr + 12 vocal per prepare run — 6 enabled profiles, pendulum disabled — via ALLOW_VOCALS); LoRA scale = each profile's own lora.scale (default 1.0), NOT forced per-kind (2026-07-01); INSTRUMENTAL_ONLY stays True; effects OFF
 metadata: 
   node_type: memory
   type: project
@@ -12,8 +12,10 @@ metadata:
 (`liquid_dnb` 0.7, `male_pendulum` 1.0) and ace15 reads it from the yaml. `run_engine_takes` NO
 LONGER hardcodes 0.403/0.30 — it passes `--lora-scale` only when the caller explicitly overrides, so
 the prepare/`--takes` path now honors each profile's scale instead of clobbering it. Precedence:
-`--lora-scale` > profile `lora.scale` > 1.0. The 14-instr + 14-vocal SPLIT (kind/lyrics/ALLOW_VOCALS)
-is unchanged — only the scale forcing is gone. LM temp likewise unified to 0.4 default, profile
+`--lora-scale` > profile `lora.scale` > 1.0. The instr/vocal SPLIT (kind/lyrics/ALLOW_VOCALS) is
+unchanged — only the scale forcing is gone. (Count is now **12 instr + 12 vocal**: pendulum was
+benched `disabled: true`, so default_profiles() = 6, not 7. The dated 14+14 / "7 profiles" notes
+below predate that.) LM temp likewise unified to 0.4 default, profile
 overrides (liquid_dnb 0.3). See [[liquid-dnb-lora]].
 
 **UPDATE 2026-06-30 (supersedes ALL length numbers below + the single-arc note):** Durations are now

@@ -33,8 +33,18 @@ is this file:
 Adding a genre = drop a new `docs/genres/<g>.md` addon; the flow below is unchanged.
 
 ## Stage 1 — Generate the candidate pool *(per addon: count / split / profiles / entry)*
-Generate per the addon's spec; LoRA/temp/length come from the genre profile. Output to
-`output/<ts>/candidates/`. No `--seed`.
+Generate per the addon's spec; LoRA/temp/length come from the genre profile, and per-take
+**arrangement** from the profile's `structure:` block (a data-driven section skeleton for the genres
+that carry one — techno / DnB / citypop / mallsoft; genres without one render the bare
+`[Instrumental]` token and ACE self-arranges). Output to `output/<ts>/candidates/`. No `--seed`.
+
+**Optional autonomous quality gate (the good/bad selector).** Generation can run through the
+per-genre PQ gate (`run_full_generation.py --target N`, `quality_gate.py` — Audiobox **PQ** floor +
+artifact veto, the ONE metric that matched the user's ear; PMI/CE/CLAP/PAM/FAD all failed) so the
+human track-pick (gate 1) chooses from vetted takes instead of the raw pool. Floors are
+**ear-calibrated per genre** (techno 7.85, liquid_dnb 7.90, citypop 8.15, mallsoft 7.95) — move a
+floor DOWN only for a take the user calls good that it wrongly rejected, never to admit "decent."
+See [[autonomous-quality-gate]] + [[duration-from-structure]].
 
 ## Stage 2 — Fork into two lanes
 On generation done the flow splits:

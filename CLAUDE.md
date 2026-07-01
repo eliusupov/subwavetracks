@@ -106,8 +106,10 @@ profiles) are excluded until promoted to `config/genres/`. Direct engines: `musi
   **7.85**, calibrated by ear; default 7.5) + artifact veto + best-of-N leeway. `--target N` runs the
   **autonomous loop** (`run_engine_gated`, no human): PROFILE-SERIAL, each cycle makes `--batch B`
   distinct songs on one ACE load, gates the **RAW** take (pre-master), regenerates until N pass/profile
-  or `--max-rounds`. **CALIBRATE the floor DOWN only for a track the user calls GOOD that was rejected —
-  never to admit "decent."** See [[autonomous-quality-gate]].
+  or `--max-rounds`. **Rejects are DELETED by default** (a failed take isn't a deliverable — only the
+  N good ones survive; its score is logged to `qc_report.md` first); **`--keep-rejects`** preserves
+  them for RE-CALIBRATING a floor by ear. **CALIBRATE the floor DOWN only for a track the user calls
+  GOOD that was rejected — never to admit "decent."** See [[autonomous-quality-gate]].
 - **ACE PMI score gate** (`ace15.py --score-min`, `pmi_score.py`): reuses ACE-Step's native "Global
   Quality Score" (PMI reward: caption 50 / lyrics 30 / metadata 20, renormalized) as a per-slot
   best-of-N gate — **default 0.4 across all profiles/genres** (user 2026-07-01), `--max-attempts 6`.
@@ -123,8 +125,9 @@ profiles) are excluded until promoted to `config/genres/`. Direct engines: `musi
   renormalizes → caption 0.71 / metadata 0.29); vocals use the full blend. `--score-min 0` = log-only
   (keep every take). ACE-only (needs the LM audio_codes); SA3 has none. NOTE: on techno instrumentals
   caption-PMI runs near-zero so globals cluster ~0.22 — 0.4 rejects most; retune per-genre by ear.
-- **Vocals — mixed volumes:** a prepare run = **14 instrumental + 14 vocal takes** (4 takes/profile;
-  last 2 sing via `ALLOW_VOCALS=1`, `VOCAL_TAKES=2`). **LoRA scale = each profile's own `lora.scale`**
+- **Vocals — mixed volumes:** a prepare run = **12 instrumental + 12 vocal takes** (6 ENABLED
+  profiles × 4 takes/profile — pendulum is `disabled: true`, benched; last 2 sing via
+  `ALLOW_VOCALS=1`, `VOCAL_TAKES=2`). **LoRA scale = each profile's own `lora.scale`**
   (default 1.0; `liquid_dnb` 0.7) — `run_engine_takes` no longer forces a per-kind scale; pass
   `--lora-scale` to override all takes. Effects **off**
   (`ENABLE_EFFECTS=False`; `EFFECTS=1` to re-enable). Skills: **`generate-tracks`**, **`write-lyrics`**.
@@ -158,7 +161,7 @@ $PY src/music_channel/run_full_flow.py --mode prepare --volume 5
 # copy chosen tracks into output/<ts>/tracklist/, prefix 01/02/... for custom DJ order
 $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --volume 5 --privacy private
 ```
-- **prepare:** 28 candidates (14 instr + 14 vocal) + cover → empty `tracklist/` → stops.
+- **prepare:** 24 candidates (12 instr + 12 vocal, 6 enabled profiles) + cover → empty `tracklist/` → stops.
 - **assemble:** masters tracklist in place (mandatory, below) → frame → video → metadata → upload.
   Custom order: prefix files `NN ` (`01 sunbeam.flac`); display strips the prefix.
 - **remix --url:** one-URL inspiration flow (analyze → generate → upload). Keep private.

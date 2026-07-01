@@ -39,9 +39,10 @@ e.g. the brand spelling `vaporware`); it does NOT select profiles. `assemble` re
 `--mode` defaults to **`prepare`** (the remix/`--url` flow below is `--mode remix`). The
 pick-your-own-volume path is two steps:
 
-- **`--mode prepare --volume N`** → generates **28 candidates** (7 profiles × 4 takes; the
-  **last 2 takes of each profile SING**, so 14 instrumental @ LoRA 0.35 + 14 sung-vocal @ LoRA
-  0.4; no effects, no scoring — `qc_report.md` tags each `kind` instr/vocal), builds the cover
+- **`--mode prepare --volume N`** → generates **24 candidates** (6 ENABLED profiles × 4 takes —
+  pendulum is `disabled: true`, benched; the **last 2 takes of each profile SING**, so 12
+  instrumental + 12 sung-vocal, each at the profile's own `lora.scale`; no effects, no scoring —
+  `qc_report.md` tags each `kind` instr/vocal), builds the cover
   image, then creates an empty **`<session>/tracklist/`** folder + `prepare.json` and STOPS.
 - The user copies their keepers into **`<session>/tracklist/`** (filename = play order).
 - **`--mode assemble --session output/<ts> --volume N`** → reads `tracklist/*.wav` + the

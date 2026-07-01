@@ -43,7 +43,10 @@ take sat at 7.89, in a natural gap above the "decent" rejects at ≤7.74.)
   until the profile has `N` passers or `R` cycles spent. `run_engine_gated`.
 - Gates the **RAW take PRE-master** (what the floor was fit on; rejects bad *generation* before wasting
   a master pass — "off/harsh is a generation problem"). Passers kept unmastered; mandatory pre-video
-  master stays later. Rejects LEFT on disk during tuning (audit by ear); `qc_report.md` tags each.
+  master stays later. **Rejects are DELETED by default** (full-flow behavior, user 2026-07-01: a take
+  that fails the gate isn't a deliverable — only the good ones survive); its score is logged to
+  `qc_report.md` first. **`--keep-rejects`** preserves them (tagged `fail`) for RE-CALIBRATING a floor
+  by ear — the "calibrate down for a good take wrongly rejected" rule needs to hear the reject.
 - Passes **`--score-min 0` to ace15** so ACE's own PMI gate is OFF (PMI is dead as a gate — [[music-quality-gate]]).
 - **Bug fixed 2026-07-01:** `_WROTE` regex was end-anchored, so ace15's `--score-min` stdout (`Wrote
   <path> score=…`, path mid-line) parsed to 0 files → loop kept nothing. Now matches path after
