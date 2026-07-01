@@ -1,7 +1,9 @@
 # FULL_PROCESS.md — autonomous volume runbook (genre-agnostic)
 
 The one end-to-end runbook for an **autonomous** volume: runs hands-off after kickoff, stopping only
-at the two human gates below. The flow is **identical for every genre** — the per-genre differences
+at the two human gates below. **You are involved exactly twice** — pick songs in the morning, review
+the finished video before upload — and **everything else is done for you, ready and waiting** at each
+of those two points. No stage should ever need you in the middle. The flow is **identical for every genre** — the per-genre differences
 live in a small **addon** that gets layered on (see *Genre addon*). CLAUDE.md is the pipeline map;
 the per-stage how-to lives in the skills/agents this points to. Un-parked 2026-06-30.
 
@@ -11,14 +13,22 @@ the per-stage how-to lives in the skills/agents this points to. Un-parked 2026-0
 - **Girl** — the recurring character who fronts it (`characters/<name>.md`). **Read her sheet first** —
   render recipe, `dj_voice`, hashtags, flirtiness. Genre is chosen first, girl second.
 
-## Human gates (the ONLY two stops)
-1. **Track pick** — you choose keepers from the candidate pool into `output/<ts>/tracklist/` (prefix
-   files `NN ` — `01 sunbeam.flac` — to set a custom DJ order; the prefix is stripped for display). The
-   flow **does NOT block** on this — Lane A keeps running (Stage 2).
-2. **Final review** — flow stops at "video built"; nothing uploads until you sign off
-   ([[no-upload-until-user-reviews]]).
+## Human gates (the ONLY two touchpoints — everything else is autonomous, without you)
+**These two are the ENTIRE human involvement.** You touch the flow exactly twice; every other stage
+runs itself and must be **ready and waiting** by the time you arrive at each gate — no questions, no
+mid-flow approvals, nothing half-done for you to finish. If a stage would need you, it's not done.
 
-Everything between and after is autonomous. Seedless on every run ([[always-seedless-generation]]).
+1. **Track pick (morning)** — the candidate pool is generated, PQ-gated, and ready overnight; in the
+   morning you choose keepers into `output/<ts>/tracklist/` (prefix files `NN ` — `01 sunbeam.flac` —
+   to set a custom DJ order; the prefix is stripped for display). The flow **does NOT block** on this
+   — Lane A (the girl's cover + animation + Shorts heroes) keeps running the whole time. **After you
+   pick, the flow continues on its own** — masters, composes the video, builds Shorts, writes
+   metadata — with no further input.
+2. **Final review** — flow stops at "video built" with **everything else already prepared** (mastered
+   tracklist, mix video, Shorts, metadata all done); you review the finished video and nothing uploads
+   until you sign off ([[no-upload-until-user-reviews]]).
+
+Everything before, between, and after these two gates is autonomous. Seedless on every run ([[always-seedless-generation]]).
 The agent writes lyrics/names/metadata/cover-prompt when driving — QWOPUS never loads
 ([[agent-does-text-when-driving]]).
 
