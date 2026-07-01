@@ -102,13 +102,14 @@ Grade the loser to see WHICH gate: `$MPY $S/master_grade.py "OUT/master.wav" --p
   engine `auto_master.py` (see `PLUGIN_TOOLBOX.md`) — use it only when the loop + demucs can't pass.
 
 ## Finalize (ONLY on a grader PASS — you may finalize, no ear-pick needed)
+Output is **FLAC + MP3 only** — no `_MASTERED.wav` deliverable (`OUT/master.wav` is an intermediate).
 ```bash
-cp OUT/master.wav  <track>_MASTERED.wav
-$MPY -c "import subprocess; subprocess.run(['ffmpeg','-i','<track>_MASTERED.wav','-c:a','flac','-compression_level','8','<track>_MASTERED.flac','-y','-loglevel','error'])"
-$MPY -c "import subprocess; subprocess.run(['ffmpeg','-i','<track>_MASTERED.wav','-c:a','libmp3lame','-b:a','320k','<track>_MASTERED.mp3','-y','-loglevel','error'])"
+$MPY -c "import subprocess; subprocess.run(['ffmpeg','-i','OUT/master.wav','-c:a','flac','-compression_level','8','<track>_MASTERED.flac','-y','-loglevel','error'])"
+$MPY -c "import subprocess; subprocess.run(['ffmpeg','-i','OUT/master.wav','-c:a','libmp3lame','-b:a','320k','<track>_MASTERED.mp3','-y','-loglevel','error'])"
 ```
 Write a `_MASTER_NOTES.md` (final flag string + the grade verdict + per-gate numbers) and delete
-intermediates. Return: the PASS verdict, the recipe, the gate table, and any honest flag.
+intermediates (including `OUT/master.wav`). Return: the PASS verdict, the recipe, the gate table,
+and any honest flag.
 
 ## What "studio-quality / done" means (the grader's gates — learned, not guessed)
 Learned via `build_reference.py` → `dnb_ref_stats.json` from the **v2-LoRA's own 20 modern training tracks**
