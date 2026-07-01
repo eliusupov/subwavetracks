@@ -86,6 +86,15 @@ in her voice (`caption-character-short`).
 tracklist + timestamps, her hashtags ahead of genre tags. **Stop for review.** After sign-off:
 `youtube_upload.py --privacy private` (default), cover set as the custom thumbnail.
 
+## Stage 7 — Music distribution *(extra revenue — the mix also sells)*
+Each volume also ships to **Bandcamp + a distributor** (album/release per volume, direct link in
+the YouTube description). One command turns the finished tracklist into the upload sheet:
+`release_meta.py --tracklist output/<ts>/tracklist --volume N --genre <profile> --character <name>`
+→ writes `release.json` + `release.txt` (artist=SUB WAVE TRACKS, songwriter=Eli Usupov, ℗ SUB WAVE
+TRACKS — all baked in; titles/order/length/genre derived). **Two manual touches:** (1) flip any
+track it guessed vocal-vs-instrumental wrong (best-guess from filename), (2) **disclose AI** at the
+distributor. Accounts are one-time; the sheet doesn't depend on them. See [[music-distribution-identity]].
+
 ## Pointers
 Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `MASTERING_PLAYBOOK.md`
 · Animation → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md` · Gaps log

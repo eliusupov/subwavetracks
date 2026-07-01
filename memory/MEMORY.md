@@ -100,3 +100,4 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 - [YouTube title + description guidelines](youtube-title-description-guidelines.md) — title = `<Girl>'s Mix | <Genres> | Vol N`; description must follow _blurb_system (tight 2-3 sentences, "It's Mira" self-intro, one mid emoji, no poetry)
 - [Video always H.265](video-always-h265.md) — every shipped video (mix + Shorts) encodes HEVC, never H.264; ffprobe before shipping
 - [Channel brand identity](channel-brand-identity.md) — "SUB WAVE TRACKS" / @subwavetracks; branding.py avatar+banner; AI disclaimer removed; Ko-fi page
+- [Music distribution identity](music-distribution-identity.md) — paid stream: Bandcamp + distributor, album/mix + link in YT desc; artist=SUB WAVE TRACKS, songwriter=Eli Usupov (passport spelling, match ACUM/bank/tax), ℗ SUB WAVE TRACKS; release_meta.py emits the manifest

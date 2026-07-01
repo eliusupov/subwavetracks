@@ -34,7 +34,7 @@ from music_channel.video import _duration, _ffprobe, _fmt, _title
 
 ARTIST = "SUB WAVE TRACKS"
 LABEL = "SUB WAVE TRACKS"
-DEFAULT_SONGWRITER = "Eli Yusupov"  # Latin spelling; override with --songwriter to match your PRO
+DEFAULT_SONGWRITER = "Eli Usupov"  # passport Latin spelling; must match PRO/bank/tax
 
 # our display_name / genre-arg substrings -> (store primary, store secondary)
 STORE_GENRE = {
