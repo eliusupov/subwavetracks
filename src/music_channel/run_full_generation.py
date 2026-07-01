@@ -397,10 +397,13 @@ def main() -> None:
                     help="--target mode: OPTIONAL safety cap on generate-rounds per profile. Default "
                          "0 = UNLIMITED (run until --target passers, or you manually stop). Set >0 to "
                          "give up after that many cycles.")
-    ap.add_argument("--batch", type=int, default=1,
+    ap.add_argument("--batch", type=int, default=4,
                     help="--target mode: takes generated per profile per round on ONE ACE model load "
-                         "(default 1). Higher = fewer reloads = faster, at the cost of slight overshoot "
-                         "past --target within a round (extra passers are kept).")
+                         "(default 4 — the model is loaded ONCE per batch, not once per take, so a "
+                         "--target run reloads ~4x less; ACE gen + PQ scoring are cross-venv "
+                         "subprocesses so the model can't stay resident, but batching is the reload "
+                         "lever). Higher = fewer reloads, at the cost of slight overshoot past --target "
+                         "within a round (extra passers are kept). Set 1 for exact target control.")
     ap.add_argument("--keep-rejects", action="store_true", dest="keep_rejects",
                     help="--target mode: keep takes that FAIL the gate on disk (default: delete them — "
                          "a reject isn't a deliverable). Use when RE-CALIBRATING a PQ floor by ear "

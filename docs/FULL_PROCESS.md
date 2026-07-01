@@ -52,6 +52,15 @@ Generate per the addon's spec; LoRA/temp/length come from the genre profile, and
 that carry one — techno / DnB / citypop / mallsoft; genres without one render the bare
 `[Instrumental]` token and ACE self-arranges). Output to `output/<ts>/candidates/`. No `--seed`.
 
+**Minimize model reloads — always generate in BATCHES.** Every generation run should load the engine
+as FEW times as possible: reloading the ACE model per take wastes the ~load cost each time. ACE gen
+(`.venv-ace15`) and PQ scoring (`.venv`) are cross-venv subprocesses so the model can't stay resident
+across the whole loop, but `--target` mode batches N takes onto **one** model load via **`--batch`
+(default 4)** — the gate scores the whole batch (GPU is free again once the gen subprocess exits, so
+scoring needs no CPU fallback), then reloads only for the next batch. Raise `--batch` for even fewer
+reloads (extra passers past `--target` are kept for the pick pool); drop to `--batch 1` only when you
+need exact target control. Same principle everywhere: batch a pool as ONE call, don't reload per item.
+
 **Optional autonomous quality gate (the good/bad selector).** Generation can run through the
 per-genre PQ gate (`run_full_generation.py --target N`, `quality_gate.py` — Audiobox **PQ** floor +
 artifact veto, the ONE metric that matched the user's ear; PMI/CE/CLAP/PAM/FAD all failed) so the
