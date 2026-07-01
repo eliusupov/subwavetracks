@@ -39,3 +39,8 @@ class TestDecide:
         assert gate_params("liquid_dnb")["pq_floor"] == 7.90
         assert gate_params("liquid_dnb_male_pendulum")["pq_floor"] == 7.85
         assert gate_params("liquid_dnb_atmospheric")["pq_floor"] == 7.80
+
+    def test_citypop_floor(self):
+        # City pop scores clean/high on PQ; floor seeded well above DnB. Mallsoft calibrated by ear at 7.95.
+        assert gate_params("citypop")["pq_floor"] == 8.15
+        assert gate_params("citypop_mallsoft")["pq_floor"] == 7.95

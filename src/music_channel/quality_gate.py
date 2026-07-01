@@ -50,6 +50,10 @@ GENRE_GATES = {
     "liquid_dnb":                 {"pq_floor": 7.90},   # user 2026-07-01: 7.85→7.90 by ear (tighten — "good, not decent" on our star profile)
     "liquid_dnb_atmospheric":     {"pq_floor": 7.80},   # user 2026-07-01: 7.85→7.80 by ear (atmospheric renders softer/less-punchy, scores ~0.1 lower; a good 7.80 take was rejected)
     "liquid_dnb_male_pendulum":   {"pq_floor": 7.85},
+    # City pop — production scores clean/HIGH on PQ (batch ran 7.9-8.3), so its floor sits well above
+    # DnB. Mallsoft scores a touch lower/tighter (batch 7.85-8.17), floor set by ear at 7.95.
+    "citypop":                    {"pq_floor": 8.15},   # user 2026-07-01, by ear
+    "citypop_mallsoft":           {"pq_floor": 7.95},   # user 2026-07-01, by ear (batch ran 7.85-8.17)
 }
 
 

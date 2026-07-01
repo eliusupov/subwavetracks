@@ -25,7 +25,10 @@ transfers across genres. **PQ catches the "off/harsh" PRODUCTION sound, NOT musi
   7.85 seed — "good, not decent" on the star profile), **`liquid_dnb_atmospheric` = 7.80** (lowered —
   the atmospheric fork renders softer/less-punchy so it scores ~0.1 lower; a good 7.80 take was being
   rejected), **`liquid_dnb_male_pendulum` = 7.85** but BENCHED (`disabled: true` — LoRA renders bad
-  music, whole batch scored 6.6-7.8); unknown genres fall back to `DEFAULT` 7.50 (≈ real pro-track PQ mean).
+  music, whole batch scored 6.6-7.8). **City pop `citypop` = 8.15** (by ear 2026-07-01 — city pop
+  production scores clean/HIGH on PQ, batch ran 7.9-8.3, so its floor sits well above DnB; `citypop_
+  mallsoft` = **7.95** by ear 2026-07-01, batch ran 7.85-8.17 — a touch lower/tighter than citypop).
+  Unknown genres fall back to `DEFAULT` 7.50 (≈ real pro-track PQ mean).
 - CLI: `PYTHONPATH=src .venv/python -m music_channel.quality_gate <folder|file> --genre <g>`. Tests:
   `tests/test_quality_gate.py` (decision logic, no models).
 

@@ -72,7 +72,12 @@ of **`new-genre`** for any instrumental genre.
    piano/pad signpost, not techno's dead-air DJ mix-in). **No code change needed** to add a genre now —
    just author the block. NOTE: yaml merge is SHALLOW, so a fork that tweaks one sub-key must restate
    the whole `structure:` block (see `liquid_dnb_male_pendulum`, which restates `sections` to drop
-   `long_track_sec` to 330). Genres done: **techno** (default arc) + **DnB** (all 3 `liquid_dnb*`).
+   `long_track_sec` to 330; and `citypop_mallsoft`, which restates a minimal loop over `citypop`'s song
+   form). Genres done: **techno** (default build/drop arc), **DnB** (all 3 `liquid_dnb*`, keeps [Intro]),
+   **city pop** (pop SONG FORM: [Intro][Verse][Chorus][Verse][Chorus][Bridge][Chorus] — verse/chorus,
+   not build/drop), **mallsoft** (minimal loop [Intro][Verse][Verse] — ambient, no chorus/drop). Two
+   families now: EDM build/drop (techno/DnB) vs song/loop (city pop/mallsoft) — research decides which.
+   For non-EDM genres set `long_track_sec` ABOVE the length max so length never sprouts an EDM breakdown.
 
 5. **Verify.** Sanity-check at both ends of `length_range_sec`: the short/normal end yields the fixed
    arc (exactly ONE breakdown), the long end yields at most one extra breakdown (cap 2), and it opens

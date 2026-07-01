@@ -131,6 +131,12 @@ prompt_variations:
 # Aran run ~4:30; trimmed for a listening channel). No vocal override — the chopped found-phrase
 # vocal take falls back to this same range (user 2026-07-01, restored from the pre-cap measured range).
 length_range_sec: [195, 270]
+structure:                # canonical CITY POP arc = pop SONG FORM (verse/chorus), NOT build/drop.
+  # Research 2026-07-01: city pop is verse-chorus J-pop — instrumental hook intro, alternating
+  # verse/chorus, an instrumental-solo bridge (sax/guitar), final chorus. Instrumental takes render
+  # these as instrumental sections. [Outro] auto-appended.
+  sections: ["[Intro]", "[Verse]", "[Chorus]", "[Verse]", "[Chorus]", "[Bridge]", "[Chorus]"]
+  long_track_sec: 600     # above the 4:30 max ⇒ never adds an EDM Breakdown→Build→Drop; length just stretches the song form
 visual_prompt: vaporwave aesthetic, pink and teal neon grid horizon, Roman marble bust, palm trees, retro
   80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic
   haze, highly detailed

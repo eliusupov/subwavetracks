@@ -400,3 +400,20 @@ class TestInstrumentalStructure:
     def test_dnb_long_track_extra_breakdown_capped(self):
         lines = profiles.instrumental_structure(self.DNB, 400, 174, random.Random(0)).splitlines()
         assert lines[0] == "[Intro]" and lines.count("[Breakdown]") == 2 and lines.count("[Drop]") == 3
+
+    # City pop = pop SONG FORM (verse/chorus/bridge), no EDM build/drop/breakdown.
+    CITYPOP = {"structure": {"sections": ["[Intro]", "[Verse]", "[Chorus]", "[Verse]", "[Chorus]",
+                                          "[Bridge]", "[Chorus]"], "long_track_sec": 600}}
+    # Mallsoft = minimal loop drift: intro → verse → verse → outro, no chorus/drop.
+    MALLSOFT = {"structure": {"sections": ["[Intro]", "[Verse]", "[Verse]"], "long_track_sec": 900}}
+
+    def test_citypop_is_song_form(self):
+        lines = profiles.instrumental_structure(self.CITYPOP, 210, 120, random.Random(0)).splitlines()
+        assert lines[0] == "[Intro]" and lines[-1] == "[Outro]"
+        assert lines.count("[Chorus]") == 3 and "[Bridge]" in lines
+        assert not ({"[Drop]", "[Breakdown]", "[Build]"} & set(lines))   # never EDM tags
+
+    def test_mallsoft_is_minimal_loop(self):
+        # long track must NOT sprout EDM sections (long_track_sec high) — just intro/verse/verse/outro.
+        lines = profiles.instrumental_structure(self.MALLSOFT, 390, 66, random.Random(0)).splitlines()
+        assert lines == ["[Intro]", "[Verse]", "[Verse]", "[Outro]"]

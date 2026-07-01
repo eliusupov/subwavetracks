@@ -58,6 +58,15 @@ prompt_variations:
 # duration is a random length leaning long (no structure pool). No vocal override — the diegetic
 # mall-PA take falls back to this same range (user 2026-07-01, restored from the pre-cap measured range).
 length_range_sec: [240, 390]            # 4:00-6:30
+structure:                # RESTATED (shallow merge) — mallsoft is NOT city pop song form.
+  # Research 2026-07-01: mallsoft is long hypnotic LOOPS, minimal harmonic movement, drums minimal/
+  # absent, gradual filter drift — pop verse/chorus/drop dynamics HURT it. So the honest "arc" is just
+  # intro → drift → drift → outro (no [Chorus]/[Drop]/[Bridge] lift). [Outro] auto-appended.
+  sections: ["[Intro]", "[Verse]", "[Verse]"]
+  long_track_sec: 900     # above the 6:30 max ⇒ never adds sections; length just stretches the drift
+lora:                     # RESTATED (shallow merge) to override ONLY mallsoft's scale, keeping citypop's path.
+  path: D:\ai-music\lora\vaporwave\final
+  scale: 0.1              # user 2026-07-01: mallsoft dropped 0.3→0.1 (lighter LoRA touch; ambient wants less genre-push)
 moods: ["Lonely", "Cavernous", "Nostalgic", "Liminal", "Hazy"]
 themes: ["Dead Mall", "Empty Atrium", "Food Court", "Closing Time", "Faded Memory"]
 # Shared City Pop brand tags + mallsoft's own (user 2026-06-29: whole volume reads as one City Pop release).
