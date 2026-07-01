@@ -1,12 +1,12 @@
 ---
 name: generate-tracks
-description: Generate a batch of liquid-DnB candidates for a volume — N takes per profile via ACE-Step 1.5 (last 2 sing), each profile at its own LoRA scale. Use to "generate tracks for Vol N", "make N tracks per profile", or build a candidate pool to pick a mix from. NOT the one-URL remix flow (full-flow / remix-songs).
+description: Generate a batch of candidate tracks for a volume in ANY genre (DnB, techno, city pop) — N takes per profile via ACE-Step 1.5 (last 2 sing), each profile at its own LoRA scale. Also the autonomous PQ good/bad gate loop (--target N). Use to "generate tracks for Vol N", "make N tracks per profile", or build a candidate pool to pick a mix from. NOT the one-URL remix flow (full-flow / remix-songs).
 ---
 
 # Generate candidate tracks for a volume
 
 `run_full_generation.py --takes N` (driven by `run_full_flow.py --mode prepare`) generates a
-candidate pool: **N takes per profile** across all liquid-DnB profiles — the LAST `VOCAL_TAKES`
+candidate pool: **N takes per profile** across the run's genre profiles — the LAST `VOCAL_TAKES`
 (=2) of each profile SING, the rest are instrumental. The user then auditions the pool and picks
 the keepers into a `tracklist/`.
 
@@ -53,12 +53,21 @@ passes `--lora-scale` only when you explicitly override.
 - Vocals require the **`ALLOW_VOCALS=1` escape hatch** (channel is `INSTRUMENTAL_ONLY=True` by
   policy; `run_engine_takes` sets it on the vocal takes). Without it every profile renders instrumental.
 
-## Profiles (all 8 liquid-DnB, `config/genres/liquid_dnb*.yaml`)
+## Profiles (`config/genres/*.yaml`) — genre-general, not DnB-only
 
-`liquid_dnb`, `more_melody`, `less_melody`, `breakdown`, `psychedelic` (instrumental-leaning),
-`vocal`, `male_pendulum` (Pendulum tenor), `male_chester` (gritty male tenor). The male
-profiles shine on vocal takes; all profiles also produce valid instrumental takes. Default
-profile set = every `config/genres/*.yaml`; narrow with `--profile <name>` (repeatable).
+This skill drives ANY genre. The live profiles:
+
+- **DnB** — `liquid_dnb` (modern Liquicity/Maduk festival liquid), `liquid_dnb_atmospheric`
+  (LTJ-Bukem atmospheric, fork). `liquid_dnb_male_pendulum` (Pendulum/Rob-Swire male vocal, fork) is
+  **BENCHED** (`disabled: true` — LoRA renders bad music): out of the default flow, still runnable via
+  explicit `--profile liquid_dnb_male_pendulum`.
+- **Techno** — `progressive_techno`, `progressive_techno_melodic`.
+- **City Pop** — `citypop`, `citypop_mallsoft`.
+
+Default profile set = every `config/genres/*.yaml` **except those flagged `disabled: true`**
+(`profiles.default_profiles()` — benched profiles like pendulum are skipped in the default flow but
+still run via an explicit `--profile`). Narrow with `--profile <name>` (repeatable). To generate one
+genre, pass only its profiles (e.g. `--profile liquid_dnb --profile liquid_dnb_atmospheric`).
 
 ## Mechanics / gotchas
 

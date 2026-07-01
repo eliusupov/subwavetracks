@@ -178,14 +178,18 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   (removed 2026-06-30):** instrumental takes get a **uniformly-random length** across the range
   (`profiles.duration_for`; long-bias dropped 2026-07-01). Instrumental takes render the bare
   `[Instrumental]` token **unless the genre carries a `structure:` block** — then
-  `profiles.instrumental_structure` replaces it with a **canonical section skeleton** — techno's is the
-  fixed arc **Build→Drop→Breakdown→Build→Drop→Outro** (research 2026-07-01: ONE big breakdown, TWO
-  drops, NO `[Rebuild]`; the post-breakdown re-tension is just another `[Build]`; NO cold `[Intro]` —
-  user 2026-07-01: the sparse DJ mix-in is dead air for a listening channel, so open on the `[Build]`). **Length does NOT add
+  `profiles.instrumental_structure` replaces it with a **canonical section skeleton**. The arc is
+  **data-driven per genre** from the block's `sections:` (defaulting to the techno arc when unset);
+  both share ONE big breakdown / TWO drops / NO `[Rebuild]` (the post-breakdown re-tension is just
+  another `[Build]`). **Techno** = **Build→Drop→Breakdown→Build→Drop→Outro** (NO cold `[Intro]` — user
+  2026-07-01: the sparse DJ mix-in is dead air for a listening channel, so open on the `[Build]`).
+  **DnB** (all 3 `liquid_dnb*` profiles, research 2026-07-01) = **Intro→Build→Drop→Breakdown→Build→
+  Drop→Outro** — it KEEPS a `[Intro]` because for liquid the intro is a MUSICAL signpost (the piano/
+  pad/emotional theme that is the appeal), not techno's dead-air DJ mix-in. **Length does NOT add
   stages** (that was the old macro-cycle bug, over-generated breakdowns) — the duration PARAM stretches
-  the arc; only a long DJ track (> `long_track_sec`, 6 min) gets ONE extra Breakdown→Build→Drop, capped
-  at 2 breakdowns. ACE reads the tags as hints, so ACE arranges to a crafted arc instead of
-  self-arranging blind. Progressive techno has one (opt-in per genre; author via the
+  the arc; only a long track (> `long_track_sec`: techno/base-DnB 6 min, Pendulum album 5:30) gets ONE
+  extra Breakdown→Build→Drop, capped at 2 breakdowns. ACE reads the tags as hints, so ACE arranges to a
+  crafted arc instead of self-arranging blind. Techno + DnB have one (opt-in per genre; author via the
   **`structure-creator-for-genre`** skill). **Vocal length is COUNTED from the agent's lyrics** (~7 s/sung line + ~18 s/empty
   `[Intro]`/`[Instrumental]`/`[Outro]` section, clamped to range). When writing vocal lyrics the agent
   is **handed a target duration** so the count lands in range — see the **`write-lyrics`** skill.

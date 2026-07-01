@@ -1,13 +1,19 @@
 ---
 name: pendulum-lora
-description: Pendulum-style DnB LoRA — COMPLETE (epoch 400, loss 0.7746, 2026-06-22), wired into liquid_dnb_male_pendulum profile
+description: Pendulum-style DnB LoRA — trained (epoch 400, loss 0.7746) + wired into liquid_dnb_male_pendulum, but the profile is BENCHED (disabled:true, 2026-07-01 — LoRA renders bad music, gate batch scored 6.6-7.8 PQ all below floor); out of the default flow, still runnable via explicit --profile
 metadata:
   node_type: memory
   type: project
   originSessionId: d1295840-f05e-4ba9-9446-c439705a7383
 ---
 
-**The Pendulum LoRA is COMPLETE** — finished training to epoch 400 (loss 0.7746, 2026-06-22),
+**BENCHED (user 2026-07-01):** `liquid_dnb_male_pendulum.yaml` carries `disabled: true` — a gate batch
+scored the whole profile **6.61-7.84 PQ (all below the 7.85 floor)**, and the user judged it bad music
+by ear. `profiles.default_profiles()` skips `disabled` profiles, so it's OUT of the default flow but
+still runs via an explicit `--profile liquid_dnb_male_pendulum`. Remove the flag to re-enable once the
+LoRA/profile is fixed. See [[autonomous-quality-gate]]. The LoRA/profile spec below is retained for that.
+
+**The Pendulum LoRA is trained** — finished training to epoch 400 (loss 0.7746, 2026-06-22),
 wired into `config/genres/liquid_dnb_male_pendulum.yaml` as `lora: {path: D:\ai-music\lora\pendulum\final, scale: 0.5}`.
 **Default scale 0.5 (user 2026-06-26, was 0.403)** — the Pendulum LoRA wants a stronger blend than the
 liquid_dnb default to land the rock character. NOTE: this profile-default governs DIRECT `ace15.py`

@@ -62,11 +62,17 @@ of **`new-genre`** for any instrumental genre.
    (opt-in) + the long-track threshold. Comment each field with its real-world basis. Shape:
    ```yaml
    structure:                # canonical instrumental arc (real-arrangement grounded); presence = opt-in
+     sections: ["[Intro]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]  # [Outro] auto-appended; OMIT to use the techno default (no [Intro])
      long_track_sec: 360     # > this ⇒ add ONE extra Breakdown→Build→Drop before the outro (cap 2)
    ```
-   The arc order itself lives in `profiles.instrumental_structure` (per-genre branch if genres diverge).
-   If that builder doesn't yet know this genre's arc, THAT is the one code change — flag it; don't
-   assume it exists.
+   The arc is **data-driven** — `profiles.instrumental_structure` reads `sections` straight from the
+   block ([Outro] is auto-appended; `long_extra` optionally overrides the added Breakdown→Build→Drop).
+   OMIT `sections` to inherit the default techno arc (Build→Drop→Breakdown→Build→Drop, no cold [Intro]).
+   Set it to diverge — e.g. **DnB keeps a musical [Intro]** (research 2026-07-01: liquid's intro is the
+   piano/pad signpost, not techno's dead-air DJ mix-in). **No code change needed** to add a genre now —
+   just author the block. NOTE: yaml merge is SHALLOW, so a fork that tweaks one sub-key must restate
+   the whole `structure:` block (see `liquid_dnb_male_pendulum`, which restates `sections` to drop
+   `long_track_sec` to 330). Genres done: **techno** (default arc) + **DnB** (all 3 `liquid_dnb*`).
 
 5. **Verify.** Sanity-check at both ends of `length_range_sec`: the short/normal end yields the fixed
    arc (exactly ONE breakdown), the long end yields at most one extra breakdown (cap 2), and it opens
@@ -78,4 +84,4 @@ of **`new-genre`** for any instrumental genre.
 - [ ] Tags are ACE-standard (`[Intro] [Build] [Drop] [Breakdown] [Outro]`) — no invented sections (no `[Rebuild]`).
 - [ ] Length does **NOT** add stages beyond one capped extra breakdown; the duration param carries length.
 - [ ] `structure:` block written to `config/genres/<genre>.yaml`, minimal + commented; Intro/Outro bookend.
-- [ ] Consuming builder in `profiles.py` knows this genre's arc, or it's explicitly flagged as the pending code change.
+- [ ] `sections` authored in the yaml block (data-driven — no `profiles.py` change needed), or omitted to inherit the techno default.

@@ -44,8 +44,8 @@ ace_voice_pools:
 - *cityvoices
 - *cityvoices
 - *cityvoices
-lm_temperature: 0.5   # user 2026-07-01: standardized to 0.5 across genre profiles. mallsoft inherits.
-lm_cfg_scale: 2.5      # user 2026-07-01: standardized to 2.5 across genre profiles. mallsoft inherits.
+lm_temperature: 0.5   # user 2026-07-01: kept at 0.5 (temp −0.1 applied to DnB/techno only, NOT citypop). mallsoft inherits.
+lm_cfg_scale: 2.6      # user 2026-07-01: 2.5→2.6 (+0.1, applied to ALL genres incl. citypop). mallsoft inherits.
 vocal:
   voice: slowed and pitched-down chopped vocal sample, synthed and vocoder-tinged, breathy hazy female
     voice, drenched in cavernous plate reverb, lo-fi and washed-out

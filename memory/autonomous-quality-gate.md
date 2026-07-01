@@ -21,7 +21,11 @@ transfers across genres. **PQ catches the "off/harsh" PRODUCTION sound, NOT musi
 - `gate(paths, genre)` = veto broken → pass PQ ≥ per-genre floor → **best-of-N leeway** (`_decide`: if
   NONE clear the floor, keep the best `max(min_keep, keep_frac·N)` so a batch is never wholly thrown).
 - `GENRE_GATES` per-genre `pq_floor`: **`progressive_techno` / `_melodic` = 7.85** (calibrated by ear
-  over 2 runs); unknown genres fall back to `DEFAULT` 7.50 (≈ real pro-track PQ mean).
+  over 2 runs); **DnB ear-calibrated per profile 2026-07-01: `liquid_dnb` = 7.90** (tightened from the
+  7.85 seed — "good, not decent" on the star profile), **`liquid_dnb_atmospheric` = 7.80** (lowered —
+  the atmospheric fork renders softer/less-punchy so it scores ~0.1 lower; a good 7.80 take was being
+  rejected), **`liquid_dnb_male_pendulum` = 7.85** but BENCHED (`disabled: true` — LoRA renders bad
+  music, whole batch scored 6.6-7.8); unknown genres fall back to `DEFAULT` 7.50 (≈ real pro-track PQ mean).
 - CLI: `PYTHONPATH=src .venv/python -m music_channel.quality_gate <folder|file> --genre <g>`. Tests:
   `tests/test_quality_gate.py` (decision logic, no models).
 

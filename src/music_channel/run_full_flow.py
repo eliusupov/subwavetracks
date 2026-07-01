@@ -77,7 +77,7 @@ GENRES = REPO_ROOT / "config" / "genres"
 TOKEN_FILE = REPO_ROOT / "token.json"
 META_PROFILE = "liquid_dnb"   # metadata source for the inspired tracks (see module docstring)
 UPLOAD_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
-DEFAULT_TAKES = 4   # prepare mode: takes per profile (7 profiles x 4 = 28 candidates: 14 instr + 14 vocal)
+DEFAULT_TAKES = 4   # prepare mode: takes per profile (6 default profiles x 4 = 24 candidates; pendulum benched)
 
 _WROTE_MD = re.compile(r"\[remix\] wrote (.+\.md)\s*$")
 

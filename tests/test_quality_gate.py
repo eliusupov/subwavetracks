@@ -33,3 +33,9 @@ class TestDecide:
     def test_techno_floor_calibrated(self):
         assert gate_params("progressive_techno")["pq_floor"] == 7.85   # calibrated by ear 2026-07-01
         assert gate_params("some_unknown_genre")["pq_floor"] == gate_params(None)["pq_floor"]
+
+    def test_dnb_floors(self):
+        # Ear-calibrated per profile: liquid_dnb tightened to 7.90; atmospheric to 7.80 (renders softer).
+        assert gate_params("liquid_dnb")["pq_floor"] == 7.90
+        assert gate_params("liquid_dnb_male_pendulum")["pq_floor"] == 7.85
+        assert gate_params("liquid_dnb_atmospheric")["pq_floor"] == 7.80

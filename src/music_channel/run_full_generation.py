@@ -397,7 +397,8 @@ def main() -> None:
     if not engines:
         sys.exit(f"no valid engines in '{args.engine}' (choose from {list(ENGINES)})")
 
-    profiles = args.profiles or sorted(p.stem for p in GENRES.glob("*.yaml"))
+    from music_channel.profiles import default_profiles
+    profiles = args.profiles or default_profiles()   # default flow skips `disabled: true` profiles
 
     out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
     out_dir.mkdir(parents=True, exist_ok=True)

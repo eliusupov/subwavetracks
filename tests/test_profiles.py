@@ -386,3 +386,17 @@ class TestInstrumentalStructure:
         assert lines.count("[Drop]") == 3
         assert len(profiles.instrumental_structure(self.ST, 450, 130, random.Random(0)).splitlines()) \
             > len(profiles.instrumental_structure(self.ST, 300, 130, random.Random(0)).splitlines())
+
+    # DnB overrides `sections` to open on a MUSICAL [Intro] (research 2026-07-01) — same two-drops /
+    # one-breakdown arc as techno, just with the melodic-signpost intro techno drops.
+    DNB = {"structure": {"sections": ["[Intro]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"],
+                         "long_track_sec": 360}}
+
+    def test_dnb_arc_opens_on_intro(self):
+        lines = profiles.instrumental_structure(self.DNB, 240, 174, random.Random(0)).splitlines()
+        assert lines[0] == "[Intro]" and lines[-1] == "[Outro]"
+        assert lines.count("[Breakdown]") == 1 and lines.count("[Drop]") == 2
+
+    def test_dnb_long_track_extra_breakdown_capped(self):
+        lines = profiles.instrumental_structure(self.DNB, 400, 174, random.Random(0)).splitlines()
+        assert lines[0] == "[Intro]" and lines.count("[Breakdown]") == 2 and lines.count("[Drop]") == 3

@@ -71,6 +71,11 @@ def score_take(path: str | Path) -> dict:
     mono = wav.mean(0, keepdim=True)       # Audiobox wants a single channel
 
     aes = _predictor().forward([{"path": mono, "sample_rate": sr}])[0]
+    # Free the forward's activation cache (a 4-min clip reserves ~5-10 GiB). The model (~0.5 GiB) stays
+    # resident for reuse; without this, the autonomous gate scores IN-PROCESS and the cache starves the
+    # next ACE subprocess's `ensure_gpu_free` (needs 12 GiB) → self-deadlock.
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     pq, ce = float(aes["PQ"]), float(aes["CE"])
 
     y = mono.squeeze(0).numpy()

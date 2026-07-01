@@ -24,6 +24,22 @@ GENRE_DIR = Path(__file__).resolve().parents[2] / "config" / "genres"
 # so remix's generated profile (and an explicit --profile baked_x) can be used directly.
 BAKED_DIR = Path(__file__).resolve().parents[2] / "output" / "remix" / "profiles"
 
+
+def default_profiles() -> list[str]:
+    """Profile stems the orchestrator runs when no --profile is given: every config/genres/*.yaml
+    EXCEPT any flagged `disabled: true`. A disabled profile stays on disk and is still runnable via an
+    explicit --profile (load_genre resolves it by name) — it's just benched out of the default flow
+    (e.g. its LoRA renders bad music, pending a fix)."""
+    out = []
+    for p in sorted(GENRE_DIR.glob("*.yaml")):
+        try:
+            cfg = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        except Exception:
+            cfg = {}
+        if not cfg.get("disabled"):
+            out.append(p.stem)
+    return out
+
 # INSTRUMENTAL-ONLY MODE (user, 2026-06-19): the channel no longer ships vocal tracks —
 # ACE's sung vocals were never good enough ("vocals are still junk"). This hard-blocks sung
 # vocals in code: `is_instrumental` is forced True for EVERY profile, so write_lyrics returns
@@ -353,17 +369,22 @@ def duration_for(genre: dict, lyrics: str, instrumental: bool, rng: random.Rando
 
 
 def instrumental_structure(genre: dict, dur: float, bpm: int, rng: random.Random) -> str:
-    """Canonical techno section skeleton for an INSTRUMENTAL take — the string ACE reads as arrangement.
+    """Canonical section skeleton for an INSTRUMENTAL take — the string ACE reads as arrangement.
 
-    How engineers really arrange techno (research 2026-07-01): a SINGLE linear arc, NOT repeating
-    macro-cycles. NO cold [Intro] (user 2026-07-01: the long sparse DJ mix-in is dead air for a
-    LISTENING channel — open on a [Build] into the first [Drop]); the [Outro] is kept. TWO drops
-    around ONE big breakdown. The post-breakdown
-    re-tension is just another [Build] — there is no separate "[Rebuild]" section (not a real techno
-    stage; no arrangement guide names one). Length is carried by the `duration` PARAM (ACE stretches
-    the arc) — it does NOT pile on stages: a 7-min track has the same shape as a 4-min one, just longer
-    sections. A long DJ tool (> `long_track_sec`) gets ONE extra Breakdown→Build→Drop, capped there
-    (2 breakdowns max, ever — a breakdown is the rare emotional event, not a metronome).
+    A SINGLE linear arc, NOT repeating macro-cycles: TWO drops around ONE big breakdown; the
+    post-breakdown re-tension is just another [Build] (no invented "[Rebuild]" — no guide names one).
+    Length is carried by the `duration` PARAM (ACE stretches the arc) — it does NOT pile on stages: a
+    long track has the same shape, just longer sections. A long DJ tool (> `long_track_sec`) gets ONE
+    extra Breakdown→Build→Drop, capped (2 breakdowns max ever — a breakdown is the rare emotional
+    event, not a metronome).
+
+    The arc is DATA-DRIVEN per genre from the yaml `structure:` block:
+    - `sections`: the ordered section tags BEFORE the auto-appended [Outro]. DEFAULT (unset) = the
+      canonical techno arc `Build→Drop→Breakdown→Build→Drop` — NO cold [Intro] (user 2026-07-01: the
+      sparse DJ mix-in is dead air for a LISTENING channel, open on the [Build]).
+    - DnB (research 2026-07-01) OVERRIDES `sections` to open on a MUSICAL [Intro] — a melodic
+      piano/pad signpost that IS the liquid appeal, the opposite of techno's dead-air intro.
+    - `long_extra`: the sections added past `long_track_sec` (default = one Breakdown→Build→Drop).
 
     Returns the bare "[Instrumental]" token when the genre has no `structure:` block or duration is
     unknown (dur<0). ACE reads the tags as HINTS — tune by ear. (`rng`/`bpm` kept for API + future
@@ -371,8 +392,8 @@ def instrumental_structure(genre: dict, dur: float, bpm: int, rng: random.Random
     st = genre.get("structure")
     if not st or dur <= 0:
         return "[Instrumental]"
-    sections = ["[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]   # no cold [Intro] (user 2026-07-01)
+    sections = list(st.get("sections") or ["[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"])
     if dur > st.get("long_track_sec", 360):                 # long track → ONE extra breakdown + peak
-        sections += ["[Breakdown]", "[Build]", "[Drop]"]
+        sections += list(st.get("long_extra") or ["[Breakdown]", "[Build]", "[Drop]"])
     sections.append("[Outro]")
     return "\n".join(sections)

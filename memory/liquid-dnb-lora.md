@@ -1,6 +1,6 @@
 ---
 name: liquid-dnb-lora
-description: Liquid-DnB LoRA — v2 (D:\ai-music\lora\liquid_dnb_v2\final, 800ep/loss 0.7104) now WIRED as the liquid_dnb default for MODERN DnB @ scale 0.5 (user 2026-06-30, with lm_temperature 0.3 + lm_cfg_scale 2.5); v1 (\liquid_dnb\final, 400ep) kept as rollback. Classic DnB parked pending its own LoRA.
+description: Liquid-DnB LoRA — v2 (D:\ai-music\lora\liquid_dnb_v2\final, 800ep/loss 0.7104) WIRED as the liquid_dnb default for MODERN DnB @ scale 0.5; lm_temperature 0.4 + lm_cfg_scale 2.6 (ear-tuned 2026-07-01 for tighter/in-key note choice on turbo, where DiT guidance is inert); gate PQ floor 7.90. v1 (\liquid_dnb\final, 400ep) kept as rollback.
 metadata: 
   node_type: memory
   type: project
@@ -8,9 +8,12 @@ metadata:
 ---
 
 **2026-06-30 — v2 promoted for MODERN DnB.** `config/genres/liquid_dnb.yaml` now points `lora.path` →
-`D:\ai-music\lora\liquid_dnb_v2\final`, `lora.scale: 0.5`, and adds `lm_temperature: 0.3` +
-`lm_cfg_scale: 2.5` (both now profile-readable in `ace15.main()` — `lm_cfg_scale` was a module
-constant before, mirrored on `lm_temperature`). Classic DnB is PARKED via `ace_flavour_lock: 0` (runs
+`D:\ai-music\lora\liquid_dnb_v2\final`, `lora.scale: 0.5`, and sets `lm_temperature` + `lm_cfg_scale`
+(both profile-readable in `ace15.main()` — `lm_cfg_scale` was a module constant before, mirrored on
+`lm_temperature`). **Current values: temp 0.4 / cfg 2.6** (2026-06-30 seeded 0.3/2.5 → 2026-07-01
+standardized to 0.5/2.5 → then user −0.1 temp / +0.1 cfg to 0.4/2.6 for tighter, more in-key melody:
+on turbo the DiT `guidance_scale` is INERT so the 5 Hz LM's temp/cfg are the ONLY note-choice levers).
+Classic DnB is PARKED via `ace_flavour_lock: 0` (runs
 modern only) because it needs its OWN LoRA; v1 path kept in a YAML comment for rollback. See
 [[ace-caption-anti-sameness-pools]] (flavour/key/voice/bpm pairing + the lock).
 

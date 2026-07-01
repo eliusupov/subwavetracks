@@ -2,6 +2,10 @@
 # Ported from the old config/vocals/vocal_male_pendulum persona.
 name: liquid_dnb_male_pendulum
 base: liquid_dnb
+# BENCHED (user 2026-07-01): out of the default flow — the Pendulum LoRA renders bad music (gate run
+# scored 6.68-7.84 PQ, all below floor). Kept on disk + still runnable via explicit --profile. Remove
+# this flag to re-enable once the LoRA/profile is fixed.
+disabled: true
 display_name: "Pendulum-style Drum & Bass"
 # Shield from base's re-added ace_style (2026-06-29): empty string forces build_caption back to
 # the single-prompt path so this fork's own Pendulum music_prompt + male-tenor voice drive ACE,
@@ -33,9 +37,16 @@ bpm_range: [136, 184]
 # (user 2026-07-01, restored from the pre-cap measured range).
 length_range_sec: [280, 450]            # 4:40-7:30 (album span)
 vocal_length_range_sec: [270, 420]      # 4:30-7:00 — Pendulum's album tracks are vocal-led anthems
-# user 2026-07-01: standardized to 0.5 across genre profiles.
-lm_temperature: 0.5
-lm_cfg_scale: 2.5   # user 2026-07-01: standardized to 2.5
+# Same canonical DnB arc as base, but RESTATED (yaml merge is shallow — a `structure:` here replaces
+# the parent's whole dict, so `sections` must be repeated) with a LOWER long_track_sec: In Silico is
+# album-length dramatic anthems (median 5:30, up to 7:30) with explicit "dramatic breakdown sections
+# and explosive drops", so tracks past 5:30 earn the extra Breakdown→Build→Drop (cap 2 breakdowns).
+structure:
+  sections: ["[Intro]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]
+  long_track_sec: 330
+# user 2026-07-01: temp 0.5→0.4 (−0.1, tighter note choice), cfg 2.5→2.6 (+0.1, tighter adherence).
+lm_temperature: 0.4
+lm_cfg_scale: 2.6
 vocal:
   # Key VARIES per track from the real Pendulum-catalogue minor keys (user 2026-06-30) — the unique
   # keys of In Silico tracks (Showdown/Different=Em, Visions/Granite=F#m, Midnight Runner=Dm,
