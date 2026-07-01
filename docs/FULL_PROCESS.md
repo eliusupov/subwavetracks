@@ -52,14 +52,21 @@ Generate per the addon's spec; LoRA/temp/length come from the genre profile, and
 that carry one — techno / DnB / citypop / mallsoft; genres without one render the bare
 `[Instrumental]` token and ACE self-arranges). Output to `output/<ts>/candidates/`. No `--seed`.
 
-**Minimize model reloads — always generate in BATCHES.** Every generation run should load the engine
-as FEW times as possible: reloading the ACE model per take wastes the ~load cost each time. ACE gen
-(`.venv-ace15`) and PQ scoring (`.venv`) are cross-venv subprocesses so the model can't stay resident
-across the whole loop, but `--target` mode batches N takes onto **one** model load via **`--batch`
-(default 4)** — the gate scores the whole batch (GPU is free again once the gen subprocess exits, so
-scoring needs no CPU fallback), then reloads only for the next batch. Raise `--batch` for even fewer
-reloads (extra passers past `--target` are kept for the pick pool); drop to `--batch 1` only when you
-need exact target control. Same principle everywhere: batch a pool as ONE call, don't reload per item.
+**Minimize model reloads — on ALL generations, always batch.** Every generation run (`--target` gate
+mode AND `--takes` pick-from-many mode) should load the ACE engine as FEW times as possible: reloading
+per take wastes the ~load cost each time. ACE gen (`.venv-ace15`) and PQ scoring (`.venv`) are
+cross-venv subprocesses so the model can't stay resident across the whole run, but **`--batch`
+(default 6)** is the reload lever in both modes:
+- **`--target`** — N takes/profile/round on ONE model load; the gate scores the whole batch (GPU is
+  free again once the gen subprocess exits, so scoring needs no CPU fallback), then reloads only for
+  the next batch. Extra passers past `--target` within a round are kept.
+- **`--takes`** — each same-kind block (all-instrumental, then the last `vocal_takes` sung) is issued
+  as ONE call chunked to `--batch` takes/profile, instead of one reload per take — e.g. the default
+  6-profile x 4-take prepare run drops from 4 reloads to 2 (one instrumental batch, one vocal batch).
+
+Raise `--batch` for even fewer reloads; drop to `--batch 1` only when you need exact per-take control
+(e.g. re-calibrating a floor by ear on individual takes). Same principle everywhere: batch a pool as
+ONE call, don't reload per item.
 
 **Optional autonomous quality gate (the good/bad selector).** Generation can run through the
 per-genre PQ gate (`run_full_generation.py --target N`, `quality_gate.py` — Audiobox **PQ** floor +

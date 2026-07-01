@@ -212,7 +212,7 @@ def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | Non
 def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
                      takes: int, rows: list[dict], score: bool = True,
                      lora_scale: float | None = None, lyrics_file: str | None = None,
-                     vocal_takes: int = VOCAL_TAKES) -> int:
+                     vocal_takes: int = VOCAL_TAKES, batch: int = 6) -> int:
     """Generate `takes` takes per profile and KEEP ALL of them (no pruning) — the
     pick-from-many mode (user, 2026-06-19): the channel generates N takes per profile so a
     human can later choose the keepers by ear. Returns total kept.
@@ -227,39 +227,55 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
     so the prepare flow's 6-enabled-profile × 4-take run yields 12 instrumental + 12 sung-vocal takes.
     LoRA scale is NOT forced per-kind here — each profile uses its own `lora.scale` from the yaml
     (default 1.0); pass `--lora-scale` to override all takes. Each qc_report row is tagged `kind`
-    (instr/vocal) so the vocal candidates are findable."""
+    (instr/vocal) so the vocal candidates are findable.
+
+    **Minimal reloads (user 2026-07-01, "on all generations"):** ace15.py already loads the model
+    ONCE per subprocess and loops profiles x count in-process, so the reload axis here is per CALL,
+    not per take. Each same-kind run (all-instrumental, then all-vocal) is issued as ONE call with
+    `--count` = the block size, chunked to at most `batch` takes/profile per call — collapsing what
+    used to be `takes` separate reloads down to ~`ceil(instr/batch) + ceil(vocal/batch)`."""
     kept = 0
-    for take in range(1, takes + 1):
-        # the last vocal_takes takes per profile sing (e.g. takes=4, vocal_takes=2 -> takes 3,4)
-        is_vocal = (engine == "ace15" and take > takes - vocal_takes)
-        kind = "vocal" if is_vocal else "instr"
+    instr_n = max(0, takes - vocal_takes)
+    blocks = [(False, instr_n)] if instr_n else []
+    if vocal_takes:
+        blocks.append((True, vocal_takes))
+
+    take = 0   # running take index across both blocks, just for seed/attempt numbering
+    for is_vocal, block_n in blocks:
+        kind = "vocal" if (engine == "ace15" and is_vocal) else "instr"
         # LoRA scale: each profile carries its own `lora.scale` (default 1.0; user 2026-07-01),
         # so let ace15 read it from the yaml — pass --lora-scale ONLY when the caller explicitly
         # overrides (None => omit the flag => profile scale flows through). The old per-kind
         # 0.403/0.30 hardcode predated per-profile scales and silently clobbered them.
         scale = lora_scale  # None unless --lora-scale was passed
-        # distinct seed per take so takes differ; None => engine draws a fresh random seed.
-        seed = None if base_seed is None else base_seed + take - 1
-        print(f"  [{engine}] take {take}/{takes} ({kind}, lora {scale or 'profile'}) — {len(profiles)} profile(s)")
-        raws = generate(engine, profiles, sub, seed, vocal=is_vocal, lora_scale=scale,
-                        lyrics_file=lyrics_file)
-        for raw in raws:
-            prof = _profile_of(raw, profiles)
-            mastered = _master(raw)
-            if not mastered:
-                continue
-            row = {"engine": engine, "profile": prof or "?", "attempt": take,
-                   "kind": kind, "file": mastered.name}
-            if score:
-                s = quality.score_take(mastered)
-                row.update(s)
-                tag = "PASS" if s["passed"] else "fail"
-                print(f"    {tag}  [{kind}]  PQ {s['PQ']} CE {s['CE']}  {mastered.name}"
-                      + ("" if s["passed"] else f"  ({'; '.join(s['reasons'])})"))
-            else:
-                print(f"    [{kind}]  {mastered.name}")
-            rows.append(row)
-            kept += 1
+        remaining = block_n
+        while remaining > 0:
+            n = min(batch, remaining)
+            # distinct seed per batch so takes differ; None => engine draws a fresh random seed.
+            seed = None if base_seed is None else base_seed + take
+            print(f"  [{engine}] {kind} batch of {n} (takes {take + 1}-{take + n}/{takes}, "
+                  f"lora {scale or 'profile'}) — {len(profiles)} profile(s)")
+            raws = generate(engine, profiles, sub, seed, vocal=(engine == "ace15" and is_vocal),
+                            lora_scale=scale, lyrics_file=lyrics_file, count=n)
+            for i, raw in enumerate(raws):
+                prof = _profile_of(raw, profiles)
+                mastered = _master(raw)
+                if not mastered:
+                    continue
+                row = {"engine": engine, "profile": prof or "?", "attempt": take + 1 + (i % n),
+                       "kind": kind, "file": mastered.name}
+                if score:
+                    s = quality.score_take(mastered)
+                    row.update(s)
+                    tag = "PASS" if s["passed"] else "fail"
+                    print(f"    {tag}  [{kind}]  PQ {s['PQ']} CE {s['CE']}  {mastered.name}"
+                          + ("" if s["passed"] else f"  ({'; '.join(s['reasons'])})"))
+                else:
+                    print(f"    [{kind}]  {mastered.name}")
+                rows.append(row)
+                kept += 1
+            take += n
+            remaining -= n
     return kept
 
 
@@ -397,13 +413,14 @@ def main() -> None:
                     help="--target mode: OPTIONAL safety cap on generate-rounds per profile. Default "
                          "0 = UNLIMITED (run until --target passers, or you manually stop). Set >0 to "
                          "give up after that many cycles.")
-    ap.add_argument("--batch", type=int, default=4,
-                    help="--target mode: takes generated per profile per round on ONE ACE model load "
-                         "(default 4 — the model is loaded ONCE per batch, not once per take, so a "
-                         "--target run reloads ~4x less; ACE gen + PQ scoring are cross-venv "
-                         "subprocesses so the model can't stay resident, but batching is the reload "
-                         "lever). Higher = fewer reloads, at the cost of slight overshoot past --target "
-                         "within a round (extra passers are kept). Set 1 for exact target control.")
+    ap.add_argument("--batch", type=int, default=6,
+                    help="ALL modes: takes generated per model load (default 6 — ACE gen + PQ scoring "
+                         "are cross-venv subprocesses so the model can't stay resident across the whole "
+                         "run, but batching is the reload lever: N takes per subprocess instead of 1). "
+                         "--target mode: takes/profile/round, higher = fewer reloads at the cost of "
+                         "slight overshoot past --target within a round (extra passers are kept); set 1 "
+                         "for exact target control. --takes mode: chunks each same-kind (instr/vocal) "
+                         "block into calls of up to this size.")
     ap.add_argument("--keep-rejects", action="store_true", dest="keep_rejects",
                     help="--target mode: keep takes that FAIL the gate on disk (default: delete them — "
                          "a reject isn't a deliverable). Use when RE-CALIBRATING a PQ floor by ear "
@@ -484,7 +501,8 @@ def main() -> None:
         elif args.takes:
             kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows,
                                     score=not args.no_score, lora_scale=args.lora_scale,
-                                    lyrics_file=args.lyrics_file, vocal_takes=args.vocal_takes)
+                                    lyrics_file=args.lyrics_file, vocal_takes=args.vocal_takes,
+                                    batch=args.batch)
         else:
             kept = run_engine(engine, profiles, sub, args.seed, args.max_attempts, rows,
                               lyrics_file=args.lyrics_file)
