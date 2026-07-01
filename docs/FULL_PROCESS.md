@@ -20,10 +20,14 @@ mid-flow approvals, nothing half-done for you to finish. If a stage would need y
 
 1. **Track pick (morning)** — the candidate pool is generated, PQ-gated, and ready overnight; in the
    morning you choose keepers into `output/<ts>/tracklist/` (prefix files `NN ` — `01 sunbeam.flac` —
-   to set a custom DJ order; the prefix is stripped for display). The flow **does NOT block** on this
-   — Lane A (the girl's cover + animation + Shorts heroes) keeps running the whole time. **After you
-   pick, the flow continues on its own** — masters, composes the video, builds Shorts, writes
-   metadata — with no further input.
+   to set a custom DJ order; the prefix is stripped for display). **The pick is NOT a blocker for the
+   pipeline** — it gates ONLY the stages that need the actual chosen tracks (Lane B: master → video →
+   Shorts music → metadata). **Everything that does NOT need the pick is driven to full completion
+   autonomously while you take your time** — all of Lane A (the girl's cover, idle animation, Shorts
+   heroes, plus their QC / salvage / re-render loops) runs to done, ready and waiting. Do not idle-wait
+   on the pick: push every non-pick-dependent stage as far as it will go before stopping. **After you
+   pick, Lane B continues on its own** — masters, composes the video, builds Shorts, writes metadata —
+   with no further input.
 2. **Final review** — flow stops at "video built" with **everything else already prepared** (mastered
    tracklist, mix video, Shorts, metadata all done); you review the finished video and nothing uploads
    until you sign off ([[no-upload-until-user-reviews]]).
