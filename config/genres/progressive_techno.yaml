@@ -34,6 +34,7 @@ ace_voice_pools:
 
 # user 2026-07-01: standardized to 0.5 across genre profiles. Paired with lora scale 0.5.
 lm_temperature: 0.5
+lm_cfg_scale: 2.5   # user 2026-07-01: standardized to 2.5 across genre profiles.
 
 # Fully instrumental by default — caption says "instrumental, no vocals", skips the voice descriptor.
 # lyric_style/voice are read by lyrics_llm ONLY on a vocal take (ALLOW_VOCALS=1); harmless otherwise.

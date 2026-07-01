@@ -35,7 +35,7 @@ length_range_sec: [280, 450]            # 4:40-7:30 (album span)
 vocal_length_range_sec: [270, 420]      # 4:30-7:00 — Pendulum's album tracks are vocal-led anthems
 # user 2026-07-01: standardized to 0.5 across genre profiles.
 lm_temperature: 0.5
-lm_cfg_scale: 3.0
+lm_cfg_scale: 2.5   # user 2026-07-01: standardized to 2.5
 vocal:
   # Key VARIES per track from the real Pendulum-catalogue minor keys (user 2026-06-30) — the unique
   # keys of In Silico tracks (Showdown/Different=Em, Visions/Granite=F#m, Midnight Runner=Dm,

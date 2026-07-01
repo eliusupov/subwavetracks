@@ -65,7 +65,7 @@ lora:
   path: 'D:\ai-music\lora\liquid_dnb_v2\final'   # v2 (800ep); v1 = D:\ai-music\lora\liquid_dnb\final
   scale: 0.5     # user 2026-07-01: all non-citypop profiles standardized to 0.5
 lm_temperature: 0.5     # user 2026-07-01: standardized to 0.5 across genre profiles; read by ace15.main()
-lm_cfg_scale: 3.0       # the EFFECTIVE turbo CFG (5Hz-LM CFG), read by ace15.main() (user 2026-06-30)
+lm_cfg_scale: 2.5       # the EFFECTIVE turbo CFG (5Hz-LM CFG), read by ace15.main() (user 2026-07-01: standardized to 2.5)
 
 # Streaming/release length (user 2026-07-01, restored from the pre-cap measured ranges). Chosic
 # Spotify data: electronic tracks cluster 3:30-5:00 (club/album edits like DnB Essentials run longer).
