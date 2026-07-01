@@ -36,8 +36,9 @@ This skill is the entry point + the guardrails.
    BPM, KEY, and LYRIC FLAVOUR per the playbook's MANDATORY checklist** (`NEW_GENRE_PLAYBOOK.md` §2):
    set the BPM (`bpm_pool`/`bpm_range`; pool overrides range, forks override the pool); align the KEY
    (pin/pool a real key for singing genres, or free + chord-text `key_pool` for modal/instrumental —
-   techno = no key needed); and if it sings, **flavour the lyrics** — create `lyrics/genres/<genre>.md`
-   AND set `vocal.lyric_style` (+ a `vocal.voice` sound profile, no artist names). **Also settle SONG
+   techno = no key needed); and if it sings, **flavour the lyrics with the `write-lyrics` skill** —
+   create `lyrics/genres/<genre>.md` AND set `vocal.lyric_style`, and **wire a real popular singer
+   delivery with the `research-vocal-profile` skill** (`vocal.voice`/`voice_pool`, no artist names). **Also settle SONG
    STRUCTURE — as a POOL, never one fixed skeleton** (a fixed format is a documented diversity-collapse
    driver that temperature can't fix; verified ACE responds to instrumental arrangement tags):
    - **Vocal forms** (if it sings) → a `## Structure pool` (§4.5) in `lyrics/genres/<genre>.md`: 4–6
@@ -83,6 +84,8 @@ quality gate + chroma-check as original, and the spec/cover/docs are written. **
 researched conventions are filled in:** BPM (`bpm_pool`/`bpm_range`, verified via `pick_bpm`), KEY
 (researched genre standard — pinned/pooled `vocal.keyscale` for singing genres, or free + chord-text
 `key_pool` for modal/instrumental), and — if it sings — LYRIC FLAVOUR (`lyrics/genres/<genre>.md`
-authored + distilled into `vocal.lyric_style` + a `vocal.voice` sound profile). **SONG STRUCTURE:** no
-yaml pools (instrumental takes get the bare `[Instrumental]`, ACE self-arranges); a singing genre still
-gets a vocal `## Structure pool` in `lyrics/genres/<genre>.md` §4.5 as a lyric-form variety aid only.
+authored + distilled into `vocal.lyric_style` + a real popular `vocal.voice` from `research-vocal-profile`).
+**SONG STRUCTURE:** an instrumental genre has a `structure:` block (from `structure-creator-for-genre`)
+so takes carry a crafted arc, not the bare `[Instrumental]`; a singing genre also gets a vocal
+`## Structure pool` in `lyrics/genres/<genre>.md` §4.5 as a lyric-form variety aid. **LENGTH:**
+`length_range_sec` set from the genre's MEASURED real track lengths.
