@@ -24,6 +24,13 @@ import random
 import sys
 from pathlib import Path
 
+# ponytail: Windows console defaults to cp1252 → emoji in log lines (✅ etc.) crash on print.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
 # FFmpeg shared DLLs (defensive: only used if any torchaudio fallback fires).
 _FF = r"D:\ai-music\ffmpeg-shared\ex71\ffmpeg-n7.1-latest-win64-gpl-shared-7.1\bin"
 if os.path.isdir(_FF):
@@ -38,7 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
 from music_channel import session
 from music_channel.profiles import (
-    ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, duration_for, is_instrumental,
+    ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, duration_for, instrumental_structure,
+    is_instrumental,
     load_genre, lora_for, pick_ace_style, pick_bpm, vocal_keyscale,
 )
 
@@ -260,6 +268,10 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
         # Cover duration is locked to the (full-length) source. Cover is usually instrumental
         # anyway, so the lyrics rarely matter here.
         lyrics = _select_lyrics(lyrics)
+        meta = {"seed": seed, "caption": caption, "bpm": bpm, "keyscale": "",
+                "duration": "source", "structure": lyrics, "task": "cover",
+                "cover_noise": cover_noise, "cover_strength": cover_strength,
+                "steps": STEPS, "guidance": GUIDANCE, "shift": SHIFT}
         print(f"[ace15][seed {seed}] COVER noise={cover_noise} strength={cover_strength}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(
@@ -283,6 +295,16 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
         # self-arranges. Duration — instrumental = random leaning long; vocal = counted from the
         # agent's lyrics. --no-bound-length forces -1.0 (model-inferred). See profiles.duration_for.
         dur = duration_for(genre, lyrics, inst, rng) if BOUND_LENGTH else -1.0
+        # Instrumental takes: if the genre carries a `structure:` block, replace the bare
+        # "[Instrumental]" token with a length-scaled section skeleton (bars derived from dur+bpm).
+        # No-op (bare token) without the block or with unknown length. See profiles.instrumental_structure.
+        if inst:
+            lyrics = instrumental_structure(genre, dur, bpm, rng)
+        meta = {"seed": seed, "caption": caption, "bpm": bpm, "keyscale": keyscale,
+                "duration": ("auto" if dur < 0 else f"{dur:.0f}s ({dur/60:.1f}min)"),
+                "structure": lyrics, "task": "text2music", "instrumental": inst,
+                "lm_temperature": LM_TEMPERATURE, "lm_cfg_scale": LM_CFG_SCALE,
+                "steps": STEPS, "guidance": GUIDANCE, "shift": SHIFT}
         print(f"[ace15][seed {seed}] dur={'auto' if dur < 0 else f'{dur:.0f}s'} {bpm}bpm {keyscale}"
               f"{' [instrumental]' if inst else ''} :: {caption}")
         params = GenerationParams(
@@ -316,6 +338,7 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
     # score_take drops lyrics+language for an instrumental. Scorer failure must NOT kill a run —
     # fall back to score=None (unscored → the caller keeps the take). See pmi_score.py.
     score = None
+    cond = {}
     if SCORE_MIN is not None:
         try:
             from music_channel.pmi_score import score_take
@@ -334,7 +357,7 @@ def generate_one(dit, llm, genre: dict, lyrics, out_dir: Path, seed: int | None 
             print(f"[ace15][seed {seed}] score failed (keeping take): {e!r}", flush=True)
             traceback.print_exc()
             score = None
-    return dst, score
+    return dst, score, cond, meta
 
 
 def main() -> None:
@@ -396,15 +419,17 @@ def main() -> None:
                          "two share a hook). --count N == N seedless runs. With --seed: seed, seed+1, "
                          "…. Default: 1.")
     ap.add_argument("--score-min", type=float, default=DEFAULT_SCORE_MIN,
-                    help="Reject takes below this ACE-native PMI 'Global Quality Score' (0-1) and "
-                         "REGENERATE that song slot until one passes (or --max-attempts runs out, "
-                         "then keep the best). Instrument-aware: instrumentals are graded on "
+                    help="Reject+DELETE takes below this ACE-native PMI 'Global Quality Score' (0-1) and "
+                         "REGENERATE that song slot until one passes (UNBOUNDED by default — runs forever; "
+                         "cap with --max-attempts). Only a pass survives on disk; every attempt's score is "
+                         "recorded in score_sheets.txt. Instrument-aware: instrumentals are graded on "
                          f"caption+metadata only (lyrics+language dropped). Default {DEFAULT_SCORE_MIN} "
                          "across all profiles/genres; --score-min 0 keeps every take (log-only, no "
                          "rejection). See pmi_score.py.")
-    ap.add_argument("--max-attempts", type=int, default=6,
-                    help="With --score-min: max renders per song slot before keeping the best-scoring "
-                         "take. Default 6.")
+    ap.add_argument("--max-attempts", type=int, default=None,
+                    help="Optional cap on renders per song slot. Default: none — re-roll until a pass "
+                         "(forever). When set and the cap is hit with no pass, the best-scoring take is "
+                         "kept (not deleted) so the slot isn't left empty.")
     args = ap.parse_args()
 
     STEPS = args.steps if args.steps is not None else 8
@@ -485,33 +510,77 @@ def main() -> None:
         path.unlink(missing_ok=True)
         path.with_suffix(".lyrictitle").unlink(missing_ok=True)
 
+    # One score sheet per run — EVERY kept song's PMI sheet, PASSES first then FAILS/UNSCORED, so a
+    # run where nothing clears the gate still records the scores. Rewritten after each song (ordered)
+    # so a partial run keeps what it produced.
+    sheet_path = out_dir / "score_sheets.txt"
+    sheet_path.unlink(missing_ok=True)
+    sheets = []   # (passed: bool, text)
+
+    def _record_sheet(label, track, score, attempt, cond, meta):
+        meta = meta or {}
+        lines = [
+            "=" * 72,
+            f"{track.name}    [{label}]",
+            f"  global score : {score:.4f}   (gate min {SCORE_MIN:.2f}, attempt {attempt})",
+            "-" * 72,
+            "  SETTINGS",
+            f"    seed        : {meta.get('seed', '?')}",
+            f"    bpm         : {meta.get('bpm', '?')}",
+            f"    keyscale    : {meta.get('keyscale', '?') or '(none)'}",
+            f"    duration    : {meta.get('duration', '?')}",
+            f"    lm_temp     : {meta.get('lm_temperature', '-')}",
+            f"    lm_cfg      : {meta.get('lm_cfg_scale', '-')}",
+            f"    steps/shift : {meta.get('steps', '-')} / {meta.get('shift', '-')}",
+            f"    guidance    : {meta.get('guidance', '-')}",
+            "  CAPTION",
+            f"    {meta.get('caption', '?')}",
+            "  STRUCTURE",
+        ]
+        struct = str(meta.get("structure", "")).strip()
+        lines += [f"    {ln}" for ln in struct.splitlines()] or ["    (bare [Instrumental])"]
+        lines += ["-" * 72, "  PMI CONDITION SCORES"]
+        conds = [f"    {k:<16}{v:.4f}" for k, v in sorted(cond.items(), key=lambda kv: -kv[1])]
+        lines += conds or ["    (unscored — no LM codes to grade against)"]
+        sheets.append((label == "PASS", "\n".join(lines)))
+        ordered = [t for p, t in sheets if p] + [t for p, t in sheets if not p]
+        sheet_path.write_text("\n".join(ordered) + "\n", encoding="utf-8")
+
     for p in args.profiles:
         for i in range(args.count):
             seed = None if args.seed is None else args.seed + i
             try:
                 if SCORE_MIN is None:
-                    out, _ = _gen(p, i, seed)
+                    out, _, _, _ = _gen(p, i, seed)
                     print(f"Wrote {out}")
                     continue
-                # Best-of-N until this slot's render clears the score gate; keep the best either way.
-                # Retries reuse the slot's lyrics (we're rejecting bad RENDERS, not the words), so no
-                # LLM reload. seed advances per attempt so an explicit --seed stays reproducible.
-                best = None   # (score, path)
-                for attempt in range(args.max_attempts):
-                    aseed = None if args.seed is None else args.seed + i * args.max_attempts + attempt
-                    out, score = _gen(p, i, aseed)
+                # Re-roll this slot until a render clears the gate; DELETE every failing take — only a
+                # PASS survives on disk (a fail survives only when an optional --max-attempts cap is hit
+                # with no pass). Unbounded by default (runs forever until a pass). EVERY attempt's score
+                # is recorded in the sheet BEFORE a fail is discarded, so the run's scores are never lost.
+                # Retries reuse the slot's lyrics (rejecting bad RENDERS, not words) → no LLM reload.
+                best = None   # (score, path, cond) — the current survivor
+                attempt = 0
+                while True:
+                    aseed = None if args.seed is None else args.seed + i * 100000 + attempt
+                    out, score, cond, meta = _gen(p, i, aseed)
                     s = -1.0 if score is None else score
+                    label = "PASS" if s >= SCORE_MIN else ("UNSCORED" if s < 0 else "FAIL")
+                    _record_sheet(label, out, s, attempt + 1, cond, meta)   # record EVERY attempt, then maybe discard
+                    attempt += 1
                     if best is None or s > best[0]:
                         if best is not None:
                             _discard(best[1])
-                        best = (s, out)
+                        best = (s, out, cond)
                     else:
                         _discard(out)
                     if s >= SCORE_MIN or s < 0:   # pass, or unscorable (can't gate → keep, don't re-roll)
                         break
+                    if args.max_attempts and attempt >= args.max_attempts:   # optional cap, no pass
+                        break
                 passed = best[0] >= SCORE_MIN
-                print(f"{'Wrote' if passed else 'KEPT BEST (no pass)'} {best[1]} "
-                      f"score={best[0]:.4f} min={SCORE_MIN} attempts={attempt + 1}")
+                print(f"{'Wrote' if passed else 'KEPT BEST (no pass — cap hit)'} {best[1]} "
+                      f"score={best[0]:.4f} min={SCORE_MIN} attempts={attempt}")
             except Exception as e:
                 print(f"FAILED {p} track {i}: {e}")
 

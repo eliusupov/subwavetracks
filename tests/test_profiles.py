@@ -311,19 +311,19 @@ class TestVocalKeyscale:
 
 
 class TestDurationFor:
-    """duration_for: instrumental = random length leaning long (no structure pools); vocal =
+    """duration_for: instrumental = uniformly random length (no long-bias); vocal =
     estimated by counting the agent's lyrics. Both clamped to the genre's kind range."""
     INST = {"length_range_sec": [100, 200]}
     VOC = {"length_range_sec": [100, 200], "vocal_length_range_sec": [120, 240]}
     LONG_LYRIC = ("[Intro]\n[Verse]\n" + "\n".join(f"l{i}" for i in range(12))
                   + "\n[Chorus]\nbig hook\n[Outro]\n")
 
-    def test_instrumental_random_within_range_and_leans_long(self):
+    def test_instrumental_random_uniform_within_range(self):
         rng = random.Random(0)
         vals = [profiles.duration_for(self.INST, "[Instrumental]", True, rng) for _ in range(3000)]
         assert all(100 <= v <= 200 for v in vals)          # never escapes the range
         assert min(vals) < 130 and max(vals) > 195         # spans the whole range
-        assert sum(vals) / len(vals) > 150                 # biased to the long end (mode at hi)
+        assert 140 < sum(vals) / len(vals) < 160           # uniform → mean near the midpoint (150)
 
     def test_vocal_counts_lyrics_more_lines_longer(self):
         rng = random.Random(0)
@@ -355,3 +355,34 @@ class TestDurationFor:
         vlo, vhi = g["vocal_length_range_sec"]
         d = profiles.duration_for(g, self.LONG_LYRIC, False, rng)
         assert vlo <= d <= vhi
+
+
+class TestInstrumentalStructure:
+    """instrumental_structure: canonical techno arc. No `structure:` or dur<0 → bare token; short/normal
+    → one breakdown + two drops; a long track (> long_track_sec) → one extra breakdown+drop (cap 2);
+    no [Rebuild]/[Main]/[Intro] (dropped the cold DJ intro); every song opens [Build], ends [Outro]."""
+    ST = {"structure": {"long_track_sec": 360}}
+    TAGS = {"[Build]", "[Drop]", "[Breakdown]", "[Outro]"}
+
+    def test_no_structure_block_is_bare_token(self):
+        assert profiles.instrumental_structure({}, 300, 130, random.Random(0)) == "[Instrumental]"
+
+    def test_unknown_duration_is_bare_token(self):
+        assert profiles.instrumental_structure(self.ST, -1.0, 130, random.Random(0)) == "[Instrumental]"
+
+    def test_valid_tags_and_bookends(self):
+        s = profiles.instrumental_structure(self.ST, 300, 130, random.Random(0))
+        lines = s.splitlines()
+        assert lines[0] == "[Build]" and lines[-1] == "[Outro]"   # no cold intro; opens on the build
+        assert set(lines) <= self.TAGS
+        assert lines.count("[Breakdown]") == 1               # short/normal track = exactly one breakdown
+        assert lines.count("[Drop]") == 2                    # two drops around it
+        assert "[Rebuild]" not in lines and "[Main]" not in lines and "[Intro]" not in lines
+
+    def test_long_track_adds_one_breakdown_capped(self):
+        s = profiles.instrumental_structure(self.ST, 450, 130, random.Random(0))  # > long_track_sec
+        lines = s.splitlines()
+        assert lines.count("[Breakdown]") == 2               # long DJ track = a second breakdown, capped
+        assert lines.count("[Drop]") == 3
+        assert len(profiles.instrumental_structure(self.ST, 450, 130, random.Random(0)).splitlines()) \
+            > len(profiles.instrumental_structure(self.ST, 300, 130, random.Random(0)).splitlines())

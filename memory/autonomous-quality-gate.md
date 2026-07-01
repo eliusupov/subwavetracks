@@ -1,0 +1,46 @@
+---
+name: autonomous-quality-gate
+description: "autonomous good/bad take selector: Audiobox PQ floor (quality_gate.py) + run_full_generation --target loop; PQ is the ONLY metric that matched the user's ear (PMI/CE/CLAP/PAM/FAD all failed)"
+metadata:
+  type: project
+---
+
+Autonomous "pick the GOOD generated takes from the bad, no human" system (user 2026-07-01). The user
+wanted a gate that runs by itself, on every genre, starting with techno.
+
+**The formula — Audiobox PQ, and ONLY PQ.** Derived empirically from the user's ear on the techno
+scoretest: the hand-picked good takes were the **top PQ** of the batch, while **CE, PMI, CLAP,
+PAM, FAD all FAILED to separate them** — PMI even *inverted* (the user's "amazing" take was the
+LOWEST PMI). Research-checked: FAD is set-level + poorly human-correlated; PAM (CLAP antonym prompts)
+ranked the amazing take *last*; PQ = Meta Audiobox Aesthetics, a learned genre-blind MOS model, so it
+transfers across genres. **PQ catches the "off/harsh" PRODUCTION sound, NOT musical/structural taste**
+(a "boring first minute" is a structure issue — fixed separately, see [[duration-from-structure]]).
+
+**`src/music_channel/quality_gate.py`** (runs in `.venv` — Audiobox + librosa):
+- `score_take(path, genre)` → PQ/CE/CU/PC + artifact veto (clipping / silence-dropout / DC offset).
+- `gate(paths, genre)` = veto broken → pass PQ ≥ per-genre floor → **best-of-N leeway** (`_decide`: if
+  NONE clear the floor, keep the best `max(min_keep, keep_frac·N)` so a batch is never wholly thrown).
+- `GENRE_GATES` per-genre `pq_floor`: **`progressive_techno` / `_melodic` = 7.85** (calibrated by ear
+  over 2 runs); unknown genres fall back to `DEFAULT` 7.50 (≈ real pro-track PQ mean).
+- CLI: `PYTHONPATH=src .venv/python -m music_channel.quality_gate <folder|file> --genre <g>`. Tests:
+  `tests/test_quality_gate.py` (decision logic, no models).
+
+**CALIBRATION PRINCIPLE (user 2026-07-01, load-bearing):** the floor only moves **DOWN for a track the
+USER calls good/nice that was wrongly rejected** — NEVER to admit "decent." *"we only calibrate if I
+find good music there"* + *"I want good, not decent."* (7.90→7.85 happened because a "nice" melodic
+take sat at 7.89, in a natural gap above the "decent" rejects at ≤7.74.)
+
+**The autonomous loop — `run_full_generation.py --target N [--batch B] [--max-rounds R]`:**
+- **PROFILE-SERIAL:** finish one profile, then the next. Each **cycle** generates `B` songs on ONE ACE
+  load (`--batch 2` = 2 songs/cycle, seedless → 2 DISTINCT songs, not copies), gates them, repeats
+  until the profile has `N` passers or `R` cycles spent. `run_engine_gated`.
+- Gates the **RAW take PRE-master** (what the floor was fit on; rejects bad *generation* before wasting
+  a master pass — "off/harsh is a generation problem"). Passers kept unmastered; mandatory pre-video
+  master stays later. Rejects LEFT on disk during tuning (audit by ear); `qc_report.md` tags each.
+- Passes **`--score-min 0` to ace15** so ACE's own PMI gate is OFF (PMI is dead as a gate — [[music-quality-gate]]).
+- **Bug fixed 2026-07-01:** `_WROTE` regex was end-anchored, so ace15's `--score-min` stdout (`Wrote
+  <path> score=…`, path mid-line) parsed to 0 files → loop kept nothing. Now matches path after
+  `Wrote`/`KEPT BEST` anywhere on the line.
+
+Related: [[music-quality-gate]] (the older PQ≥6.5/CE≥5.0 floor gate + "off is a generation problem"),
+[[duration-from-structure]] (the structure arc / no-cold-intro), [[always-seedless-generation]].

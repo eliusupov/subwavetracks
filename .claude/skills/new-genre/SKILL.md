@@ -44,9 +44,11 @@ This skill is the entry point + the guardrails.
      genre-true section arcs the agent picks from and ROTATES across same-style siblings (`LYRIC_CRAFT.md`
      §14 lever 5). Look at the genre uniquely — DnB rearranges verse/chorus/drop; techno varies *where
      the mantra surfaces*; vaporwave varies *how the loop decays*.
-   - **Instrumental forms** → NO yaml pool (removed 2026-06-30): instrumental takes render the bare
-     `[Instrumental]` token and ACE self-arranges. The only structure work is the vocal lyric-form pool
-     above (if the genre sings).
+   - **Instrumental forms** → run **`structure-creator-for-genre`**: research the genre's real
+     arrangement and author its `structure:` block (the ONE canonical section arc, ACE-standard tags,
+     one big breakdown — length carried by the duration param, NOT extra stages) in the profile yaml,
+     so instrumental takes carry a crafted [Intro]/[Build]/[Drop]/[Breakdown]/[Outro] arc instead of
+     the bare `[Instrumental]` token.
    **Also make 2–3 forks** (base + `prompt_add` + deltas), kept inside the tempo/feel the LoRA learned.
 5. **Build the LoRA** — generic tuner (`build_dataset.py` → `annotate.py`) → ACE preprocess
    (`rm -rf tensors_xl` first if re-annotating) → train (xl_turbo, ~1 hr). May delegate the long

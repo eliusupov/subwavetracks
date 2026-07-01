@@ -1,6 +1,6 @@
 ---
 name: duration-from-structure
-description: "track duration: instrumental = random leaning long (no structures); vocal = counted from the agent's lyrics; structure pools removed 2026-06-30"
+description: "track duration: instrumental = uniformly random (no long-bias since 2026-07-01); vocal = counted from the agent's lyrics; per-genre structure: block (opt-in) via instrumental_structure = one CANONICAL fixed arc (techno Build→Drop→Breakdown→Build→Drop→Outro, ONE breakdown, no [Rebuild], no cold [Intro]), length does NOT add stages"
 metadata:
   node_type: memory
   type: project
@@ -10,10 +10,22 @@ metadata:
 Track DURATION (2026-06-30 — superseding the short-lived structure-calibrated system, which was
 over-engineered): **no structure pools.** `profiles.duration_for(genre, lyrics, instrumental, rng)`:
 
-- **Instrumental** → a RANDOM length that **leans long**: `rng.triangular(lo, hi, hi)` over
-  `length_range_sec` (mode at the max, whole range still possible). The take renders the bare
-  `[Instrumental]` token and ACE self-arranges — `instrumental_structures` + `pick_instrumental_structure`
-  were DELETED.
+- **Instrumental** → a **uniformly-random** length: `rng.uniform(lo, hi)` over `length_range_sec`
+  (the old `triangular(lo,hi,hi)` long-bias was dropped 2026-07-01, user asked for plain min–max).
+  The take renders the bare `[Instrumental]` token **unless the genre carries a `structure:` block** —
+  then `profiles.instrumental_structure(genre, dur, bpm, rng)` (wired in `ace15.generate_one` after
+  dur+bpm are picked) replaces it with a **canonical FIXED arc**: techno =
+  `Build→Drop→Breakdown→Build→Drop→Outro` (research-revised 2026-07-01: ONE big breakdown, TWO
+  drops; dropped the non-canonical `[Rebuild]`, renamed `[Main]`→`[Drop]` = ACE-standard peak tag; the
+  post-breakdown re-tension is just another `[Build]`; dropped the cold `[Intro]` — user 2026-07-01,
+  dead air for a listening channel, open on the `[Build]`). **Length does NOT add stages** — the earlier
+  "macro-cycles fill the bar budget" design (`total_bars = dur*bpm/240`, one breakdown per ~minute) was
+  the "too many stages" bug; killed 2026-07-01. Length is carried by the duration PARAM; only a long DJ
+  track (`dur > structure.long_track_sec`, 6 min) gets ONE extra `Breakdown→Build→Drop`, capped at 2
+  breakdowns ever (a breakdown is the rare emotional event, not a metronome). ACE reads tags as HINTS —
+  tune by ear. **Still different from the deleted structure POOLS** (`instrumental_structures`/
+  `pick_instrumental_structure`, fixed hand-listed arrangements picked at random): this is one canonical
+  arc, length-gated. progressive_techno has a block; author others via the [[structure-creator-for-genre]] skill.
 - **Vocal** → **counted from the agent's lyrics** (`_estimate_vocal_seconds`): ~7 s per sung line
   (`_SEC_PER_LINE`) + ~18 s per empty `[Intro]`/`[Instrumental]`/`[Outro]` section (`_SEC_PER_BREAK`),
   clamped to `vocal_length_range_sec` (falls back to `length_range_sec`).

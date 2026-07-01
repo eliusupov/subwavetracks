@@ -335,8 +335,9 @@ def _estimate_vocal_seconds(text: str) -> float:
 
 def duration_for(genre: dict, lyrics: str, instrumental: bool, rng: random.Random) -> float:
     """Target duration (seconds), clamped to the genre's kind range. NO structure pools:
-    - INSTRUMENTAL → a random length that LEANS LONG (triangular, mode at the max) across
-      `length_range_sec`; the take renders the bare "[Instrumental]" token and ACE self-arranges.
+    - INSTRUMENTAL → a uniformly-random length across `length_range_sec` (no long-bias). When the
+      genre carries a `structure:` block the take's [Instrumental] token is replaced downstream by a
+      length-scaled section skeleton (see techno_structure); otherwise ACE self-arranges the bare token.
     - VOCAL → COUNTED from the agent's lyrics (_estimate_vocal_seconds), clamped to
       `vocal_length_range_sec` (falls back to `length_range_sec`). The lyric is written to a target
       duration up front (see the write-lyrics skill); this reads its actual length back.
@@ -347,5 +348,31 @@ def duration_for(genre: dict, lyrics: str, instrumental: bool, rng: random.Rando
         return -1.0
     lo, hi = float(lr[0]), float(lr[1])
     if instrumental:
-        return round(rng.triangular(lo, hi, hi), 1)        # random, biased to the long end
+        return round(rng.uniform(lo, hi), 1)               # uniformly random across the range
     return round(max(lo, min(hi, _estimate_vocal_seconds(lyrics))), 1)
+
+
+def instrumental_structure(genre: dict, dur: float, bpm: int, rng: random.Random) -> str:
+    """Canonical techno section skeleton for an INSTRUMENTAL take — the string ACE reads as arrangement.
+
+    How engineers really arrange techno (research 2026-07-01): a SINGLE linear arc, NOT repeating
+    macro-cycles. NO cold [Intro] (user 2026-07-01: the long sparse DJ mix-in is dead air for a
+    LISTENING channel — open on a [Build] into the first [Drop]); the [Outro] is kept. TWO drops
+    around ONE big breakdown. The post-breakdown
+    re-tension is just another [Build] — there is no separate "[Rebuild]" section (not a real techno
+    stage; no arrangement guide names one). Length is carried by the `duration` PARAM (ACE stretches
+    the arc) — it does NOT pile on stages: a 7-min track has the same shape as a 4-min one, just longer
+    sections. A long DJ tool (> `long_track_sec`) gets ONE extra Breakdown→Build→Drop, capped there
+    (2 breakdowns max, ever — a breakdown is the rare emotional event, not a metronome).
+
+    Returns the bare "[Instrumental]" token when the genre has no `structure:` block or duration is
+    unknown (dur<0). ACE reads the tags as HINTS — tune by ear. (`rng`/`bpm` kept for API + future
+    per-song variety; the arc is deterministic by design.)"""
+    st = genre.get("structure")
+    if not st or dur <= 0:
+        return "[Instrumental]"
+    sections = ["[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]   # no cold [Intro] (user 2026-07-01)
+    if dur > st.get("long_track_sec", 360):                 # long track → ONE extra breakdown + peak
+        sections += ["[Breakdown]", "[Build]", "[Drop]"]
+    sections.append("[Outro]")
+    return "\n".join(sections)

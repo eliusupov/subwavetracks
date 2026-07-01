@@ -26,6 +26,7 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 - [Full-flow orchestrator](full-flow-orchestrator.md) — run_full_flow.py --mode prepare/assemble (28 candidates + cover, pick into tracklist/, finish) or remix; detached
 - [Vocals back (mixed volumes) + effects off](instrumental-only-and-effects.md) — prepare run = 14 instr @0.35 + 14 vocal @0.4 (last 2 sing); effects OFF; lengths snapped to 16-bar @174
 - [Music quality gate](music-quality-gate.md) — "off" is a generation problem; Audiobox PQ/CE gate + regenerate, not mastering; scoring SKIPPED in --takes flow
+- [Autonomous quality gate (good/bad selector)](autonomous-quality-gate.md) — PQ is the ONLY metric that matched the user's ear (PMI/CE/CLAP/PAM/FAD failed); quality_gate.py per-genre PQ floor (techno 7.85) + run_full_generation --target loop; calibrate DOWN only for a "good" track wrongly rejected, never for "decent"
 - [ACE-Step 1.5 pt backend unparks vocals](ace15-pt-backend-unparks-vocals.md) — Windows runs ACE without nano-vllm via backend="pt"
 - [ACE turbo clean output: shift + DCW](ace-turbo-shift-dcw-clean.md) — turbo render recipe: shift=3.0 + DCW, steps=8, ode/euler, key pinned, bf16, WAV; lm_temperature LoRA-conditional
 - [ACE vocal render settings](ace-sft-vocal-settings.md) — ACE 1.5 MUST stay on turbo DiT (SFT broke it); fix high/autotuned vocals via keyscale + warm voice, not the render
@@ -55,7 +56,6 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 - [Mastering removed from pipeline](mastering-removed-from-pipeline.md) — mastering gone from GENERATION (passthrough _master rename); MANDATORY pre-video master = master_tracklist.py
 - [Mastering is genre-aware (ask→detect)](mastering-genre-aware.md) — Step 0 resolves genre, grades vs a per-genre reference (dnb/dnb_pendulum/techno); detect_genre.py CLAP detector; build_reference parallel + glob-safe
 - [Mastering is genre-agnostic](mastering-is-genre-agnostic.md) — master_tracklist.py has no genre branch + preserves air → safe on any genre; the auto-master grader is now genre-aware ([[mastering-genre-aware]])
-- [Mastering by-ear system](mastering-by-ear-system.md) — Mastering/ = per-song HAND-mastering (master-music skill + Ozone via pedalboard); measure→baseline→tune by ear; −14LUFS
 - [Objective master grader + autonomous loop](objective-master-grader-loop.md) — master_grade.py PASS/FAIL vs commercial envelope + auto_master_loop.py drives the full Ozone/RX rig with no ears
 - [Auto-master agent](auto-master-agent.md) — autonomous per-song mastering (auto-master agent + auto_master.py); LLM "ears" stack; demucs stem-rebalance fixes a buried vocal
 - [Stem mastering path](stem-mastering-path.md) — stem_master.py (opt-in): fix each stem in isolation, reassemble losslessly, grade; A/B beats 2-buss

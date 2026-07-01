@@ -97,9 +97,25 @@ Generates → scores → renames raw to `_master.flac` (passthrough) → names t
 profiles) are excluded until promoted to `config/genres/`. Direct engines: `music.py` (SA3, `.venv`),
 `ace15.py` (ACE, `.venv-ace15`), `name_tracks.py`. **Engine params + profiles → `docs/ENGINE_NOTES.md`.**
 
-- **Quality** (`quality.py`): Audiobox Aesthetics — gates **PQ ≥ 6.5**, **CE ≥ 5.0**. Skipped with
-  `--no-score` (`--takes` prepare flow, human picks by ear); `--max-attempts N` for best-of-N.
-  **"Off"/harsh output is a GENERATION problem — regenerate, don't master.**
+- **Quality** (`quality.py`): Audiobox Aesthetics — gates **PQ ≥ 6.5**, **CE ≥ 5.0** (the *"not
+  broken"* floor). Skipped with `--no-score` (`--takes` prepare flow, human picks by ear);
+  `--max-attempts N` for best-of-N. **"Off"/harsh output is a GENERATION problem — regenerate, don't master.**
+- **Autonomous quality gate — the good/bad selector** (`quality_gate.py`, `run_full_generation.py
+  --target N`): **Audiobox PQ is the ONE metric that matches the user's ear** (validated on techno; PMI/
+  CE/CLAP/PAM/FAD all failed, PMI even inverted). `quality_gate.py` = per-genre **`pq_floor`** (techno
+  **7.85**, calibrated by ear; default 7.5) + artifact veto + best-of-N leeway. `--target N` runs the
+  **autonomous loop** (`run_engine_gated`, no human): PROFILE-SERIAL, each cycle makes `--batch B`
+  distinct songs on one ACE load, gates the **RAW** take (pre-master), regenerates until N pass/profile
+  or `--max-rounds`. **CALIBRATE the floor DOWN only for a track the user calls GOOD that was rejected —
+  never to admit "decent."** See [[autonomous-quality-gate]].
+- **ACE PMI score gate** (`ace15.py --score-min`, `pmi_score.py`): reuses ACE-Step's native "Global
+  Quality Score" (PMI reward: caption 50 / lyrics 30 / metadata 20, renormalized) as a per-slot
+  best-of-N gate — **default 0.4 across all profiles/genres** (user 2026-07-01), `--max-attempts 6`.
+  **Instrument-aware:** instrumentals grade on caption+metadata only (lyrics+language dropped, reward
+  renormalizes → caption 0.71 / metadata 0.29); vocals use the full blend. `--score-min 0` = log-only
+  (keep every take). ACE-only (needs the LM audio_codes); SA3 has none. **DEAD as a quality gate for
+  techno** (caption-PMI ran near-zero, globals clustered ~0.22, and it *inverted* on the user's ear —
+  superseded by the PQ gate above); the `--target` loop passes `--score-min 0` to turn it off.
 - **ACE PMI score gate** (`ace15.py --score-min`, `pmi_score.py`): reuses ACE-Step's native "Global
   Quality Score" (PMI reward: caption 50 / lyrics 30 / metadata 20, renormalized) as a per-slot
   best-of-N gate — **default 0.4 across all profiles/genres** (user 2026-07-01), `--max-attempts 6`.
@@ -158,10 +174,19 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   (`length_range_sec` / `vocal_length_range_sec`, falls back to `length_range_sec` when a profile sets
   none), enforced with `ace15.py --bound-length`: liquid_dnb 3:15–5:00 / vocal 3:00–4:30,
   liquid_dnb_male_pendulum (album length) 4:40–7:30 / vocal 4:30–7:00, progressive_techno 3:30–7:30,
-  citypop 3:15–4:30, citypop_mallsoft 4:00–6:30. **Duration — NO structure pools
-  (removed 2026-06-30):** instrumental takes get a **random length that leans long**
-  (`profiles.duration_for`, triangular biased to the max) and render the bare `[Instrumental]` token so
-  ACE self-arranges; **vocal length is COUNTED from the agent's lyrics** (~7 s/sung line + ~18 s/empty
+  citypop 3:15–4:30, citypop_mallsoft 4:00–6:30. **Duration — NO structure *pools*
+  (removed 2026-06-30):** instrumental takes get a **uniformly-random length** across the range
+  (`profiles.duration_for`; long-bias dropped 2026-07-01). Instrumental takes render the bare
+  `[Instrumental]` token **unless the genre carries a `structure:` block** — then
+  `profiles.instrumental_structure` replaces it with a **canonical section skeleton** — techno's is the
+  fixed arc **Build→Drop→Breakdown→Build→Drop→Outro** (research 2026-07-01: ONE big breakdown, TWO
+  drops, NO `[Rebuild]`; the post-breakdown re-tension is just another `[Build]`; NO cold `[Intro]` —
+  user 2026-07-01: the sparse DJ mix-in is dead air for a listening channel, so open on the `[Build]`). **Length does NOT add
+  stages** (that was the old macro-cycle bug, over-generated breakdowns) — the duration PARAM stretches
+  the arc; only a long DJ track (> `long_track_sec`, 6 min) gets ONE extra Breakdown→Build→Drop, capped
+  at 2 breakdowns. ACE reads the tags as hints, so ACE arranges to a crafted arc instead of
+  self-arranging blind. Progressive techno has one (opt-in per genre; author via the
+  **`structure-creator-for-genre`** skill). **Vocal length is COUNTED from the agent's lyrics** (~7 s/sung line + ~18 s/empty
   `[Intro]`/`[Instrumental]`/`[Outro]` section, clamped to range). When writing vocal lyrics the agent
   is **handed a target duration** so the count lands in range — see the **`write-lyrics`** skill.
   (Retires the earlier structure-driven duration + the "240 s is a myth" experiment.) See
@@ -170,7 +195,7 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   place. `src/music_channel/master_tracklist.py` (`.venv`), wired into `--mode assemble`. Fixes the
   ACE/SA3 harsh-highs resonance, applies tone, levels to −12 LUFS. **Mastering is polish, not
   repair** — a take that stays harsh needs regeneration. Skill: **`master-tracklist`**; per-song
-  by-ear/autonomous path: **`master-music`** / **`auto-master` agent**. Detail → `MASTERING_PLAYBOOK.md`.
+  autonomous path: **`auto-master` agent**. Detail → `MASTERING_PLAYBOOK.md`.
 - **Video = `build_idle_video.py`** via the **`compile-video`** skill (animated idle cover; 4K H.265
   + AAC 320k). NOT `video.py` (plain still, experiments only). **Every video folder MUST have a
   `BUILD_LOG.md`** (tracks, animation clips, command, output file, YouTube IDs, issues) — it's how

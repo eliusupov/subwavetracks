@@ -58,7 +58,10 @@ DEFAULT_MAX_ATTEMPTS = 3
 # the prepare flow's 4 takes/profile that's 2 instrumental @ 0.35 + 2 vocal @ 0.4 per profile.
 VOCAL_TAKES = 2
 
-_WROTE = re.compile(r"Wrote (.+\.(?:wav|flac))\s*$")  # accept legacy wav + new flac
+# ace15 announces a file as "Wrote <path>" OR, on the --score-min path, "Wrote <path> score=… min=…"
+# (path mid-line) / "KEPT BEST … <path> score=…". Grab the first .wav/.flac token after either marker
+# — end-anchoring missed the score-min format and silently returned 0 files (2026-07-01 bug).
+_WROTE = re.compile(r"(?:Wrote|KEPT BEST).*?(\S+\.(?:wav|flac))")  # accept legacy wav + new flac
 
 
 def _run(py: str, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -87,7 +90,8 @@ def _profile_of(path: Path, profiles: list[str]) -> str | None:
 
 def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None,
              *, vocal: bool = False, lora_scale: float | None = None,
-             lyrics_file: str | None = None) -> list[Path]:
+             lyrics_file: str | None = None, score_min: float | None = None,
+             count: int = 1) -> list[Path]:
     """Generate `profiles` with `engine` into out_dir; return the raw wav paths.
 
     `vocal`/`lora_scale` apply to ACE-Step 1.5 only: `vocal=True` flips a take to sung
@@ -114,6 +118,10 @@ def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None,
             env = {**os.environ, "ALLOW_VOCALS": "1"}
         if lyrics_file:
             ace_args += ["--lyrics-file", lyrics_file]
+        if score_min is not None:                 # gated loop passes 0 → ace15 skips its own PMI gate,
+            ace_args += ["--score-min", str(score_min)]  # emits raw take(s); quality_gate does the judging
+        if count > 1:                             # batch: N takes/profile on ONE model load (amortized)
+            ace_args += ["--count", str(count)]
 
     raws: list[Path] = []
     if eng["multi"]:
@@ -254,6 +262,63 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
     return kept
 
 
+DEFAULT_GATE_ROUNDS = 8   # budget: at most this many cycles PER PROFILE before giving up
+
+
+def run_engine_gated(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
+                     target: int, rows: list[dict], max_rounds: int = DEFAULT_GATE_ROUNDS,
+                     lora_scale: float | None = None, lyrics_file: str | None = None,
+                     vocal: bool = False, batch: int = 1) -> int:
+    """AUTONOMOUS quality loop (user 2026-07-01): generate RAW takes and keep only those that clear the
+    per-genre quality gate (`quality_gate`: Audiobox **PQ** floor + artifact veto — the formula that
+    reproduced the user's good/bad ear on techno, where PMI/CE/CLAP all failed). No human in the loop.
+
+    PROFILE-SERIAL (user 2026-07-01): finish one profile entirely, then the next. Each **cycle**
+    generates exactly `batch` songs on ONE ACE model load (so `--batch 2` = 2 songs/cycle, NOT
+    2×profiles — the reload is amortized across the batch), gates them, and repeats until the profile
+    has `target` passers or `max_rounds` cycles are spent. `batch` seedless takes = `batch` DISTINCT
+    songs (ace15 `--count`), not copies. A cycle may overshoot `target` (both of a batch pass) — extras
+    are kept.
+
+    Gates the RAW take (PRE-master): that's what the PQ floor was calibrated on, and rejecting a bad
+    *generation* before a master pass follows the project rule ("off/harsh is a generation problem —
+    regenerate, don't master"). Passers are kept unmastered; the mandatory pre-video master stays a
+    later stage. Rejects are LEFT on disk during tuning so the gate can be audited by ear (tagged
+    `fail` in qc_report; purge is a later opt-in). Genre-general: the floor comes from
+    `quality_gate.gate_params(profile)` (per-genre table, default for unknowns)."""
+    from music_channel import quality_gate
+    kept = 0
+    for prof in profiles:                          # PROFILE-SERIAL: finish one, then the next
+        floor = quality_gate.gate_params(prof)["pq_floor"]
+        got = 0
+        for cyc in range(1, max_rounds + 1):
+            if got >= target:
+                break
+            # seedless by default (base_seed None → fresh random per take). If seeded, stride by
+            # `batch` so cycles don't reuse seeds.
+            seed = None if base_seed is None else base_seed + (cyc - 1) * batch
+            print(f"  [{engine}] {prof}: cycle {cyc}/{max_rounds} (batch {batch}) — have {got}/{target}")
+            raws = generate(engine, [prof], sub, seed, vocal=vocal, lora_scale=lora_scale,
+                            lyrics_file=lyrics_file, score_min=0, count=batch)  # `batch` songs this cycle
+            for raw in raws:
+                g = quality_gate.score_take(str(raw), genre=prof)
+                passed = (not g["veto"]) and g["PQ"] >= floor
+                why = ([g["veto_reason"]] if g["veto"] else
+                       ([] if passed else [f"PQ {g['PQ']} < floor {floor}"]))
+                rows.append({"engine": engine, "profile": prof, "attempt": cyc,
+                             "kind": "vocal" if vocal else "instr", "file": raw.name,
+                             "PQ": g["PQ"], "CE": g["CE"], "CU": g["CU"], "PC": g["PC"],
+                             "passed": passed, "reasons": why})
+                print(f"    {'PASS' if passed else 'fail'}  PQ {g['PQ']} (floor {floor})  {raw.name}"
+                      + ("" if passed else f"  ({'; '.join(why)})"))
+                if passed:
+                    kept += 1
+                    got += 1
+        if got < target:
+            print(f"  [{engine}] {prof}: budget spent ({max_rounds} cycles) — got {got}/{target}, kept those")
+    return kept
+
+
 def write_qc_report(out_dir: Path, rows: list[dict]) -> None:
     scored = any("PQ" in r for r in rows)
     header = (f"Quality gate: Audiobox PQ >= {quality.PQ_MIN}, CE >= {quality.CE_MIN} "
@@ -287,6 +352,17 @@ def main() -> None:
                     help="PICK-FROM-MANY mode: generate N takes per profile and KEEP ALL of them "
                          "(score+log but don't prune), so a human can choose the keepers later. "
                          "Overrides --max-attempts.")
+    ap.add_argument("--target", type=int, default=None,
+                    help="AUTONOMOUS QUALITY-GATE mode: keep generating RAW takes per profile until N "
+                         "clear the per-genre quality_gate (Audiobox PQ floor + artifact veto), or "
+                         "--max-rounds is spent. No human. Overrides --takes/--max-attempts.")
+    ap.add_argument("--max-rounds", type=int, default=DEFAULT_GATE_ROUNDS, dest="max_rounds",
+                    help=f"--target mode: max generate-rounds per profile before giving up (default "
+                         f"{DEFAULT_GATE_ROUNDS}).")
+    ap.add_argument("--batch", type=int, default=1,
+                    help="--target mode: takes generated per profile per round on ONE ACE model load "
+                         "(default 1). Higher = fewer reloads = faster, at the cost of slight overshoot "
+                         "past --target within a round (extra passers are kept).")
     ap.add_argument("--no-score", action="store_true",
                     help="skip the Audiobox PQ/CE scoring pass (--takes mode only): when you pick "
                          "the tracklist by ear the scores gate nothing, so this saves the score "
@@ -326,10 +402,16 @@ def main() -> None:
     out_dir = Path(args.out_dir) if args.out_dir else session.new_session_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"session: {out_dir}")
-    mode = (f"takes={args.takes} (keep all{', no score' if args.no_score else ''})"
-            if args.takes else f"max-attempts={args.max_attempts}")
-    print(f"engines: {engines}  |  profiles: {len(profiles)}  |  "
-          f"{mode}  |  gate PQ>={quality.PQ_MIN} CE>={quality.CE_MIN}")
+    if args.target:
+        mode = f"target={args.target} passers/profile, autonomous PQ gate (max {args.max_rounds} rounds)"
+        gate_s = "gate: quality_gate per-genre PQ floor + artifact veto (on RAW takes)"
+    elif args.takes:
+        mode = f"takes={args.takes} (keep all{', no score' if args.no_score else ''})"
+        gate_s = f"gate PQ>={quality.PQ_MIN} CE>={quality.CE_MIN}"
+    else:
+        mode = f"max-attempts={args.max_attempts}"
+        gate_s = f"gate PQ>={quality.PQ_MIN} CE>={quality.CE_MIN}"
+    print(f"engines: {engines}  |  profiles: {len(profiles)}  |  {mode}  |  {gate_s}")
 
     rows: list[dict] = []
     totals = {}
@@ -337,7 +419,11 @@ def main() -> None:
         sub = out_dir / engine
         sub.mkdir(parents=True, exist_ok=True)
         print(f"\n=== {engine}: {len(profiles)} profile(s) ===")
-        if args.takes:
+        if args.target:
+            kept = run_engine_gated(engine, profiles, sub, args.seed, args.target, rows,
+                                    max_rounds=args.max_rounds, lora_scale=args.lora_scale,
+                                    lyrics_file=args.lyrics_file, batch=args.batch)
+        elif args.takes:
             kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows,
                                     score=not args.no_score, lora_scale=args.lora_scale,
                                     lyrics_file=args.lyrics_file, vocal_takes=args.vocal_takes)

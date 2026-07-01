@@ -21,6 +21,26 @@ $PY src/music_channel/run_full_generation.py --engine ace15 --takes 4 --no-score
 Each take is a fully independent song (own caption/bpm/key/length + fresh lyrics). `qc_report.md`
 tags every row `kind` (instr/vocal) so the vocal candidates are findable.
 
+## Autonomous quality-gate mode (`--target N`) — keep only the GOOD takes, no human
+
+Instead of the pick-by-ear pool, `--target N` runs an **autonomous good/bad loop** (user 2026-07-01,
+[[autonomous-quality-gate]]): generate RAW takes → gate each with `quality_gate.py` (per-genre Audiobox
+**PQ floor** — techno **7.85**) → regenerate until **N passers per profile** or `--max-rounds`.
+**PROFILE-SERIAL** (finish one profile, then the next); **`--batch B`** = B distinct songs per cycle on
+ONE ACE load (seedless → real different songs, not copies).
+
+```bash
+$PY src/music_channel/run_full_generation.py --engine ace15 \
+  --profile progressive_techno --profile progressive_techno_melodic \
+  --target 2 --batch 2 --max-rounds 6 --no-name --out-dir output/techno_gate_test
+```
+
+- **PQ is the ONLY metric that matched the user's ear** (PMI/CE/CLAP/PAM/FAD all failed). Gates the RAW
+  take **pre-master**; passes `--score-min 0` to ace15 (ACE's own PMI gate is off/dead for techno).
+- **Calibrate the floor DOWN only for a take the user calls GOOD that was rejected — NEVER to admit
+  "decent."** Floors live in `quality_gate.GENRE_GATES`; genre-general (unknown genres → default 7.5).
+- Rejects stay on disk (audit false-negatives by ear); passers kept unmastered for the later master step.
+
 ## LoRA scale — each profile uses its own (2026-07-01)
 
 There is no per-kind scale override anymore. **Each profile carries its own `lora.scale`** in

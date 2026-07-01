@@ -4,15 +4,23 @@ name: progressive_techno_melodic
 base: progressive_techno
 display_name: "Melodic Techno"
 prompt_add: ", emotional melodic techno, soaring detuned arpeggios building to big euphoric breakdowns, lush cinematic pads, uplifting and bittersweet"
-# Own ACE caption descriptor (overrides base) — the melodic/euphoric core.
-ace_style: "emotional and melodic, a soaring detuned arpeggio building to a euphoric breakdown, cinematic and uplifting, deep driving groove"
+# Own ACE caption descriptor (overrides base). SHORT mood/timbre anchor ONLY (user 2026-07-01):
+# the old 15-word line restated "soaring detuned arpeggio / euphoric breakdown / cinematic" that the
+# ace_style_pool entries ALREADY say, blowing the caption past ACE's ~12-keyword sweet spot and
+# diluting it (per the ACE tagging docs). The pool now carries all the arp/breakdown/lead specifics;
+# this just sets the consistent wash. Keep it a few non-overlapping words.
+ace_style: "warm, lush and emotional"
 # Own ace_style_pool so it varies WITHIN the melodic substyle (one sampled per run).
+# ACHIEVABLE + ACE-FITTING (user 2026-07-01): dropped the venue/brand tags the understanding-LM
+# can't hear ("Afterlife main-stage", "sunrise terrace", "festival closer") — they added nothing to
+# caption-PMI. Every entry now describes only rendered sound (arps, pads, chords, kick, toms, groove)
+# + a mood word, in the melodic lane that scores.
 ace_style_pool:
-  - "a soaring detuned super-saw arpeggio building over a punchy kick to a vast euphoric breakdown, Afterlife main-stage"
+  - "a soaring detuned super-saw arpeggio building over a punchy kick to a vast euphoric breakdown, cinematic and uplifting"
   - "a bittersweet minor-key piano-and-pad breakdown blooming back into a driving four-on-the-floor, cinematic and emotional"
-  - "a hypnotic plucked arpeggio winding through lush evolving pads, deep and uplifting, sunrise terrace"
+  - "a hypnotic plucked arpeggio winding through lush evolving pads, deep and uplifting, nocturnal"
   - "a brooding cinematic synth motif over rolling toms, tension building to an emotional release"
-  - "wide warm chords swelling under a delicate lead melody, weightless and bittersweet, festival closer"
+  - "wide warm chords swelling under a delicate lead melody, weightless and bittersweet"
   - "a deep emotional groove with a long beatless pad intro, slowly layering into a euphoric peak"
 # Melodic techno sits a touch slower/steadier — tighter cluster.
 bpm_pool: [122, 123, 124]  # capped at 124 (user 2026-07-01), was up to 126

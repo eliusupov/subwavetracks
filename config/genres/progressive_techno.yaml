@@ -11,16 +11,20 @@ music_prompt: "progressive techno, driving four-on-the-floor kick and rolling si
 # negative_prompt is centralized in profiles.NEGATIVE_PROMPT (one place, quality tags only).
 
 # Lean ACE genre-character core (build_caption: display_name + this + ONE sampled ace_style_pool).
-ace_style: "driving and hypnotic, rolling sidechained bass, evolving analog arps, deep and propulsive, atmospheric and melodic"
+# CONCISE + TRUTHFUL: the sonic anchor only, matching what the instrumental LoRA actually renders.
+ace_style: "driving, hypnotic and deep, rolling sidechained bass and evolving analog arps"
 
 # THE main ACE variation lever — build_caption samples ONE per run, so MORE entries = more variety.
-# 2 MOST-melodic directions (trimmed from 6, user 2026-06-30) — minimal/dub/prog-house/supersaw
-# flavors dropped (the supersaw "main-stage" entry also fought negative_prompt's
-# "cheesy supersaw trance, hands-up EDM, big-room drop"); kept the two explicitly melodic,
-# Afterlife/progressive-house-hook core.
+# ALL-MELODIC, ACHIEVABLE (user 2026-07-01): the "dark and propulsive, dubby chord stabs" flavour
+# was DELETED — it scored caption-PMI ~0.01 (the understanding-LM couldn't hear "dubby chord stabs /
+# stripped groove" in what the LoRA renders). Every flavour here describes only sounds the LoRA
+# actually produces — arps, sidechained bass, analog pads, plucked sequences, atmospheric breakdowns
+# — in language the LM maps to the audio (the melodic flavour scored caption 0.78). NO venue/brand/
+# festival/vocal claims (unhearable → negative PMI). Keep new entries in this achievable melodic lane.
 ace_style_pool:
-  - "emotional melodic techno, a soaring detuned synth arpeggio building to a euphoric breakdown, cinematic and uplifting, Afterlife-style"
-  - "upbeat melodic techno, a bouncy rolling bassline under catchy chant-like vocal-chop hooks, tribal percussion groove, infectious feel-good festival energy"
+  - "emotional and melodic, a soaring detuned arpeggio into an atmospheric breakdown, cinematic"
+  - "wide analog chord swells opening into a euphoric breakdown, spacious and cinematic"  # reworded (user 2026-07-01): the old entry restated the anchor (deep/hypnotic/rolling-sidechained/driving) → caption-PMI 0.22 vs 0.78 for a non-overlapping one
+  - "melodic and driving, a warm plucked analog sequence winding through lush reverb-soaked pads, nocturnal"
 
 # Singer paired to each ace_style_pool flavour (ace_voice_for samples per-index, parallel
 # arrays). Both real, contrasting melodic-techno/progressive-house vocal lineages
@@ -29,6 +33,8 @@ ace_style_pool:
 ace_voice_pools:
   - - "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # Evelynka — organic house / melodic techno
     - "warm articulate female vocal, soulful and emotionally rich, soaring and powerful through the breakdown"   # Sarah de Warren — trance / progressive house / melodic techno
+  - - "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # Evelynka
+    - "warm articulate female vocal, soulful and emotionally rich, soaring and powerful through the breakdown"   # Sarah de Warren
   - - "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # Evelynka
     - "warm articulate female vocal, soulful and emotionally rich, soaring and powerful through the breakdown"   # Sarah de Warren
 
@@ -41,6 +47,11 @@ lm_cfg_scale: 2.5   # user 2026-07-01: standardized to 2.5 across genre profiles
 # Distilled from lyrics/genres/progressive_techno.md — keep in sync.
 vocal:
   instrumental: true
+  # ALWAYS pass a real key (empty keyscale = ACE auto-detect → the (none) we saw in the score sheet).
+  # Pool sampled per take (profiles.vocal_keyscale); `keyscale` is the no-rng fallback. Keys = the
+  # prog/melodic-techno minor core the user picked by ear (2026-07-01): dark, emotional, cinematic.
+  keyscale_pool: ["E minor", "F minor", "C minor", "D minor"]
+  keyscale: "E minor"
   voice: "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # single-voice fallback (Evelynka); per-take variety is ace_voice_pools above
   lyric_style: "Melodic/progressive techno: the voice is a HYPNOTIC, ethereal accent — a short repeated mantra-like phrase, NOT a story. Atmospheric, nocturnal, introspective and a little cold; themes of surrender, motion and time dissolving in a 4am dark room, losing yourself, being pulled forward. Breathy, processed, half-submerged in the mix. Repetition and mood over narrative — one phrase, looped, that becomes a feeling. Sparse, vowel-forward, lots of space; never busy or wordy. NO neon, no cheesy-EDM phrasing."
 
@@ -98,6 +109,16 @@ prompt_variations:
 # (user 2026-07-01, restored from the pre-cap measured range). No vocal override — rare ALLOW_VOCALS
 # mantra takes fall back to this same range.
 length_range_sec: [210, 450]            # 3:30-7:30 — techno instrumental
+
+# Instrumental structure — canonical techno arc (research 2026-07-01: a single linear journey, ONE
+# big breakdown, TWO drops; NO [Rebuild], NO per-minute breakdown spam; NO cold [Intro] — user
+# 2026-07-01: the sparse DJ mix-in is dead air for a listening channel, so open on the [Build]).
+# profiles.instrumental_structure emits Build→Drop→Breakdown→Build→Drop→Outro as the [Instrumental]
+# "lyrics" ACE reads as hints.
+# Length is carried by the duration PARAM (ACE stretches the arc), NOT by adding stages. A long DJ track
+# (> long_track_sec) gets ONE extra Breakdown→Build→Drop before the outro (cap: 2 breakdowns). Tune by ear.
+structure:
+  long_track_sec: 360                   # > this (6:00) ⇒ add one extra Breakdown→Build→Drop
 
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"
