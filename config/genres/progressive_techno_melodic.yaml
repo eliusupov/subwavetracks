@@ -15,7 +15,7 @@ ace_style_pool:
   - "wide warm chords swelling under a delicate lead melody, weightless and bittersweet, festival closer"
   - "a deep emotional groove with a long beatless pad intro, slowly layering into a euphoric peak"
 # Melodic techno sits a touch slower/steadier — tighter cluster.
-bpm_pool: [122, 122, 123, 124, 124, 125, 126]
+bpm_pool: [122, 123, 124]  # capped at 124 (user 2026-07-01), was up to 126
 moods: ["Emotional", "Euphoric", "Cinematic", "Uplifting", "Bittersweet"]
 themes: ["Afterlife", "Sunrise Terrace", "Festival Closer", "Neon Tunnel", "Last Dance"]
 hashtags: ["melodictechno", "afterlife", "progressivetechno", "melodichouse", "anjunadeep", "techno", "electronicmusic", "djmix"]

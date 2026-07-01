@@ -88,16 +88,16 @@ The drums are fast and heavy, so the voice must still be **economical** — but 
 Use ACE's canonical tags (capitalized): `[Intro]`, `[Verse]`, `[Pre-Chorus]`, `[Chorus]`,
 `[Instrumental]`, `[Bridge]`, `[Outro]`.
 
-> **⏱ LENGTH BUDGET — size the lyric to 2:15–3:15, not album length.** A vocal track's duration is
-> now COUNTED from the lyrics you write (`profiles._estimate_vocal_seconds`): **~7 s per sung line
+> **⏱ LENGTH BUDGET — size the lyric to 4:30–7:00, real ALBUM length.** A vocal track's duration is
+> COUNTED from the lyrics you write (`profiles._estimate_vocal_seconds`): **~7 s per sung line
 > + ~18 s per empty `[Intro]`/`[Instrumental]`/`[Outro]` break**, clamped to
-> `vocal_length_range_sec` = **[135, 195] s**. With the two usual breaks (Intro + Instrumental)
-> that leaves room for only **~16–22 sung lines TOTAL across the whole song** (`(target − 36) ÷ 7`).
-> Real Pendulum album tracks run 4:40–7:30 with ~38 sung lines — **we cannot render that** (the
-> model caps coherence at ~3:15). So the album arc below is the *feel* condensed, not the length:
-> **two verse rounds, not three; one pre-chorus, not two; ≤2 chorus appearances; an Outro of ~2
-> lines.** If your line count exceeds ~22, the engine crams it and the take runs long/rushed — cut
-> to the rallying core. The forms in §4.5 are already drawn to this budget; follow them.
+> `vocal_length_range_sec` = **[270, 420] s** (user 2026-07-01, restored to Pendulum's real album
+> range — "do pendulum as album"). With the two usual breaks (Intro + Instrumental) that's room for
+> **~33–55 sung lines TOTAL across the whole song** (`(target − 36) ÷ 7`). Real Pendulum album tracks
+> run 4:40–7:30 with ~38 sung lines — that now fits comfortably: write the **genuine album arc**,
+> three verse rounds, two pre-choruses, a proper bridge, no condensing needed. The forms in §4.5 were
+> drawn to the old condensed budget — treat them as a floor, not a ceiling; extend toward the album
+> arc when the song calls for it.
 
 The arc of a developed track (capped form):
 
@@ -225,7 +225,7 @@ something. That is the bar.
       not whiny**.
 - [ ] First-person **man to a "you" or to himself**; real vulnerability **under** the bravado.
 - [ ] About ONE specific, recognizable real fight — not abstract "war within" filler.
-- [ ] **Length budget honoured** — ~16–22 sung lines TOTAL (2:15–3:15), not an album-length arc.
+- [ ] **Length budget honoured** — ~33–55 sung lines TOTAL (4:30–7:00), the real album-length arc.
 - [ ] **Verses** are 3–4 lines, ABCB, near-spoken, lower energy — they *show* a real moment.
 - [ ] **Pre-chorus** (2 lines, used once) tightens the screw — makes the chorus feel inevitable.
 - [ ] **Chorus** is 3–4 lines built around the hook; the hook repeats at the bottom of the chorus

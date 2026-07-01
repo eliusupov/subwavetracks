@@ -106,8 +106,9 @@ rather than writing prose:
       pools and variations carry that).
 - [ ] `vocal.voice` is warm/low if female; `vocal.keyscale` pinned; sparse-lyric intent.
 - [ ] `negative_prompt` lists the genre's real failure modes.
-- [ ] `bpm_range`, `length_range_sec`/`vocal_length_range_sec` (CAP: instrumentals 4:45, vocals ≤3:45 —
-      ACE can't hold a coherent song past ~4 min), `display_name`, `moods`/`themes`, `visual_prompt`
+- [ ] `bpm_range`, `length_range_sec`/`vocal_length_range_sec` (from MEASURED reference tracks, no flat
+      cap — user 2026-07-01; judge coherence by ear, ACE's absolute `DURATION_MAX` is 600s but quality
+      trained best ≤~240s), `display_name`, `moods`/`themes`, `visual_prompt`
       set (forks inherit these unless they need to differ).
 - [ ] **No structure pools** (removed 2026-06-30) — instrumental takes render the bare `[Instrumental]`
       token and ACE self-arranges; duration = random-lean-long (instr) / lyric-count (vocal).

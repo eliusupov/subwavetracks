@@ -32,9 +32,8 @@ ace_voice_pools:
   - - "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # Evelynka
     - "warm articulate female vocal, soulful and emotionally rich, soaring and powerful through the breakdown"   # Sarah de Warren
 
-# 0.4 (user 2026-06-29): a touch more LM freedom than the 0.1 LoRA-default for variety across
-# takes, while the style LoRA still anchors the genre. Paired with lora scale 0.5.
-lm_temperature: 0.4
+# user 2026-07-01: standardized to 0.5 across genre profiles. Paired with lora scale 0.5.
+lm_temperature: 0.5
 
 # Fully instrumental by default — caption says "instrumental, no vocals", skips the voice descriptor.
 # lyric_style/voice are read by lyrics_llm ONLY on a vocal take (ALLOW_VOCALS=1); harmless otherwise.

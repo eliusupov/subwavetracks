@@ -15,7 +15,7 @@ ace_style_pool:
   - "a brooding minimal techno groove, subtle acid-tinged 303 winding beneath the hats, psychedelic and deep"
   - "a hypnotic stripped-back roller, just kick, sub and a slow-morphing filtered pad, dark and immersive"
 # Deep/hypnotic can roll a touch faster and steadier.
-bpm_pool: [124, 125, 125, 126, 127, 128, 128, 130]
+bpm_pool: [124]  # capped at 124 (user 2026-07-01), was up to 130
 moods: ["Deep", "Hypnotic", "Narcotic", "Dark", "Rolling"]
 themes: ["Late Night", "Warehouse", "Dub Chamber", "Tunnel", "After Hours"]
 hashtags: ["deeptechno", "hypnotictechno", "dubtechno", "progressivetechno", "minimaltechno", "techno", "electronicmusic", "djmix"]

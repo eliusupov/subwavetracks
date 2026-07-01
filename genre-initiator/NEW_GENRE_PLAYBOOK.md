@@ -38,10 +38,13 @@ blindly.** The ones that bite hardest (BPM, KEY, lyric flavour, STRUCTURE, DURAT
 - **Tempo (BPM):** search the genre's canonical BPM range/cluster (DnB ~174; vaporwave ~70–90; melodic
   techno ~120–126) → `bpm_pool`/`bpm_range`.
 - **DURATION:** search the genre's typical track length and set `length_range_sec` (+
-  `vocal_length_range_sec` if it sings) to it. ACE hard cap is `DURATION_MAX` 600s (8-min tracks render
-  fine with CPU-offload+RAM); quality is trained best ≤~240s so very long tracks can drift at the very
-  end — judge by ear. Lean to the genre: pop/DnB 3–6 min, techno/ambient 6–8 min, short loop genres
-  lower (cap: instrumentals 4:45, vocals ≤3:45). With `--bound-length` (`profiles.duration_for`):
+  `vocal_length_range_sec` if it sings) to it — MEASURE real reference tracks (ffprobe) rather than
+  guessing, and cross-check vs streaming norms (Chosic Spotify data). ACE hard cap is `DURATION_MAX`
+  600s (8-min tracks render fine with CPU-offload+RAM); quality is trained best ≤~240s so very long
+  tracks can drift at the very end — judge by ear, no flat cap (user 2026-07-01, reverted the
+  4:45/3:45 flat cap tried 2026-06-30). Lean to the genre: pop/DnB 3–6 min, techno/ambient 6–8 min,
+  short loop genres lower, album-length genres can run to real album length (e.g. Pendulum 4:40–7:30).
+  With `--bound-length` (`profiles.duration_for`):
   INSTRUMENTAL length is **random leaning long** within the range; VOCAL length is **counted from the
   lyrics** the agent writes (no structure pools — see §2 item 4 + the duration-from-structure memory).
 - **KEY / harmony standards:** **search what keys, scales and modes the genre actually uses** and fill
@@ -124,10 +127,11 @@ Every new genre (and each fork) MUST settle these or it generates off-genre / dr
    choice on the track brief. Vary the genre's OWN axis: DnB rearranges verse/chorus/drop; techno varies
    *where the mantra surfaces*; vaporwave varies *how the loop decays*. This is a lyric-writing aid only
    — NOT a yaml pool, and it does NOT drive duration (vocal length = lyric count).
-5. **DURATION — set `length_range_sec` (+ `vocal_length_range_sec` if it sings) to the genre's real
-   track length**, but **cap instrumentals at 4:45 (285s) and vocals at ≤3:45** — ACE can't hold a
-   coherent song much past ~4 min (its absolute `DURATION_MAX` is 600s, but quality is trained best
-   ≤~240s). With `--bound-length` (`profiles.duration_for`): INSTRUMENTAL length is **random leaning
+5. **DURATION — set `length_range_sec` (+ `vocal_length_range_sec` if it sings) to the genre's real,
+   MEASURED track length** (ffprobe over real reference tracks; no flat cap — user 2026-07-01,
+   reverted the 4:45/3:45 cap tried 2026-06-30). ACE's absolute `DURATION_MAX` is 600s, but quality is
+   trained best ≤~240s so very long tracks can drift at the end — judge by ear. With `--bound-length`
+   (`profiles.duration_for`): INSTRUMENTAL length is **random leaning
    long** within the range; VOCAL length is **counted from the agent's lyrics** (~7s/sung line + ~18s/
    empty section) — so when writing vocal lyrics, size them to a target inside the range. Forks inherit
    unless their length differs.
