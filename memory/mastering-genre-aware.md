@@ -9,8 +9,8 @@ metadata:
 
 Mastering is genre-aware now — the reference (baseline curve + `master_grade.py` envelope) is
 per-genre, and the WRONG one masters to the wrong target (techno vs DnB chases huge sub + a dark top;
-DnB vs techno guts the bass). Both the **auto-master agent** and **master-music skill** now do
-**Step 0 — genre first**: use the user's genre if given → else ASK (skill, main thread) → else DETECT.
+DnB vs techno guts the bass). The **auto-master agent** does **Step 0 — genre first**: use the
+user's genre if given → else DETECT (it has no AskUserQuestion, so it can't ask directly).
 
 - **Detector:** `Mastering/scripts/detect_genre.py` (`.venv-baker`, CLAP zero-shot, reuses `clap_util`).
   Prints ranked genres + the exact `--stats`/`--ref` to use; resolves genre→slug→`<slug>_ref_stats.json`,

@@ -1,6 +1,6 @@
 ---
 name: auto-master
-description: Autonomously master ONE track end-to-end to an OBJECTIVE studio-quality PASS — no human ear-pick. Runs auto_master_loop.py (start minimal → grade vs the commercial-master envelope → nudge the failing knob with the RIGHT specialist tool → until PASS), verified by master_grade.py — loudness/true-peak, genre-correct tonal balance, full-range harshness, dynamics, mono, vocal-to-backing balance, transient punch, stereo width, + Audiobox PQ/CE + sharpness. Drives the full Ozone/RX rig (EQ, exciter, impact, low-end-focus, demucs vocal-seat, RX declip/denoise) and brightens dull AI tops to a per-song ceiling. Finalizes on PASS; a generation-floor gate returns BEST-EFFORT + regenerate reason. An opt-in STEM path (stem_master.py) extracts every stem (ACE-Step native `extract`), fixes each in isolation (de-ess vocal w/o dulling cymbals, mono the sub at source, punch drums w/o pumping bass), and reassembles losslessly — the highest-quality studio path for "take out the stems / studio quality" requests. Use for hands-off "just master this" / "auto-master" / "get it to studio quality". NOT the by-ear path (master-music), NOT the batch pre-video gate (master-tracklist).
+description: Autonomously master ONE track end-to-end to an OBJECTIVE studio-quality PASS — no human ear-pick. Runs auto_master_loop.py (start minimal → grade vs the commercial-master envelope → nudge the failing knob with the RIGHT specialist tool → until PASS), verified by master_grade.py — loudness/true-peak, genre-correct tonal balance, full-range harshness, dynamics, mono, vocal-to-backing balance, transient punch, stereo width, + Audiobox PQ/CE + sharpness. Drives the full Ozone/RX rig (EQ, exciter, impact, low-end-focus, demucs vocal-seat, RX declip/denoise) and brightens dull AI tops to a per-song ceiling. Finalizes on PASS; a generation-floor gate returns BEST-EFFORT + regenerate reason. An opt-in STEM path (stem_master.py) extracts every stem (ACE-Step native `extract`), fixes each in isolation (de-ess vocal w/o dulling cymbals, mono the sub at source, punch drums w/o pumping bass), and reassembles losslessly — the highest-quality studio path for "take out the stems / studio quality" requests. Use for hands-off "just master this" / "auto-master" / "get it to studio quality". NOT the batch pre-video gate (master-tracklist).
 tools: Bash, Read, Glob, Grep
 model: inherit
 ---
@@ -27,8 +27,8 @@ S=Mastering/scripts
 The grader + baseline are genre-specific — the WRONG reference masters to the wrong target (grade a
 techno track vs DnB and it chases huge sub + a dark top it shouldn't have; grade DnB vs techno and it
 guts the bass). So nail the genre first:
-1. **Genre in your prompt?** Use it. (The dispatcher should pass it — the master-music skill asks the
-   user; you have no AskUserQuestion, so you can't ask from here.)
+1. **Genre in your prompt?** Use it. (The dispatcher should pass it — you have no AskUserQuestion,
+   so you can't ask from here.)
 2. **Not given?** DETECT it (best-effort) — CLAP zero-shot:
    ```bash
    BPY=D:/ai-music/.venv-baker/Scripts/python.exe

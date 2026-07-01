@@ -34,9 +34,7 @@ Mastering/
     spectrogram.py      .venv: labeled mel PNG so the agent can SEE the audio (harsh band marked)
 ```
 
-## Two paths
-- **By ear (interactive)** — the `master-music` skill: measure -> baseline -> tune band-by-band
-  with the user, one knob/round. Hands-on; verify objectively with `master_grade.py` before lock.
+## Path
 - **Autonomous + OBJECTIVE (no ears, no per-track reference)** — the `auto-master` agent runs
   `auto_master_loop.py`: start minimal -> grade vs the learned envelope -> nudge the failing knob with the
   RIGHT specialist tool -> until `master_grade.py` says **STUDIO PASS**, then **finalize itself**. It masters
@@ -55,10 +53,6 @@ Mastering/
   `Σ stems + residual ≡ source`) and glued. Same `master_grade.py` stop-condition; the loop routes each
   failing gate to the stem that OWNS its frequency. Extraction is slow (~9 min) but cached. Verified
   23/23 on the pendulum track (22/23 in one pass). NOT the default — opt-in when stems are worth it.
-
-The **`master-music` skill** lives with the other channel skills at
-`.claude/skills/master-music/` — invoke it with `/master-music`. It references the scripts +
-knowledge in this folder.
 
 ## The flow (per song)
 1. **Baseline** — `master_measure.py "track.wav" --render "track_BASELINE.wav"`
