@@ -74,9 +74,11 @@ SHIFT = 3.0
 # --lm-temperature still overrides (precedence in main()).
 LM_TEMPERATURE_DEFAULT = 0.4
 LM_TEMPERATURE = LM_TEMPERATURE_DEFAULT   # live value generate_one reads; main() may override per profile/CLI
-# PMI "Global Quality Score" pass threshold (--score-min). None = gate OFF (one-shot, legacy behaviour);
-# a float turns on best-of-N-until-pass per song slot. See pmi_score.py.
-SCORE_MIN = None
+# PMI "Global Quality Score" pass threshold (--score-min). Default 0.4 across all profiles/genres
+# (user 2026-07-01) — best-of-N-until-pass per song slot. --score-min 0 keeps every take (logs the
+# score, rejects nothing); pass a higher value to be stricter. See pmi_score.py.
+DEFAULT_SCORE_MIN = 0.4
+SCORE_MIN = DEFAULT_SCORE_MIN
 # CoT caption rewrite. ACE's GenerationParams defaults `use_cot_caption=True`, which makes the 5Hz
 # LM PARAPHRASE/expand our caption (Chain-of-Thought) before the DiT ever sees it — UNLESS all four
 # metas (bpm+keyscale+timesig+duration) are pinned, and we deliberately leave KEY free, so the bypass
@@ -393,12 +395,13 @@ def main() -> None:
                          "caption/bpm/key/length AND its OWN fresh lyrics (avoid-list threaded so no "
                          "two share a hook). --count N == N seedless runs. With --seed: seed, seed+1, "
                          "…. Default: 1.")
-    ap.add_argument("--score-min", type=float, default=None,
+    ap.add_argument("--score-min", type=float, default=DEFAULT_SCORE_MIN,
                     help="Reject takes below this ACE-native PMI 'Global Quality Score' (0-1) and "
                          "REGENERATE that song slot until one passes (or --max-attempts runs out, "
                          "then keep the best). Instrument-aware: instrumentals are graded on "
-                         "caption+metadata only (lyrics+language dropped). Off by default (one-shot). "
-                         "Try 0.5. See pmi_score.py.")
+                         f"caption+metadata only (lyrics+language dropped). Default {DEFAULT_SCORE_MIN} "
+                         "across all profiles/genres; --score-min 0 keeps every take (log-only, no "
+                         "rejection). See pmi_score.py.")
     ap.add_argument("--max-attempts", type=int, default=6,
                     help="With --score-min: max renders per song slot before keeping the best-scoring "
                          "take. Default 6.")

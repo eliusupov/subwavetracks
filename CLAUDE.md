@@ -100,6 +100,13 @@ profiles) are excluded until promoted to `config/genres/`. Direct engines: `musi
 - **Quality** (`quality.py`): Audiobox Aesthetics — gates **PQ ≥ 6.5**, **CE ≥ 5.0**. Skipped with
   `--no-score` (`--takes` prepare flow, human picks by ear); `--max-attempts N` for best-of-N.
   **"Off"/harsh output is a GENERATION problem — regenerate, don't master.**
+- **ACE PMI score gate** (`ace15.py --score-min`, `pmi_score.py`): reuses ACE-Step's native "Global
+  Quality Score" (PMI reward: caption 50 / lyrics 30 / metadata 20, renormalized) as a per-slot
+  best-of-N gate — **default 0.4 across all profiles/genres** (user 2026-07-01), `--max-attempts 6`.
+  **Instrument-aware:** instrumentals grade on caption+metadata only (lyrics+language dropped, reward
+  renormalizes → caption 0.71 / metadata 0.29); vocals use the full blend. `--score-min 0` = log-only
+  (keep every take). ACE-only (needs the LM audio_codes); SA3 has none. NOTE: on techno instrumentals
+  caption-PMI runs near-zero so globals cluster ~0.22 — 0.4 rejects most; retune per-genre by ear.
 - **Vocals — mixed volumes:** a prepare run = **14 instrumental + 14 vocal takes** (4 takes/profile;
   last 2 sing via `ALLOW_VOCALS=1`, `VOCAL_TAKES=2`). **LoRA scale = each profile's own `lora.scale`**
   (default 1.0; `liquid_dnb` 0.7) — `run_engine_takes` no longer forces a per-kind scale; pass
