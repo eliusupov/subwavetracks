@@ -44,6 +44,9 @@ real album arc (~11 sections, ~38 sung lines ≈ 5:00), but vocal length is COUN
 long" (crammed/rushed). Fix = trimmed §4 section line-counts + all six §4.5 forms to ≤8 sections /
 ≤22 sung lines + added a length-budget box. Verified: trimmed Form 1 = 176 s (in range). See
 [[duration-from-structure]].
+**SUPERSEDED (2026-07-01):** the flat coherence cap was reverted; `vocal_length_range_sec` is back to
+`[270, 420]` (4:30–7:00, real album length). The trimmed §4.5 forms are no longer a hard ceiling —
+the length-budget box now invites the genuine ~38-line album arc again.
 
 **bpm_range [136, 184]** matches the LoRA's training data range (not the base's fixed 174).
 

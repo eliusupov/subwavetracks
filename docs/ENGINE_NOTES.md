@@ -71,8 +71,9 @@ These reduce how much the pre-video master must repair — they don't replace it
   `[Instrumental]` token so ACE self-arranges; a VOCAL take's length is **COUNTED from the agent's
   lyrics** (~7 s/sung line + ~18 s/empty `[Intro]`/`[Instrumental]`/`[Outro]` section), clamped to
   `vocal_length_range_sec` (falls back to `length_range_sec`). The agent is handed a target duration
-  when writing the lyrics so the count lands in range (**write-lyrics** skill). **Caps: instrumentals
-  4:45 (285s), vocals ≤3:45** — ACE can't hold a coherent song much past 4 min. ACE's absolute
+  when writing the lyrics so the count lands in range (**write-lyrics** skill). **Ranges are PER-GENRE,
+  from measured reference tracks** (user 2026-07-01, reverted the flat ~4:45/3:15 coherence cap tried
+  2026-06-30) — see CLAUDE.md "Song length is PER-GENRE" for the live numbers. ACE's absolute
   `DURATION_MAX` is 600s, but quality is trained best ≤~240s, so judge longer tracks by ear. (Replaced
   both the old `rng.uniform` sampler AND the short-lived structure-calibrated `duration_for`.)
 - **No structure pools (removed 2026-06-30).** Instrumental takes render the bare `[Instrumental]`

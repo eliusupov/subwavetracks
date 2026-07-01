@@ -145,11 +145,13 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
 
 ## Hard rules
 
-- **Song-length cap.** ACE turbo can't hold a coherent song much past ~4 min. **Instrumentals cap at
-  4:45 (285 s)** (user 2026-06-30, raised from 4:15); **vocals stay shorter (≤3:15, 195 s — every
-  profile's `vocal_length_range_sec` converges on [135, 195]) for vocal coherence.** Per-profile
-  ranges live in `config/genres/*.yaml` (`length_range_sec` /
-  `vocal_length_range_sec`), enforced with `ace15.py --bound-length`. **Duration — NO structure pools
+- **Song length is PER-GENRE, from measured reference tracks** (user 2026-07-01 — dropped the flat
+  ~4:45/3:15 coherence cap tried 2026-06-30, reverted to genre-authentic streaming/release lengths;
+  judge coherence by ear per take instead). Per-profile ranges live in `config/genres/*.yaml`
+  (`length_range_sec` / `vocal_length_range_sec`, falls back to `length_range_sec` when a profile sets
+  none), enforced with `ace15.py --bound-length`: liquid_dnb 3:15–5:00 / vocal 3:00–4:30,
+  liquid_dnb_male_pendulum (album length) 4:40–7:30 / vocal 4:30–7:00, progressive_techno 3:30–7:30,
+  citypop 3:15–4:30, citypop_mallsoft 4:00–6:30. **Duration — NO structure pools
   (removed 2026-06-30):** instrumental takes get a **random length that leans long**
   (`profiles.duration_for`, triangular biased to the max) and render the bare `[Instrumental]` token so
   ACE self-arranges; **vocal length is COUNTED from the agent's lyrics** (~7 s/sung line + ~18 s/empty

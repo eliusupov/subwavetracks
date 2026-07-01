@@ -8,7 +8,7 @@ display_name: "Progressive Techno"        # ACE caption anchor (build_caption ke
 # (the pools carry that). Prog techno is ACE-only, so this is a fallback; the live ACE levers are
 # display_name + ace_style + ace_style_pool + bpm.
 music_prompt: "progressive techno, driving four-on-the-floor kick and rolling sidechained bassline, hypnotic evolving synth arpeggios and sequencer patterns, layered analog pads and atmospheric textures, Roland 909 and 808 drum machines, deep melodic minor-key harmony, long gradual builds and stripped atmospheric breakdowns, spacious hall reverb and dub delays, propulsive hypnotic forward motion, warm analog production"
-negative_prompt: "incoherent music, random unrelated notes, no structure, abrupt cutoff, incomplete arrangement, silence, dead air, stuck loop, off-beat, sloppy timing, out of tune, pitch drift, clipping, distortion, audio artifacts, muddy mix, over-compressed, pumping, thin mix, low fidelity, amateur recording, harsh, cheesy supersaw trance, hands-up EDM, big-room drop, vocal pop, off-key, busy, over-produced"
+# negative_prompt is centralized in profiles.NEGATIVE_PROMPT (one place, quality tags only).
 
 # Lean ACE genre-character core (build_caption: display_name + this + ONE sampled ace_style_pool).
 ace_style: "driving and hypnotic, rolling sidechained bass, evolving analog arps, deep and propulsive, atmospheric and melodic"
@@ -32,9 +32,8 @@ ace_voice_pools:
   - - "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # Evelynka
     - "warm articulate female vocal, soulful and emotionally rich, soaring and powerful through the breakdown"   # Sarah de Warren
 
-# 0.4 (user 2026-06-29): a touch more LM freedom than the 0.1 LoRA-default for variety across
-# takes, while the style LoRA still anchors the genre. Paired with lora scale 0.5.
-lm_temperature: 0.4
+# user 2026-07-01: standardized to 0.5 across genre profiles. Paired with lora scale 0.5.
+lm_temperature: 0.5
 
 # Fully instrumental by default — caption says "instrumental, no vocals", skips the voice descriptor.
 # lyric_style/voice are read by lyrics_llm ONLY on a vocal take (ALLOW_VOCALS=1); harmless otherwise.
@@ -47,13 +46,13 @@ vocal:
 # Per-genre style LoRA (genre-initiator). final/ appears after training.
 lora:
   path: 'D:\ai-music\lora\progressive_techno\final'
-  scale: 1.0             # user 2026-07-01 (was 0.5)
+  scale: 0.5             # user 2026-07-01: all non-citypop profiles standardized to 0.5
 
 # Tempo — DERIVED from the 120-track dataset (annotate.py, floor=75): 67x123 + 42x118 + a few
 # 129, i.e. a tight ~118-124 pocket (9 octave-error outliers at 81/96/162 excluded). pick_bpm
 # samples bpm_pool (priority over range), weighted to the real 123/118 cluster.
-bpm_pool: [118, 118, 118, 120, 122, 123, 123, 123, 123, 124, 124, 125, 126, 129]
-bpm_range: [118, 130]
+bpm_pool: [118, 120, 122, 123, 124, 125, 126, 128]
+bpm_range: [118, 128]  # capped at 128 (user 2026-07-01)
 
 # --- per-run variation pools (SA3 build_prompt; vestigial for ACE-only but kept) -------------
 key_pool:
@@ -93,10 +92,11 @@ prompt_variations:
   - "an extended hypnotic outro that strips back to the bassline"
 
 # Song length [min, max] sec — enforced with ace15.py --bound-length. Instrumental duration is a
-# random length that LEANS LONG (no structure pool); techno wants the top of the range. Cap: 4:45
-# instrumental (user 2026-06-30), 3:15 vocal here (see CLAUDE.md "Song-length cap").
-length_range_sec: [200, 285]            # 3:20-4:45 — techno instrumental
-vocal_length_range_sec: [135, 195]      # 2:15-3:15 — rare ALLOW_VOCALS mantra take, kept under the cap
+# random length that LEANS LONG (no structure pool); techno wants the top of the range. From real
+# prog/techno tracks (deadmau5, n=199: p10 3:29 / median 6:11 / p90 8:21) + melodic-techno avg ~4:51
+# (user 2026-07-01, restored from the pre-cap measured range). No vocal override — rare ALLOW_VOCALS
+# mantra takes fall back to this same range.
+length_range_sec: [210, 450]            # 3:30-7:30 — techno instrumental
 
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"

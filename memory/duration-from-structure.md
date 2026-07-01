@@ -23,11 +23,15 @@ over-engineered): **no structure pools.** `profiles.duration_for(genre, lyrics, 
 within the vocal range), sizes the lyric so the count lands there (`(target − 18×instr_sections) ÷ 7 ≈
 sung lines`), and the engine reads it back. The [[write-lyrics]] skill carries the sizing box.
 
-**Caps** (user 2026-06-30): instrumentals **4:45 (285 s)**, vocals **≤3:45** — ACE turbo can't hold a
-coherent song much past ~4 min. Ranges live per profile in `config/genres/*.yaml`.
+**Ranges are PER-GENRE, from measured reference tracks** (user 2026-07-01 — reverted the flat
+~4:45/3:15 coherence cap tried 2026-06-30; back to genre-authentic streaming/release lengths, judge
+coherence by ear per take): liquid_dnb 3:15–5:00 / vocal 3:00–4:30, liquid_dnb_male_pendulum (kept at
+REAL ALBUM length, "do pendulum as album") 4:40–7:30 / vocal 4:30–7:00, progressive_techno 3:30–7:30
+(no vocal override), citypop 3:15–4:30 (no vocal override), citypop_mallsoft 4:00–6:30 (no vocal
+override). Live per profile in `config/genres/*.yaml`.
 
 **Why:** simpler than the structure→duration calibration, and the lyric IS the real driver of a vocal
 song's length. The yaml `vocal_structures`/`instrumental_structures` pools were removed from every
 profile; the genre `.md §4.5` lyric-FORM pools STAY (a lyric-variety aid, not duration). See CLAUDE.md
-"Song-length cap", ENGINE_NOTES Duration bullet, [[show-prompt-before-generating]]. Built over
+"Song length is PER-GENRE", ENGINE_NOTES Duration bullet, [[show-prompt-before-generating]]. Built over
 [[lyrics-diversity]] (dc8f520).

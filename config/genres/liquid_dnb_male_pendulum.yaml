@@ -28,12 +28,13 @@ music_prompt: "Pendulum-style rock-infused drum and bass, anthemic and powerful,
 # In Silico + 4 Immersion dataset spanned ~136-184 BPM after half-time correction),
 # instead of the base's fixed 174. pick_bpm samples a random value in this range per run.
 bpm_range: [136, 184]
-# Pendulum album tracks run 4:40-7:30, but the model's cap overrides that (see CLAUDE.md "Song-length
-# cap"): instrumentals 4:45 max, vocals 3:15 here. Genuine album length is no longer achievable.
-length_range_sec: [150, 285]            # 2:30-4:45 — DnB instrumental
-vocal_length_range_sec: [135, 195]      # 2:15-3:15 — tighter belted anthem (was album-length, now capped)
-# Pendulum-specific LM levers (user 2026-07-01) — override the base liquid_dnb 0.3 / 3.0.
-lm_temperature: 0.4
+# Own length range = the REAL Pendulum ALBUM (In Silico, Desktop/pendulum n=12: 4:41-7:27, median 5:30).
+# User: "do pendulum as album" — keep the genuine album-length anthems, NOT shortened streaming edits
+# (user 2026-07-01, restored from the pre-cap measured range).
+length_range_sec: [280, 450]            # 4:40-7:30 (album span)
+vocal_length_range_sec: [270, 420]      # 4:30-7:00 — Pendulum's album tracks are vocal-led anthems
+# user 2026-07-01: standardized to 0.5 across genre profiles.
+lm_temperature: 0.5
 lm_cfg_scale: 3.0
 vocal:
   # Key VARIES per track from the real Pendulum-catalogue minor keys (user 2026-06-30) — the unique
@@ -53,11 +54,9 @@ vocal:
   lyric_style: "Dark, defiant ANTHEMS of inner conflict and survival, carried by a commanding male voice that rides ON TOP as a belted, anthemic LEAD (not an intimate whisper-accent): the war between two sides of the self, refusing someone or something that tries to control or crush you, alienation turned to resolve, escape and transformation, going under and coming back up for air. Defiant, powerful and restless, with real vulnerability under the bravado — earned, never whiny or emo. Anchor every song in ONE specific, recognizable real fight, shown plainly in the verses, then a short vowel-forward hook belted like a battle cry. Imagery is elemental, dystopian and nocturnal — storms, fire, deep water, a flooded street, a locked door, the edge of an apocalypse — but NEVER neon, and no edgelord stock phrases ('demons inside me', 'my own worst enemy', 'burn it all down'). Never name the artist or band."
 # Own Pendulum-trained LoRA (rank 64, In Silico + 4 Immersion, epoch 400 / loss 0.7746,
 # 2026-06-22). Overrides the inherited base liquid_dnb LoRA so this profile renders the
-# rock-infused Pendulum sound it was trained on. Default scale 1.0 (user 2026-07-01 — full
-# blend to land the rock character; was 0.5).
-# Pendulum-specific additions — appended to the inherited base negative_prompt.
-negative_add: "female vocals, whispered, breathy, intimate, soulful liquid, screamed, growled, spoken word, ragga, trap, hip hop, reggae, clean melodic not screamed"
+# rock-infused Pendulum sound it was trained on.
+# negative is centralized in profiles.NEGATIVE_PROMPT; male-Pendulum steering rides the vocal prompt.
 
 lora:
   path: 'D:\ai-music\lora\pendulum\final'
-  scale: 1.0
+  scale: 0.5     # user 2026-07-01: all non-citypop profiles standardized to 0.5

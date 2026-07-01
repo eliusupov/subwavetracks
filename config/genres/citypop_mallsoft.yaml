@@ -54,10 +54,10 @@ prompt_variations:
   - "a slow fountain-water field recording beneath the muzak"
   - "everything drenched in cavernous plate reverb, half-remembered"
 # Mallsoft is ambient/cavernous — genuinely long by design (Cat System Corp "Palm Mall" = 22 min),
-# but the model's cap overrides that (see CLAUDE.md "Song-length cap"). Instrumental duration is a
-# random length leaning long (no structure pool), so it sits near the 4:45 top. Most formless genre.
-length_range_sec: [135, 285]            # 2:15-4:45 — "other" instrumental (mallsoft sits near the top)
-vocal_length_range_sec: [135, 195]      # 2:15-3:15 — diegetic mall-PA take, kept under the cap
+# trimmed to 4:00-6:30 for a listening channel (still the longest of our genres). Instrumental
+# duration is a random length leaning long (no structure pool). No vocal override — the diegetic
+# mall-PA take falls back to this same range (user 2026-07-01, restored from the pre-cap measured range).
+length_range_sec: [240, 390]            # 4:00-6:30
 moods: ["Lonely", "Cavernous", "Nostalgic", "Liminal", "Hazy"]
 themes: ["Dead Mall", "Empty Atrium", "Food Court", "Closing Time", "Faded Memory"]
 # Shared City Pop brand tags + mallsoft's own (user 2026-06-29: whole volume reads as one City Pop release).

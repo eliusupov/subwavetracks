@@ -202,7 +202,8 @@ def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | Non
 
 def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int | None,
                      takes: int, rows: list[dict], score: bool = True,
-                     lora_scale: float | None = None, lyrics_file: str | None = None) -> int:
+                     lora_scale: float | None = None, lyrics_file: str | None = None,
+                     vocal_takes: int = VOCAL_TAKES) -> int:
     """Generate `takes` takes per profile and KEEP ALL of them (no pruning) — the
     pick-from-many mode (user, 2026-06-19): the channel generates N takes per profile so a
     human can later choose the keepers by ear. Returns total kept.
@@ -220,8 +221,8 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
     (instr/vocal) so the vocal candidates are findable."""
     kept = 0
     for take in range(1, takes + 1):
-        # the last VOCAL_TAKES takes per profile sing (e.g. takes=4, VOCAL_TAKES=2 -> takes 3,4)
-        is_vocal = (engine == "ace15" and take > takes - VOCAL_TAKES)
+        # the last vocal_takes takes per profile sing (e.g. takes=4, vocal_takes=2 -> takes 3,4)
+        is_vocal = (engine == "ace15" and take > takes - vocal_takes)
         kind = "vocal" if is_vocal else "instr"
         # LoRA scale: each profile carries its own `lora.scale` (default 1.0; user 2026-07-01),
         # so let ace15 read it from the yaml — pass --lora-scale ONLY when the caller explicitly
@@ -305,6 +306,9 @@ def main() -> None:
                          "for easier picking.")
     ap.add_argument("--min-pq", type=float, default=None, help="override quality.PQ_MIN")
     ap.add_argument("--min-ce", type=float, default=None, help="override quality.CE_MIN")
+    ap.add_argument("--vocal-takes", type=int, default=VOCAL_TAKES, dest="vocal_takes",
+                    help="--takes mode: how many of the LAST takes per profile sing (default "
+                         f"{VOCAL_TAKES}). Set 0 for instrumental-only genres (e.g. techno).")
     args = ap.parse_args()
 
     if args.min_pq is not None:
@@ -336,7 +340,7 @@ def main() -> None:
         if args.takes:
             kept = run_engine_takes(engine, profiles, sub, args.seed, args.takes, rows,
                                     score=not args.no_score, lora_scale=args.lora_scale,
-                                    lyrics_file=args.lyrics_file)
+                                    lyrics_file=args.lyrics_file, vocal_takes=args.vocal_takes)
         else:
             kept = run_engine(engine, profiles, sub, args.seed, args.max_attempts, rows,
                               lyrics_file=args.lyrics_file)
