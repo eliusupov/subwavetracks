@@ -50,7 +50,7 @@ pick-your-own-volume path is two steps:
 
 > **MANDATORY pre-video mastering.** Before ANY video is compiled from a tracklist, master every
 > track in place with **`src/music_channel/master_tracklist.py`** (multiband dynamic de-resonance +
-> measured tone + -12 LUFS — the `master-tracklist` skill / `MASTERING_PLAYBOOK.md` is the source of
+> measured tone + -12 LUFS — the `master-tracklist` skill / `docs/MASTERING_PLAYBOOK.md` is the source of
 > truth). `--mode assemble` runs it automatically (a `.mastered` sentinel prevents double-processing);
 > call it by hand only outside the orchestrator:
 > ```bash
