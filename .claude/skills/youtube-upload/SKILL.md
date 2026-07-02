@@ -79,8 +79,9 @@ could mislead) — policy-correct, not a false "non-AI" claim. Pass **`--synthet
 ## Thumbnails
 
 - **Full mixes:** pass `--thumbnail <framed_cover.png>` (the reliable way to control the thumbnail —
-  YouTube's auto-pick samples ~¼/½/¾ through, never frame 0). `_prepare_thumbnail()` auto-downscales
-  to a compliant **1280×720 lossless PNG** (≤2 MB; WebP is rejected; 4K gives no displayed gain).
+  YouTube's auto-pick samples ~¼/½/¾ through, never frame 0). `_prepare_thumbnail()` uploads at **NATIVE/4K
+  resolution** (standard since 2026-06-29 — never pre-downscale to 720): passes a JPG/PNG through
+  unchanged if <=2 MB, else re-encodes a full-res JPEG dropping quality until it fits (WebP rejected).
   `run_full_flow._finish` always passes this.
 - **Shorts:** **skip `--thumbnail`.** The thumbnail isn't shown in the vertical swipe feed (only on
   the grid/search), and the current `_prepare_thumbnail` forces 16:9 which would **squash a vertical

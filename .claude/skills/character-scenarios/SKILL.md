@@ -21,7 +21,7 @@ the pool and stops for their pick.
 - **Personality must come through — use her EXACT documented tags, don't paraphrase.** READ
   `characters/<name>.md` first; pull mood/expression, setting/lighting, and pose tags **verbatim** from
   her `### How her personality comes through in photos` menu + her `### Flirtiness` block. Don't invent
-  generic synonyms (e.g. Nadia's flirty beat = her documented `alluring gaze, faint smirk, looking at
+  generic synonyms (e.g. Nadia's flirty beat = her documented `alluring gaze, slight smile, looking at
   viewer`, NOT an invented `confident alluring gaze`). Her **default expression** is her sheet's default
   (Nadia = soft/gentle); her cool/confident edge is **opt-in only**. The tags are tuned to her LoRA —
   they're what makes it read as *her*.
@@ -34,13 +34,13 @@ the pool and stops for their pick.
 
 Use her locked render recipe. For **Mira** (`characters/mira.md`):
 - Base **WAI-NSFW-Illustrious** (`art.py --engine wai`), LoRA `D:\ai-music\lora\bwtgirl\bwtgirl.safetensors`
-  **loaded UNet-only**, **scale 1.5, CFG 7**, 50 steps DPM++ 2M Karras, trigger `bwtgirl, 1girl, solo`,
+  **loaded UNet-only**, **scale 1.0 (default 2026-06-28; band 1.0–1.5), CFG 7**, 50 steps DPM++ 2M Karras, trigger `bwtgirl, 1girl, solo`,
   always `detailed face`.
 - **Brightness control:** negatives `overexposed, blown out highlights, high key, washed out, bright`
-  + positive `soft natural lighting`. **C-cup:** `medium breasts` + negatives `large breasts, huge breasts`.
+  + positive `soft natural lighting`. **Bust (locked 2026-06-22):** `medium breasts, large breasts` blend in the POSITIVE — put NO breast tag in the negative (it shrinks her below the shipped cover).
   **No hard abs:** `slim stomach, slight tone` + negatives `six pack, defined abs, muscular`.
 - ✅ **Render her with `art.py --character <name> --engine wai`** — that path now reads her sheet's
-  recipe and loads HER LoRA **UNet-only at her scale** (Mira: `bwtgirl` @ 1.5, CFG 7, 50 steps), not
+  recipe and loads HER LoRA **UNet-only at her scale** (Mira: `bwtgirl` @ 1.0, CFG 7, 50 steps), not
   just her text tags. The prompt still supplies her trigger + identity scaffold
   (`bwtgirl, 1girl, solo, black hair, medium breasts, large breasts`, `detailed face`, her negatives);
   `--character` adds her `image_tags` and her LoRA/CFG/steps on top. (Bare `--engine wai` *without*

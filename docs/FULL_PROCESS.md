@@ -76,7 +76,8 @@ human track-pick (gate 1) chooses from vetted takes instead of the raw pool. Flo
 **kind-aware** — SUNG takes cluster higher, so a genre can carry a separate `pq_floor_vocal`
 (liquid_dnb vocal **8.08**; techno is instrumental — vocal deferred until a vocal-techno LoRA, its
 current LoRA is instrumental-trained). Move a floor DOWN only for a take the user calls good that it
-wrongly rejected, never to admit "decent."
+wrongly rejected, never to admit "decent." **Rejects are DELETED by default** (score logged to
+`qc_report.md` first); `--keep-rejects` preserves them only for re-calibrating a floor by ear.
 See [[autonomous-quality-gate]] + [[duration-from-structure]].
 
 **Guides:** `generate-tracks` + `write-lyrics` skills · engine params/profiles → `docs/ENGINE_NOTES.md`
@@ -130,8 +131,8 @@ On generation done the flow splits:
       sheet, not the crafter's imagination.
   - **On-recipe render:** `gen_image.py --engine wai --character <name>` (loads HER LoRA UNet-only at
     her scale/CFG/steps + appends her identity scaffold), 1920×1080, `--hidiffusion` above 720,
-    `--no-upscale` for the pool (upscale only the pick). Batch all ~10 in ONE model load via repeated
-    `--prompt`/`--out` pairs. **QC every candidate against her locked features** (hair/eyes/braid/build)
+    `--no-upscale` for the pool (upscale only the pick). Batch ALL scenarios (× 4 candidates each) in
+    ONE model load via repeated `--prompt`/`--out` pairs. **QC every candidate against her locked features** (hair/eyes/braid/build)
     as a hard identity gate BEFORE scoring the scene ([[image-qc-check-character-features]]).
   - **After the pick:** upscale the chosen one, compose full-frame via `cover_art.py --style plain` (4K),
     **clean** — no frame/overlay/text, she IS the brand ([[dont-cover-the-cover-girl]]) — then feed it to
@@ -154,7 +155,9 @@ On generation done the flow splits:
 - **Idle-loop animation** — `create-cover-animation` / `animate_cover.py` (Wan is 720p-native:
   downscale the still to the 720 bucket → animate → upscale the clip back to 4K via `upscale-frames`);
   QC (`inspect-video`) → salvage (`salvage-clip`) → re-render autonomously until a keeper, 3 takes per
-  motion, all capped by the wall-clock budget ([[animation-qc-loop]]).
+  motion, all capped by the wall-clock budget ([[animation-qc-loop]]). (The `create-cover-animation`
+  skill's "user picks the clips" rule is the HAND-DRIVEN path — in this autonomous flow the QC loop
+  picks the keepers; gates 1 and 2 are the only human touchpoints.)
   - **WHICH motions to render is not a free choice** — derive them per the choreography brief
     **`cover/docs/IDLE_ANIMATION.md`**: ANALYZE the chosen still and pick 2–3 small motions that fit
     what's actually in frame, **+ a blink always**; near-static, many small layered beats, never big.
@@ -180,7 +183,8 @@ On generation done the flow splits:
 **Lane B — tracklist (gated on your pick):** waits for `tracklist/`, then runs Stages 3–6.
 
 ## Stage 3 — Master the picked tracklist *(per addon: which path)*
-Hands-off, no by-ear gate. Default = the **auto-master agent**; each genre is graded against its OWN
+Hands-off, no by-ear gate. Masters the picked `tracklist/` **in place** (a `.mastered` sentinel
+prevents double-processing on a re-run). Default = the **auto-master agent**; each genre is graded against its OWN
 reference envelope (dnb / techno / citypop), so none are graded against a foreign curve:
 - **auto-master agent** — per-song objective studio PASS (`auto_master_loop.py` + `master_grade.py`),
   resolved by `detect_genre.py` → the genre's `*_ref_stats.json`.
@@ -190,9 +194,14 @@ reference envelope (dnb / techno / citypop), so none are graded against a foreig
 **Guides:** `auto-master` agent + `master-tracklist` skill · `MASTERING_PLAYBOOK.md` · `Mastering/README.md`
 · genre-aware grading → [[mastering-genre-aware]].
 
-## Stage 4 — Compile the mix video
-`compile-video` / `build_idle_video.py`: idle cover loop + mastered tracks → **static** full mix
-(no zoom/EQ/overlays), 60 fps (RIFE), 4K H.265 + AAC 320k. Write `BUILD_LOG.md` in the video folder.
+## Stage 4 — Compose the mix video
+**Default path (plain full-frame cover, the current standard) = `compose-video` §A, driven by the
+`video-compositor` agent**: build ONE master idle loop from the QC-passed keepers (opens on the cover
+still), realism-pass + A/B each beat, QC the loop, 60 fps (RIFE), upscale the LOOP once to 4K, then
+stream-loop to mix length + crossfaded audio → **static** full mix (no zoom/EQ/overlays), 4K H.265 +
+AAC 320k. **`compile-video` / `build_idle_video.py` is ONLY the windowed-frame variant** (retro/win98
+cover with an animated art window — and it's hardcoded to `output/mira_vol1/`; update its `S =` path
+for a new session). Write `BUILD_LOG.md` in the video folder either way.
 
 **Guides:** `compile-video` skill (the `build_idle_video.py` mechanics) · **`compose-video` skill §A —
 the composition rules the `video-compositor` agent runs** (idle schedule, realism touch-up + A/B per

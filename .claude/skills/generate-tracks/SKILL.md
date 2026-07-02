@@ -39,7 +39,7 @@ $PY src/music_channel/run_full_generation.py --engine ace15 \
   take **pre-master**; passes `--score-min 0` to ace15 (ACE's own PMI gate is off/dead for techno).
 - **Calibrate the floor DOWN only for a take the user calls GOOD that was rejected — NEVER to admit
   "decent."** Floors live in `quality_gate.GENRE_GATES`; genre-general (unknown genres → default 7.5).
-- Rejects stay on disk (audit false-negatives by ear); passers kept unmastered for the later master step.
+- **Rejects are DELETED by default** (score logged to `qc_report.md` first); pass `--keep-rejects` to preserve them for re-calibrating a floor by ear. Passers kept unmastered for the later master step.
 
 ## LoRA scale — each profile uses its own (2026-07-01)
 

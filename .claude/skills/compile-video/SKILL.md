@@ -78,7 +78,7 @@ This log is the single source of truth for "how was this video made" — critica
 $PY src/music_channel/youtube_upload.py \
   --video "output/<session>/video/<VideoTitle>.mp4" \
   --privacy private \
-  --thumbnail "output/<session>/cover/framed_cover_yt720.png"
+  --thumbnail "output/<session>/cover/framed_cover.png"   # NATIVE res — _prepare_thumbnail auto-fits ≤2 MB (never pre-downscale to 720)
 ```
 
 Always upload private first. Record the video ID in the BUILD_LOG.
