@@ -56,6 +56,10 @@ at dusk · café with coffee · rooftop at sunset. Express her: `gentle smile / 
 dreamy`, `soft natural lighting / golden hour / warm`, settled `relaxed / leaning / looking at viewer`
 poses.
 
+**Dress each scenario per `docs/WARDROBE_GUIDELINES.md`** — the outfit must fit the occasion (her
+sheet's per-occasion `### Wardrobe`), stay ≤3 coherent colors, pair fitted with loose, and name every
+garment + color + footwear. Her sheet sets the palette; that doc sets the combination rules.
+
 ## Process
 
 1. Compose the scenario prompts (her locked identity prefix + per-scenario scene/outfit/pose/expression

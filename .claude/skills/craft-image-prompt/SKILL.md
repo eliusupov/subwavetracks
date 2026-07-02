@@ -61,6 +61,11 @@ green); pick a strong saturated anti-green color and, on character renders, also
 `gen_image.py --negative "green shirt, green top, green clothes, green nails"`. Name bottoms too —
 a top with no named bottom can render pantless. See `image-gen-1080-hidiffusion` memory.
 
+**For a full outfit, follow the combination rules in `docs/WARDROBE_GUIDELINES.md`** — dress the
+occasion, ≤3 colors (60/30/10, neutrals count), pair fitted with loose (never a 50/50 blocky split),
+one statement piece, complete the look (top + bottom/dress + footwear + ≤1 accessory). Her sheet's
+`### Wardrobe` sets the palette; that doc sets how to combine it coherently.
+
 **The scene must read as natural.** Describe what an observer would actually see, not a
 spec sheet. Avoid over-directing ("place the car exactly here", "ensure the car is
 1.4× her height") — instead write what the scene looks like from inside it. If

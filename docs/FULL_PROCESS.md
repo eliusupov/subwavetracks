@@ -103,7 +103,9 @@ On generation done the flow splits:
     (`black ribbed tank top, black bike shorts, bare feet`), not a going-out slip dress; a social/beach
     scene gets the dress; the decks get the going-out look. Don't put a cocktail dress in her kitchen
     (Nadia rendered in a slip dress "at home" 2026-07-02 — the outfit ignored the scene). *Guide:* her
-    sheet's `### Wardrobe` (per-occasion tags) + `### Food & home` for the home scene's props/setting.
+    sheet's `### Wardrobe` (per-occasion tags) + `### Food & home` for the home scene's props/setting,
+    and **`docs/WARDROBE_GUIDELINES.md`** for the general combination rules (3-color/60-30-10, proportion,
+    fit, complete-the-look) that keep the outfit coherent under her palette.
   - **READ her sheet FIRST and use her EXACT documented tag vocabulary — do NOT paraphrase.** Every
     girl's sheet carries a `### How her personality comes through in photos` menu (mood/expression,
     setting/lighting, pose tags) + a `### Flirtiness` block. Pull tags **verbatim** from those lists;
@@ -193,5 +195,5 @@ distributor. Accounts are one-time; the sheet doesn't depend on them. See [[musi
 
 ## Pointers
 Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `MASTERING_PLAYBOOK.md`
-· Animation → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md` · Gaps log
-→ `docs/PROCESS_GAPS.md` · Genre addons → `docs/genres/`.
+· Animation → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md` · Wardrobe/
+outfit rules → `docs/WARDROBE_GUIDELINES.md` · Gaps log → `docs/PROCESS_GAPS.md` · Genre addons → `docs/genres/`.

@@ -101,7 +101,10 @@ LoRA learns her *vibe*, not just a face.
   (e.g. `short black bob, blunt bangs, green eyes, fair skin, slim slender fit, medium breasts`).
 - **How the personality shows in photos:** default **expression** tags, **setting/lighting**
   tags, **pose** tags, **wardrobe** leanings. Write these down — they go into both the dataset
-  prompts AND the final render scaffold.
+  prompts AND the final render scaffold. Give her `### Wardrobe` **per-occasion** looks (at-home /
+  going-out / social) with prompt tags each; those looks should already obey the general combination
+  rules in **`docs/WARDROBE_GUIDELINES.md`** (≤3 coherent colors, fitted-with-loose proportion,
+  complete outfits) so any scenario drawn from them dresses coherently.
 - **Flirtiness — a personality-SCALED dial (required).** Every girl is a little flirty (the girls
   are an attractive draw — the brand), **but the degree and flavor are set by HER personality** —
   some more, some less. Document a `### Flirtiness` subsection in her sheet stating her **level**
