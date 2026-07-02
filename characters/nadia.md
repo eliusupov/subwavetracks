@@ -51,7 +51,7 @@ steps: 50
   girl with warm hair; the braid is her signature.
 - **Eyes:** **teal green**
 - **Skin:** **fair**
-- **Build:** **hourglass figure, very fit, toned** — a strong, lean **dancer's build** from pole: real
+- **Build:** **hourglass figure, very fit, toned** — a strong, lean **ballerina's build** from ballet: real
   fitness with **soft definition** — `flat stomach` (NOT a hard six-pack), `bubble butt`,
   long legs, medium thighs. Feminine, **not** bulky/muscular. **`very fit toned body` + `toned belly` +
   `173cm` are baked into her `image_tags` scaffold** (default on every render); `abs` is in
@@ -133,7 +133,7 @@ Pick the ONE that fits *that* short, and prefer one you didn't use last post. **
 ### Work
 
 - **Model** (her day job, alongside the decks). It's the outward-facing version of the same "knows she's
-  hot and uses it, on her terms" allure the pole gives her privately: poised, composed, in command of
+  hot and uses it, on her terms" grace that ballet gives her privately: poised, composed, in command of
   the camera, selling a mood — never trying. **A general model — fashion, editorial, beauty, campaign,
   runway** — not tied to one product; perfume/fragrance is just one of many gigs (and ties nicely to her
   real **perfume collecting** below). Reads as **editorial/classy, YouTube-SFW** — elegant campaign
@@ -144,11 +144,11 @@ Pick the ONE that fits *that* short, and prefer one you didn't use last post. **
 
 **Hobbies** (real, derived from her — **a hidden feminine soft world under a hard, guarded exterior**;
 the *gap* is the character. Her edge is her personality and her roots, not a hobby):
-- **Pole dancing** — **her confident, sensual-feminine outlet, and where her discipline lives.**
-  Brutally hard (the strength/discipline) but graceful, owning her body and her allure (the feminine) —
+- **Ballet** — **her confident, feminine-graceful outlet, and where her discipline lives.**
+  Brutally hard (the strength/discipline) but graceful, owning her body and her poise (the feminine) —
   it's the "knows she's hot and uses it, on her terms" energy made physical. Gives her the lean, strong
-  dancer's build. (Keep it **athletic/classy/SFW** for the channel — pole *fitness*, not a strip act.
-  Animates well — a slow controlled spin / pose held = the I2V sweet spot.)
+  ballerina's build. (Keep it **athletic/classy/SFW** for the channel — ballet at the barre / on pointe.
+  Animates well — a slow controlled pirouette / arabesque held = the I2V sweet spot.)
 - **Knitting** — the **soft core, and her roots.** Her **grandmother (babushka) taught her back home in
   Russia**, and she still does it — late at night, completely private, no one in the scene would guess.
   She knits things *for her few people* (she shows care by **making**, never by saying). The most direct
@@ -223,7 +223,7 @@ stacked. **Black nails** always.
   default rendered look reads **soft and approachable**, with the cool/composed edge kept for when a
   scene specifically calls for it (the prompt adds it). Rarely shocked, giggly, or dramatic.
 - **Habitats that read as "her":** dark/minimal interiors (concrete, matte black, low warm-cool light),
-  a pole/dance studio, her kitchen, a quiet home setting. Moody, low-key, soft light over
+  a ballet/dance studio, her kitchen, a quiet home setting. Moody, low-key, soft light over
   bright/harsh/neon-club scenes — **NOT the DJ booth / neon-lit streets** (2026-07-02: that combo
   rendered generic/off-identity — her LoRA drifts toward a different, unrelated character in
   strong club-neon context, see [[image-qc-check-character-features]]).
