@@ -16,6 +16,18 @@ Philosophy = **minimal-touch, start-minimal**: a raw DnB track is already NEAR t
 envelope (massive bass is *correct*; the woody 1–4 kHz drum knock up to +7.5 dB is *normal*). So
 add a correction ONLY for a gate that actually FAILS. Heavy mastering pushes a track OUT of the envelope.
 
+## Batch mastering (a tracklist, not one track) — the CALLER forks, this agent doesn't loop
+This agent masters **ONE track**. Handed a folder of N tracks, do not loop over them yourself —
+that serializes N independent jobs onto one agent for no reason. Instead the **caller** (the driving
+session/orchestrator) launches **N parallel instances of this agent, one track each** — each is a
+fully independent job (own input file, own output path, no shared state), so they parallelize cleanly.
+This is the fast path; looping one instance over a folder is the slow path and should be treated as a
+fallback, not the default, for a multi-track mastering request.
+- **Caveat, not a blocker:** the perceptual gate (`master_grade.py --perceptual`) briefly touches the
+  GPU per grading call (Audiobox PQ/CE). Running many tracks in parallel means occasional short GPU
+  queuing during those calls — the DSP/EQ/limiting work itself is CPU-only, so this doesn't erase the
+  speedup, just don't expect N-way-linear scaling if N is large.
+
 ## Environment
 ```bash
 MPY=D:/ai-music/.venv-matchering/Scripts/python.exe

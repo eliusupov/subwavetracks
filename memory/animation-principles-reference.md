@@ -22,5 +22,5 @@ Key load-bearing bits for our work:
   synthesize by blending bracketing source frames → loop rest-to-rest via pingpong symmetry → 60fps
   H.265. Lives in the `compose-video` §A.1 humanization pass.
 
-Referenced from CLAUDE.md, the `animate-character` skill, and `compose-video` §A.1. Relates to
+Referenced from CLAUDE.md, the `animation-scout` agent, and `compose-video` §A.1. Relates to
 [[i2v-animation-prompting]], [[cover-idle-composite]], [[clip-to-short-dance-pipeline]].

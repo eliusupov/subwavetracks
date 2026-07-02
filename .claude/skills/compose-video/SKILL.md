@@ -1,6 +1,6 @@
 ---
 name: compose-video
-description: The video compositor — from the QC-passed/salvaged keeper clips + mastered audio, DECIDE how to composite and then assemble any video deliverable per our guidelines: the full MIX VIDEO (full-frame idle cover, realism-touched-up motion, loop to mix length, crossfaded audio, 60 fps, 4K H.265, clean by default — layered effects only on request, applied LAST after the 4K upscale) AND the SHORTS (true 9:16, the clip_to_short toolbox, 60 fps, finish 4K). Use after clips pass inspect-video, to build the final videos. NOT QC (inspect-video); NOT salvage (salvage-clip); NOT the render itself (animate-character).
+description: The video compositor — from the QC-passed/salvaged keeper clips + mastered audio, DECIDE how to composite and then assemble any video deliverable per our guidelines: the full MIX VIDEO (full-frame idle cover, realism-touched-up motion, loop to mix length, crossfaded audio, 60 fps, 4K H.265, clean by default — layered effects only on request, applied LAST after the 4K upscale) AND the SHORTS (true 9:16, the clip_to_short toolbox, 60 fps, finish 4K). Use after clips pass inspect-video, to build the final videos. NOT QC (inspect-video); NOT salvage (salvage-clip); NOT the render itself (animation-scout / animation-fixer).
 ---
 
 # Compose the videos (decide + assemble)
@@ -101,13 +101,19 @@ python src/music_channel/interpolate.py master_loop.mp4 --fps 60 --intermediate 
 **Shorts (§B) are already 60 fps** inside `clip_to_short.py` (`--fps 60`, 96 fps minterpolate frame bank) —
 no extra step there; just keep `--fps ≤ 60`.
 
-**4b. Upscale the LOOP to native 4K** (only on a PASSED, 60 fps loop). **Upscale the short master loop —
-NOT the full-length video.** Upscaling 74 min to 4K is enormously wasteful; the loop is identical every
-repeat, so upscale the few-second loop ONCE to native 4K (3840×2160 — `shorts/upscale_4k.py` NVENC or
-ffmpeg `scale=3840:2160:flags=lanczos`). **Fill the frame, no crop:** if the loop's aspect ≠ 16:9 (Wan
-720p = 1280×704 = 1.82:1), scale straight to `3840:2160` (a ~2% stretch is invisible and fills the screen
-with zero crop/bars) rather than crop-to-fill or letterbox. **Default = clean** (the 4K loop IS the
-finished video stream — no effect baked).
+**4b. Upscale the LOOP to native 4K — MANDATORY Real-ESRGAN, never a plain resize.** (Only on a
+PASSED, 60 fps loop.) **Upscale the short master loop — NOT the full-length video.** Upscaling 74 min
+to 4K is enormously wasteful; the loop is identical every repeat, so upscale the few-second loop ONCE
+to native 4K via the **`upscale-frames` skill** (`shorts/upscale_4k.py`, Real-ESRGAN x4, anime6b model —
+genuinely adds per-frame detail) or its manual frame-loop fallback. **A bare `ffmpeg scale=…:flags=lanczos`
+resize is NOT an acceptable substitute for the deliverable** — it's simple pixel interpolation with zero
+AI sharpening, so a 1280×704 Wan render stretched to 3840×2160 this way LOOKS 4K (right pixel count) but
+carries only 720p-native detail, smoothed. This shipped once (2026-07-02, Nadia Vol.1) and the user caught
+it from the visible softness — always run the loop through `upscale-frames` before the final encode.
+**Fill the frame, no crop:** if the loop's aspect ≠ 16:9 (Wan 720p = 1280×704 = 1.82:1), scale straight to
+`3840:2160` (a ~2% stretch is invisible and fills the screen with zero crop/bars) rather than crop-to-fill
+or letterbox — this framing choice is fine; it's the *upscale method*, not the aspect handling, that must
+be Real-ESRGAN. **Default = clean** (the 4K loop IS the finished video stream — no effect baked).
 
 **4c. (ON REQUEST ONLY) bake a layered effect — LAST, once, on the 4K loop.** Layered effects (CRT/
 scanlines, vignette, grain, color overlay) are **opt-in, not a default and not banned** — apply one only
@@ -164,6 +170,16 @@ H.265 + AAC 320k @ 60 fps.
   upscale to 4K only the FINISHED, QC-passed Short** — `shorts/upscale_4k.py` (NVENC) is the LAST step,
   once, on the locked deliverable (never a candidate/reject — same rule as the mix loop at 4b). Detail →
   `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md`.
+  - **"The finished Short" = the SHORT SOURCE CLIP(S), not the extended runtime** (confirmed bug,
+    2026-07-02 — a Short built from ONE ~2.7s keeper looped ~6× to fill a 16s runtime got upscaled as
+    the full 16s/960-frame timeline, running Real-ESRGAN over the same handful of unique frames 6
+    times and stalling the GPU for nothing). Apply the **exact same rule as 4b**: if the Short's
+    runtime is a single clip (or a few distinct clips) *repeated/looped* to reach `dur_s`, RIFE +
+    Real-ESRGAN-upscale the short unique clip(s) ONCE at native length, THEN loop/tile the
+    already-upscaled 4K clip to fill the runtime, THEN mux the music — never upscale a
+    pre-extended/pre-looped timeline. Only upscale the genuinely full extended timeline when the
+    content is truly non-repeating across the whole runtime (e.g. a dance Short's distinct
+    beat-by-beat edits from `clip_to_short.py`, where no span is a literal repeat of another).
 - Budget: **3 Shorts = 2h total** of clip render ([[render-time-budget]]).
 
 ---

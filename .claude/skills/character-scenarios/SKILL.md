@@ -48,9 +48,19 @@ Use her locked render recipe. For **Mira** (`characters/mira.md`):
 
 ## The scenarios
 
+**Optionally, hand scenario ideation to the `scenario-scout` agent first** — it reads her sheet,
+researches real-world scenario ideas online, and returns 1 cover + 3 Shorts briefs (setting, wardrobe
+occasion, personality tie-in, the one focal motion for animation) already bounded by YouTube-safety and
+Wan's animation-capacity limits. Use it especially when picking scenarios by hand keeps landing on the
+same few tropes, or when a scenario keeps fighting the model (wardrobe/pose drift) and needs replacing
+with something fresh rather than another reroll of the same concept. Its output is a brief, not a
+prompt — you still write the actual render prompt below.
+
 Pick a **few** scenarios that read as HER and suit a music cover — vary scene × outfit × time-of-day ×
 pose, each with her personality expression tags — and render **4 candidates each** (`--count 4`). Draw
-scenarios from her habitats + hobbies/**work** (per her sheet), not the video's genre. For Mira
+scenarios from her habitats + hobbies/**work** (per her sheet) — but don't limit it to named hobbies:
+an ordinary moment in one of her habitats (making coffee, curled up reading, walking the block) is
+just as valid a scenario as a hobby/job one, as long as it reads as her, not the video's genre. For Mira
 (calm/warm lo-fi comfort girl), e.g.: golden-hour beach · cozy bedroom with plants · rainy city window
 at dusk · café with coffee · rooftop at sunset. Express her: `gentle smile / soft / calm / relaxed /
 dreamy`, `soft natural lighting / golden hour / warm`, settled `relaxed / leaning / looking at viewer`
@@ -59,6 +69,20 @@ poses.
 **Dress each scenario per `docs/WARDROBE_GUIDELINES.md`** — the outfit must fit the occasion (her
 sheet's per-occasion `### Wardrobe`), stay ≤3 coherent colors, pair fitted with loose, and name every
 garment + color + footwear. Her sheet sets the palette; that doc sets the combination rules.
+
+**If the pose is back-facing or three-quarter-from-behind (or a reflection will show her back),
+check her sheet for a back-view-only body tag and add it for THAT scenario only** — e.g. Nadia's
+`perky ass` / `bubble butt` is explicitly back-view-only (not in her default scaffold, since as an
+always-on tag it forces the butt into every frame including front shots — see her sheet's Identity
+section). Forgetting it on a genuinely back-facing scenario under-renders a feature her sheet says
+should read there; adding it to a front-facing scenario over-renders it. Check the pose, not just the
+scenario name.
+
+**Mirrors/glass/reflective surfaces are a coherence risk — QC before picking, or skip them.**
+Diffusion models generate a mirror's reflection independently of the actual subject, so it can show a
+different pose/angle than her real body (missed 2026-07-02 on a Nadia ballet-studio pick — shipped a
+candidate whose mirror reflection didn't match her pose). See the mirror-reflection gate in
+`cover/IMAGE_SELECTION_RUBRIC.md`.
 
 ## Process
 

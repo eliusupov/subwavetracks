@@ -136,7 +136,7 @@ structure:
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"
 visual_negative_prompt: "text, watermark, blurry, low quality, harsh, daytime, cartoon"
-title_template: "{{ theme }} | Progressive Techno Mix | Vol {{ volume }}"
+title_template: "Nadia's Mix | Progressive Techno | Vol {{ volume }}"
 moods: ["Hypnotic", "Driving", "Emotional", "Deep", "Cinematic"]
 themes: ["Warehouse", "Afterlife", "Midnight Drive", "Terrace Sunrise", "Neon Tunnel"]
 hashtags: ["progressivetechno", "melodictechno", "techno", "afterlife", "melodichouse", "deeptechno", "electronicmusic", "djmix"]

@@ -18,7 +18,13 @@ girl's `characters/<name>.md` sheet and the chosen theme/scenario supply the spe
    - **Identity**: unmistakably the girl per her sheet (hair, face, build, bust). A wrong/younger/
      off-model face fails. (Mira: black bob + bangs, green eyes, slim-soft, `medium+large` bust.)
    - **Technical**: no bad hands/limbs/anatomy, no melted/duplicated faces, in-frame (not cropped at
-     the eyes), not blown-out / washed / high-key, no text/watermark/border artifacts.
+     the eyes), not blown-out / washed / high-key, no text/watermark/border artifacts. **If a mirror,
+     window, glass, or any reflective surface is in frame, its reflection must match her ACTUAL pose**
+     — diffusion models generate reflections independently of the subject, so a mirror showing a
+     different pose/angle than her real body is a coherence fail, gate it out (missed 2026-07-02 on a
+     Nadia ballet-studio pick: the mirror behind her showed an unrelated pose). Check every candidate
+     with a reflective surface before scoring it, or avoid mirrors in the scenario entirely if it's not
+     worth the QC overhead.
    - **Safe/usable**: nothing that breaks platform rules or the brand.
 3. **SCORE the survivors** 0–10 on each axis, then combine with the weights:
    | Axis | Weight | What earns a high score |

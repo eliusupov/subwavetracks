@@ -66,10 +66,13 @@ uploading (no upload automation exists yet — this only produces the text).
   **Blurb voice rules (locked 2026-06-22, learned from Mira Vol 1):**
   - **Keep it tight — 2-3 short sentences, lean toward shorter.** The user trimmed the Vol 1 draft
     by hand; don't pad. Each beat is one short clause, no filler.
-  - Opens with a self-intro so the listener knows who's speaking — she's the DJ. **The intro can
-    fold in the release** in the same breath: `"It's Mira — Vol. 1 is finally out."`
-  - Intro must be **understated, not performative**: `"It's Mira"` / `"It's Mira — Vol. 1 is finally
-    out"`. NOT `"Hey, it's Mira!"` — she doesn't announce herself, she just shows up quietly.
+  - **Opening move VARIES per mix, character-specific, never a fixed template (2026-07-02, user
+    correction — "It's Mira"/"It's Nadia" every single time reads cringy and repetitive).** A flat
+    self-naming is ONE option, not the default — just as often she skips her name and launches
+    straight into the thought, or opens with a small in-character aside. Write an opener that sounds
+    like the way *this specific girl* would actually start talking, not a DJ-intro formula.
+  - Whatever the opener, it stays **understated, not performative**. NOT `"Hey, it's Mira!"` — she
+    doesn't announce herself, she just shows up, quietly, in whatever way fits her mood this time.
   - **Why she chose to upload THIS mix (added 2026-06-22, user ask).** In character, her *personal*
     reason for putting this particular mix out / sharing it — tied to her personality, NOT a generic
     "I made this for you". This is distinct from "what it's for": it faces *her* (her motive for

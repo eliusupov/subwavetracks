@@ -47,7 +47,31 @@ above):
    filler that adds nothing on its own ("cinematic", "epic", "beautiful", "stunning").
 5. **Color palette** — 2-3 actual colors/tones, not "vibrant colors".
 6. **Composition** — framing/depth (foreground/midground/background, where the subject
-   sits in frame, wide vs close).
+   sits in frame, wide vs close). **If this hero will be Wan-animated (any cover still or
+   Shorts hero always is), compose it to survive motion, not just to look good frozen.**
+   Wan 2.2 is 720p and subtle-motion-only — a busy, high-frequency backdrop crawls/shimmers
+   the instant the frame moves, and a clenched, off-balance, or self-obscuring pose gives the
+   model nothing clean to animate. Write it into the prompt directly, concretely, not as an
+   afterthought:
+   - **One held focal point, not a cluttered stage.** "a single brass floor lamp glowing
+     warm beside the window" beats "a lamp, bookshelf, plants, and string lights" — every
+     extra prop is another surface that can crawl. Say `depth of field` and `simple
+     background` so the backdrop reads as soft, low-frequency, and holds still.
+   - **An open, stable pose with one clear place to put motion.** Describe her holding
+     something steady and readable — a raised arm resting on a barre, a hand loosely
+     wrapped around a mug, a foot extended and pointed — rather than a tangled/twisted
+     pose where limbs cross and occlude each other; a tangled pose gives an animator no
+     single clean beat (a blink, a foot flex, a page turn) to isolate.
+   - **Face unmistakably forward and unobstructed** — hair, hands, or props must not cross
+     the eyes/mouth, since the blink and expression are almost always the animated beat.
+   - **Name the one thing that should visibly move** while composing the still, even
+     though this is just the image prompt — e.g. "a loose strand of hair drifting past her
+     cheek" tells the still-generator to leave room for it, and tells whoever writes the
+     later motion prompt exactly what's already primed to animate.
+   - Full detail + the "why" → `docs/ENGINE_NOTES.md` → *Compose for animatability*;
+     [[compose-heroes-subtle-animatable]]; the rubric's composition axis in
+     `cover/IMAGE_SELECTION_RUBRIC.md` penalizes exactly the cluttered/tangled failure mode
+     described above.
 7. **Medium/style** — plain `art.py` stills only (see above for why `cover_art.py` is
    excluded). **Always use a drawn/illustrated style** — hand-drawn illustration,
    cel-shaded anime, ink linework, painterly, concept art, etc. Never photorealistic,

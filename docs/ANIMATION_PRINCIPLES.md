@@ -4,7 +4,7 @@ Why this exists: our clips come from an **I2V model (Wan)** that renders *techni
 motionally naive* motion — uniform speed, dead freezes, no weight, no follow-through. The fix is
 almost never a re-render; it's **retiming the clip's own frames** to obey how humans and physical
 objects actually move. This file is the craft reference for that retime (the `compose-video` §A.1
-humanization pass) and for writing better motion prompts (`animate-character`).
+humanization pass) and for writing better motion prompts (`animation-scout`).
 
 **The one-sentence core:** real motion is **never constant speed** — everything **accelerates and
 decelerates**, **arcs**, **lags and follows through**, and **never fully freezes**. Encode that and

@@ -3,7 +3,7 @@
 Deep reference for the music engines, sound profiles, and image generation. CLAUDE.md keeps
 the lean map + hard rules; the parameter rationale lives here. (Mastering → `docs/MASTERING_PLAYBOOK.md`
 + `Mastering/README.md`; Shorts → `docs/SHORTS_ANIMATION_PLAYBOOK.md`; character animation →
-`animate-character` skill + `docs/ANIMATION.md`; new genres → `genre-initiator/NEW_GENRE_PLAYBOOK.md`.)
+`animation-scout` + `animation-validator` agents + `docs/ANIMATION.md`; new genres → `genre-initiator/NEW_GENRE_PLAYBOOK.md`.)
 
 ---
 
@@ -217,7 +217,7 @@ small-bucket + `--out-res` x4 path instead. `--hidiffusion` is wai-only and mutu
 `--render-res` is fixed per run).
 
 **Downscale to 720 before animation.** Wan 2.2 TI2V-5B is **720p-native** (480p goes chaotic — see the
-`animate-character` skill). Before `animate_cover.py`, downscale the chosen still to Wan's 720 bucket:
+`animation-fixer` agent). Before `animate_cover.py`, downscale the chosen still to Wan's 720 bucket:
 Short hero 1080×1920 → **720×1280**; video cover 1920×1080 → **1280×720**. Render/judge/frame at full
 1080p; feed Wan the 720 copy, then upscale the animated clip back to 4K (`shorts/upscale_4k.py`).
 
@@ -225,7 +225,7 @@ Short hero 1080×1920 → **720×1280**; video cover 1920×1080 → **1280×720*
 Any hero that gets **Wan-animated** (the idle cover + Short clips) must be composed **clean and
 subtle — no bombastic, no clutter**:
 - **Busy backgrounds shimmer.** Wan 2.2 is 720p + subtle-motion-only; high-frequency backdrops
-  warp/crawl the moment the frame moves (the anti-shimmer fight — see the `animate-character` skill).
+  warp/crawl the moment the frame moves (the anti-shimmer fight — see the `animation-fixer` agent).
   A wall of scanline CRTs, dense neon signage, cables, stacked props = worst case.
 - **One focal prop, soft background.** Single CRT not a bank; `depth of field` + `simple background`
   keep the backdrop low-frequency so it holds still; tighter crop (`upper body`) so the subject fills

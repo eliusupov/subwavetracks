@@ -167,7 +167,7 @@ High-waisted dark slim jeans — fitted through the hip and thigh — paired wit
 *Prompt tags:* `fitted jeans, ribbed tank top, canvas sneakers, crossbody bag` / `turtleneck, high-waisted jeans, coat`
 
 **Social occasions** (parties, evenings out, anything where people get dressed)
-A fitted ribbed knit mini dress in a muted solid — dusty rose, warm ivory, sage green, or deep midnight blue. Thin straps or short sleeves. Form-hugging. The sexiness is entirely in the silhouette — no cleavage-forward looks, no statement pieces. Strappy low heels or strap sandals. Small gold earrings. Hair down, slightly undone.
+A fitted ribbed knit mini dress in a muted solid — dusty rose, warm ivory, sage green, or deep midnight blue. Thin straps or short sleeves. Form-hugging. The sexiness is in the silhouette — tasteful cleavage is fine (still YouTube-SFW), no statement pieces. Strappy low heels or strap sandals. Small gold earrings. Hair down, slightly undone.
 
 *Elevated variant:* Fitted satin or silk-look slip top (thin straps) + high-waisted wide-leg tailored trousers in a tonal shade. Strap heels. Looks expensive, takes no effort.
 

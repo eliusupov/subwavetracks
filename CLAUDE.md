@@ -19,7 +19,7 @@ Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 - Autonomous end-to-end runbook (genre→girl→gen→fork→master→video→shorts→review), genre-agnostic + per-genre addons → **`docs/FULL_PROCESS.md`**, **`docs/genres/<genre>.md`**
 - Engine params, sound profiles, image-gen → **`docs/ENGINE_NOTES.md`**
 - Pre-video + per-song mastering → **`docs/MASTERING_PLAYBOOK.md`**, **`Mastering/README.md`**
-- Character animation → **`animate-character` skill**, **`docs/ANIMATION.md`**
+- Character animation → **`animation-scout`** (motion plan + prompt) + **`animation-validator`** (QC verdict) + **`animation-fixer`** (salvage/re-roll → keeper) agents, **`docs/ANIMATION.md`**
 - Motion realism / humanizing a clip (the craft: easing, weight, moving holds, gravity) → **`docs/ANIMATION_PRINCIPLES.md`**
 - Dance Shorts → **`docs/SHORTS_ANIMATION_PLAYBOOK.md`**, **`docs/SHORTS_CAMERA_SCENARIOS.md`**
 - New genres → **`genre-initiator/NEW_GENRE_PLAYBOOK.md`**; characters → **`characters/CHARACTER_PLAYBOOK.md`**
@@ -216,14 +216,18 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
 
 ## Character motion (Shorts)
 
-- **Animate a still → clip:** `animate_cover.py` (Wan 2.2 TI2V-5B I2V). Skill **`animate-character`**.
+- **Animate a still → clip:** `animate_cover.py` (Wan 2.2 TI2V-5B I2V). **`animation-scout` agent**
+  reads her sheet + the still and builds the motion brief + binding Wan prompt; the driver renders it;
+  **`animation-validator` agent** QCs the pool → per-take verdict; **`animation-fixer` agent** acts on
+  the verdict — salvages/re-rolls autonomously and interpolates the keeper.
   720p vertical 9:16 (720p-native; 480p chaotic). Movement = **subtle-to-moderate ONLY — aggressive
   is a HARD LIMIT** (distorts at the peak). Read her sheet first (motion fits personality).
 - **Clip → dancing Short:** `clip_to_short.py` (`.venv`, edit not re-render). Skill
   **`animate-dance-short`**. Render Wan at TRUE 9:16; finish 4K via `shorts/upscale_4k.py` (NVENC).
-- **QC + fix a rendered clip:** the **`video-validator-fixer` agent** (skills **`inspect-video`** = QC
-  vs the original ask, region-scored; **`salvage-clip`** = trim/stitch a near-miss, no re-render).
-  Every clip is QC'd before use; near-misses are salvaged before a budget-bounded re-roll.
+- **QC + fix a rendered clip:** **`animation-validator` agent** QCs vs the ask (skill **`inspect-video`**,
+  region-scored) → verdict; **`animation-fixer` agent** salvages a near-miss (skill **`salvage-clip`** =
+  trim/stitch, no re-render) or budget-bounded re-rolls. Every clip is QC'd before use; near-misses are
+  salvaged before a re-roll.
 - **Composite the videos:** skill **`compose-video`** does the actual composition (BOTH the mix video —
   full-frame idle cover from the QC-passed/salvaged keepers, idle schedule, **realism-touched-up motion**,
   **clean by default (layered effects opt-in, applied last)**, **stretch-to-fill / no crop**, **60 fps**

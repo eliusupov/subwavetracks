@@ -32,10 +32,10 @@ flow that wasn't yet codified for the gentle (non-dance) Shorts path.
 
 ### 3. Hand-rolled QC + composition instead of the agents/skills that own them
 - **Symptom:** I built boomerang previews with ad-hoc ffmpeg and wrote a `finish_shorts.sh`.
-- **Root cause:** bypassed the `video-validator-fixer` agent (QC/salvage) and the `video-compositor`
-  agent / `compose-video` skill (the actual finishing path).
-- **Fix:** clip QC/salvage → **`video-validator-fixer`**; finishing → **`video-compositor`** /
-  `compose-video`. Don't reimplement what an agent/skill already does.
+- **Root cause:** bypassed the `animation-validator` agent (QC) + `animation-fixer` agent (salvage/
+  re-roll) and the `video-compositor` agent / `compose-video` skill (the actual finishing path).
+- **Fix:** clip QC → **`animation-validator`**; salvage/re-roll → **`animation-fixer`**; finishing →
+  **`video-compositor`** / `compose-video`. Don't reimplement what an agent/skill already does.
 - **Codified:** behavior; the agents already existed.
 
 ### 4. 4K upscale could land on non-final clips

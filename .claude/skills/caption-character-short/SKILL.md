@@ -1,6 +1,6 @@
 ---
 name: caption-character-short
-description: Write + publish a character girl's YouTube Short caption (title + description), voiced AS her and tied to her scene, advertising her mix with a link (voice/length/emoji from her character sheet). Use when captioning/uploading a Short fronted by a recurring girl. NOT building the Short (animate-dance-short / animate-character); NOT full-mix metadata (youtube-metadata).
+description: Write + publish a character girl's YouTube Short caption (title + description), voiced AS her and tied to her scene, advertising her mix with a link (voice/length/emoji from her character sheet). Use when captioning/uploading a Short fronted by a recurring girl. NOT building the Short (animate-dance-short / animation-scout + animation-fixer); NOT full-mix metadata (youtube-metadata).
 ---
 
 # Caption a character Short (in her voice)
@@ -172,7 +172,7 @@ Tell the user to do this after every character-Short upload.
 
 ## Related
 
-- `animate-dance-short` / `animate-character` (build the Short video itself)
+- `animate-dance-short` / `animation-scout` + `animation-fixer` (build the Short video itself)
 - `youtube-metadata` (full-mix title/description/tracklist) · `youtube-upload` (the upload script)
 - `characters/<name>.md` + `character-lora-pipeline` memory (the girl is the brand; per-girl hashtags)
 - `shorts-related-video-link` memory (the tappable on-player Short→mix link; Studio-only)

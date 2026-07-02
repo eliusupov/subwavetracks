@@ -103,7 +103,23 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
               "lora_scale": lora_scale}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
-    tr = f'"{PYTHON}" "{SELF}" --params-file "{params_path}"'
+    # Task Scheduler does NOT capture the /tr process's own stdout/stderr -- if the process
+    # crashes before work() opens its log (argparse error, module-level import failure, an
+    # encoding crash under the task's console codepage, etc.), the failure is invisible:
+    # `schtasks /query /v` shows `Last Result: 1` with no log file at all. Fix: write a tiny
+    # .cmd wrapper with the redirect baked in, and point /tr at that ONE file. Do NOT inline
+    # a `cmd /c "..."` command with embedded quotes into /tr directly -- Python's
+    # subprocess.run(list) re-escapes embedded quotes (list2cmdline) differently than a raw
+    # shell invocation does, corrupting cmd.exe's doubled-outer-quote parsing and making
+    # `schtasks /create` itself fail (confirmed 2026-07-02, full writeup in
+    # animate_cover.py's dispatch()). A single quoted path to a wrapper file needs no
+    # nested-quote gymnastics and matches the plain-path pattern that has always worked.
+    raw_log_path = LOG_DIR / f"{task_name}.raw.log"
+    wrapper_path = LOG_DIR / f"{task_name}.cmd"
+    wrapper_path.write_text(
+        f'@echo off\r\n"{PYTHON}" "{SELF}" --params-file "{params_path}" > "{raw_log_path}" 2>&1\r\n',
+        encoding="utf-8")
+    tr = f'"{wrapper_path}"'
     subprocess.run(["schtasks", "/create", "/tn", task_name, "/tr", tr,
                      "/sc", "once", "/st", "23:59", "/f"],
                     check=True, capture_output=True, text=True)
@@ -118,6 +134,7 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
     else:
         print(f"[gen_image] no LLM currently loaded -- nothing to unload")
     print(f"[gen_image] log: {log_path}")
+    print(f"[gen_image] raw crash log (if the task fails to launch): {raw_log_path}")
     for job in jobs:
         print(f"[gen_image] output: {job['out']}")
 
@@ -242,6 +259,7 @@ def work(params_file: str) -> None:
         if task_name:
             subprocess.run(["schtasks", "/delete", "/tn", task_name, "/f"],
                             capture_output=True, text=True)
+            Path(LOG_DIR / f"{task_name}.cmd").unlink(missing_ok=True)
 
 
 def main() -> None:

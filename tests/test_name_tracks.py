@@ -73,13 +73,12 @@ class TestFindTracks:
         assert profile == "liquid_dnb"
         assert seed == "12345"
 
-    def test_finds_already_named_files(self, tmp_path):
-        self._make_wav(tmp_path, "nocturne [liquid_dnb_99999].wav")
+    def test_skips_already_named_files(self, tmp_path):
+        # renamed files drop the _master suffix entirely (bare "<Name>.wav") -- a re-run
+        # naturally can't re-match them, so naming never double-runs on the same file.
+        self._make_wav(tmp_path, "nocturne.wav")
         tracks = name_tracks.find_tracks(tmp_path, baked_only=False)
-        assert len(tracks) == 1
-        profile, seed, _ = tracks[0]
-        assert profile == "liquid_dnb"
-        assert seed == "99999"
+        assert tracks == []
 
     def test_skips_baked_profiles_in_normal_mode(self, tmp_path):
         self._make_wav(tmp_path, "baked_test_111_master.wav")
@@ -98,7 +97,7 @@ class TestFindTracks:
         assert "liquid_dnb" not in profiles
 
     def test_strips_baker_prefix_from_baked_tracks(self, tmp_path):
-        self._make_wav(tmp_path, "baker_baked_test [baked_test_555].wav")
+        self._make_wav(tmp_path, "baker_baked_test_555_master.wav")
         tracks = name_tracks.find_tracks(tmp_path, baked_only=True)
         assert len(tracks) == 1
         profile, _, _ = tracks[0]

@@ -20,7 +20,7 @@ designed to run overnight unattended. Improve the prompt when the failure mode i
 failure is a framing limit (e.g. toes too small to articulate at that shot scale), change the motion
 to one that reads at that scale instead of re-rolling a doomed beat. For a multi-beat motion Wan
 averages into mush, CHAIN it in stages (each clip starts from the previous clip's last frame, then
-concat — method in the `animate-character` skill). Only pause for human review when the user is
+concat — method in the `animation-fixer` agent). Only pause for human review when the user is
 actively present or the budget is spent. Never upload regardless ([[no-upload-until-user-reviews]]).
 
 **REPURPOSE before anything — a clip that misses ITS ask may be a keeper for ANOTHER role**
@@ -37,7 +37,8 @@ strip of the suspect span, not a single glance). A localized defect can be SAVED
 - **Stitch + recut across takes** — combine the clean spans of multiple takes (settle from A + blink
   from B + tail from C), concatenated/crossfaded and recut.
 Always frame-analyze first so the cut removes the defect and keeps the beat. Tooling: the
-**`video-validator-fixer` agent** (skills `inspect-video` + `salvage-clip`) runs this end-to-end.
+**`animation-validator` agent** (QC, skill `inspect-video`) verdicts it; the **`animation-fixer` agent**
+(salvage skill `salvage-clip` + autonomous re-roll) runs the fix end-to-end.
 
 **Wall-clock budgets (cap by TIME, not take count):**
 - **Idle/cover video animation = 1 hour TOTAL** of Wan render incl. QC fails/re-rolls.

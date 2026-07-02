@@ -1,6 +1,6 @@
 ---
 name: video-compositor
-description: Compose the final video deliverables from QC-passed clips, hands-off. Given the video ask plus the locations of clips that passed quality control, it runs the compose-video skill to assemble the mix video or a Short, then QC-inspects the OUTPUT against the ask and re-composes if it fails. Use to build and validate a finished mix video or Short. NOT clip-level QC and salvage (video-validator-fixer), NOT rendering clips (animate-character).
+description: Compose the final video deliverables from QC-passed clips, hands-off. Given the video ask plus the locations of clips that passed quality control, it runs the compose-video skill to assemble the mix video or a Short, then QC-inspects the OUTPUT against the ask and re-composes if it fails. Use to build and validate a finished mix video or Short. NOT clip-level QC and salvage (animation-validator / animation-fixer), NOT rendering clips (animation-scout / animation-fixer).
 tools: Bash, Read, Glob, Grep, Skill, Write
 model: inherit
 ---

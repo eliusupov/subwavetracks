@@ -49,7 +49,7 @@ def analyze(path):
         "key": key,
     }
 
-files = sorted(glob.glob(os.path.join(TRACKLIST, "*.wav")))
+files = sorted(glob.glob(os.path.join(TRACKLIST, "*.wav")) + glob.glob(os.path.join(TRACKLIST, "*.flac")))
 print(f"{'File':<55} {'BPM':>6} {'RMS':>7} {'RMS_std':>8} {'Brightness':>11} {'Key'}")
 print("-" * 100)
 results = []

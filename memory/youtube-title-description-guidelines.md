@@ -7,6 +7,23 @@ metadata:
   originSessionId: b0d3b848-297a-4815-b5e8-fc427716fce7
 ---
 
+**Recurring mistake to actively guard against:** the mix DESCRIPTION has been written in third-person
+branding copy (about her) more than once despite this rule being documented since 2026-06-22 — most
+recently on Nadia Vol 1 (2026-07-02), caught only because the user flagged it before upload. **Before
+finalizing ANY new volume's description, explicitly re-check this file (or the `youtube-metadata`
+skill) and confirm the opening line is first-person, in HER voice** — don't default to describing
+her/the mix from outside. The TITLE stays third-person branding (that part is correct and
+unrelated) — it's specifically the description body that must switch to her voice.
+
+**Second correction, same day (2026-07-02): the opener must NOT be a fixed "It's <Girl>." template
+every time** — the user called this cringy once it's the same line on every volume. The self-intro
+is now just ONE option among several, character-specific and varied per mix: a flat self-naming
+sometimes, other times she skips her name and launches straight into the thought or the reason
+she's sharing this mix, or opens with a small in-character aside. Judge it fresh each volume against
+*this girl's* actual voice — don't reach for the "It's <Name>" crutch by default. Both
+`lyrics_llm._blurb_system` (the LLM path) and this memory/the `youtube-metadata` skill were updated
+2026-07-02 to say this explicitly.
+
 **Title format = girl-fronted branding: `<Girl>'s Mix | <Genre(s)> | Vol <N>`** (user, 2026-06-29).
 The girl's name leads (she is the brand), then the genre(s), then the volume. Example for Mira's City
 Pop + Mallsoft Vol 1: **`Mira's Mix | City Pop/Mall Soft | Vol 1`** (genres joined with `/`). NOT the

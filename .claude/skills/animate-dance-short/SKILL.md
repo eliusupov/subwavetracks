@@ -1,6 +1,6 @@
 ---
 name: animate-dance-short
-description: Turn ONE short Wan clip of a character into a full-length, alive dancing YouTube Short by editing, not re-rendering (clip_to_short.py). Use to make a dance/idle/motion Short from an existing clip, make a still-ish character "come alive", or stretch a tiny clip to 15–60s. NOT generating the clip (animate-character); NOT the cover frame (create-cover-animation).
+description: Turn ONE short Wan clip of a character into a full-length, alive dancing YouTube Short by editing, not re-rendering (clip_to_short.py). Use to make a dance/idle/motion Short from an existing clip, make a still-ish character "come alive", or stretch a tiny clip to 15–60s. NOT generating the clip (animation-scout + animation-fixer); NOT the cover frame (create-cover-animation).
 ---
 
 # Clip → alive dancing Short
@@ -149,5 +149,5 @@ oversampled frame → crop 9:16). It's **content-aware**, driven by the dance, n
 
 ## Related
 
-- `animate-character` (generate the clip itself, Wan), `craft-motion-prompt` (the Wan motion prompt),
+- `animation-scout` + `animation-fixer` (generate the clip itself, Wan), `craft-motion-prompt` (the Wan motion prompt),
   `upscale-frames` (the 1080p/4K pass), `youtube-metadata` / `youtube-upload` (publish).

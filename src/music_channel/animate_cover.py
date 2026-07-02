@@ -581,9 +581,17 @@ def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
              steps: int = STEPS, frames: int = NUM_FRAMES, max_side: int = MAX_SIDE,
              pingpong: bool = False, cadence: int = 1, interpolate: int = 1,
              gguf: str | None = None, negative: str | None = None,
-             cfg: float | None = None) -> None:
+             cfg: float | None = None, count: int = 1) -> None:
     """Fire a detached one-shot Task Scheduler job (evict LLM -> animate -> reload), like
-    gen_image.py. Survives this session dying when its LLM unloads ~1s after dispatch."""
+    gen_image.py. Survives this session dying when its LLM unloads ~1s after dispatch.
+
+    CALLER MUST SERIALIZE: wait for one dispatch's output file to exist before firing the
+    next --dispatch. Firing two within seconds of each other crashes both -- Windows Task
+    Scheduler shares a console across one-shot tasks launched in quick succession, and the
+    first task's process exit sends a close signal that kills its still-running sibling
+    (`forrtl: error (200): program aborting due to window-CLOSE event`, confirmed 2026-07-02).
+    This is independent of the GPU-wait loop in work()/ensure_gpu_free() -- that only guards
+    the render itself, not Task Scheduler's console handling."""
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     task_name = f"AnimateCover_{ts}"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -593,11 +601,29 @@ def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
               "prompt": prompt, "seed": seed, "loop": loop,
               "steps": steps, "frames": frames, "max_side": max_side, "pingpong": pingpong,
               "cadence": cadence, "interpolate": interpolate, "gguf": gguf,
-              "negative": negative, "cfg": cfg,
+              "negative": negative, "cfg": cfg, "count": count,
               "task_name": task_name, "log": str(log_path)}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
-    tr = f'"{PYTHON}" "{SELF}" --params-file "{params_path}"'
+    # Task Scheduler does NOT capture the /tr process's own stdout/stderr anywhere -- if the
+    # process crashes before work() opens its log (argparse error, a module-level import
+    # failure, an encoding crash under the task's console codepage, etc.), that failure is
+    # totally invisible: `schtasks /query /v` shows `Last Result: 1` with NO log file at all
+    # (seen 2026-07-02 -- two dispatches in a row failed to launch, root cause never
+    # surfaced because there was nowhere for the crash to land). Fix: write a tiny .cmd
+    # wrapper with the redirect baked in, and point /tr at that ONE file. Do NOT try to
+    # inline a `cmd /c "..."` command with embedded quotes into /tr directly -- Python's
+    # subprocess.run(list) re-escapes embedded quotes (list2cmdline) differently than a raw
+    # shell invocation does, corrupting cmd.exe's doubled-outer-quote parsing and making
+    # `schtasks /create` itself fail (confirmed 2026-07-02). A single quoted path to a
+    # wrapper file needs no nested-quote gymnastics and matches the plain-path pattern that
+    # has always worked for /tr.
+    raw_log_path = LOG_DIR / f"{task_name}.raw.log"
+    wrapper_path = LOG_DIR / f"{task_name}.cmd"
+    wrapper_path.write_text(
+        f'@echo off\r\n"{PYTHON}" "{SELF}" --params-file "{params_path}" > "{raw_log_path}" 2>&1\r\n',
+        encoding="utf-8")
+    tr = f'"{wrapper_path}"'
     subprocess.run(["schtasks", "/create", "/tn", task_name, "/tr", tr,
                     "/sc", "once", "/st", "23:59", "/f"],
                    check=True, capture_output=True, text=True)
@@ -611,6 +637,7 @@ def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
     else:
         print("[animate_cover] no LLM currently loaded -- nothing to unload")
     print(f"[animate_cover] log: {log_path}")
+    print(f"[animate_cover] raw crash log (if the task fails to launch): {raw_log_path}")
     print(f"[animate_cover] output: {params['out']}")
 
 
@@ -643,15 +670,19 @@ def work(params_file: str) -> None:
             emit("=== waiting for GPU to be free ===")
             cache_env.ensure_gpu_free()
 
-            emit(f"=== animating {params['image']} -> {params['out']} ===")
+            count = params.get("count", 1)
+            emit(f"=== animating {params['image']} -> {params['out']} (count={count}) ===")
             animate(params["image"], params["out"], params["prompt"],
                     params["seed"], loop=params["loop"],
                     steps=params.get("steps", STEPS), frames=params.get("frames", NUM_FRAMES),
                     max_side=params.get("max_side", MAX_SIDE), pingpong=params.get("pingpong", False),
                     cadence=params.get("cadence", 1), interpolate=params.get("interpolate", 1),
                     gguf=params.get("gguf"), negative=params.get("negative"),
-                    cfg=params.get("cfg"))
-            ok = Path(params["out"]).exists()
+                    cfg=params.get("cfg"), count=count)
+            # count==1 writes the bare out path; count>1 writes out_0.mp4 .. out_(N-1).mp4
+            # (see _numbered()) -- check whichever this run actually produced.
+            expected = [params["out"]] if count == 1 else [_numbered(params["out"], c) for c in range(count)]
+            ok = all(Path(p).exists() for p in expected)
         except Exception:
             import traceback
             emit("=== EXCEPTION during animation ===")
@@ -673,6 +704,7 @@ def work(params_file: str) -> None:
         if task_name:
             subprocess.run(["schtasks", "/delete", "/tn", task_name, "/f"],
                            capture_output=True, text=True)
+            Path(LOG_DIR / f"{task_name}.cmd").unlink(missing_ok=True)
 
 
 def main() -> None:
@@ -756,7 +788,7 @@ def main() -> None:
         dispatch(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                  steps=args.steps, frames=args.frames, max_side=args.max_side,
                  pingpong=args.pingpong, cadence=args.cadence, interpolate=args.interpolate,
-                 gguf=gguf, negative=args.negative, cfg=args.cfg)
+                 gguf=gguf, negative=args.negative, cfg=args.cfg, count=args.count)
     elif args.arch == "wan21":
         animate_21(args.image, args.out, args.prompt, args.seed, loop=not args.no_loop,
                    steps=(args.steps if args.steps != STEPS else STEPS_21), frames=args.frames,

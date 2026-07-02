@@ -1,9 +1,9 @@
 """Name mastered tracks (agent-written titles + a deterministic fallback), then rename + log.
 
-Renames output/<profile>_<seed>_master.wav to "<Name> [<profile>_<seed>].wav"
-(keeping profile+seed so a track stays reproducible) and writes a mapping to
-output/track_names.md. Vocal tracks take their agent-written lyric title; instrumentals
-(and any collided slot) get a deterministic vibe+seed name. No local LLM.
+Renames output/<profile>_<seed>_master.wav to "<Name>.wav" and writes a mapping (name,
+profile, seed) to output/track_names.md — that log is the reproducibility record now, not
+the filename. Vocal tracks take their agent-written lyric title; instrumentals (and any
+collided slot) get a deterministic vibe+seed name. No local LLM.
 
 `baked_*` profiles are SKIPPED by default: those are the profile baker's domain and
 the baker names its own takes (pass --baked to include them, as the baker does). This
@@ -98,16 +98,14 @@ def _resolve_names(
 
 
 def find_tracks(out_dir: Path, baked_only: bool) -> list[tuple[str, str, Path]]:
-    """Mastered tracks to name, as (profile, seed, path). Handles both freshly
-    mastered files and ones already named (so this script is re-runnable).
+    """Freshly mastered tracks to name, as (profile, seed, path). Once renamed to "<Name>.ext"
+    a file no longer matches (no `_master` suffix) so a re-run naturally skips it.
 
     `baked_only` partitions the folder: in baker mode we name ONLY `baked_*`
     profiles; in the normal (orchestrator) mode we name everything EXCEPT them."""
     tracks = []
     for f in sorted([*out_dir.glob("*.flac"), *out_dir.glob("*.wav")]):   # flac (new) + wav (legacy)
-        m = re.search(r"\[(.+)_(\d+)\]\.(?:wav|flac)$", f.name)  # already named
-        if not m:
-            m = re.match(r"(.+)_(\d+)_master\.(?:wav|flac)$", f.name)  # fresh master
+        m = re.match(r"(.+)_(\d+)_master\.(?:wav|flac)$", f.name)  # fresh master
         if not m:
             continue
         profile = m.group(1)
@@ -148,7 +146,7 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
 
     rows = []
     for (profile, seed, path), name in zip(tracks, resolved):
-        new = path.with_name(f"{prefix}{name} [{profile}_{seed}]{path.suffix}")  # keep src fmt (flac new / wav legacy)
+        new = path.with_name(f"{prefix}{name}{path.suffix}")  # keep src fmt (flac new / wav legacy)
         if new != path:
             path.rename(new)
         rows.append((name, profile, seed, new.name))

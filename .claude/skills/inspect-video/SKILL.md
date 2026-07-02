@@ -45,26 +45,41 @@ for i in range(1,len(arr)):
     sta =np.abs(arr[i][sy0:sy1,sx0:sx1]-arr[i-1][sy0:sy1,sx0:sx1]).mean()
     diffs.append((full,mov,sta)); print(f"{i:>3} full={full:5.2f} move={mov:5.2f} static={sta:5.2f}")
 import statistics as st
-body=diffs[2:]                                   # DROP frames 0→2: the settle transient, NOT motion
-print("BODY means  full=%.2f move=%.2f static=%.2f"%tuple(st.mean(x) for x in zip(*body)))
 print("loop_seam(last-first):", float(np.abs(arr[-1]-arr[0]).mean()))
 ```
-> **Frame-0→1 ALWAYS spikes** — every I2V clip lurches once as it leaves the still. That is NOT motion.
-> Judge the **BODY** (frames ~3→end), never frame 1. A clip that spikes on frame 1 then goes flat is
-> **FROZEN**, not "subtle." This is the exact miss that shipped a dead keeper — guard against it.
+> **NEVER blanket-discard the first frames as "settle."** A generic I2V lurch shows up in **every**
+> region at once (move AND static both spike together) — that's settle. A **real requested action
+> timed to happen immediately** (we're told to front-load the motion in the prompt — see
+> `animation-scout`) shows up as a spike **confined to the named region while `static` stays flat**
+> — that's the beat itself, not settle, even at frame 1–3. **Score and eyeball ALL frames, start to
+> finish, every time** — don't pre-drop any window before looking. (2026-07-02 miss: an early-frame
+> spike was auto-discarded as "settle," so a genuine blink at frames 2–4 was scored as if it never
+> happened, while two other takes with no visible blink anywhere in the clip were misread as passes
+> from noise in the discarded window. Judge each frame on the move-vs-static split, never on its
+> position in the clip.)
+> A clip whose spikes appear in BOTH move and static, then goes flat everywhere = **FROZEN after the
+> settle**, not "subtle" — that pattern (not "any early frame") is what disqualifies a take.
 
-**TWO-SIDED MOTION GATE — measure the BODY's `move`/`full` against the ask. Frozen FAILS as hard as
-distorted.** The ask says what should move and roughly how much; score the region that's *supposed* to move:
-- **Frozen / under the ask → FAIL.** Body `full` at baseline (≈0.2–0.6) and `move` barely above its own
-  floor = the requested motion didn't happen. A "calm/subtle" ask still has to *visibly move* — clearly
-  alive needs body `full` **> ~1.0** with a sustained `move` ramp **shaped like the ask** (a gaze-down-up
-  = a smooth down-then-up in `move`, not one spike). Don't rank near-static takes as the keeper. (If the
-  region genuinely can't read at this shot scale, that's a framing limit → change the motion, see
-  [[autonomous-rerender-on-qc-fail]].)
-- **On the ask → PASS-range.** Sustained body motion above baseline, shaped like the requested beat,
-  staying subtle (no peak blow-up).
-- **Over the ask / distortion → FAIL.** Abnormal **global** (`full`) spikes or a `move` ramp far past the
-  ask (esp. in the lead-in) = warp/wiggle/over-motion. Note the FRAME WINDOW (for salvage).
+**TWO-SIDED MOTION GATE — measure `move` vs `static` across the WHOLE clip, frame by frame. Frozen
+FAILS as hard as distorted.** The ask says what should move and roughly how much; score the region
+that's *supposed* to move, over every frame (no window pre-excluded):
+- **Frozen / under the ask → FAIL.** `move` never rises meaningfully above `static`'s floor anywhere
+  in the clip = the requested motion didn't happen (regardless of whether the raw numbers look
+  "busy" — that busyness might just be settle noise shared by both regions). A "calm/subtle" ask still
+  has to *visibly move* at some point. Don't rank a take with no isolated move-only spike as the
+  keeper, even if its overall `full` number looks higher than a real keeper's — check the strip, the
+  number alone lies here. (If the region genuinely can't read at this shot scale, that's a framing
+  limit → change the motion, see [[autonomous-rerender-on-qc-fail]].)
+- **On the ask → PASS-range.** An isolated `move` spike (static stays low at the same frames), shaped
+  like the requested beat, staying subtle (no peak blow-up) — **wherever in the clip it lands**,
+  including frame 1–3 if the prompt front-loaded the action.
+- **Over the ask / distortion → FAIL.** Abnormal **global** (`full`) spikes or a `move` ramp far past
+  the ask = warp/wiggle/over-motion. Note the FRAME WINDOW (for salvage).
+- **Loop-breaking timing → FAIL or SALVAGEABLE.** A real, clean beat that lands **on the last frame(s)**
+  (e.g. a blink caught mid-close at frame 64/65) breaks the loop seam — the clip cuts back to an
+  open-eyed frame 0 mid-blink. Check where the spike falls relative to the seam, not just whether it
+  exists; a late-landing beat may be salvageable by trimming the tail back before the seam
+  ([[salvage-clip]]), otherwise it's a FAIL for loop use even though the beat itself was genuine.
 
 **SHIMMER / CRAWL — the `static` probe → FAIL.** Wan often leaves backgrounds/static areas *boiling*
 (high-frequency texture crawl) even when the subject is fine. The ask says the background holds still, so
@@ -98,14 +113,15 @@ hair, wardrobe, props intact, no morph), **distortion** (no melting/warping/extr
   bar for THAT role (identity, no distortion/shimmer, subtle, loopable). Return
   `REPURPOSE as <role>` with the honest note that the asked beat is still missing (the re-render
   recommendation for the original ask stands unless the role it fills was also needed).
-- **FAIL** — **frozen / under the ask** (only the frame-1 settle then flat — fails as hard as too-much)
-  AND nothing repurposable, wrong beat, distortion through the body, OR **shimmer/crawl** in the static regions. Say WHY (framing
-  limit → change the motion; frozen or shimmer → re-roll with more definite motion / stronger anti-shimmer
-  negative; bad seed → re-roll). Re-render decisions follow [[render-time-budget]] +
-  [[autonomous-rerender-on-qc-fail]].
+- **FAIL** — **frozen / under the ask** (no isolated move-only spike anywhere in the clip — fails as
+  hard as too-much) AND nothing repurposable, wrong beat, distortion through the body, a genuine beat
+  that lands on the loop seam with no salvageable trim, OR **shimmer/crawl** in the static regions. Say
+  WHY (framing limit → change the motion; frozen or shimmer → re-roll with more definite motion /
+  stronger anti-shimmer negative; bad seed → re-roll). Re-render decisions follow
+  [[render-time-budget]] + [[autonomous-rerender-on-qc-fail]].
 
 When `--count` takes are given, score them all and rank; the best may still be only SALVAGEABLE.
-Detail on motion limits + region behavior → `animate-character` skill / [[i2v-animation-prompting]].
+Detail on motion limits + region behavior → `animation-scout` / `animation-validator` agents / [[i2v-animation-prompting]].
 
 ## Realism pass (standing rule, user 2026-06-29)
 **Every time you look at / analyze an animation, also judge it against the motion principles**

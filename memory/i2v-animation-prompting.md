@@ -1,6 +1,6 @@
 ---
 name: i2v-animation-prompting
-description: "How to prompt Wan 2.2 TI2V-5B to animate a character STILL into a clean in-character anime clip — inputs, prompt construction, settings, movement amount, gotchas. Invaluable; full doc in the animate-character skill."
+description: "How to prompt Wan 2.2 TI2V-5B to animate a character STILL into a clean in-character anime clip — inputs, prompt construction, settings, movement amount, gotchas. Invaluable; full doc split across the animation-scout (prompt), animation-validator (QC), and animation-fixer (render/fix) agents."
 metadata: 
   node_type: memory
   type: reference
@@ -8,7 +8,9 @@ metadata:
 ---
 
 Animating a character still → short anime clip via `animate_cover.py` (Wan 2.2 **TI2V-5B**, I2V).
-**Full knowledge lives in the `animate-character` skill** (`.claude/skills/animate-character/SKILL.md`)
+**Full knowledge lives in the `animation-scout` (prompt) + `animation-validator` (QC) + `animation-fixer`
+(render/fix) agents** (`.claude/agents/animation-scout.md`, `.claude/agents/animation-validator.md`,
+`.claude/agents/animation-fixer.md`)
 + CLAUDE.md "Character animation" section. Prompt-text-only helper: `craft-motion-prompt`. The
 must-not-forget points:
 
