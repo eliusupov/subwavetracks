@@ -27,8 +27,8 @@ mood only) so she can front more than one genre without a wrong-genre tag leakin
 
 ```yaml
 name: Nadia
-image_tags: nvgirl, 1girl, solo, auburn hair, single braid, teal eyes, medium breasts
-image_negatives: overexposed, washed out, six pack, defined muscles, defined abs, bubbles, green clothes
+image_tags: nvgirl, solo, auburn hair, medium breasts, 173cm, very fit toned body, toned belly
+image_negatives: overexposed, washed out, six pack, defined muscles, defined abs, abs, bubbles, green clothes
 dj_voice: confident, cool and a little dry — direct and unhurried, clipped where Mira is gushing; guarded and Russian-cool, reserved at first and slow to let you in, but she runs warmer than she seems once she's decided you're worth it; on the decks the wall drops and the warmth comes out
 hashtags: nadia, nadiasmix, afterdark, nocturnal, sleek
 lora_path: D:\ai-music\lora\nadia\nadia-000006.safetensors
@@ -52,9 +52,14 @@ steps: 50
 - **Eyes:** **teal green**
 - **Skin:** **fair**
 - **Build:** **hourglass figure, very fit, toned** — a strong, lean **dancer's build** from pole: real
-  fitness with **soft definition** — `flat stomach, soft abs` (NOT a hard six-pack), `bubble butt`,
-  long legs, medium thighs. Feminine, **not** bulky/muscular. *Negative:* `six pack, defined muscles,
-  defined abs`.
+  fitness with **soft definition** — `flat stomach` (NOT a hard six-pack), `bubble butt`,
+  long legs, medium thighs. Feminine, **not** bulky/muscular. **`very fit toned body` + `toned belly` +
+  `173cm` are baked into her `image_tags` scaffold** (default on every render); `abs` is in
+  `image_negatives` (with `six pack, defined muscles, defined abs`) — suppress ALL visible abs, keep her
+  lean/toned not defined (user 2026-07-02).
+- **`perky ass` / `bubble butt` = BACK-VIEW tag ONLY** — add it to the *per-render* prompt only for
+  a rear/back-facing shot. **Do NOT put it in the default `image_tags` scaffold**: as an always-on tag it
+  forces the butt into every frame, including front-facing shots (contorts the pose). User 2026-07-02.
 - **Bust:** **medium — `medium breasts` only** (NOT Mira's medium-large blend). **`medium breasts` is
   baked into her `image_tags` scaffold** so it's appended on EVERY `--character` render by default (like
   Mira) — the dataset alone drifts busty at scale 1.0, so the positive tag holds it. Do **not** add

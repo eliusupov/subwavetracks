@@ -81,7 +81,8 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
              init_image: str | None = None, strength: float | None = None,
              upscale_inputs: list[str] | None = None, character: str | None = None,
              render_res: str | None = None, hidiffusion: bool = False,
-             negative: str | None = None, persona: str | None = None) -> None:
+             negative: str | None = None, persona: str | None = None,
+             lora_scale: float | None = None) -> None:
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     task_name = f"GenImage_{ts}"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -98,7 +99,8 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
               "allow_text": allow_text, "no_upscale": no_upscale,
               "init_image": str(Path(init_image).resolve()) if init_image else None,
               "strength": strength, "character": character, "render_res": render_res,
-              "hidiffusion": hidiffusion, "negative": negative, "persona": persona}
+              "hidiffusion": hidiffusion, "negative": negative, "persona": persona,
+              "lora_scale": lora_scale}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
     tr = f'"{PYTHON}" "{SELF}" --params-file "{params_path}"'
@@ -187,6 +189,8 @@ def work(params_file: str) -> None:
                 # this loads her LoRA UNet-only at her CFG/steps -- see art.py / characters.py).
                 if params.get("character"):
                     cmd.extend(["--character", params["character"]])
+                    if params.get("lora_scale") is not None:
+                        cmd.extend(["--lora-scale", str(params["lora_scale"])])
                 if params.get("persona"):
                     cmd.extend(["--persona", params["persona"]])
                 if params.get("allow_text"):
@@ -270,6 +274,10 @@ def main() -> None:
     ap.add_argument("--persona",
                      help="a --character's persona preset (passed to art.py --persona), e.g. "
                           "--character kira --persona nadia for her real/at-home self")
+    ap.add_argument("--lora-scale", type=float, default=None,
+                     help="override the --character's sheet LoRA scale for this render (passed to "
+                          "art.py --lora-scale, e.g. 1.5 to strengthen identity in a busy scene); "
+                          "her sheet stays canonical")
     ap.add_argument("--render-res", metavar="WxH",
                      help="render at an explicit WIDTHxHEIGHT instead of square (e.g. 1080x1920 "
                           "for a vertical Shorts hero); passed straight to art.py --render-res")
@@ -322,7 +330,8 @@ def main() -> None:
         dispatch(prompts, outs, seeds, engine=args.engine, allow_text=args.allow_text,
                  no_upscale=args.no_upscale, init_image=args.init_image,
                  strength=args.strength, character=args.character, render_res=args.render_res,
-                 hidiffusion=args.hidiffusion, negative=args.negative, persona=args.persona)
+                 hidiffusion=args.hidiffusion, negative=args.negative, persona=args.persona,
+                 lora_scale=args.lora_scale)
     else:
         ap.error("pass --prompt/--out (normal use, repeatable for a batch) or --params-file (internal, used by the scheduled task)")
 
