@@ -229,7 +229,7 @@ The phrase is repeated/looped to cover the target duration; `-stream_loop` fills
 
 ## Camera — a hand holding a phone, not a tripod
 
-> **The camera grew into a full content-aware engine — see `SHORTS_CAMERA_SCENARIOS.md` for the
+> **The camera grew into a full content-aware engine — see `docs/SHORTS_CAMERA_SCENARIOS.md` for the
 > complete model + per-shot profiles (selfie/model/performance/candid), and
 > `src/music_channel/shorts/camera.py` for the code.** This section keeps the *foundational* technique
 > (sub-pixel drift + push-in) that the engine is built on; the engine adds: content-aware reframing on

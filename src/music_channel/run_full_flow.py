@@ -345,7 +345,7 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
 def master_tracklist_inplace(tracklist: Path, emit) -> None:
     """MANDATORY pre-video master (de-resonance + measured tone + -12 LUFS leveling), replacing
     each tracklist/*.wav in place. Idempotent via a `.mastered` sentinel so re-running assemble
-    can't double-process. See master_tracklist.py + MASTERING_PLAYBOOK.md."""
+    can't double-process. See master_tracklist.py + docs/MASTERING_PLAYBOOK.md."""
     sentinel = tracklist / ".mastered"
     if sentinel.exists():
         emit("=== master: tracklist already mastered (.mastered present) — skipping ===")

@@ -18,10 +18,10 @@ Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 **Detailed references** (CLAUDE.md is the lean map — depth lives in these):
 - Autonomous end-to-end runbook (genre→girl→gen→fork→master→video→shorts→review), genre-agnostic + per-genre addons → **`docs/FULL_PROCESS.md`**, **`docs/genres/<genre>.md`**
 - Engine params, sound profiles, image-gen → **`docs/ENGINE_NOTES.md`**
-- Pre-video + per-song mastering → **`MASTERING_PLAYBOOK.md`**, **`Mastering/README.md`**
-- Character animation → **`animate-character` skill**, **`ANIMATION.md`**
+- Pre-video + per-song mastering → **`docs/MASTERING_PLAYBOOK.md`**, **`Mastering/README.md`**
+- Character animation → **`animate-character` skill**, **`docs/ANIMATION.md`**
 - Motion realism / humanizing a clip (the craft: easing, weight, moving holds, gravity) → **`docs/ANIMATION_PRINCIPLES.md`**
-- Dance Shorts → **`SHORTS_ANIMATION_PLAYBOOK.md`**, **`SHORTS_CAMERA_SCENARIOS.md`**
+- Dance Shorts → **`docs/SHORTS_ANIMATION_PLAYBOOK.md`**, **`docs/SHORTS_CAMERA_SCENARIOS.md`**
 - New genres → **`genre-initiator/NEW_GENRE_PLAYBOOK.md`**; characters → **`characters/CHARACTER_PLAYBOOK.md`**
 - Process gaps we found & fixed (QC motion/shimmer gates, 4K-last, pick-short-music, Shorts metadata voice) → **`docs/PROCESS_GAPS.md`**
 - City Pop volume flow (genre = **city pop + mallsoft**, base vaporwave dropped; LoRA 0.3, temp 0.4; cover = girl image only) → **`docs/genres/citypop.md`** (addon)
@@ -122,13 +122,6 @@ profiles) are excluded until promoted to `config/genres/`. Direct engines: `musi
   (keep every take). ACE-only (needs the LM audio_codes); SA3 has none. **DEAD as a quality gate for
   techno** (caption-PMI ran near-zero, globals clustered ~0.22, and it *inverted* on the user's ear —
   superseded by the PQ gate above); the `--target` loop passes `--score-min 0` to turn it off.
-- **ACE PMI score gate** (`ace15.py --score-min`, `pmi_score.py`): reuses ACE-Step's native "Global
-  Quality Score" (PMI reward: caption 50 / lyrics 30 / metadata 20, renormalized) as a per-slot
-  best-of-N gate — **default 0.4 across all profiles/genres** (user 2026-07-01), `--max-attempts 6`.
-  **Instrument-aware:** instrumentals grade on caption+metadata only (lyrics+language dropped, reward
-  renormalizes → caption 0.71 / metadata 0.29); vocals use the full blend. `--score-min 0` = log-only
-  (keep every take). ACE-only (needs the LM audio_codes); SA3 has none. NOTE: on techno instrumentals
-  caption-PMI runs near-zero so globals cluster ~0.22 — 0.4 rejects most; retune per-genre by ear.
 - **Vocals — mixed volumes:** a prepare run = **12 instrumental + 12 vocal takes** (6 ENABLED
   profiles × 4 takes/profile — pendulum is `disabled: true`, benched; last 2 sing via
   `ALLOW_VOCALS=1`, `VOCAL_TAKES=2`). **LoRA scale = each profile's own `lora.scale`**
@@ -206,7 +199,7 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   place. `src/music_channel/master_tracklist.py` (`.venv`), wired into `--mode assemble`. Fixes the
   ACE/SA3 harsh-highs resonance, applies tone, levels to −12 LUFS. **Mastering is polish, not
   repair** — a take that stays harsh needs regeneration. Skill: **`master-tracklist`**; per-song
-  autonomous path: **`auto-master` agent**. Detail → `MASTERING_PLAYBOOK.md`.
+  autonomous path: **`auto-master` agent**. Detail → `docs/MASTERING_PLAYBOOK.md`.
 - **Video = `build_idle_video.py`** via the **`compile-video`** skill (animated idle cover; 4K H.265
   + AAC 320k). NOT `video.py` (plain still, experiments only). **Every video folder MUST have a
   `BUILD_LOG.md`** (tracks, animation clips, command, output file, YouTube IDs, issues) — it's how
@@ -242,4 +235,4 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   the original** (keeps the more realistic), composes, then **QCs the OUTPUT** (`inspect-video` +
   `motion_qc.py`) vs the ask and re-composes if it fails. The windowed boxart build stays
   **`compile-video`**/`build_idle_video.py`.
-- Detail → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md`.
+- Detail → `docs/ANIMATION.md`, `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md`.

@@ -27,7 +27,7 @@ Two reasons the words fit better when derived from the audio:
 
 ## 2. Signals we measure (and where they come from today)
 
-All of these are already computed by `analyze_tracklist.py` (root) and
+All of these are already computed by `src/music_channel/analyze_tracklist.py` and
 `src/music_channel/features.py` via **librosa** — no new analysis stack needed:
 
 | Signal | What it is | Source today |

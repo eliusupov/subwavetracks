@@ -3,7 +3,7 @@
 Goal: **better drum & bass.** Train a LoRA on real liquid/melodic DnB so ACE-Step 1.5
 generates fully ORIGINAL, full-length tracks in that style — and specifically **fix the
 vocal defect** (out of the box ACE sings too high / in the wrong key; the keyscale-pin +
-warm-voice settings only band-aid it). Design rationale + risks: `../improver/LORA_TRAINING_PLAN.md`.
+warm-voice settings only band-aid it). Design rationale + risks: `../docs/improver/LORA_TRAINING_PLAN.md`.
 
 ## Stack (uses the vendored ACE-Step-1.5 trainer)
 

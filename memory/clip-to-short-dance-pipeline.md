@@ -1,6 +1,6 @@
 ---
 name: clip-to-short-dance-pipeline
-description: Turn ONE tiny Wan clip into a full-length alive dancing YouTube Short by editing (not re-generating); clip_to_short.py + animate-dance-short skill + SHORTS_ANIMATION_PLAYBOOK.md
+description: Turn ONE tiny Wan clip into a full-length alive dancing YouTube Short by editing (not re-generating); clip_to_short.py + animate-dance-short skill + docs/SHORTS_ANIMATION_PLAYBOOK.md
 metadata: 
   node_type: memory
   type: project
@@ -13,7 +13,7 @@ Locked 2026-06-24 on Mira (`selfie8_07_0`), "my-call @30%", 60fps.
 
 - **Tool:** `src/music_channel/clip_to_short.py` (pure ffmpeg/ffprobe + librosa, CPU). Defaults
   reproduce the locked file: 15s, 60fps, density 30, mycall phrasing, 1.0×, pushin camera, 864×1280.
-- **Skill:** `animate-dance-short`. **Full doc (every number + why):** `SHORTS_ANIMATION_PLAYBOOK.md`.
+- **Skill:** `animate-dance-short`. **Full doc (every number + why):** `docs/SHORTS_ANIMATION_PLAYBOOK.md`.
 
 **Why:** the channel will make many Shorts and re-rendering Wan is the expensive path; this squeezes
 length + life out of clips we already have. The techniques are reusable beyond dance (idle, sway,
@@ -85,8 +85,8 @@ turnarounds, push-in→pull-out straddling the turn to mask cloth-flips; island-
 between masked moves). Universal rule: CAMERA MUST FIT COMPOSITION (never hang a still camera over a
 frozen subject = time stops). Same engine + different knobs = different SHOT SCENARIOS (selfie/model/
 performance/candid/beauty). **Code:** `src/music_channel/shorts/` (build_dance.py, camera.py,
-upscale_4k.py, README, SESSION_KNOWLEDGE.md). **Docs:** `SHORTS_CAMERA_SCENARIOS.md` (camera engine +
-scenarios) + `SHORTS_ANIMATION_PLAYBOOK.md` (dance + 4K finish).
+upscale_4k.py, README, SESSION_KNOWLEDGE.md). **Docs:** `docs/SHORTS_CAMERA_SCENARIOS.md` (camera engine +
+scenarios) + `docs/SHORTS_ANIMATION_PLAYBOOK.md` (dance + 4K finish).
 
 Related: [[cover-animation-wan]] (generate the clip — render at 9:16!), [[animated-cover-zoom-eq]]
 (the flat-zoom+EQ look baked into video.py), [[cover-idle-composite]] (alive cover frame),

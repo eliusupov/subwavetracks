@@ -11,7 +11,7 @@ metadata:
 pipeline (below), but before ANY video is compiled, master EVERY track in the tracklist **in place**
 (no `_mastered` suffix). As of **2026-06-23** the tool is **`src/music_channel/master_tracklist.py`**
 (`.venv`), which REPLACED the old `HPF→limiter→loudnorm` one-liner — that was too weak for the harsh
-ACE/SA3 resonance defect. Full reasoning in **`MASTERING_PLAYBOOK.md`** + the **`master-tracklist`**
+ACE/SA3 resonance defect. Full reasoning in **`docs/MASTERING_PLAYBOOK.md`** + the **`master-tracklist`**
 skill; do NOT relearn the iteration.
 ```bash
 D:/ai-music/.venv/Scripts/python.exe src/music_channel/master_tracklist.py \

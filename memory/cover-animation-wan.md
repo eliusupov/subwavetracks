@@ -10,7 +10,7 @@ metadata:
 `src/music_channel/animate_cover.py` animates the **cover girl** (not the retro frame) into a
 **seamless looping clip** for the video background, via **Wan 2.2 TI2V-5B** (diffusers
 `WanImageToVideoPipeline`, Apache-2.0, in `.venv`). **Full details + resume-here in
-[ANIMATION.md](ANIMATION.md) at repo root** — read it before touching this feature.
+`docs/ANIMATION.md`** — read it before touching this feature.
 
 Key non-obvious facts:
 - **PC-freeze fix (do not regress):** the model is ~33 GB fp32 on disk; loading it all into RAM

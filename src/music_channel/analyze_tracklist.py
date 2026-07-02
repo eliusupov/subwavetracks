@@ -8,7 +8,9 @@ import glob
 import numpy as np
 import librosa
 
-TRACKLIST = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "output", "mira_vol1", "tracklist")
+# src/music_channel/ -> repo root (script moved into the package 2026-07-02)
+_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TRACKLIST = sys.argv[1] if len(sys.argv) > 1 else os.path.join(_REPO, "output", "mira_vol1", "tracklist")
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 

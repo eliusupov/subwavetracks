@@ -20,7 +20,7 @@ Reuse the two tools that already exist — **don't reinvent**:
 - (optional) which clip each Short uses — only matters for the vibe match (calm pose ↔ calm segment).
 
 ## Method
-1. **Which track (the AD).** Run `analyze_tracklist.py <tracklist>`. Rank for *teaser-worthiness*, not
+1. **Which track (the AD).** Run `src/music_channel/analyze_tracklist.py <tracklist>`. Rank for *teaser-worthiness*, not
    mix-order: a Short hook wants **catchy + representative + energetic**, so prefer —
    - the **lead/up-front genre** of the mix (e.g. citypop hooks a scroller; ambient mallsoft drones don't),
    - **high RMS** (energy) and **high brightness** (airy/forward), with **healthy RMS_std** (it has a

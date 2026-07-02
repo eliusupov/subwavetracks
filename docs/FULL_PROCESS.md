@@ -143,11 +143,11 @@ On generation done the flow splits:
 - **Idle-loop animation** — `create-cover-animation` / `animate_cover.py` (Wan is 720p-native:
   downscale the still to the 720 bucket → animate → upscale the clip back to 4K); QC (`inspect-video`)
   → salvage → re-render autonomously until a keeper ([[autonomous-rerender-on-qc-fail]]).
-  *Guides:* `animate-character` skill · `ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md`.
+  *Guides:* `animate-character` skill · `docs/ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md`.
 - **Shorts heroes** — fresh vertical 1080×1920 gens + `animate-character`; scenario = *her hobbies/life*,
   NOT the genre ([[shorts-images-separate-from-cover]]) — same scene↔outfit coherence rule as the cover
   (her `### Wardrobe` occasion tags). *Guides:* `craft-image-prompt` + `character-scenarios` skills ·
-  `SHORTS_CAMERA_SCENARIOS.md`.
+  `docs/SHORTS_CAMERA_SCENARIOS.md`.
 
 **Lane B — tracklist (gated on your pick):** waits for `tracklist/`, then runs Stages 3–6.
 
@@ -159,7 +159,7 @@ reference envelope (dnb / techno / citypop), so none are graded against a foreig
 - **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, for a genre
   that has no grader envelope yet).
 
-**Guides:** `auto-master` agent + `master-tracklist` skill · `MASTERING_PLAYBOOK.md` · `Mastering/README.md`
+**Guides:** `auto-master` agent + `master-tracklist` skill · `docs/MASTERING_PLAYBOOK.md` · `Mastering/README.md`
 · genre-aware grading → [[mastering-genre-aware]].
 
 ## Stage 4 — Compile the mix video
@@ -173,8 +173,8 @@ reference envelope (dnb / techno / citypop), so none are graded against a foreig
 `compose-video` builds the Short to that music (true 9:16, 60 fps) → **4K is the last step**. Caption
 in her voice (`caption-character-short`).
 
-**Guides:** `pick-short-music` + `animate-dance-short` + `compose-video` skills · `SHORTS_ANIMATION_PLAYBOOK.md`
-· `SHORTS_CAMERA_SCENARIOS.md` · [[shorts-related-video-link]].
+**Guides:** `pick-short-music` + `animate-dance-short` + `compose-video` skills · `docs/SHORTS_ANIMATION_PLAYBOOK.md`
+· `docs/SHORTS_CAMERA_SCENARIOS.md` · [[shorts-related-video-link]].
 
 ## Stage 6 — Metadata, then gated upload
 `youtube-metadata` / `metadata.py --character <name>` *(+ addon's `--genre` pin)* → girl-fronted title,
@@ -194,6 +194,6 @@ track it guessed vocal-vs-instrumental wrong (best-guess from filename), (2) **d
 distributor. Accounts are one-time; the sheet doesn't depend on them. See [[music-distribution-identity]].
 
 ## Pointers
-Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `MASTERING_PLAYBOOK.md`
-· Animation → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md` · Wardrobe/
+Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `docs/MASTERING_PLAYBOOK.md`
+· Animation → `docs/ANIMATION.md`, `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md` · Wardrobe/
 outfit rules → `docs/WARDROBE_GUIDELINES.md` · Gaps log → `docs/PROCESS_GAPS.md` · Genre addons → `docs/genres/`.

@@ -10,7 +10,7 @@ metadata:
 The channel's **"alive cover"** for a video = the retro `cover_art.py` frame with **only its art
 window animated** (frame, tracklist, title, branding stay perfectly static). **SHIPPED on Mira
 Vol 1 2026-06-22** (`Suvebo62hRs`, see [[youtube-upload-pipeline]]). Now FORMALIZED into
-**`build_idle_video.py`** (repo root) from the `output/anim_test/_framed_idle2.py` throwaway —
+**`src/music_channel/build_idle_video.py`** from the `output/anim_test/_framed_idle2.py` throwaway —
 points at a session: `framed_cover.png` + the session's 4K idle clips (`animation/*_4k.mp4`) +
 `tracklist/*.wav`. **Encodes to the channel standard 4K 3840×2160 H.265** (`libx265 -tag:v hvc1
 -preset medium`, matching `video.py`); mostly-static frame ⇒ x265 runs ~realtime (~560 MB / 35 min),

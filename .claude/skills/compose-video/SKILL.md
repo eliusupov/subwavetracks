@@ -163,7 +163,7 @@ H.265 + AAC 320k @ 60 fps.
   at **TRUE 9:16**. **Edit, interpolate to 60 fps, mux the picked music, and QC the Short at 720p first;
   upscale to 4K only the FINISHED, QC-passed Short** — `shorts/upscale_4k.py` (NVENC) is the LAST step,
   once, on the locked deliverable (never a candidate/reject — same rule as the mix loop at 4b). Detail →
-  `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md`.
+  `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md`.
 - Budget: **3 Shorts = 2h total** of clip render ([[render-time-budget]]).
 
 ---
@@ -185,4 +185,4 @@ H.265 + AAC 320k @ 60 fps.
 - **Do NOT upload** — present for review ([[no-upload-until-user-reviews]]).
 
 Deep reference: [[cover-idle-composite]] (choreography + scanlines-last), `compile-video` (mix audio/encode
-mechanics + path traps), `animate-dance-short` (Short editor), `ANIMATION.md`.
+mechanics + path traps), `animate-dance-short` (Short editor), `docs/ANIMATION.md`.

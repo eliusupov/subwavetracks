@@ -54,7 +54,7 @@ Claude Code CLI if you need it verbatim). Ordered roughly as discovered.
   **bounded** (≈0.8 GB on short clips; a longer one plateaus at a steady few GB, ~8 GB on the 33 s short — not libx265's runaway). `BATCH=2` mandatory (`BATCH=3` = more in-flight frames = more system RAM).
 - 60 fps output (build moves at `-r 60` or it just duplicates). Masters → `output/mira_vol1/shorts/`.
 
-## The virtual camera (the big arc — see SHORTS_CAMERA_SCENARIOS.md for the model)
+## The virtual camera (the big arc — see docs/SHORTS_CAMERA_SCENARIOS.md for the model)
 Tuned move-by-move until it read like a real girl filming herself:
 1. **Sub-pixel handheld drift** — do the camera move on a 2× oversample then downscale, or a `crop`
    pan **stair-steps** (robotic). Slow sine periods = a held hand.

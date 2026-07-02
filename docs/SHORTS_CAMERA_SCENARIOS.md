@@ -4,7 +4,7 @@
 > looping dance built from tiny Wan clips. Distilled from the Mira Vol-1 shorts build (2026-06-24),
 > where we tuned a selfie camera move-by-move until it read as a real girl filming herself.
 > Engine: `src/music_channel/shorts/camera.py`. Dance: `src/music_channel/shorts/build_dance.py`.
-> Companion: `SHORTS_ANIMATION_PLAYBOOK.md` (dance construction + finishing/4K). Skill: `animate-dance-short`.
+> Companion: `docs/SHORTS_ANIMATION_PLAYBOOK.md` (dance construction + finishing/4K). Skill: `animate-dance-short`.
 
 **Core thesis:** the camera and the composition are ONE system. A great virtual camera is **content-
 aware** — it reads *what the girl is doing* and frames accordingly — and its *pacing* mimics a real

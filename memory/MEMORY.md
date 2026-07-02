@@ -75,7 +75,7 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 
 ## Animation & Shorts
 - [Cover idle composite](cover-idle-composite.md) — animate ONLY the frame's art window; wind boomerang + blinks + wink; loopify.py
-- [Cover animation (Wan)](cover-animation-wan.md) — animate_cover.py Wan 2.2; engine = 5B base @ 50 steps; full doc ANIMATION.md
+- [Cover animation (Wan)](cover-animation-wan.md) — animate_cover.py Wan 2.2; engine = 5B base @ 50 steps; full doc docs/ANIMATION.md
 - [I2V animation prompting](i2v-animation-prompting.md) — 720p-native, front-loaded LOCKS, anti-shimmer; subtle-to-moderate ONLY
 - [Animation principles](animation-principles-reference.md) — docs/ANIMATION_PRINCIPLES.md: easing/weight/moving-holds + the retime method
 - [Realism pass on every animation](realism-pass-on-every-animation.md) — always touch up, A/B vs original, keep the more realistic

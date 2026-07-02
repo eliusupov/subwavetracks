@@ -10,7 +10,7 @@ metadata:
 **HARD RULE (user, 2026-06-22):** at the end of EVERY piece of work, **once it's confirmed
 done**, ASK the user two things before moving on:
 1. **Document it?** — should this become or update docs (CLAUDE.md, a skill, a memory, a
-   character sheet, an `improver/` doc)?
+   character sheet, an `docs/improver/` doc)?
 2. **Automate it?** — should this become a reusable script / skill / hook / scheduled agent so
    it isn't done by hand again?
 

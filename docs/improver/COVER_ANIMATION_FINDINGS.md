@@ -2,7 +2,7 @@
 
 **Goal:** animate the cover girl into a **fluid, continuous 10/15/30s** clip to use as the
 YouTube video-cover background. An animated cover is the intended *edge* over static covers.
-Engine = Wan 2.2 TI2V-5B via `animate_cover.py` (see root `CLAUDE.md` + `ANIMATION.md`).
+Engine = Wan 2.2 TI2V-5B via `animate_cover.py` (see root `CLAUDE.md` + `docs/ANIMATION.md`).
 
 **Status:** investigation complete; the experimental code (a chained-handoff QC gate in
 `animate_cover.py` + a `loop_assemble.py` stitcher) was **reverted, not committed** — this doc is

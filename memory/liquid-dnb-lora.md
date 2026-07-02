@@ -19,7 +19,7 @@ modern only) because it needs its OWN LoRA; v1 path kept in a YAML comment for r
 
 **A liquid-DnB LoRA for ACE-Step 1.5 was trained 2026-06-19** (the `tuner/` folder — scripts
 `build_dataset.py` / `annotate.py` / `train.py` / `train_progress.py`; design in
-`improver/LORA_TRAINING_PLAN.md`). Trained adapter (PEFT): **`D:\ai-music\lora\liquid_dnb\final`**
+`docs/improver/LORA_TRAINING_PLAN.md`). Trained adapter (PEFT): **`D:\ai-music\lora\liquid_dnb\final`**
 (`adapter_model.safetensors` 168MB + `adapter_config.json`), 400 epochs, final loss ~0.78,
 intermediate checkpoints in `.../checkpoints/`.
 
