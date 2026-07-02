@@ -79,6 +79,9 @@ current LoRA is instrumental-trained). Move a floor DOWN only for a take the use
 wrongly rejected, never to admit "decent."
 See [[autonomous-quality-gate]] + [[duration-from-structure]].
 
+**Guides:** `generate-tracks` + `write-lyrics` skills · engine params/profiles → `docs/ENGINE_NOTES.md`
+· per-genre gen spec → `docs/genres/<genre>.md` · structure authoring → `structure-creator-for-genre`.
+
 ## Stage 2 — Fork into two lanes
 On generation done the flow splits:
 
@@ -92,7 +95,15 @@ On generation done the flow splits:
   NOT auto-pick or ship a single render.
   - **Scenarios read as HER, from her sheet — NOT the genre.** Draw scenes from her habitats +
     hobbies/**work** (the same "her life, not the video's genre" rule as the Shorts heroes,
-    [[shorts-images-separate-from-cover]]).
+    [[shorts-images-separate-from-cover]]). *Guide:* her sheet's `### Habitats` / `### Pastimes` /
+    `### Work` + `characters/CHARACTER_PLAYBOOK.md`.
+  - **Scene ↔ outfit MUST be coherent — dress the occasion, not at random.** Her `### Wardrobe` is
+    keyed BY occasion (At home / Going out–behind the decks / Social) with its own prompt tags per
+    entry — MATCH the outfit to the scenario. A home scene gets her **at-home** look
+    (`black ribbed tank top, black bike shorts, bare feet`), not a going-out slip dress; a social/beach
+    scene gets the dress; the decks get the going-out look. Don't put a cocktail dress in her kitchen
+    (Nadia rendered in a slip dress "at home" 2026-07-02 — the outfit ignored the scene). *Guide:* her
+    sheet's `### Wardrobe` (per-occasion tags) + `### Food & home` for the home scene's props/setting.
   - **READ her sheet FIRST and use her EXACT documented tag vocabulary — do NOT paraphrase.** Every
     girl's sheet carries a `### How her personality comes through in photos` menu (mood/expression,
     setting/lighting, pose tags) + a `### Flirtiness` block. Pull tags **verbatim** from those lists;
@@ -130,8 +141,11 @@ On generation done the flow splits:
 - **Idle-loop animation** — `create-cover-animation` / `animate_cover.py` (Wan is 720p-native:
   downscale the still to the 720 bucket → animate → upscale the clip back to 4K); QC (`inspect-video`)
   → salvage → re-render autonomously until a keeper ([[autonomous-rerender-on-qc-fail]]).
+  *Guides:* `animate-character` skill · `ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md`.
 - **Shorts heroes** — fresh vertical 1080×1920 gens + `animate-character`; scenario = *her hobbies/life*,
-  NOT the genre ([[shorts-images-separate-from-cover]]).
+  NOT the genre ([[shorts-images-separate-from-cover]]) — same scene↔outfit coherence rule as the cover
+  (her `### Wardrobe` occasion tags). *Guides:* `craft-image-prompt` + `character-scenarios` skills ·
+  `SHORTS_CAMERA_SCENARIOS.md`.
 
 **Lane B — tracklist (gated on your pick):** waits for `tracklist/`, then runs Stages 3–6.
 
@@ -143,19 +157,29 @@ reference envelope (dnb / techno / citypop), so none are graded against a foreig
 - **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, for a genre
   that has no grader envelope yet).
 
+**Guides:** `auto-master` agent + `master-tracklist` skill · `MASTERING_PLAYBOOK.md` · `Mastering/README.md`.
+
 ## Stage 4 — Compile the mix video
 `compile-video` / `build_idle_video.py`: idle cover loop + mastered tracks → **static** full mix
 (no zoom/EQ/overlays), 60 fps (RIFE), 4K H.265 + AAC 320k. Write `BUILD_LOG.md` in the video folder.
+
+**Guides:** `compile-video` skill + `video-compositor` agent · [[video-static-only]] · [[video-always-h265]].
 
 ## Stage 5 — Shorts
 `pick-short-music` (ad-worthy track + beat-aligned hook from the **mastered** tracklist) →
 `compose-video` builds the Short to that music (true 9:16, 60 fps) → **4K is the last step**. Caption
 in her voice (`caption-character-short`).
 
+**Guides:** `pick-short-music` + `animate-dance-short` + `compose-video` skills · `SHORTS_ANIMATION_PLAYBOOK.md`
+· `SHORTS_CAMERA_SCENARIOS.md` · [[shorts-related-video-link]].
+
 ## Stage 6 — Metadata, then gated upload
 `youtube-metadata` / `metadata.py --character <name>` *(+ addon's `--genre` pin)* → girl-fronted title,
 tracklist + timestamps, her hashtags ahead of genre tags. **Stop for review.** After sign-off:
 `youtube_upload.py --privacy private` (default), cover set as the custom thumbnail.
+
+**Guides:** `youtube-metadata` + `youtube-upload` skills · [[youtube-title-description-guidelines]]
+· [[youtube-upload-pipeline]].
 
 ## Stage 7 — Music distribution *(extra revenue — the mix also sells)*
 Each volume also ships to **Bandcamp + a distributor** (album/release per volume, direct link in
