@@ -172,13 +172,18 @@ She's an **émigré** — far from St. Petersburg and her babushka — so food i
 **Who she keeps around:** a **small, hand-picked, fiercely loyal circle** — quality over quantity. Cold
 to the room until you earn it, ride-or-die once you're in. Slow to trust; never performative about it.
 
-**Favorite colors:** **black** + **deep/dark tones** (charcoal, slate, oxblood, midnight). Cold accent
-(steel/chrome). Use dark tones for wardrobe + props; a single cold metallic accent reads as *her*.
+**Favorite colors:** her **favorite is black** + **deep/dark tones** (charcoal, slate, oxblood,
+midnight), cold accent (steel/chrome) — that's her *personal default*, what she reaches for off-duty.
+**But she's a MODEL, so she wears every color — not strict to black.** On a shoot / cover she can wear
+whatever the scene calls for (white summer dress, bold color, prints, metallics); black is her lean, not
+a rule. **Still always NAME the clothing color explicitly** in a prompt (WAI greens unnamed clothes) —
+just don't force black when a scene wants otherwise.
 
 ### Wardrobe
 
-Three looks — **mostly black / darker colors**, sleek, effortlessly confident. The sexiness is in the
-silhouette and her ease, never flashy.
+**Off-duty her default is mostly black / darker tones**, sleek, effortlessly confident (silhouette + ease
+over flash). The three looks below are that personal default — **but as a model she wears any color a
+shoot calls for**, so treat these as her baseline, not a hard limit.
 
 **At home**
 Fitted black ribbed tank or cropped tee + black bike shorts / leggings, barefoot; or an oversized
