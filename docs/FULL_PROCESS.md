@@ -83,9 +83,25 @@ See [[autonomous-quality-gate]] + [[duration-from-structure]].
 On generation done the flow splits:
 
 **Lane A — girl visuals (runs WHILE you pick; needs the girl, not the tracklist):**
-- **Cover** — render the girl on-recipe (`gen_image.py --engine wai --character <name>`, 1920×1080,
-  `--hidiffusion` above 720), composed full-frame via `cover_art.py --style plain` (4K), **clean** —
-  no frame/overlay/text, she IS the brand. Scene from the addon.
+- **Cover — a SCENARIO POOL, then the user PICKS (never one auto-picked headshot).** Covers follow the
+  **`character-scenarios` skill**: render her across **~10 varied scenarios** (scene × outfit × pose ×
+  time-of-day, each expressing HER personality per `characters/<name>.md`), surface the pool, and
+  **STOP for the user's pick** — the image analogue of the track pick, and part of gate 1. Do NOT
+  auto-pick or ship a single render.
+  - **Scenarios read as HER, from her sheet — NOT the genre.** Draw scenes from her habitats + hobbies/
+    life (the same "her life, not the video's genre" rule as the Shorts heroes,
+    [[shorts-images-separate-from-cover]]); express her **default expression** (e.g. Nadia = soft/gentle,
+    her cool/confident edge is opt-in only) and her `### Flirtiness` level (a couple may carry one
+    restrained flirty cue, never the whole pool, never overt). Season-match the outdoor ones
+    ([[seasonal-alignment]]). Use `craft-image-prompt` if a scenario idea is thin.
+  - **On-recipe render:** `gen_image.py --engine wai --character <name>` (loads HER LoRA UNet-only at
+    her scale/CFG/steps + appends her identity scaffold), 1920×1080, `--hidiffusion` above 720,
+    `--no-upscale` for the pool (upscale only the pick). Batch all ~10 in ONE model load via repeated
+    `--prompt`/`--out` pairs. **QC every candidate against her locked features** (hair/eyes/braid/build)
+    as a hard identity gate BEFORE scoring the scene ([[image-qc-check-character-features]]).
+  - **After the pick:** upscale the chosen one, compose full-frame via `cover_art.py --style plain` (4K),
+    **clean** — no frame/overlay/text, she IS the brand ([[dont-cover-the-cover-girl]]) — then feed it to
+    the idle animation. **Delete the unused pool renders** (user rule, [[clean-intermediate-cache]]).
   - **`--out` MUST include a file extension** (`…/nadia_cover.png`). `art.py` saves via PIL, which
     infers the format from the extension — a bare stem (`…/nadia_cover`) renders all 50 steps then dies
     at save with `ValueError: unknown file extension` (whole batch wasted). Always end `--out` in `.png`.
