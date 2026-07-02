@@ -68,7 +68,7 @@ now says "PREFER a SINGLE word; two only when one genuinely can't capture it", a
 `length_hint="mostly one word, two at most"` (`name_tracks.py`, `name_tracklist.py`); the
 `generate_names` default hint matches. Result: clean single-word titles (horizon, resonance,
 pulsar, gossamer, …). Affects the orchestrator's naming pass (the `name_tracks.py --baked` path
-the deleted baker drove still exists for remix's `baked_*` inspiration profiles). **`name_tracklist.py`** (repo root) is a NEW namer for a
+the deleted baker drove still exists for remix's `baked_*` inspiration profiles). **`src/music_channel/name_tracklist.py`** is a NEW namer for a
 hand-built `tracklist/` folder: the stock `name_tracks.find_tracks` only matches
 `[profile_seed].wav`/`_master.wav`, NOT the `NN <profile>_<seed>.wav` form a curated tracklist
 holds, so it's a thin wrapper that reuses `generate_names`+`vibe_for`+`style_for` and PRESERVES

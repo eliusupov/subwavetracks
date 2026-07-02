@@ -171,14 +171,14 @@ On generation done the flow splits:
     detailed background (pre-resize init to the exact render bucket + environment lock + steps 50).
     Use `craft-motion-prompt` to turn a motion idea into the prompt when in doubt.
   *Guides (BINDING for the prompt):* `animate-character` skill · `craft-motion-prompt` skill ·
-  `ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md` · choreography → `cover/docs/IDLE_ANIMATION.md`
+  `docs/ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md` · choreography → `cover/docs/IDLE_ANIMATION.md`
   · QC/salvage/re-render + budget → [[animation-qc-loop]] · realism touch-up + A/B every keeper →
   [[realism-pass-on-every-animation]] · 60 fps + robotic-motion QC tools → [[sixty-fps-and-motion-qc-tools]].
 - **Shorts heroes** — fresh vertical 1080×1920 gens + `animate-character`; scenario = *her hobbies/life*,
   NOT the genre ([[shorts-images-separate-from-cover]]) — same scene↔outfit coherence rule as the cover
   (her `### Wardrobe` occasion tags), and **every cover-pool Guide above applies here too** (rubric,
   identity gate, animatability, SFW negative, token budget, season). *Guides:* `craft-image-prompt` +
-  `character-scenarios` skills · `SHORTS_CAMERA_SCENARIOS.md` · clip QC/salvage → [[animation-qc-loop]].
+  `character-scenarios` skills · `docs/SHORTS_CAMERA_SCENARIOS.md` · clip QC/salvage → [[animation-qc-loop]].
 
 **Lane B — tracklist (gated on your pick):** waits for `tracklist/`, then runs Stages 3–6.
 
@@ -191,7 +191,7 @@ reference envelope (dnb / techno / citypop), so none are graded against a foreig
 - **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, for a genre
   that has no grader envelope yet).
 
-**Guides:** `auto-master` agent + `master-tracklist` skill · `MASTERING_PLAYBOOK.md` · `Mastering/README.md`
+**Guides:** `auto-master` agent + `master-tracklist` skill · `docs/MASTERING_PLAYBOOK.md` · `Mastering/README.md`
 · genre-aware grading → [[mastering-genre-aware]].
 
 ## Stage 4 — Compose the mix video
@@ -216,7 +216,7 @@ beat, stretch-to-fill/no crop, 60 fps via `interpolate.py`, clean-by-default) ·
 in her voice (`caption-character-short`).
 
 **Guides:** `pick-short-music` skill + [[pick-short-music]] (never random music) · `animate-dance-short`
-+ `compose-video` skills · `SHORTS_ANIMATION_PLAYBOOK.md` · `SHORTS_CAMERA_SCENARIOS.md` · output QC →
++ `compose-video` skills · `docs/SHORTS_ANIMATION_PLAYBOOK.md` · `docs/SHORTS_CAMERA_SCENARIOS.md` · output QC →
 `inspect-video` skill / `video-validator-fixer` agent · caption voice/format → `caption-character-short`
 skill + the Shorts section of [[youtube-title-description-guidelines]] · [[shorts-related-video-link]].
 
@@ -252,8 +252,8 @@ distributor. Accounts are one-time; the sheet doesn't depend on them. See [[musi
   [[update-context-files-after-verified-work]].
 
 ## Pointers
-Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `MASTERING_PLAYBOOK.md`
-· Animation → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md`,
+Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `docs/MASTERING_PLAYBOOK.md`
+· Animation → `docs/ANIMATION.md`, `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md`,
 `docs/ANIMATION_PRINCIPLES.md`, `cover/docs/IDLE_ANIMATION.md` · Lyrics → `lyrics/LYRIC_CRAFT.md` +
 `lyrics/genres/` · Cover judging → `cover/IMAGE_SELECTION_RUBRIC.md` + `cover/docs/COVER_STILL_FLOW.md`
 · Characters → `characters/CHARACTER_PLAYBOOK.md` · Wardrobe/outfit rules → `docs/WARDROBE_GUIDELINES.md`

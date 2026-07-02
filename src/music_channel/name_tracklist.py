@@ -16,7 +16,7 @@ sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 import re
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[2]   # src/music_channel/ -> repo root
 sys.path.insert(0, str(REPO / "src"))
 from music_channel import lyrics_llm
 from music_channel.name_tracks import vibe_for, style_for, sanitize

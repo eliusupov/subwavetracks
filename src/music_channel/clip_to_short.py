@@ -10,7 +10,7 @@ by editing it into a believable, looping performance — for the dance shorts, b
 
 Proven + locked 2026-06-24 on Mira (`selfie8_07_0`) at the "my-call @30%" grade, 60 fps.
 The full reasoning, every number, and the design philosophy live in
-`SHORTS_ANIMATION_PLAYBOOK.md` — read it before changing defaults. Skill: `animate-dance-short`.
+`docs/SHORTS_ANIMATION_PLAYBOOK.md` — read it before changing defaults. Skill: `animate-dance-short`.
 
 THE PIPELINE (stages = reusable techniques)
 -------------------------------------------
@@ -50,7 +50,7 @@ import sys
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
-# THE LOCKED RECIPE (see SHORTS_ANIMATION_PLAYBOOK.md for the derivation of every number)
+# THE LOCKED RECIPE (see docs/SHORTS_ANIMATION_PLAYBOOK.md for the derivation of every number)
 # ---------------------------------------------------------------------------
 INTERP_FPS = 96            # interpolate the raw clip to this before cutting (the "frame bank")
 INTERP_MODE = "blend"      # blend = safe on Wan's smooth output; mci is sharper but can warp edges
@@ -302,7 +302,7 @@ def mux(video: Path, audio: Path, out: Path) -> None:
 
 # ---------------------------------------------------------------------------
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Wan clip -> alive YouTube Short (see SHORTS_ANIMATION_PLAYBOOK.md)")
+    ap = argparse.ArgumentParser(description="Wan clip -> alive YouTube Short (see docs/SHORTS_ANIMATION_PLAYBOOK.md)")
     ap.add_argument("--clip", required=True, type=Path, help="source Wan clip")
     ap.add_argument("--track", required=True, type=Path, help="music track (.wav)")
     ap.add_argument("--out", required=True, type=Path, help="output .mp4")

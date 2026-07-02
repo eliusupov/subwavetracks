@@ -9,7 +9,7 @@ Manufacture length and life out of a clip we already have. One tiny Wan clip (~2
 becomes a 15–60 s Short where the character reads as **genuinely dancing** — believable, seamless,
 human, on the music. Locked 2026-06-24 on Mira (`selfie8_07_0`), "my-call @30%", 60 fps.
 
-**Read `SHORTS_ANIMATION_PLAYBOOK.md` first** — it holds every technique, number, and the *why*.
+**Read `docs/SHORTS_ANIMATION_PLAYBOOK.md` first** — it holds every technique, number, and the *why*.
 Tool: `src/music_channel/clip_to_short.py`. Pure ffmpeg/ffprobe + librosa (for the audio pick); CPU.
 
 ## One command (reproduces the locked recipe)
@@ -76,7 +76,7 @@ actually the most dynamic). Measure every candidate clip before assigning any mo
 
 Then: **cut each clip's moves at ITS OWN extreme** (not a shared frame number), and assign roles by
 shape — *plateau* → calm establish + held poses; *monotonic* → build/peak deeps; *there-and-back* →
-short explosive accents. (The displacement script lives in `SHORTS_ANIMATION_PLAYBOOK.md`.)
+short explosive accents. (The displacement script lives in `docs/SHORTS_ANIMATION_PLAYBOOK.md`.)
 
 ## Blending: one clip, or several?
 
@@ -106,7 +106,7 @@ oversampled frame → crop 9:16). It's **content-aware**, driven by the dance, n
   the jarring ones, and run a push-in→pull-out **straddling the turnaround** to hide the flip;
   island-fill bare turnarounds between masked moves.
 - The same engine + different knobs = different **shot scenarios** (selfie / model shoot / performance
-  / candid / beauty) — **see `SHORTS_CAMERA_SCENARIOS.md`.** Pick the scenario from the ask.
+  / candid / beauty) — **see `docs/SHORTS_CAMERA_SCENARIOS.md`.** Pick the scenario from the ask.
 
 ## Hard rules
 

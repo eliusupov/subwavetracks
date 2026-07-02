@@ -34,7 +34,7 @@ PY="D:/ai-music/.venv/Scripts/python.exe"
 # BOTH --songs and --out are RELATIVE TO output/<session>/ (the script's `S` dir), NOT the repo root.
 # Pass "video/Name.mp4", NOT "output/mira_vol1/video/Name.mp4" — the latter DOUBLES the path
 # (-> output/mira_vol1/output/mira_vol1/video/Name.mp4). Or pass an ABSOLUTE --out.
-$PY build_idle_video.py \
+$PY src/music_channel/build_idle_video.py \
   --songs "tracklist/mastered" \
   --out "video/<VideoTitle>.mp4"
 ```

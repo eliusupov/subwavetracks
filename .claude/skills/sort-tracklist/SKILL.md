@@ -13,9 +13,9 @@ drive the ordering decision.
 
 ```bash
 PY=D:/ai-music/.venv-baker/Scripts/python.exe
-$PY analyze_tracklist.py output/<session>/tracklist
+$PY src/music_channel/analyze_tracklist.py output/<session>/tracklist
 # or any folder of .wavs
-$PY analyze_tracklist.py output/mira_vol1/tracklist
+$PY src/music_channel/analyze_tracklist.py output/mira_vol1/tracklist
 ```
 
 Output columns: `File | BPM | RMS | RMS_std | Brightness | Key`
@@ -77,7 +77,7 @@ D:/ai-music/.venv/Scripts/python.exe src/music_channel/master_tracklist.py \
 This fixes the harsh ACE/SA3 resonance defect (multiband dynamic de-resonance), applies a measured
 tone correction, and levels every track to −12 LUFS so the volume is matched. The `assemble` mode
 of `run_full_flow.py` runs it automatically. See the **`master-tracklist`** skill +
-**`MASTERING_PLAYBOOK.md`** + CLAUDE.md "Pre-video mastering".
+**`docs/MASTERING_PLAYBOOK.md`** + CLAUDE.md "Pre-video mastering".
 
 ## Reporting back to the user
 

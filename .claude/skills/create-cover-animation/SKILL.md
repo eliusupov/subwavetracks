@@ -63,7 +63,7 @@ there for the whole video; the frame stays static.
   t=0). The gaze clip is the 4K boomeranged `animation/eye_glance_4k.mp4` — `build_idle_video.py`
   builds it like wind and falls back to wind+blink+wink if the file is absent.
 - Mux the crossfaded song audio (mirror `video.py`'s acrossfade); `-shortest` to the audio length.
-Use the production builder **`build_idle_video.py`** (repo root, formalized from the
+Use the production builder **`src/music_channel/build_idle_video.py`** (formalized from the
 `output/anim_test/_framed_idle2.py` throwaway): points at a session (`framed_cover.png` +
 `animation/*_4k.mp4` + `tracklist/*.wav`), encodes 4K H.265 (`libx265 -tag:v hvc1 -preset medium`,
 matching `video.py`), deletes the `_idle_work/` intermediate after. Shipped on Vol 1 (`Suvebo62hRs`).

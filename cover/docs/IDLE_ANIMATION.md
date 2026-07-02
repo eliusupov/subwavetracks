@@ -1,8 +1,8 @@
 # Idle cover animation — bringing the cover still alive for the video
 
 How the chosen cover still becomes the **looping background of the full-mix video**. This is the
-*near-idle* path (NOT Shorts dance — that's `SHORTS_ANIMATION_PLAYBOOK.md`). Technical knobs for the
-Wan render live in [`../../ANIMATION.md`](../../ANIMATION.md); this doc is the **choreography brief**:
+*near-idle* path (NOT Shorts dance — that's `docs/SHORTS_ANIMATION_PLAYBOOK.md`). Technical knobs for the
+Wan render live in [`../../docs/ANIMATION.md`](../../docs/ANIMATION.md); this doc is the **choreography brief**:
 what to animate and how much.
 
 ## Guiding principle — it's a music video, so it must feel alive, but barely

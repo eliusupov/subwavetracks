@@ -23,7 +23,7 @@ THE CHAIN (per track, originals never modified)
   loudnorm I=-12 TP=-1 LRA=11 (2-pass)     YouTube-ready level (louder than -14 by user pref;
                                            YT normalizes playback to ~-14 anyway)
 
-KEY LESSONS (see MASTERING_PLAYBOOK.md)
+KEY LESSONS (see docs/MASTERING_PLAYBOOK.md)
 ---------------------------------------
 * The artifact is a SWEEP, not a fixed tone -> dynamic, not static notch.
 * Independent NARROW bands beat one wide band: a 3k spike ducks only the 3k band, leaving

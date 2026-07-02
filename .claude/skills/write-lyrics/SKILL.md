@@ -30,7 +30,7 @@ differs. The writer is the **driving agent** (QWOPUS never loads when an agent d
 2. **Analyze each track.** Run the existing librosa analysis to get BPM, key+mode, brightness,
    RMS/dynamics, onset density, segments, repetition, duration:
    ```bash
-   D:/ai-music/.venv/Scripts/python.exe analyze_tracklist.py <folder>
+   D:/ai-music/.venv/Scripts/python.exe src/music_channel/analyze_tracklist.py <folder>
    ```
    (or `src/music_channel/features.py` for the fuller feature set).
 3. **Build the brief** per `TRACK_TO_BRIEF.md` §3–4: map each signal to a decision (valence from

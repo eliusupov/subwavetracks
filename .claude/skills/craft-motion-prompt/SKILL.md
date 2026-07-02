@@ -11,7 +11,7 @@ the prompt's job is to steer **motion**, not re-describe the picture. Same idea 
 `craft-image-prompt`: elaborate the right thing BEFORE rendering — a render is ~15 min on
 the base 5B, so don't burn seeds fixing a thin prompt after the fact. This skill only
 produces the prompt text (and a matching `--negative` when relevant); it doesn't call
-`animate_cover.py`. Read `ANIMATION.md` at repo root for the full background.
+`animate_cover.py`. Read `docs/ANIMATION.md` for the full background.
 
 ## The single most important rule: MOTION-FIRST
 

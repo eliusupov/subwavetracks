@@ -31,7 +31,7 @@ Per video, YouTube Studio/Analytics exposes:
 | Traffic source (Browse/Suggested vs Search vs External) | Is the algorithm pushing us, or do we rely on search | if search-heavy, invest more in `metadata.py` keyword/tag tuning; if browse-heavy, lean into consistency over SEO |
 
 **Local log:** track this per video in a simple dated table — e.g.
-`improver/PERFORMANCE.md` — the same convention `qc_report.md` already uses
+`docs/improver/PERFORMANCE.md` — the same convention `qc_report.md` already uses
 for audio takes: one row per video with profile/genre, length, cover style,
 title pattern, and the metrics above. Without this log, "which video did
 better" becomes a memory exercise instead of a comparison.

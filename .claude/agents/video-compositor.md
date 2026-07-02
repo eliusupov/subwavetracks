@@ -19,7 +19,7 @@ the composite itself. You do NOT render new clips (no GPU) and you do NOT upload
 ## Procedure
 1. **Read** the ask + the `compose-video` skill (your method) + the deep guidelines it points to
    ([[cover-idle-composite]] for the idle schedule + scanlines-last; `compile-video` mechanics;
-   `animate-dance-short`/`SHORTS_ANIMATION_PLAYBOOK.md` for Shorts) + the girl's `characters/<name>.md`.
+   `animate-dance-short`/`docs/SHORTS_ANIMATION_PLAYBOOK.md` for Shorts) + the girl's `characters/<name>.md`.
 2. **Gather + verify the keepers** — list the passed clips; spot-check each reads as a PASS (don't
    compose a defect).
 3. **Compose at 720p** — run the **`compose-video`** skill to assemble: mix video (full-frame idle, idle

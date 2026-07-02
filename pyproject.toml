@@ -1,0 +1,14 @@
+[project]
+name = "music-channel"
+version = "0.1.0"
+description = "Fully-local YouTube music channel pipeline: generate music (SA3 + ACE-Step 1.5), AI cover art, animated 4K mix videos and Shorts, YouTube upload."
+requires-python = ">=3.10"
+# Not pip-installed: engines run from dedicated venvs on D:\ai-music (see CLAUDE.md
+# "Environment"); tests/conftest.py adds src/ to sys.path. This file is project
+# metadata + tool config only — do not add a build-system without wiring installs.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

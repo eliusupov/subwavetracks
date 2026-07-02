@@ -5,7 +5,7 @@ description: Master a folder of AI .wav tracks before a video — multiband dyna
 
 # Master a tracklist (de-resonance + tone + leveling)
 
-The single source of truth is **`MASTERING_PLAYBOOK.md`** (root) — read it for the full reasoning.
+The single source of truth is **`docs/MASTERING_PLAYBOOK.md`** — read it for the full reasoning.
 The tool is **`src/music_channel/master_tracklist.py`**. This skill is the quick operating guide.
 
 ## The defect you're fixing

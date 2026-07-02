@@ -6,9 +6,9 @@ and the **virtual camera** (simulated operator). The camera and the dance are ON
 must fit the composition.
 
 ## Read these
-- **`SHORTS_ANIMATION_PLAYBOOK.md`** (repo root) — making the dance: interpolate-before-speed, the
+- **`docs/SHORTS_ANIMATION_PLAYBOOK.md`** — making the dance: interpolate-before-speed, the
   ease→thrust move model, off-beat humanity, phrasing/density, 9:16 render rule, crop→ESRGAN-4K finish.
-- **`SHORTS_CAMERA_SCENARIOS.md`** (repo root) — the virtual camera engine + per-shot profiles
+- **`docs/SHORTS_CAMERA_SCENARIOS.md`** — the virtual camera engine + per-shot profiles
   (selfie / model shoot / performance / candid / beauty). The generic, reusable model.
 - **`SESSION_KNOWLEDGE.md`** (this folder) — the full decision log / journey (every insight, in order).
 - Memory: `clip-to-short-dance-pipeline`. Skill: `animate-dance-short`. CLAUDE.md → "Shorts".
@@ -46,4 +46,4 @@ All CPU + ffmpeg (`D:/ai-music/.venv` for librosa/cv2); ESRGAN uses the GPU (no 
 Mira shorts 1–3 built at 720×1280, several camera variants per short (`_mytake`, `_ca`, `_loop`,
 `_mask`) in `output/mira_vol1/shorts/`. `_mask` (this `camera.py`) is the latest/best. Short 1 also has
 a 4K ESRGAN master. The configs in these scripts are the Mira selfie set; for a new shot, set the
-scenario knobs (see `SHORTS_CAMERA_SCENARIOS.md`) and the clip/depth/sequence configs.
+scenario knobs (see `docs/SHORTS_CAMERA_SCENARIOS.md`) and the clip/depth/sequence configs.

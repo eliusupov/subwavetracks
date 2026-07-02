@@ -14,7 +14,7 @@ from pathlib import Path
 os.environ["PYTHONUTF8"] = "1"
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[2]   # src/music_channel/ -> repo root
 FF = shutil.which("ffmpeg") or r"C:\Users\elius\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 FP = shutil.which("ffprobe") or r"C:\Users\elius\AppData\Local\Microsoft\WinGet\Links\ffprobe.exe"
 

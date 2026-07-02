@@ -1,9 +1,9 @@
 # ENGINE_NOTES.md
 
 Deep reference for the music engines, sound profiles, and image generation. CLAUDE.md keeps
-the lean map + hard rules; the parameter rationale lives here. (Mastering → `MASTERING_PLAYBOOK.md`
-+ `Mastering/README.md`; Shorts → `SHORTS_ANIMATION_PLAYBOOK.md`; character animation →
-`animate-character` skill + `ANIMATION.md`; new genres → `genre-initiator/NEW_GENRE_PLAYBOOK.md`.)
+the lean map + hard rules; the parameter rationale lives here. (Mastering → `docs/MASTERING_PLAYBOOK.md`
++ `Mastering/README.md`; Shorts → `docs/SHORTS_ANIMATION_PLAYBOOK.md`; character animation →
+`animate-character` skill + `docs/ANIMATION.md`; new genres → `genre-initiator/NEW_GENRE_PLAYBOOK.md`.)
 
 ---
 
