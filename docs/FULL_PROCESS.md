@@ -81,9 +81,10 @@ See [[autonomous-quality-gate]] + [[duration-from-structure]].
 
 **Guides:** `generate-tracks` + `write-lyrics` skills · engine params/profiles → `docs/ENGINE_NOTES.md`
 · per-genre gen spec → `docs/genres/<genre>.md` · structure authoring → `structure-creator-for-genre`
-· lyric craft (write to these, not from memory) → `lyrics/LYRIC_CRAFT.md` + `lyrics/genres/<genre>.md`
-(genre file OVERRIDES the universal craft) + `lyrics/GUIDELINE_PROMPT.md` + diversity/avoid-list →
-[[lyrics-diversity]] · vocal duration sizing → [[duration-from-structure]] · run discipline (check GPU
+· **lyrics are ALWAYS written through the `write-lyrics` skill — never free-written**; the skill's
+procedure drives `lyrics/LYRIC_CRAFT.md` + `lyrics/genres/<genre>.md` (genre file OVERRIDES the
+universal craft) + `lyrics/GUIDELINE_PROMPT.md` + diversity/avoid-list → [[lyrics-diversity]]
+· vocal duration sizing → [[duration-from-structure]] · run discipline (check GPU
 first, background + live progress) → [[gpu-job-serialization]] + [[run-generation-in-session-background]]
 + [[background-run-monitoring]].
 
