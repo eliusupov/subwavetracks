@@ -90,12 +90,25 @@ On generation done the flow splits:
   4, re-roll a fresh 4 only if none fit (user 2026-06-29, reduced from ~10-scenarios-×-1). Surface the
   pool and **STOP for the user's pick** — the image analogue of the track pick, and part of gate 1. Do
   NOT auto-pick or ship a single render.
-  - **Scenarios read as HER, from her sheet — NOT the genre.** Draw scenes from her habitats + hobbies/
-    life (the same "her life, not the video's genre" rule as the Shorts heroes,
-    [[shorts-images-separate-from-cover]]); express her **default expression** (e.g. Nadia = soft/gentle,
-    her cool/confident edge is opt-in only) and her `### Flirtiness` level (a couple may carry one
-    restrained flirty cue, never the whole pool, never overt). Season-match the outdoor ones
-    ([[seasonal-alignment]]). Use `craft-image-prompt` if a scenario idea is thin.
+  - **Scenarios read as HER, from her sheet — NOT the genre.** Draw scenes from her habitats +
+    hobbies/**work** (the same "her life, not the video's genre" rule as the Shorts heroes,
+    [[shorts-images-separate-from-cover]]).
+  - **READ her sheet FIRST and use her EXACT documented tag vocabulary — do NOT paraphrase.** Every
+    girl's sheet carries a `### How her personality comes through in photos` menu (mood/expression,
+    setting/lighting, pose tags) + a `### Flirtiness` block. Pull tags **verbatim** from those lists;
+    don't substitute generic synonyms (e.g. Nadia's flirty beat is her documented `alluring gaze,
+    faint smirk, looking at viewer` / rare warm `soft genuine smile` — NOT an invented `confident
+    alluring gaze`). The tags are load-bearing: they're what makes the render read as *her*, and they're
+    tuned to her LoRA.
+    - **Default expression is her sheet's default** (e.g. Nadia = soft/gentle; her cool/confident/
+      `smirk`/`arms crossed` edge is **opt-in only**, for a scene that specifically calls for it — the
+      decks, a hard-look beat — never the pool default).
+    - **Flirtiness = her documented level, applied HER way** — only **a couple** of the pool carry
+      **one** restrained cue from her flirty list; never the whole pool, never overt (`seductive`/crude),
+      never above her dial. Name every clothing color (black is Nadia's palette; WAI greens unnamed
+      clothes). Season-match outdoor scenes ([[seasonal-alignment]]).
+    - Use `craft-image-prompt` if a scenario idea is thin — but the personality tags still come from her
+      sheet, not the crafter's imagination.
   - **On-recipe render:** `gen_image.py --engine wai --character <name>` (loads HER LoRA UNet-only at
     her scale/CFG/steps + appends her identity scaffold), 1920×1080, `--hidiffusion` above 720,
     `--no-upscale` for the pool (upscale only the pick). Batch all ~10 in ONE model load via repeated

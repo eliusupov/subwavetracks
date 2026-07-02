@@ -18,8 +18,13 @@ the pool and stops for their pick.
 - **The user picks the cover image** from the pool (same as picking songs in the flow) — surface the
   candidates and **stop for their choice**. Don't auto-pick.
 - **Non-blocking**: if they haven't picked yet, continue other pipeline work and ask for the pick.
-- **Personality must come through** — the scenarios + expression/lighting tags express HER vibe
-  (per `characters/<name>.md`), not generic poses. (See the create-character skill's rules.)
+- **Personality must come through — use her EXACT documented tags, don't paraphrase.** READ
+  `characters/<name>.md` first; pull mood/expression, setting/lighting, and pose tags **verbatim** from
+  her `### How her personality comes through in photos` menu + her `### Flirtiness` block. Don't invent
+  generic synonyms (e.g. Nadia's flirty beat = her documented `alluring gaze, faint smirk, looking at
+  viewer`, NOT an invented `confident alluring gaze`). Her **default expression** is her sheet's default
+  (Nadia = soft/gentle); her cool/confident edge is **opt-in only**. The tags are tuned to her LoRA —
+  they're what makes it read as *her*.
 - **Flirtiness scaled to her** — work in her documented `### Flirtiness` level (every girl is a
   little flirty; the degree is hers). For a subtle girl, a scenario can carry one low-key flirty cue
   (`inviting gaze`, `looking at viewer`, soft smile) — restrained, never overt; a bolder girl can lean
