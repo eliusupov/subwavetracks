@@ -84,10 +84,12 @@ On generation done the flow splits:
 
 **Lane A — girl visuals (runs WHILE you pick; needs the girl, not the tracklist):**
 - **Cover — a SCENARIO POOL, then the user PICKS (never one auto-picked headshot).** Covers follow the
-  **`character-scenarios` skill**: render her across **~10 varied scenarios** (scene × outfit × pose ×
-  time-of-day, each expressing HER personality per `characters/<name>.md`), surface the pool, and
-  **STOP for the user's pick** — the image analogue of the track pick, and part of gate 1. Do NOT
-  auto-pick or ship a single render.
+  **`character-scenarios` skill** + [[cover-image-selection-loop]]: pick a **few** character-true
+  scenarios (scene × outfit × pose × time-of-day, each expressing HER personality per
+  `characters/<name>.md`) and render **4 candidates per scenario** (`--count 4`) — pick the best of the
+  4, re-roll a fresh 4 only if none fit (user 2026-06-29, reduced from ~10-scenarios-×-1). Surface the
+  pool and **STOP for the user's pick** — the image analogue of the track pick, and part of gate 1. Do
+  NOT auto-pick or ship a single render.
   - **Scenarios read as HER, from her sheet — NOT the genre.** Draw scenes from her habitats + hobbies/
     life (the same "her life, not the video's genre" rule as the Shorts heroes,
     [[shorts-images-separate-from-cover]]); express her **default expression** (e.g. Nadia = soft/gentle,

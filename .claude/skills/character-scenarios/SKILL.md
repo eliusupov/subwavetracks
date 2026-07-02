@@ -1,25 +1,29 @@
 ---
 name: character-scenarios
-description: Render a trained character girl (e.g. Mira) in ~10 scenarios via her LoRA, to pick a video cover. Use for cover candidates or a render pool of a recurring character. NOT training a new character (create-character); NOT a one-off random girl (create-cover-art / auto_cover).
+description: Render a trained character girl (e.g. Mira) across a few scenarios (4 candidates each) via her LoRA, to pick a video cover. Use for cover candidates or a render pool of a recurring character. NOT training a new character (create-character); NOT a one-off random girl (create-cover-art / auto_cover).
 ---
 
-# Generate a character in 10 scenarios (cover candidate pool)
+# Generate a character across scenarios (cover candidate pool)
 
-Renders a recurring character (her identity locked by her LoRA) across **~10 varied scenarios** so
-the **user picks** which becomes a cover. The image analogue of generating a song pool to pick from.
-The user reviews and chooses (see hard rule); this skill produces the pool and stops for their pick.
+Renders a recurring character (her identity locked by her LoRA) across **a few character-true
+scenarios, 4 candidates each**, so the **user picks** which becomes a cover. The image analogue of
+generating a song pool to pick from. The user reviews and chooses (see hard rule); this skill produces
+the pool and stops for their pick.
 
 ## Hard rules (user)
 
-- **The user picks the cover image** from the pool (same as picking songs in the flow) — generate
-  the 10, surface them, and **stop for their choice**. Don't auto-pick.
+- **4 candidates per scenario** (user 2026-06-29, reduced from ~10-scenarios-×-1): render `--count 4`
+  per scenario, pick the best of the 4; re-roll a fresh 4 only if none fit. Cheaper/faster than a big
+  pool; applies to BOTH cover-hero and Shorts-hero scenarios. See [[cover-image-selection-loop]].
+- **The user picks the cover image** from the pool (same as picking songs in the flow) — surface the
+  candidates and **stop for their choice**. Don't auto-pick.
 - **Non-blocking**: if they haven't picked yet, continue other pipeline work and ask for the pick.
 - **Personality must come through** — the scenarios + expression/lighting tags express HER vibe
   (per `characters/<name>.md`), not generic poses. (See the create-character skill's rules.)
 - **Flirtiness scaled to her** — work in her documented `### Flirtiness` level (every girl is a
-  little flirty; the degree is hers). For a subtle girl, a few of the 10 can carry one low-key
-  flirty cue (`inviting gaze`, `looking at viewer`, soft smile) — restrained, never overt; a bolder
-  girl can lean more playful/teasing. Don't make the whole pool flirty, and don't strip it out.
+  little flirty; the degree is hers). For a subtle girl, a scenario can carry one low-key flirty cue
+  (`inviting gaze`, `looking at viewer`, soft smile) — restrained, never overt; a bolder girl can lean
+  more playful/teasing. Don't make the whole pool flirty, and don't strip it out.
 
 ## Recipe (per character — read `characters/<name>.md`)
 
@@ -37,33 +41,37 @@ Use her locked render recipe. For **Mira** (`characters/mira.md`):
   `--character` adds her `image_tags` and her LoRA/CFG/steps on top. (Bare `--engine wai` *without*
   `--character` is still off-recipe: CFG 8, no LoRA.)
 
-## The 10 scenarios
+## The scenarios
 
-Pick scenarios that read as HER and suit a music cover — vary scene × outfit × time-of-day × pose,
-each with her personality expression tags. For Mira (calm/warm lo-fi comfort girl), e.g.:
-golden-hour beach · cozy bedroom with plants · rainy city window at dusk · café with coffee ·
-rooftop at sunset · sun-lit gym/morning workout · neon street at night · car (JDM) at dusk ·
-poolside · snowy balcony. Express her: `gentle smile / soft / calm / relaxed / dreamy`,
-`soft natural lighting / golden hour / warm`, settled `relaxed / leaning / looking at viewer` poses.
+Pick a **few** scenarios that read as HER and suit a music cover — vary scene × outfit × time-of-day ×
+pose, each with her personality expression tags — and render **4 candidates each** (`--count 4`). Draw
+scenarios from her habitats + hobbies/**work** (per her sheet), not the video's genre. For Mira
+(calm/warm lo-fi comfort girl), e.g.: golden-hour beach · cozy bedroom with plants · rainy city window
+at dusk · café with coffee · rooftop at sunset. Express her: `gentle smile / soft / calm / relaxed /
+dreamy`, `soft natural lighting / golden hour / warm`, settled `relaxed / leaning / looking at viewer`
+poses.
 
 ## Process
 
-1. Compose 10 prompts (her locked identity prefix + per-scenario scene/outfit/pose/expression tags).
-   Use `craft-image-prompt` if a scenario idea is thin.
-2. Render the pool. WAI runs through `art.py` — **but `art.py` directly evicts the LM model and
-   kills this session**, so dispatch via the detached path **`gen_image.py --engine wai --character
-   <name>`** (it now plumbs `--character` and `--render-res` straight through to art.py, so the girl
-   renders on her LoRA recipe through the LM-swap) OR run when the GPU is free as an in-session bg
-   command and relay progress. Render **square** (the default, 1024²) for square covers, or a vertical
-   pool with `--render-res 832x1216` (Shorts), or 16:9 for a wide cover; `--count N` for N variations
-   per prompt and `--no-upscale` for the pool (upscale only the picked one). One model-load batch.
-3. Surface all 10 (contact sheet / individually) and **stop for the user's pick**.
+1. Compose the scenario prompts (her locked identity prefix + per-scenario scene/outfit/pose/expression
+   tags). Use `craft-image-prompt` if a scenario idea is thin.
+2. Render each scenario at **`--count 4`**. WAI runs through `art.py` — **but `art.py` directly evicts
+   the LM model and kills this session**, so dispatch via the detached path **`gen_image.py --engine
+   wai --character <name>`** (it now plumbs `--character` and `--render-res` straight through to art.py,
+   so the girl renders on her LoRA recipe through the LM-swap) OR run when the GPU is free as an
+   in-session bg command and relay progress. Render **square** (the default, 1024²) for square covers,
+   or a vertical pool with `--render-res 832x1216` (Shorts), or 16:9 for a wide cover; **`--no-upscale`
+   for the pool** (upscale only the picked one). Batch all scenarios in ONE model-load via repeated
+   `--prompt`/`--out` pairs. **`--out` MUST end in an extension** (`.png`) or PIL fails at save.
+3. **QC each candidate against her locked features** (hair/eyes/braid/build) — a hard identity gate
+   BEFORE scoring the scene ([[image-qc-check-character-features]]). Surface the pool and **stop for the
+   user's pick**.
 4. On their pick: upscale it (`art.py --input`), then it feeds `create-cover-art` (frame) and
    `create-cover-animation` (the alive cover).
 
 ## Clean up intermediates (user rule)
 After the user picks, **delete the unused pool renders** + any upscale frame dirs — keep only the
-chosen image (and its upscaled version). Don't leave the 10-image pool lying around once a pick is made.
+chosen image (and its upscaled version). Don't leave the pool lying around once a pick is made.
 
 ## Notes
 - Same seed + same dims + same prompt = same image; vary the prompt per scenario for variety.
