@@ -17,11 +17,8 @@ ace_style: "warm, lush and emotional"
 # + a mood word, in the melodic lane that scores.
 ace_style_pool:
   - "a soaring detuned super-saw arpeggio building over a punchy kick to a vast euphoric breakdown, cinematic and uplifting"
-  - "a bittersweet minor-key piano-and-pad breakdown blooming back into a driving four-on-the-floor, cinematic and emotional"
   - "a hypnotic plucked arpeggio winding through lush evolving pads, deep and uplifting, nocturnal"
-  - "a brooding cinematic synth motif over rolling toms, tension building to an emotional release"
   - "wide warm chords swelling under a delicate lead melody, weightless and bittersweet"
-  - "a deep emotional groove with a long beatless pad intro, slowly layering into a euphoric peak"
 # Melodic techno sits a touch slower/steadier — tighter cluster.
 bpm_pool: [122, 123, 124]  # capped at 124 (user 2026-07-01), was up to 126
 moods: ["Emotional", "Euphoric", "Cinematic", "Uplifting", "Bittersweet"]
