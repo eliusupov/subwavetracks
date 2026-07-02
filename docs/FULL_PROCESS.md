@@ -108,11 +108,11 @@ On generation done the flow splits:
     girl's sheet carries a `### How her personality comes through in photos` menu (mood/expression,
     setting/lighting, pose tags) + a `### Flirtiness` block. Pull tags **verbatim** from those lists;
     don't substitute generic synonyms (e.g. Nadia's flirty beat is her documented `alluring gaze,
-    faint smirk, looking at viewer` / rare warm `soft genuine smile` — NOT an invented `confident
-    alluring gaze`). The tags are load-bearing: they're what makes the render read as *her*, and they're
-    tuned to her LoRA.
+    slight smile, looking at viewer` / rare warm `soft genuine smile` — NOT an invented `confident
+    alluring gaze`, and **never `smirk`** which renders badly for her). The tags are load-bearing:
+    they're what makes the render read as *her*, and they're tuned to her LoRA.
     - **Default expression is her sheet's default** (e.g. Nadia = soft/gentle; her cool/confident/
-      `smirk`/`arms crossed` edge is **opt-in only**, for a scene that specifically calls for it — the
+      `arms crossed` edge is **opt-in only**, for a scene that specifically calls for it — the
       decks, a hard-look beat — never the pool default).
     - **Flirtiness = her documented level, applied HER way** — only **a couple** of the pool carry
       **one** restrained cue from her flirty list; never the whole pool, never overt (`seductive`/crude),
@@ -157,7 +157,8 @@ reference envelope (dnb / techno / citypop), so none are graded against a foreig
 - **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, for a genre
   that has no grader envelope yet).
 
-**Guides:** `auto-master` agent + `master-tracklist` skill · `MASTERING_PLAYBOOK.md` · `Mastering/README.md`.
+**Guides:** `auto-master` agent + `master-tracklist` skill · `MASTERING_PLAYBOOK.md` · `Mastering/README.md`
+· genre-aware grading → [[mastering-genre-aware]].
 
 ## Stage 4 — Compile the mix video
 `compile-video` / `build_idle_video.py`: idle cover loop + mastered tracks → **static** full mix

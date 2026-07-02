@@ -27,7 +27,7 @@ mood only) so she can front more than one genre without a wrong-genre tag leakin
 
 ```yaml
 name: Nadia
-image_tags: nvgirl, 1girl, solo, auburn hair, single braid, teal eyes
+image_tags: nvgirl, 1girl, solo, auburn hair, single braid, teal eyes, medium breasts
 image_negatives: overexposed, washed out, six pack, defined muscles, defined abs, bubbles, green clothes
 dj_voice: confident, cool and a little dry — direct and unhurried, clipped where Mira is gushing; guarded and Russian-cool, reserved at first and slow to let you in, but she runs warmer than she seems once she's decided you're worth it; on the decks the wall drops and the warmth comes out
 hashtags: nadia, nadiasmix, afterdark, nocturnal, sleek
@@ -55,8 +55,10 @@ steps: 50
   fitness with **soft definition** — `flat stomach, soft abs` (NOT a hard six-pack), `bubble butt`,
   long legs, medium thighs. Feminine, **not** bulky/muscular. *Negative:* `six pack, defined muscles,
   defined abs`.
-- **Bust:** **medium — `medium breasts` only** (NOT Mira's medium-large blend). Do **not** add
-  `large breasts, huge breasts` to the negative (over-shrinks); the dataset bakes the size.
+- **Bust:** **medium — `medium breasts` only** (NOT Mira's medium-large blend). **`medium breasts` is
+  baked into her `image_tags` scaffold** so it's appended on EVERY `--character` render by default (like
+  Mira) — the dataset alone drifts busty at scale 1.0, so the positive tag holds it. Do **not** add
+  `large breasts, huge breasts` to the negative (over-shrinks); positive tag only.
 - **Height:** **173 cm** (tall/leggy — taller than Mira)
 - **Age read:** late-20s (~27)
 - **Nails:** **always solid glossy BLACK, one color** — short-to-almond, clean, never nail-art / ombré /
