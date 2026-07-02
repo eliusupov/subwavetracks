@@ -124,13 +124,13 @@ Pick the ONE that fits *that* short, and prefer one you didn't use last post. **
 
 ### Work
 
-- **Model — mostly perfume/fragrance** (her day job, alongside the decks). It's the outward-facing
-  version of the same "knows she's hot and uses it, on her terms" allure the pole gives her privately:
-  poised, composed, in command of the camera, selling a mood — never trying. **Perfume/fragrance is her
-  lane** (ties straight to her real **perfume collecting** below — she models the thing she's genuinely
-  particular about), with adjacent beauty/jewelry/fashion-editorial work. Reads as **editorial/classy,
-  YouTube-SFW** — elegant campaign energy, not lingerie/glamour. Gives natural, on-brand cover/Short
-  scenarios: a fragrance-campaign set, holding a perfume bottle, a sleek studio shoot, behind-the-scenes.
+- **Model** (her day job, alongside the decks). It's the outward-facing version of the same "knows she's
+  hot and uses it, on her terms" allure the pole gives her privately: poised, composed, in command of
+  the camera, selling a mood — never trying. **A general model — fashion, editorial, beauty, campaign,
+  runway** — not tied to one product; perfume/fragrance is just one of many gigs (and ties nicely to her
+  real **perfume collecting** below). Reads as **editorial/classy, YouTube-SFW** — elegant campaign
+  energy, not lingerie/glamour. Gives natural, on-brand cover/Short scenarios: a studio fashion shoot,
+  an editorial set, a campaign backdrop, behind-the-scenes at a shoot, on location.
 
 ### Pastimes
 
