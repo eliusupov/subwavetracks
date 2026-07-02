@@ -27,6 +27,10 @@ QC and fix in ffmpeg, and recommend re-renders for someone/something else to run
      run the **`salvage-clip`** skill with the exact frame windows inspect-video reported (trim from the
      original take, or stitch+recut across takes). **Re-inspect the result** with `inspect-video` to
      confirm PASS.
+   - **REPURPOSE** (fails its ask but cleanly does a DIFFERENT useful beat — e.g. a no-blink take
+     that stays alive/undistorted = an idle/alive keeper) → bank it under the role it performs
+     (renamed/noted), and still report the original ask as unmet (re-render recommendation stands
+     unless the repurposed role was what the schedule actually needed).
    - **FAIL all** → do NOT spend GPU yourself. Report a re-render recommendation: if a **framing limit**
      (part too small/distant to read), say which motion to swap to; if a **bad seed**, say re-roll.
      Re-render decisions are budget-bounded — see the `render-time-budget` memory (idle video = 1h

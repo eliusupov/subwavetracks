@@ -154,8 +154,10 @@ On generation done the flow splits:
     only handle sequences up to 77 tokens` — if the truncated part is her scaffold, the render is void.
 - **Idle-loop animation** — `create-cover-animation` / `animate_cover.py` (Wan is 720p-native:
   downscale the still to the 720 bucket → animate → upscale the clip back to 4K via `upscale-frames`);
-  QC (`inspect-video`) → salvage (`salvage-clip`) → re-render autonomously until a keeper, 3 takes per
-  motion, all capped by the wall-clock budget ([[animation-qc-loop]]). (The `create-cover-animation`
+  QC (`inspect-video`) → **repurpose** (a take that misses its ask but is clean/alive → keeper for
+  another role, e.g. a no-blink "blink" = an idle clip) → salvage (`salvage-clip`) → re-render
+  autonomously until a keeper, 3 takes per motion, all capped by the wall-clock budget
+  ([[animation-qc-loop]]). (The `create-cover-animation`
   skill's "user picks the clips" rule is the HAND-DRIVEN path — in this autonomous flow the QC loop
   picks the keepers; gates 1 and 2 are the only human touchpoints.)
   - **WHICH motions to render is not a free choice** — derive them per the choreography brief

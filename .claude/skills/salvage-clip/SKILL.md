@@ -15,6 +15,15 @@ crossfade there.
 Conventions: `A=output/<session>/animation`; encode `-c:v libx264 -crf 14 -pix_fmt yuv420p` (near-lossless
 intermediate for the later 4K upscale/composite); fps is usually 24 → frame N starts at `N/24` s.
 
+## 0. Repurpose — the zero-cost salvage (check FIRST)
+A clip that misses its stated beat but is otherwise CLEAN can often serve a **different role as-is**
+(user rule 2026-07-02): a "blink" take that never blinks but keeps her gently alive and undistorted
+= a perfectly good **idle/alive** clip for the mix video; an over-quiet "sway" can be the calm
+establish beat of a Short. No ffmpeg needed — just re-label it to the role it actually performs
+(it must still clear that role's normal keeper bar: identity, no distortion/shimmer, subtle,
+loops/boomerangs clean). The original ask still needs its beat — repurposing fills a DIFFERENT slot,
+it doesn't cancel the re-render unless that slot was the real need.
+
 ## 1. Trim a bad lead-in / tail (the common case)
 Inspect said e.g. "warp in frames 0–~31, blink at 38–56". Drop the first 32 frames:
 ```bash

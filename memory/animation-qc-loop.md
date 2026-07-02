@@ -23,6 +23,13 @@ averages into mush, CHAIN it in stages (each clip starts from the previous clip'
 concat — method in the `animate-character` skill). Only pause for human review when the user is
 actively present or the budget is spent. Never upload regardless ([[no-upload-until-user-reviews]]).
 
+**REPURPOSE before anything — a clip that misses ITS ask may be a keeper for ANOTHER role**
+(user 2026-07-02): a "blink" take that never blinks but keeps the whole image gently alive and
+undistorted is a good **idle/alive** clip for the mix video. When a take fails its stated goal,
+ask what beat it DOES perform cleanly and bank it under that role (it must clear that role's normal
+keeper bar); the original beat still gets its re-render unless the repurposed role was the real need.
+Wired into `inspect-video` (the REPURPOSE verdict) + `salvage-clip` §0.
+
 **SALVAGE before re-rolling — clips are often rescuable.** Inspect thoroughly (region-score + a frame
 strip of the suspect span, not a single glance). A localized defect can be SAVED without GPU:
 - **Trim the bad span** — re-cut from the ORIGINAL take (not a prior cut, avoids 2nd-gen re-encode).

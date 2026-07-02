@@ -91,8 +91,15 @@ hair, wardrobe, props intact, no morph), **distortion** (no melting/warping/extr
 - **PASS** — does the beat, in-character, no distortion, acceptable loop. Name the keeper.
 - **SALVAGEABLE** — right beat but a *localized* defect (warp/wiggle in a trimmable span, or the clean
   parts are spread across takes). **Give the exact frame window(s)** so [[salvage-clip]] can trim/stitch.
-- **FAIL** — **frozen / under the ask** (only the frame-1 settle then flat — fails as hard as too-much),
-  wrong beat, distortion through the body, OR **shimmer/crawl** in the static regions. Say WHY (framing
+- **REPURPOSE** — the clip FAILS its stated ask but cleanly performs a DIFFERENT useful beat
+  (user rule 2026-07-02): e.g. a "blink" take that never blinks but keeps the whole image gently
+  alive, undistorted, in-character → it's a keeper for the **idle/alive role**, not waste. Before
+  declaring FAIL, ask "what beat DOES this clip do well?" — judge it against the standard keeper
+  bar for THAT role (identity, no distortion/shimmer, subtle, loopable). Return
+  `REPURPOSE as <role>` with the honest note that the asked beat is still missing (the re-render
+  recommendation for the original ask stands unless the role it fills was also needed).
+- **FAIL** — **frozen / under the ask** (only the frame-1 settle then flat — fails as hard as too-much)
+  AND nothing repurposable, wrong beat, distortion through the body, OR **shimmer/crawl** in the static regions. Say WHY (framing
   limit → change the motion; frozen or shimmer → re-roll with more definite motion / stronger anti-shimmer
   negative; bad seed → re-roll). Re-render decisions follow [[render-time-budget]] +
   [[autonomous-rerender-on-qc-fail]].
