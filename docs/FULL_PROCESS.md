@@ -86,6 +86,16 @@ On generation done the flow splits:
 - **Cover** — render the girl on-recipe (`gen_image.py --engine wai --character <name>`, 1920×1080,
   `--hidiffusion` above 720), composed full-frame via `cover_art.py --style plain` (4K), **clean** —
   no frame/overlay/text, she IS the brand. Scene from the addon.
+  - **`--out` MUST include a file extension** (`…/nadia_cover.png`). `art.py` saves via PIL, which
+    infers the format from the extension — a bare stem (`…/nadia_cover`) renders all 50 steps then dies
+    at save with `ValueError: unknown file extension` (whole batch wasted). Always end `--out` in `.png`.
+  - **Don't repeat `art.py`'s quality prefix in `--prompt`.** `art.py` already prepends `masterpiece,
+    best quality, very aesthetic, absurdres` to every wai render, and appends the character's identity
+    scaffold (`nvgirl, auburn hair, single braid, teal eyes`) AFTER your prompt. CLIP truncates at 77
+    tokens, so a bloated scene prompt pushes the identity tags off the end → she renders **off-identity**
+    (wrong hair, braid dropped — happened to Nadia 2026-07-02). Keep the scene ≤ ~44 tokens; verify the
+    full prompt fits with the CLIP tokenizer if unsure. Watch the log for `truncated because CLIP can
+    only handle sequences up to 77 tokens` — if the truncated part is her scaffold, the render is void.
 - **Idle-loop animation** — `create-cover-animation` / `animate_cover.py` (Wan is 720p-native:
   downscale the still to the 720 bucket → animate → upscale the clip back to 4K); QC (`inspect-video`)
   → salvage → re-render autonomously until a keeper ([[autonomous-rerender-on-qc-fail]]).

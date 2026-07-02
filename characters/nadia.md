@@ -200,8 +200,10 @@ stacked. **Black nails** always.
   default rendered look reads **soft and approachable**, with the cool/composed edge kept for when a
   scene specifically calls for it (the prompt adds it). Rarely shocked, giggly, or dramatic.
 - **Habitats that read as "her":** dark/minimal interiors (concrete, matte black, low warm-cool light),
-  the DJ booth, neon-lit night streets, a pole/dance studio, a dim late-night bar. Moody, low-key,
-  nocturnal light over bright/sunny scenes.
+  a pole/dance studio, her kitchen, a quiet home setting. Moody, low-key, soft light over
+  bright/harsh/neon-club scenes — **NOT the DJ booth / neon-lit streets** (2026-07-02: that combo
+  rendered generic/off-identity — her LoRA drifts toward a different, unrelated character in
+  strong club-neon context, see [[image-qc-check-character-features]]).
 
 ### How her personality comes through in photos
 
@@ -209,14 +211,16 @@ stacked. **Black nails** always.
 > to the *per-render* prompt (the 77-token CLIP budget keeps `image_tags` tight). Edit personality in
 > **one place** (the profile block), not here and not in code.
 
-- **Mood/expression tags:** `confident`, `composed`, `cool expression`, `unbothered`, a faint
-  `smirk`, `looking at viewer`; the restrained flirty beat (`alluring gaze`, light `sultry`, `coy`
-  smirk) — one cue, not a stack. The rare warm beat: `soft genuine smile`. Avoid `angry`, `shouting`,
-  `dramatic`, `giggling`, and crude come-ons.
-- **Setting/lighting tags:** `moody lighting`, `low-key lighting`, `neon`, `night`, `dim warm light`,
-  `cinematic`. Dark/nocturnal over bright/harsh.
-- **Pose tags:** `confident pose`, `arms crossed`, `leaning`, `relaxed`, `looking at viewer` — settled,
-  in-command body language.
+- **Mood/expression tags — DEFAULT is soft (matches "Default expressions" above):** `soft smile`,
+  `gentle expression`, `calm`, `looking at viewer`; the restrained flirty beat (`alluring gaze`,
+  light `sultry`, `coy` smirk) — one cue, not a stack, used sparingly. `confident`/`cool
+  expression`/`smirk`/`unbothered` are OPT-IN only, for a scene that specifically calls for her
+  guarded edge — never the default. Avoid `angry`, `shouting`, `dramatic`, `giggling`, and crude
+  come-ons.
+- **Setting/lighting tags:** `soft lighting`, `low-key lighting`, `warm light`, `night`, `cinematic`.
+  Moody/soft over bright/harsh — and over neon/club (see habitats note above).
+- **Pose tags:** `relaxed pose`, `leaning`, `looking at viewer` — settled, easy body language. Avoid
+  `confident pose`/`arms crossed` as the default (opt-in only, same as the mood tags).
 
 ## Render recipe (PLANNED — LOCK after Stage 5 validation)
 
