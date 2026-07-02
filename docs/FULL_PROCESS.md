@@ -80,7 +80,12 @@ wrongly rejected, never to admit "decent."
 See [[autonomous-quality-gate]] + [[duration-from-structure]].
 
 **Guides:** `generate-tracks` + `write-lyrics` skills · engine params/profiles → `docs/ENGINE_NOTES.md`
-· per-genre gen spec → `docs/genres/<genre>.md` · structure authoring → `structure-creator-for-genre`.
+· per-genre gen spec → `docs/genres/<genre>.md` · structure authoring → `structure-creator-for-genre`
+· lyric craft (write to these, not from memory) → `lyrics/LYRIC_CRAFT.md` + `lyrics/genres/<genre>.md`
+(genre file OVERRIDES the universal craft) + `lyrics/GUIDELINE_PROMPT.md` + diversity/avoid-list →
+[[lyrics-diversity]] · vocal duration sizing → [[duration-from-structure]] · run discipline (check GPU
+first, background + live progress) → [[gpu-job-serialization]] + [[run-generation-in-session-background]]
++ [[background-run-monitoring]].
 
 ## Stage 2 — Fork into two lanes
 On generation done the flow splits:
@@ -133,6 +138,11 @@ On generation done the flow splits:
   - **`--out` MUST include a file extension** (`…/nadia_cover.png`). `art.py` saves via PIL, which
     infers the format from the extension — a bare stem (`…/nadia_cover`) renders all 50 steps then dies
     at save with `ValueError: unknown file extension` (whole batch wasted). Always end `--out` in `.png`.
+  *Guides (cover pool):* `character-scenarios` skill · judging → `cover/IMAGE_SELECTION_RUBRIC.md` +
+  the loop/logging → `cover/docs/COVER_STILL_FLOW.md` + [[cover-image-selection-loop]] · identity gate →
+  [[image-qc-check-character-features]] · animatability (uncluttered bg, one prop, still catchy) →
+  [[compose-heroes-subtle-animatable]] · YouTube-safe → [[wai-sfw-negative]] · token budget →
+  [[wai-clip-token-budget]] · season → [[seasonal-alignment]].
   - **Don't repeat `art.py`'s quality prefix in `--prompt`.** `art.py` already prepends `masterpiece,
     best quality, very aesthetic, absurdres` to every wai render, and appends the character's identity
     scaffold (`nvgirl, auburn hair, single braid, teal eyes`) AFTER your prompt. CLIP truncates at 77
@@ -141,13 +151,30 @@ On generation done the flow splits:
     full prompt fits with the CLIP tokenizer if unsure. Watch the log for `truncated because CLIP can
     only handle sequences up to 77 tokens` — if the truncated part is her scaffold, the render is void.
 - **Idle-loop animation** — `create-cover-animation` / `animate_cover.py` (Wan is 720p-native:
-  downscale the still to the 720 bucket → animate → upscale the clip back to 4K); QC (`inspect-video`)
-  → salvage → re-render autonomously until a keeper ([[autonomous-rerender-on-qc-fail]]).
-  *Guides:* `animate-character` skill · `ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md`.
+  downscale the still to the 720 bucket → animate → upscale the clip back to 4K via `upscale-frames`);
+  QC (`inspect-video`) → salvage (`salvage-clip`) → re-render autonomously until a keeper, 3 takes per
+  motion, all capped by the wall-clock budget ([[animation-qc-loop]]).
+  - **WHICH motions to render is not a free choice** — derive them per the choreography brief
+    **`cover/docs/IDLE_ANIMATION.md`**: ANALYZE the chosen still and pick 2–3 small motions that fit
+    what's actually in frame, **+ a blink always**; near-static, many small layered beats, never big.
+  - **The motion prompt MUST be built by the `animate-character` skill's rules — they are BINDING, not
+    reference** (violated 2026-07-02: a "dancing, arms swaying, braid drifting, chest moving" prompt
+    stacked multiple movers + energy words → way-too-aggressive takes, whole sweep scrapped). The
+    non-negotiables: **ONE clear action** per clip (extra movers only as physics *consequences* of that
+    action, never as their own verbs); **subtle-to-moderate is a HARD CEILING** (no "dancing/bold/
+    rhythmic/lively" energy words — that IS the aggressive band and it distorts); **locks front-loaded**
+    (head/face early; **eyes locked explicitly** — the #1 identity-breaker); anti-shimmer recipe for a
+    detailed background (pre-resize init to the exact render bucket + environment lock + steps 50).
+    Use `craft-motion-prompt` to turn a motion idea into the prompt when in doubt.
+  *Guides (BINDING for the prompt):* `animate-character` skill · `craft-motion-prompt` skill ·
+  `ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md` · choreography → `cover/docs/IDLE_ANIMATION.md`
+  · QC/salvage/re-render + budget → [[animation-qc-loop]] · realism touch-up + A/B every keeper →
+  [[realism-pass-on-every-animation]] · 60 fps + robotic-motion QC tools → [[sixty-fps-and-motion-qc-tools]].
 - **Shorts heroes** — fresh vertical 1080×1920 gens + `animate-character`; scenario = *her hobbies/life*,
   NOT the genre ([[shorts-images-separate-from-cover]]) — same scene↔outfit coherence rule as the cover
-  (her `### Wardrobe` occasion tags). *Guides:* `craft-image-prompt` + `character-scenarios` skills ·
-  `SHORTS_CAMERA_SCENARIOS.md`.
+  (her `### Wardrobe` occasion tags), and **every cover-pool Guide above applies here too** (rubric,
+  identity gate, animatability, SFW negative, token budget, season). *Guides:* `craft-image-prompt` +
+  `character-scenarios` skills · `SHORTS_CAMERA_SCENARIOS.md` · clip QC/salvage → [[animation-qc-loop]].
 
 **Lane B — tracklist (gated on your pick):** waits for `tracklist/`, then runs Stages 3–6.
 
@@ -166,15 +193,22 @@ reference envelope (dnb / techno / citypop), so none are graded against a foreig
 `compile-video` / `build_idle_video.py`: idle cover loop + mastered tracks → **static** full mix
 (no zoom/EQ/overlays), 60 fps (RIFE), 4K H.265 + AAC 320k. Write `BUILD_LOG.md` in the video folder.
 
-**Guides:** `compile-video` skill + `video-compositor` agent · [[video-static-only]] · [[video-always-h265]].
+**Guides:** `compile-video` skill (the `build_idle_video.py` mechanics) · **`compose-video` skill §A —
+the composition rules the `video-compositor` agent runs** (idle schedule, realism touch-up + A/B per
+beat, stretch-to-fill/no crop, 60 fps via `interpolate.py`, clean-by-default) · [[video-static-only]]
+· [[video-always-h265]] · effects only on request, applied LAST after 4K → [[layered-effects-opt-in-applied-last]]
+· realism → [[realism-pass-on-every-animation]] · delete `_idle_work/` + frame caches after →
+[[clean-intermediate-cache]].
 
 ## Stage 5 — Shorts
 `pick-short-music` (ad-worthy track + beat-aligned hook from the **mastered** tracklist) →
 `compose-video` builds the Short to that music (true 9:16, 60 fps) → **4K is the last step**. Caption
 in her voice (`caption-character-short`).
 
-**Guides:** `pick-short-music` + `animate-dance-short` + `compose-video` skills · `SHORTS_ANIMATION_PLAYBOOK.md`
-· `SHORTS_CAMERA_SCENARIOS.md` · [[shorts-related-video-link]].
+**Guides:** `pick-short-music` skill + [[pick-short-music]] (never random music) · `animate-dance-short`
++ `compose-video` skills · `SHORTS_ANIMATION_PLAYBOOK.md` · `SHORTS_CAMERA_SCENARIOS.md` · output QC →
+`inspect-video` skill / `video-validator-fixer` agent · caption voice/format → `caption-character-short`
+skill + the Shorts section of [[youtube-title-description-guidelines]] · [[shorts-related-video-link]].
 
 ## Stage 6 — Metadata, then gated upload
 `youtube-metadata` / `metadata.py --character <name>` *(+ addon's `--genre` pin)* → girl-fronted title,
@@ -193,7 +227,30 @@ TRACKS — all baked in; titles/order/length/genre derived). **Two manual touche
 track it guessed vocal-vs-instrumental wrong (best-guess from filename), (2) **disclose AI** at the
 distributor. Accounts are one-time; the sheet doesn't depend on them. See [[music-distribution-identity]].
 
+## Cross-cutting rules (apply at EVERY stage — not optional, not from memory)
+- **GPU:** CHECK before any GPU job (don't assume busy; cloud session = often free → foreground); never
+  overlap two model loads; batch a pool as ONE call; recheck after ~5 min if busy → [[gpu-job-serialization]].
+- **Run style:** long jobs in background, chat stays live, milestones + ASCII progress bar + ETA →
+  [[run-generation-in-session-background]] + [[background-run-monitoring]].
+- **Seedless everywhere** → [[always-seedless-generation]]. **Agent writes all text** (lyrics/names/
+  metadata/cover prompts/vision-QC), QWOPUS never loads → [[agent-does-text-when-driving]].
+- **Cleanup:** delete every stage's intermediates (frames, segment clips, window tracks, logs, unused
+  pool renders) as soon as its deliverable exists → [[clean-intermediate-cache]]. **Never write on C:**
+  → [[never-use-c-drive-nvme-only]].
+- **Nothing uploads before the user reviews the finished video** → [[no-upload-until-user-reviews]].
+- **After any verified change mid-run, sync the docs it touches in the same turn** →
+  [[update-context-files-after-verified-work]].
+
 ## Pointers
 Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `MASTERING_PLAYBOOK.md`
-· Animation → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md` · Wardrobe/
-outfit rules → `docs/WARDROBE_GUIDELINES.md` · Gaps log → `docs/PROCESS_GAPS.md` · Genre addons → `docs/genres/`.
+· Animation → `ANIMATION.md`, `SHORTS_ANIMATION_PLAYBOOK.md`, `SHORTS_CAMERA_SCENARIOS.md`,
+`docs/ANIMATION_PRINCIPLES.md`, `cover/docs/IDLE_ANIMATION.md` · Lyrics → `lyrics/LYRIC_CRAFT.md` +
+`lyrics/genres/` · Cover judging → `cover/IMAGE_SELECTION_RUBRIC.md` + `cover/docs/COVER_STILL_FLOW.md`
+· Characters → `characters/CHARACTER_PLAYBOOK.md` · Wardrobe/outfit rules → `docs/WARDROBE_GUIDELINES.md`
+· Gaps log → `docs/PROCESS_GAPS.md` · Genre addons → `docs/genres/`.
+
+**Standing rule — the per-stage *Guides* lines are BINDING, not optional reading** (user 2026-07-02):
+before executing ANY stage, open its Guides and follow their rules verbatim — a stage run from memory
+instead of its guideline doc is how the aggressive-animation scrap happened. And whenever a guideline
+doc/skill/memory exists (or is created) for any process or step, **add it to that stage's Guides line
+here** so the next run finds it — keeping this runbook's pointers complete is part of doing the work.
