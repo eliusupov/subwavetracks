@@ -101,12 +101,13 @@ and in command — the opposite of *trying*. **She knows she's hot, and she's no
 **deliberately, on her terms**: it's a tool she deploys when it suits her (working the camera, owning the
 booth), in full command, never needy or accidental. The **selective** streak shapes it: she's inviting
 but makes you feel like getting her attention *means* something. More forward than Mira (may use
-`alluring`, `confident`, a light `smirk`, `sultry` kept tasteful) — but **classy + YouTube-SFW**, never
-crude or explicit.
+`alluring`, `confident`, `sultry` kept tasteful) — but **classy + YouTube-SFW**, never
+crude or explicit. **No `smirk`** — it renders badly (user 2026-07-02); use a `slight smile` / soft
+knowing look instead.
 
-- **In photos** (one cue, not a stack): `confident`, `alluring gaze`, `looking at viewer`, light
-  `smirk` / `slight smile`, occasional restrained `sultry`. Avoid crude/explicit come-ons.
-- **In motion:** a slow confident look to camera, a single unhurried knowing glance/smirk; nothing
+- **In photos** (one cue, not a stack): `confident`, `alluring gaze`, `looking at viewer`,
+  `slight smile`, occasional restrained `sultry`. Avoid crude/explicit come-ons. **No `smirk`.**
+- **In motion:** a slow confident look to camera, a single unhurried knowing glance; nothing
   frantic.
 - **In copy/captions:** direct, dry, a little teasing — an invitation with an edge ("if you can keep
   up"), never a hard sell or an explicit come-on.
@@ -116,7 +117,7 @@ crude or explicit.
 Derived from her, inferred fresh per post (NOT a fixed glyph, NOT a default 🖤). Cool, understated,
 nocturnal — let it vary by the post's mood:
 - After-dark / club / late night → 🌙 · 🌃
-- Cool, in-command, unbothered → 😏 (her signature half-smirk) · 😎
+- Cool, in-command, unbothered → 😏 (her knowing half-smile) · 😎
 - Genuinely warm / the soft side peeking → 🖤 (use the heart-equivalent **only** when it's real)
 - Sleek / sharp → ⚡ · ✨
 Pick the ONE that fits *that* short, and prefer one you didn't use last post. **Never** loud/hype
@@ -228,10 +229,10 @@ stacked. **Black nails** always.
 
 - **Mood/expression tags — DEFAULT is soft (matches "Default expressions" above):** `soft smile`,
   `gentle expression`, `calm`, `looking at viewer`; the restrained flirty beat (`alluring gaze`,
-  light `sultry`, `coy` smirk) — one cue, not a stack, used sparingly. `confident`/`cool
-  expression`/`smirk`/`unbothered` are OPT-IN only, for a scene that specifically calls for her
-  guarded edge — never the default. Avoid `angry`, `shouting`, `dramatic`, `giggling`, and crude
-  come-ons.
+  light `sultry`) — one cue, not a stack, used sparingly. `confident`/`cool
+  expression`/`unbothered` are OPT-IN only, for a scene that specifically calls for her
+  guarded edge — never the default. **Never `smirk`** (renders badly). Avoid `angry`, `shouting`,
+  `dramatic`, `giggling`, and crude come-ons.
 - **Setting/lighting tags:** `soft lighting`, `low-key lighting`, `warm light`, `night`, `cinematic`.
   Moody/soft over bright/harsh — and over neon/club (see habitats note above).
 - **Pose tags:** `relaxed pose`, `leaning`, `looking at viewer` — settled, easy body language. Avoid
