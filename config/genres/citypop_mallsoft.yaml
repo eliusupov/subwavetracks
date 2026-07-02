@@ -9,13 +9,12 @@ prompt_add: "mallsoft dead-shopping-mall ambience, hyper-reverbed elevator Muzak
 # cavernous, distant, washed-out empty-mall space, slower and lonelier than city pop.
 ace_style: "cavernous and distant, hyper-reverbed empty-mall muzak heard from far away, extremely slow, lonely and washed-out, hazy and liminal"
 # Own ace_style_pool (overrides city pop's) so mallsoft varies WITHIN its cavernous/liminal substyle.
-ace_style_pool:
-  - "distant muzak echoing across a deserted food court, cavernous plate reverb, lonely and liminal"
-  - "a far-off lounge-piano loop swallowed by an empty atrium, escalator hum beneath, half-remembered"
-  - "a hyper-reverbed closing-time announcement, fluorescent-lit emptiness, eerie and serene"
-  - "slow fountain-water ambience under drowned synth pads, narcotic and beatless, drifting"
-  - "a lonely saxophone drifting through a dead shopping mall, washed-out and faint, melancholy"
-  - "PA-system muzak heard from three floors away, muffled lowpass haze, vast and empty"
+# PARKED (user 2026-07-02): ace_style_pool disabled — the caption uses the single ace_style above.
+# Entries kept for reference:
+#ace_style_pool:
+#  - "distant muzak echoing across a deserted food court, cavernous plate reverb, lonely and liminal"
+#  - "a far-off lounge-piano loop swallowed by an empty atrium, escalator hum beneath, half-remembered"
+#  - "a lonely saxophone drifting through a dead shopping mall, washed-out and faint, melancholy"
 # Override citypop's singer pool with mallsoft's OWN diegetic voices (inherited pool would be the
 # city-pop chanteuse — wrong register). Flat 2-voice pool shared across flavours via &mallvoices:
 # a vocal take alternates between the ghostly mall-PA announcement and a chopped muzak vocal sample.
@@ -26,9 +25,6 @@ ace_voice_pools:
   # [1] chopped muzak vocal sample — 猫シ Corp "Palm Mall" mallsoft tradition: a short slowed/pitched-
   # down sung lounge phrase looped hypnotically, drowned in cavernous reverb, half-remembered
   - "a chopped, slowed, pitched-down muzak vocal-sample, a short sung lounge phrase looped hypnotically in the classic Palm Mall mallsoft tradition, drowned in cavernous empty-atrium reverb, hazy and half-remembered"
-- *mallvoices
-- *mallvoices
-- *mallvoices
 - *mallvoices
 - *mallvoices
 # Mallsoft's voice is DIEGETIC: a ghostly mall-PA announcement, not a singer. Half-buried in

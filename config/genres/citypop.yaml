@@ -16,13 +16,12 @@ music_prompt: vaporwave, slowed-down chopped-and-screwed 80s and 90s sample-base
 # negative_prompt is centralized in profiles.NEGATIVE_PROMPT (one place, quality tags only).
 ace_style: bright nostalgic Japanese city-pop, warm melodic and groovy, chorus-soaked and jazzy, slowed
   and tape-warm but songful and uplifting
-ace_style_pool:
-- an expressive smooth saxophone over a gentle groove, neon-lit and bittersweet, tape-warm
-- warm chorus-soaked Rhodes and funky muted guitar, sophisticated and groovy, slowed city-pop
-- a bright DX7 electric-piano melody, summer-romance warmth, dreamy and uplifting
-- a slowed pitched-down city-pop vocal-sample hook, chopped and reverb-soaked, hazy and longing
-- warm walking bass under shimmering keys, a seaside-highway drive at dusk, nostalgic and smooth
-- a melodic muted-trumpet line, late-70s Tokyo-night glow, intimate and bittersweet
+# PARKED (user 2026-07-02): ace_style_pool disabled — the caption uses the single ace_style above.
+# Entries kept for reference:
+#ace_style_pool:
+#- an expressive smooth saxophone over a gentle groove, neon-lit and bittersweet, tape-warm
+#- a bright DX7 electric-piano melody, summer-romance warmth, dreamy and uplifting
+#- a melodic muted-trumpet line, late-70s Tokyo-night glow, intimate and bittersweet
 # Singer sound-profile pool (legacy path: sampled per vocal take via ace_voice_for, indexed by the
 # chosen ace_style_pool flavour). Each flavour shares the SAME flat 2-voice pool via the &cityvoices
 # anchor, so a vocal take randomly alternates between the chopped sample voice and a real city-pop

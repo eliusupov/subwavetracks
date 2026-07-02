@@ -21,10 +21,12 @@ ace_style: "driving, hypnotic and deep, rolling sidechained bass and evolving an
 # actually produces — arps, sidechained bass, analog pads, plucked sequences, atmospheric breakdowns
 # — in language the LM maps to the audio (the melodic flavour scored caption 0.78). NO venue/brand/
 # festival/vocal claims (unhearable → negative PMI). Keep new entries in this achievable melodic lane.
-ace_style_pool:
-  - "emotional and melodic, a soaring detuned arpeggio into an atmospheric breakdown, cinematic"
-  - "wide analog chord swells opening into a euphoric breakdown, spacious and cinematic"  # reworded (user 2026-07-01): the old entry restated the anchor (deep/hypnotic/rolling-sidechained/driving) → caption-PMI 0.22 vs 0.78 for a non-overlapping one
-  - "melodic and driving, a warm plucked analog sequence winding through lush reverb-soaked pads, nocturnal"
+# PARKED (user 2026-07-02): ace_style_pool disabled — the caption uses the single ace_style above.
+# Entries kept for reference:
+#ace_style_pool:
+#  - "emotional and melodic, a soaring detuned arpeggio into an atmospheric breakdown, cinematic"
+#  - "wide analog chord swells opening into a euphoric breakdown, spacious and cinematic"
+#  - "melodic and driving, a warm plucked analog sequence winding through lush reverb-soaked pads, nocturnal"
 
 # Singer paired to each ace_style_pool flavour (ace_voice_for samples per-index, parallel
 # arrays). Both real, contrasting melodic-techno/progressive-house vocal lineages
