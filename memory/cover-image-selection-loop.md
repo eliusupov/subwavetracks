@@ -35,3 +35,24 @@ clothes AND headphones — say `white headphones` + negate `green headphones`); 
 (identity holds, more scene freedom); subtle/lived-in not bombastic (bright/busy bg shimmers when
 Wan-animated); sexy-at-her-dial + YouTube-safe; never overlay on the girl. Cover pick = `mira_crossed_7`.
 Related: [[shorts-images-separate-from-cover]], [[compose-heroes-subtle-animatable]], [[character-lora-pipeline]].
+
+## Render settings detail (absorbed from the former image-gen-1080-hidiffusion memory, 2026-07-02)
+
+**Generate character stills ONLY at 1080 + `--hidiffusion`, then downscale to 720 for animation**
+(user, 2026-06-29). Cover = 1080 HORIZONTAL (`1920x1080`) → 720p (`1280x720`) for the idle animation;
+Short hero = 1080 VERTICAL (`1080x1920`) → `720x1280` for the Wan Short. Why: HiDiffusion (RAU-Net,
+single-pass, no duplication) at 1080 packs in more detail; downscaling condenses it → a sharper 720
+frame than a native-720 render. No low-res drafts, no upscaler guessing. Command (mutex-safe,
+detached): `gen_image.py --engine wai --character <name> --render-res 1080x1920 --hidiffusion
+--count 4 --prompt "..." --out <pool>/<name>.png` (`--hidiffusion` threads through to `art.py`,
+added 2026-06-29). For Wan: downscale the pick with `Image.LANCZOS` to exactly the render size (also
+kills downscale-aliasing shimmer, [[i2v-animation-prompting]]).
+
+**Green-leak levers (2026-06-29) — naming a color is NOT always enough:** the `bwtgirl` LoRA greens
+even an explicit `black ribbed top`, and flat light tees get a green/iridescent chest blob. Fixes:
+1. `gen_image.py --negative "green shirt, green top, green clothes, green sweater, green tint,
+   green nails"` (passthrough to `art.py --negative`, prepends to the engine default).
+2. Pick strong saturated anti-green colors — warm/burnt orange, navy, burgundy (double as Mira's
+   accent palette). Avoid cream/beige/sage (all greened) and flat light tees (chest blob); ribbed/
+   textured darker fabric resists it. A crop top with no named bottom renders pantless — always name
+   bottoms.

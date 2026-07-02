@@ -75,3 +75,22 @@ take sat at 7.89, in a natural gap above the "decent" rejects at ≤7.74.)
 
 Related: [[music-quality-gate]] (the older PQ≥6.5/CE≥5.0 floor gate + "off is a generation problem"),
 [[duration-from-structure]] (the structure arc / no-cold-intro), [[always-seedless-generation]].
+
+## The older "not broken" floor — quality.py (absorbed from the former music-quality-gate memory, 2026-07-02)
+
+"Sounds off" is a **generation-stage** problem (artifacts, incoherent structure, unstable vocals) —
+mastering cannot fix it; regenerate. `src/music_channel/quality.py` (`.venv`) = Meta Audiobox
+Aesthetics PQ + CE + waveform sanity, gate **PQ ≥ 6.5 / CE ≥ 5.0** — the *"not broken"* floor used by
+`run_full_generation.py --max-attempts` best-of-N (keep best; finite budget so a never-passing profile
+still ships its best). Distinct from THIS memory's taste floor (`quality_gate.py` per-genre ~7.85+):
+6.5/5.0 separates broken from working; the taste floor separates good from decent.
+- Calibration (validated): pro DnB PQ 7.0–7.9 / CE 6.7–7.4; SA3 instr 7.88/6.88 PASS; ACE-turbo vocal
+  8.13/7.47 PASS; the broken ACE-SFT render ~6.0/~3.7 FAIL; noise 4.76/2.06.
+- **Scoring is SKIPPED in the pick-yourself flow** (`--no-score`, user 2026-06-20): in `--takes`
+  keep-all mode the human picks by ear, so the pass gated nothing; prepare always passes `--no-score`.
+  `qc_report.md` still lists candidates tagged instr/vocal.
+- **Step count is NOT a quality lever** (measured 2026-06-17, both engines distilled): SA3 best at 8
+  steps and DEGRADES with more; ACE turbo flat 8–50. The real lever is best-of-N.
+- With mastering removed from generation, takes aren't TP-limited, but ACE/SA3 raw output is
+  internally peak-normalized so clipping isn't a practical concern (re-add a true-peak check in
+  quality.py if that changes).

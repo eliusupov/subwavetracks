@@ -80,3 +80,32 @@ judges, objective + per-song + source-robust:**
   three (crest +14 is the −14 LUFS target, not soft; punch +2.7–4.7, width in range). Only the **dull-top** was a
   real gap. So those gates are robustness CHECKS that pass on good tracks (no over-processing) — same discipline that
   found hiss was a non-issue (kept info-only). Honest boundary: a broken *take* (PERCEPT/CE floor) still → regenerate.
+
+## The "ears" stack + auto_master.py engine (absorbed from the former auto-master-agent memory, 2026-07-02)
+
+An LLM can't hear a waveform — these proxies approximate it (agent: `.claude/agents/auto-master.md`;
+engine: `Mastering/scripts/auto_master.py`, `.venv-matchering`; built 2026-06-25, retrained to the
+objective-grader flow above):
+- **Audiobox PQ/CE** (`.venv`, reuse `quality.score_take`) — learned MOS. BLIND SPOT: rates a
+  buried-vocal mix highly (judges production, not balance).
+- **mosqito sharpness acum** (`.venv`, `sharpness_din_perseg`, use `sharp_p95`) — PERCEIVED
+  brightness/harshness; fixes the FFT `harsh` under-read.
+- **CLAP** (`.venv-baker`, `clap_util`) — smoothness/muddy + ref-sim. Soft/coarse; its `vocal_clarity`
+  is NOISY — don't trust for vocal balance.
+- **demucs vocal-ratio** (`.venv-demucs`, `demucs_tool.py`) — AUTHORITATIVE buried-vocal detector AND
+  the FIX (stem-rebalance: separate → boost → remix). Validated: pendulum_639610892 −13.2 dB buried →
+  +8 dB → −4.8 ok. **Instrumental classification = ratio WINDOW + voiced-frac, not ratio alone:**
+  liftable = ratio −7..−18 AND voiced; ratio < −18 OR non-voiced ⇒ INSTRUMENTAL (no lift; too-buried =
+  regenerate territory). `--instrumental` skips detect when known.
+- **spectrogram PNG** (`.venv`, `spectrogram.py`) — the agent's literal VISION (Read the PNG): harsh
+  bands, boom, tail, pumping, vocal formants.
+- Composite ranking blends DSP cost (`master_score.py`) + sharpness + Audiobox + CLAP; no single proxy
+  decides. Default `--keep 2`: take 1 = recommendation, take 2 = no-lift A/B (or firmer/gentler alt).
+- **ozone_tune.py escalation flags** (headless VST3): `--exciter` (dull), `--lowendfocus` (boom),
+  `--deess-rx`, `--dereverb`, `--declip`, `--impact`. Map = `Mastering/knowledge/PLUGIN_TOOLBOX.md`.
+  DROPPED: Ozone Master Rebalance (no per-stem target headless → demucs instead) + Match EQ (needs GUI
+  snapshot); Unlimiter not installed.
+- **Env:** `.venv-demucs` (torch cu124 + htdemucs, GPU); mosqito + matplotlib in `.venv`. Scorers run
+  SEQUENTIALLY cross-venv (16 GB). House −14 LUFS / −1 dBTP.
+- A subagent can't prompt the user → the MAIN thread asks startup Qs + plays candidates; the agent does
+  the autonomous middle.

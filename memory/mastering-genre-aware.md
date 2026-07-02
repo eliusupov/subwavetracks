@@ -30,3 +30,11 @@ user's genre if given → else DETECT (it has no AskUserQuestion, so it can't as
   ACCEPTING the big bass (+22) + woody knock (+4.2) and only brightening the top — moves the DnB ref
   would have gotten wrong. See [[objective-master-grader-loop]], [[mastering-is-genre-agnostic]],
   [[auto-master-agent]].
+
+**master_tracklist.py itself (the mandatory pre-video master) is genre-AGNOSTIC** — pure measurement:
+tames harsh-zone resonance spikes (2.2–13k) dynamically, **preserves air** (guards `dAir > -1.5`, never
+brightens OR darkens), levels to −12 LUFS. No `genre`/`profile`/`reference` branch — safe on any genre
+as-is (it does NOT fight vaporwave's intentionally rolled-off highs). The genre-specific bias lives ONLY
+in the grader/auto-master path above — do NOT grade a genre against another genre's reference stats;
+making the grader work for a new genre = build its `build_reference.py` corpus first.
+(Absorbed the former `mastering-is-genre-agnostic` memory, 2026-07-02.)

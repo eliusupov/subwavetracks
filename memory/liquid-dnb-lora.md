@@ -85,10 +85,10 @@ call below with the 0.39–0.43 range.
 - **Dataset:** full standalone songs (not DJ-mix slices) — fixes v1's vocal register/key defect caused by thin 66–145s in-mix segments. Downloaded via `build_dataset.py --redownload`.
 - **Epochs:** 800 (vs v1's 400). Loss descended steadily: 0.784 @e50 → 0.763 @e100 → 0.712 @e600 → **0.710 @e800** (best). v1 plateaued at ~0.78; v2 hit 0.71 and kept improving to the end.
 - **Checkpoint ladder** (`D:\ai-music\lora\liquid_dnb_v2\checkpoints\`): e50/100/150/200/250/300/350/400/450/500/550/600/650/700/750/800. Best candidates by loss: **e800 (0.7104)**, e600 (0.7121), e750 (0.7160).
-- **v1 stays the live default** until v2 is validated: scale sweep + quality gate + chroma-check for originality, then export best checkpoint to `liquid_dnb_v2/final/` and switch `ace15.DEFAULT_LORA` + `CLAUDE.md`.
+- v1 stayed the live default until v2 was ear-validated; v2 was then exported to `liquid_dnb_v2/final` and promoted 2026-06-30 (see header). v1 kept as rollback.
 - Resume script: `tuner/resume_v2.py` (auto-picks latest checkpoint, enforces `--optimizer-type adamw` to match the saved state).
 
-**v2 NOT yet wired** — `ace15.py` still points at `liquid_dnb/final`. Do NOT switch until ear-validated.
+*(Stale line corrected 2026-07-02: v2 WAS ear-validated and wired as the default on 2026-06-30 — see header.)*
 
 ---
 
