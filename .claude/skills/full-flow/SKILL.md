@@ -24,8 +24,8 @@ exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
 4. **Cover frame** — `cover_art.py --art candidate.png` → retro frame with **adaptive
    palette derived from the candidate image's own pixels** (default; `--static-frame` for the
    old fixed colors).
-5. **Video** — `video.py` → 2560×1440 H.264/AAC MP4 + tracklist sidecar.
-6. **Metadata** — `metadata.py` → `<mp4>.youtube.md` (one QWOPUS blurb call).
+5. **Video** — `video.py` → 4K 3840×2160 H.265/AAC MP4 + tracklist sidecar (defaults since 2026-06-21).
+6. **Metadata** — `metadata.py` → `<mp4>.youtube.md` (blurb written by the driving agent via `--blurb-file`; the local-LLM call is the detached-run fallback only).
 7. **Upload** — `youtube_upload.py --privacy private` (parses the sidecar; uses `token.json`).
 
 Output lands in `output/<session>/` (tracks/, cover/, videos/). The session folder is named

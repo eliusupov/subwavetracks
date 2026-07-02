@@ -1,6 +1,6 @@
 ---
 name: write-lyrics
-description: Write track-fitting vocal lyrics derived from each track's actual sound (BPM, key/mode, brightness, energy, structure), NOT a profile's mood/theme list. Use to write/improve lyrics for a vocal mix or tune the lyric guideline prompt; QWOPUS writes, this is the craft + analyze→brief→prompt→review procedure. NOT the music prompt (craft-music-prompt) or naming/metadata (youtube-metadata).
+description: Write track-fitting vocal lyrics derived from each track's actual sound (BPM, key/mode, brightness, energy, structure), NOT a profile's mood/theme list. Use to write/improve lyrics for a vocal mix or tune the lyric guideline prompt; the DRIVING AGENT writes them (QWOPUS never loads when a flow runs through a session — agent-does-text rule); this is the craft + analyze→brief→prompt→review procedure. NOT the music prompt (craft-music-prompt) or naming/metadata (youtube-metadata).
 ---
 
 # Write fitting lyrics (track-driven)
@@ -11,14 +11,14 @@ before writing — they are the source of truth:
 - **`lyrics/LYRIC_CRAFT.md`** — universal craft & rules (the "under" file). The quality bar.
 - **`lyrics/genres/<genre>.md`** — genre-specific world + banned clichés (today: `liquid_dnb.md`).
 - **`lyrics/TRACK_TO_BRIEF.md`** — turn the track's measured audio into a per-track brief.
-- **`lyrics/GUIDELINE_PROMPT.md`** — the distilled prompt QWOPUS receives (with the brief filled in).
+- **`lyrics/GUIDELINE_PROMPT.md`** — the distilled writer-facing prompt (with the brief filled in) — the agent writes TO it.
 
 ## The core idea
 
 Lyrics are written **after** the track exists and are derived **from the track itself**. We replaced
 the old `moods`/`themes` random sampling: the song's key, brightness, energy and structure decide the
 feel, imagery and phrasing. Two tracks in the same profile get different lyrics because their *audio*
-differs. The writer is the local **QWOPUS** model; this skill makes sure it's briefed and reviewed.
+differs. The writer is the **driving agent** (QWOPUS never loads when an agent drives — [[agent-does-text-when-driving]]; the local-LLM path exists only for fully detached runs with no agent in the loop); this skill makes sure the writer is briefed and reviewed.
 
 ## Procedure
 
@@ -43,10 +43,11 @@ differs. The writer is the local **QWOPUS** model; this skill makes sure it's br
    pool** (`genres/<g>.md` §4.5), leaned on the track's brief and **rotated across the batch** so no two
    consecutive songs share a form (`LYRIC_CRAFT.md` §14, lever 5 — vary the FORM, not just the words).
    Keep the output contract (`=== TITLES === / === LYRICS ===`, tags, lines < 8 words).
-5. **Generate** via the local LLM (QWOPUS) — same HTTP/load/unload path as
-   `src/music_channel/lyrics_llm.py` (`generate_lyrics_variants`, which takes `avoid=`). Writing a whole
-   batch: thread the avoid-list — feed each new song the `first_hook()` of every prior one (the
-   `write_lyrics` loop does this) so no two songs share a situation/hook/opening line.
+5. **Write the lyrics — the DRIVING AGENT writes them** (to the filled guideline prompt; feed the
+   result via `ace15.py --lyrics-file` / `--lyrics-files`). Only a fully detached run with no agent in
+   the loop falls back to the local LLM path (`lyrics_llm.generate_lyrics_variants`, which takes
+   `avoid=`). Writing a whole batch: thread the avoid-list — feed each new song the `first_hook()` of
+   every prior one so no two songs share a situation/hook/opening line.
 6. **Review against the checklists** — `LYRIC_CRAFT.md` §13 (per-lyric) + §14 (diversity across songs) +
    the genre file's §8. Per lyric: one voice / one "you" / one moment; verses *show* (action+image+detail);
    a short vowel-forward hook; sparse half-time phrasing for 170–175 BPM; **zero banned clichés (no neon)**;
