@@ -43,16 +43,16 @@ DEFAULT = {"pq_floor": 7.50, "keep_frac": 0.35, "min_keep": 2,
 # lukewarm/"not my taste" rejects ≤7.74. 7.85 splits that gap. Higher-scoring PASSes the user found
 # "not my style" are a TASTE/structure axis PQ can't see (a separate lever), not a floor problem.
 GENRE_GATES = {
-    "progressive_techno":         {"pq_floor": 7.85},
-    "progressive_techno_melodic": {"pq_floor": 7.85},
+    "progressive_techno":         {"pq_floor": 7.95},   # user 2026-07-02: 7.85→7.95
+    "progressive_techno_melodic": {"pq_floor": 7.95},   # user 2026-07-02: 7.85→7.95
     # DnB — SEEDED at techno's 7.85 (user 2026-07-01: "start with same gate 7.85"); refine per profile
     # by ear. Move DOWN only for a take the user calls GOOD that this rejects.
     # `pq_floor_vocal` = a SEPARATE, higher floor for SUNG takes: DnB vocals cluster ~8.0–8.2 on PQ
     # (calibrated by ear over a 10-take distinct-lyric run, user 2026-07-01 — the top 5 were 8.08+),
     # so the instrumental 7.90 is too low for vocals. gate_params(..., vocal=True) picks this.
-    "liquid_dnb":                 {"pq_floor": 7.90, "pq_floor_vocal": 8.08},   # user 2026-07-01: instr 7.85→7.90; vocal 8.08 by ear
-    "liquid_dnb_atmospheric":     {"pq_floor": 7.80},   # user 2026-07-01: 7.85→7.80 by ear (atmospheric renders softer/less-punchy, scores ~0.1 lower; a good 7.80 take was rejected)
-    "liquid_dnb_male_pendulum":   {"pq_floor": 7.85},
+    "liquid_dnb":                 {"pq_floor": 7.95, "pq_floor_vocal": 8.08},   # user 2026-07-02: instr 7.90→7.95; vocal unchanged (already above)
+    "liquid_dnb_atmospheric":     {"pq_floor": 7.95},   # user 2026-07-02: 7.80→7.95
+    "liquid_dnb_male_pendulum":   {"pq_floor": 7.95},   # user 2026-07-02: 7.85→7.95
     # City pop — production scores clean/HIGH on PQ (batch ran 7.9-8.3), so its floor sits well above
     # DnB. Mallsoft scores a touch lower/tighter (batch 7.85-8.17), floor set by ear at 7.95.
     "citypop":                    {"pq_floor": 8.15},   # user 2026-07-01, by ear
