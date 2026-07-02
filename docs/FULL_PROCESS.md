@@ -174,13 +174,17 @@ On generation done the flow splits:
     Use `craft-motion-prompt` to turn a motion idea into the prompt when in doubt.
   *Guides (BINDING for the prompt):* `animate-character` skill · `craft-motion-prompt` skill ·
   `docs/ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md` · choreography → `cover/docs/IDLE_ANIMATION.md`
-  · QC/salvage/re-render + budget → [[animation-qc-loop]] · realism touch-up + A/B every keeper →
+  · QC/salvage/re-render + budget → [[animation-qc-loop]] (verdicts incl. **REPURPOSE** — `inspect-video`
+  + `salvage-clip` §0: a clean off-ask take is banked for the role it DOES perform, never discarded)
+  · realism touch-up + A/B every keeper →
   [[realism-pass-on-every-animation]] · 60 fps + robotic-motion QC tools → [[sixty-fps-and-motion-qc-tools]].
 - **Shorts heroes** — fresh vertical 1080×1920 gens + `animate-character`; scenario = *her hobbies/life*,
   NOT the genre ([[shorts-images-separate-from-cover]]) — same scene↔outfit coherence rule as the cover
   (her `### Wardrobe` occasion tags), and **every cover-pool Guide above applies here too** (rubric,
   identity gate, animatability, SFW negative, token budget, season). *Guides:* `craft-image-prompt` +
-  `character-scenarios` skills · `docs/SHORTS_CAMERA_SCENARIOS.md` · clip QC/salvage → [[animation-qc-loop]].
+  `character-scenarios` skills · `docs/SHORTS_CAMERA_SCENARIOS.md` · clip QC/salvage → [[animation-qc-loop]]
+  (repurpose applies here too — an off-ask but clean Short clip can serve a calmer role, e.g. the
+  establish/idle beat of the Short, or an idle-loop clip for the mix video).
 
 **Lane B — tracklist (gated on your pick):** waits for `tracklist/`, then runs Stages 3–6.
 
