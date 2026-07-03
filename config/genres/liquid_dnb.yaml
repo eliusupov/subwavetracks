@@ -80,8 +80,20 @@ vocal_length_range_sec: [180, 270]      # 3:00-4:30 — a verse/chorus vocal son
 # signpost (the piano/pad/emotional theme that IS liquid's appeal), not techno's dead-air DJ mix-in.
 # Length rides the duration PARAM (ACE stretches the arc); only a long track (> long_track_sec, 6:00 —
 # above the base 5:00 max, so base stays single-breakdown) earns one extra Breakdown→Build→Drop (cap 2).
+# FOUR archetypes (2026-07-03, DnB research — real liquid/DnB arrangements commonly insert a
+# BRIDGE, a 32-64 bar reset/variation section before the 2nd drop, distinct from a Breakdown; and/or
+# a second breakdown/atmospheric movement) — sampled per run for variety. All keep the [Intro]
+# (see above) and stay in standard section vocabulary (no invented tags).
+# 0 = current: the plain rise-drop-reset-drop arc.
+# 1 = Bridge: a reset section before the tension rebuild into drop 2.
+# 2 = double-breakdown: an early atmospheric movement right after the intro (fits the atmospheric fork).
+# 3 = combined: both of the above, the fullest real-arrangement shape.
 structure:
-  sections: ["[Intro]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]
+  sections_pool:
+    - ["[Intro]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]
+    - ["[Intro]", "[Build]", "[Drop]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop]"]
+    - ["[Intro]", "[Breakdown]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]
+    - ["[Intro]", "[Breakdown]", "[Build]", "[Drop]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop]"]
   long_track_sec: 360
 
 # Module D — background art (SDXL), liquid vibe
