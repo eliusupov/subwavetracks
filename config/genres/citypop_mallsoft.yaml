@@ -8,13 +8,14 @@ prompt_add: "mallsoft dead-shopping-mall ambience, hyper-reverbed elevator Muzak
 # Own ACE caption descriptor (overrides city pop's) — mallsoft's defining quality is the
 # cavernous, distant, washed-out empty-mall space, slower and lonelier than city pop.
 ace_style: "cavernous and distant, hyper-reverbed empty-mall muzak heard from far away, extremely slow, lonely and washed-out, hazy and liminal"
-# Own ace_style_pool (overrides city pop's) so mallsoft varies WITHIN its cavernous/liminal substyle.
-# PARKED (user 2026-07-02): ace_style_pool disabled — the caption uses the single ace_style above.
-# Entries kept for reference:
-#ace_style_pool:
-#  - "distant muzak echoing across a deserted food court, cavernous plate reverb, lonely and liminal"
-#  - "a far-off lounge-piano loop swallowed by an empty atrium, escalator hum beneath, half-remembered"
-#  - "a lonely saxophone drifting through a dead shopping mall, washed-out and faint, melancholy"
+# RE-ENABLED (2026-07-03, genre research: mallsoft's defining layer is muffled human/mall ambiance —
+# footsteps on tile, air-conditioning hum, PA-system ads — plus filter automation drifting across
+# storefronts). Own pool (overrides city pop's) so mallsoft varies WITHIN its cavernous/liminal
+# substyle. Fresh concrete sources not already said by the ace_style anchor above (no repeated
+# cavernous/distant/washed-out/liminal wording).
+ace_style_pool:
+  - "distant muzak drifting past shuttered storefronts, muffled footsteps on tile and a far-off air-conditioning hum, a garbled PA advertisement dissolving into reverb"
+  - "a far-off lounge-piano loop swirling in slow lowpass-filter drift, fountain water and escalator creak beneath, velvety and continuous, half-remembered"
 # Override citypop's singer pool with mallsoft's OWN diegetic voices (inherited pool would be the
 # city-pop chanteuse — wrong register). Flat 2-voice pool shared across flavours via &mallvoices:
 # a vocal take alternates between the ghostly mall-PA announcement and a chopped muzak vocal sample.
@@ -58,7 +59,16 @@ structure:                # RESTATED (shallow merge) — mallsoft is NOT city po
   # Research 2026-07-01: mallsoft is long hypnotic LOOPS, minimal harmonic movement, drums minimal/
   # absent, gradual filter drift — pop verse/chorus/drop dynamics HURT it. So the honest "arc" is just
   # intro → drift → drift → outro (no [Chorus]/[Drop]/[Bridge] lift). [Outro] auto-appended.
-  sections: ["[Intro]", "[Verse]", "[Verse]"]
+  # THREE archetypes (2026-07-03, genre research — Palm Mall by 猫シCorp, the genre-defining album,
+  # is a single unbroken 22-min loop): sampled per run for variety, all still legal ([Intro]/[Verse]
+  # only, no invented or "lift" tags).
+  # 0 = settle-in: a fade-in intro before the drift.
+  # 1 = cold-open drift: already mid-loop, no intro — you walked in on it playing.
+  # 2 = Palm Mall minimalist: the sparsest possible, one continuous loop, no second movement.
+  sections_pool:
+    - ["[Intro]", "[Verse]", "[Verse]"]
+    - ["[Verse]", "[Verse]", "[Verse]"]
+    - ["[Intro]", "[Verse]"]
   long_track_sec: 900     # above the 6:30 max ⇒ never adds sections; length just stretches the drift
 lora:                     # RESTATED (shallow merge) to override ONLY mallsoft's scale, keeping citypop's path.
   path: D:\ai-music\lora\vaporwave\final
