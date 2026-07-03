@@ -396,8 +396,17 @@ def instrumental_structure(genre: dict, dur: float, bpm: int, rng: random.Random
     st = genre.get("structure")
     if not st or dur <= 0:
         return "[Instrumental]"
-    sections = list(st.get("sections") or ["[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"])
-    if dur > st.get("long_track_sec", 360):                 # long track → ONE extra breakdown + peak
-        sections += list(st.get("long_extra") or ["[Breakdown]", "[Build]", "[Drop]"])
+    is_long = dur > st.get("long_track_sec", 360)
+    pool = st.get("sections_pool")
+    if pool:                                    # multiple archetypes — sample ONE, index-paired
+        idx = rng.randrange(len(pool))          # with long_extra_pool (like ace_style_pool/ace_voice_pools)
+        sections = list(pool[idx])
+        if is_long:
+            extra_pool = st.get("long_extra_pool")
+            sections += list(extra_pool[idx]) if extra_pool else list(st.get("long_extra") or ["[Breakdown]", "[Build]", "[Drop]"])
+    else:
+        sections = list(st.get("sections") or ["[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"])
+        if is_long:                             # long track → ONE extra breakdown + peak
+            sections += list(st.get("long_extra") or ["[Breakdown]", "[Build]", "[Drop]"])
     sections.append("[Outro]")
     return "\n".join(sections)

@@ -21,12 +21,12 @@ ace_style: "driving, hypnotic and deep, rolling sidechained bass and evolving an
 # actually produces — arps, sidechained bass, analog pads, plucked sequences, atmospheric breakdowns
 # — in language the LM maps to the audio (the melodic flavour scored caption 0.78). NO venue/brand/
 # festival/vocal claims (unhearable → negative PMI). Keep new entries in this achievable melodic lane.
-# PARKED (user 2026-07-02): ace_style_pool disabled — the caption uses the single ace_style above.
-# Entries kept for reference:
-#ace_style_pool:
-#  - "emotional and melodic, a soaring detuned arpeggio into an atmospheric breakdown, cinematic"
-#  - "wide analog chord swells opening into a euphoric breakdown, spacious and cinematic"
-#  - "melodic and driving, a warm plucked analog sequence winding through lush reverb-soaked pads, nocturnal"
+# RE-ENABLED (2026-07-03, user: more power + melody): 2 flavours, each appended after the ace_style
+# anchor above. Concrete sound sources only (no "warm analog production" — a mixing-console phrase,
+# not a source the model renders; no key/harmony wording — vocal.keyscale_pool already pins the key).
+ace_style_pool:
+  - "punchy four-on-the-floor kick, hypnotic evolving arpeggio, atmospheric building breakdown, propulsive"
+  - "soaring detuned lead melody, emotional building breakdown, cinematic and driving"
 
 # Singer paired to each ace_style_pool flavour (ace_voice_for samples per-index, parallel
 # arrays). Both real, contrasting melodic-techno/progressive-house vocal lineages
@@ -131,7 +131,19 @@ vocal_length_range_sec: [210, 300]      # 3:30-5:00 — sung techno (hypnotic ma
 # Length is carried by the duration PARAM (ACE stretches the arc), NOT by adding stages. A long DJ track
 # (> long_track_sec) gets ONE extra Breakdown→Build→Drop before the outro (cap: 2 breakdowns). Tune by ear.
 structure:
-  long_track_sec: 360                   # > this (6:00) ⇒ add one extra Breakdown→Build→Drop
+  long_track_sec: 360                   # > this (6:00) ⇒ append the paired long_extra_pool entry
+  # TWO archetypes (2026-07-03, user: mix it up + more melody — the single fixed arc felt boring).
+  # sections_pool[i] pairs with long_extra_pool[i] (index-linked, like ace_style_pool/ace_voice_pools)
+  # so a long take extends the SAME archetype's short arc, never a mismatched splice.
+  # 0 = Driver: build-first, ends on the drop, 2 breakdowns (short) / 3 (long).
+  # 1 = Melodic Journey: cold-opens on the breakdown theme (Afterlife-style), closes on a breakdown
+  #     that dissolves into the outro instead of a hard drop.
+  sections_pool:
+    - ["[Build]", "[Breakdown]", "[Drop]", "[Build]", "[Breakdown]", "[Drop]"]
+    - ["[Breakdown]", "[Build]", "[Drop]", "[Build]", "[Drop]", "[Breakdown]"]
+  long_extra_pool:
+    - ["[Breakdown]", "[Drop]"]
+    - ["[Build]", "[Breakdown]"]
 
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"

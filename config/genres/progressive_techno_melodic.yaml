@@ -6,11 +6,14 @@ display_name: "Melodic Techno"
 prompt_add: ", emotional melodic techno, soaring detuned arpeggios building to big euphoric breakdowns, lush cinematic pads, uplifting and bittersweet"
 # Own ACE caption descriptor (overrides base). SINGLE fixed style — no ace_style_pool (user 2026-07-02).
 ace_style: "a soaring detuned super-saw arpeggio building over a punchy kick to a vast euphoric breakdown, cinematic and uplifting, deep driving groove"
-# PARKED (user 2026-07-02): ace_style_pool disabled — the caption uses the single ace_style above.
-# The two other flavours are kept for reference (were the anti-sameness pool; venue/brand tags were
-# already dropped 2026-07-01 as unhearable to the understanding-LM):
-#   - "a hypnotic plucked arpeggio winding through lush evolving pads, deep and uplifting, nocturnal"
-#   - "wide warm chords swelling under a delicate lead melody, weightless and bittersweet"
+# RE-ENABLED (2026-07-03, user: more power + melody). OWN pool — overrides the base's (shallow
+# merge, {**parent, **cfg}) rather than inheriting it, so the appended flavour doesn't repeat
+# vocabulary already in this fork's ace_style anchor (super-saw arp / punchy kick / euphoric
+# breakdown / cinematic / uplifting / driving groove are already said above — these two add
+# DIFFERENT concrete sources: percussive power, and pads/sequence melody).
+ace_style_pool:
+  - "hard-hitting kick and rolling sidechained bass, hypnotic driving groove, powerful percussive energy"
+  - "lush layered pads and a plucked analog sequence, bittersweet emotional lead, atmospheric and cinematic"
 # Melodic techno sits a touch slower/steadier — tighter cluster.
 bpm_pool: [122, 123, 124]  # capped at 124 (user 2026-07-01), was up to 126
 moods: ["Emotional", "Euphoric", "Cinematic", "Uplifting", "Bittersweet"]
