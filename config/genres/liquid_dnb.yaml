@@ -90,12 +90,18 @@ vocal_length_range_sec: [180, 270]      # 3:00-4:30 — a verse/chorus vocal son
 # 1 = Roller: Bridge resets before drop 2.
 # 2 = Atmospheric: opens on the breakdown texture, a second breakdown movement mid-track (fits the atmospheric fork).
 # 3 = Roller, fullest: Bridge + a second breakdown, winds down into it instead of ending hard on a drop.
+# SECTION MODIFIERS (2026-07-03, ACE docs bless them on instrumental sections, one per tag): applied
+# to give the 4 archetypes DISTINCT character for cross-track variety — Classic Rise (0) stays RAW so
+# ACE interprets it freely; the other 3 each own one flavour. Liquid is smooth+emotional, NEVER
+# aggressive, so [explosive]/[aggressive] DON'T fit — the "power" archetype uses [high energy] (drives
+# hard, still genre-appropriate). 1 = uplift ([Drop - euphoric]), 2 = atmospheric ([Breakdown - dreamy]),
+# 3 = POWER ([Drop - high energy]). [Build]/[Bridge]/[Outro] always plain.
 structure:
   sections_pool:
     - ["[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]
-    - ["[Build]", "[Drop]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop]"]
-    - ["[Breakdown]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]
-    - ["[Build]", "[Drop]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop]", "[Breakdown]"]
+    - ["[Build]", "[Drop - euphoric]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop - euphoric]"]
+    - ["[Breakdown - dreamy]", "[Build]", "[Drop]", "[Breakdown - dreamy]", "[Build]", "[Drop]"]
+    - ["[Build]", "[Drop - high energy]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop - high energy]", "[Breakdown]"]
   long_track_sec: 360
 
 # Module D — background art (SDXL), liquid vibe

@@ -138,12 +138,17 @@ structure:
   # 0 = Driver: build-first, ends on the drop, 2 breakdowns (short) / 3 (long).
   # 1 = Melodic Journey: cold-opens on the breakdown theme (Afterlife-style), closes on a breakdown
   #     that dissolves into the outro instead of a hard drop.
+  # SECTION MODIFIERS (2026-07-03, ACE docs bless them on instrumental sections, one per tag): applied
+  # to only SOME archetypes for cross-track VARIETY — the Driver (0) stays RAW/plain so ACE interprets
+  # it freely; only the Melodic Journey (1) carries the power+melody characterization, [Drop - explosive]
+  # (peak power) + [Breakdown - euphoric] (emotional/melodic lift, matches the caption). [Build]/[Outro]
+  # always plain (self-describing / code-appended).
   sections_pool:
     - ["[Build]", "[Breakdown]", "[Drop]", "[Build]", "[Breakdown]", "[Drop]"]
-    - ["[Breakdown]", "[Build]", "[Drop]", "[Build]", "[Drop]", "[Breakdown]"]
+    - ["[Breakdown - euphoric]", "[Build]", "[Drop - explosive]", "[Build]", "[Drop - explosive]", "[Breakdown - euphoric]"]
   long_extra_pool:
     - ["[Breakdown]", "[Drop]"]
-    - ["[Build]", "[Breakdown]"]
+    - ["[Build]", "[Breakdown - euphoric]"]
 
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"
