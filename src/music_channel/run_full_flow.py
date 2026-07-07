@@ -342,17 +342,34 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
     return out_dir
 
 
-def master_tracklist_inplace(tracklist: Path, emit) -> None:
-    """MANDATORY pre-video master (de-resonance + measured tone + -12 LUFS leveling), replacing
-    each tracklist/*.wav in place. Idempotent via a `.mastered` sentinel so re-running assemble
-    can't double-process. See master_tracklist.py + docs/MASTERING_PLAYBOOK.md."""
+MASTERING_SCRIPTS = REPO_ROOT / "Mastering" / "scripts"
+
+
+def _genre_from_folder(name: str) -> str | None:
+    """'<girl>_vol<n>_<genre>' -> '<genre>' (the assemble folder encodes it)."""
+    i = name.find("_vol")
+    if i < 0:
+        return None
+    rest = name[i + 4:]; j = rest.find("_")
+    return rest[j + 1:] if j >= 0 else None
+
+
+def master_tracklist_inplace(tracklist: Path, emit, genre=None) -> None:
+    """MANDATORY pre-video master (de-resonance + measured tone + -12 LUFS leveling), replacing each
+    tracklist/*.wav in place. Idempotent via a `.mastered` sentinel so re-running assemble can't
+    double-process. See master_tracklist.py + docs/MASTERING_PLAYBOOK.md.
+
+    B1 macro-dynamics (dynamics_expand) is REMOVED (2026-07-03): its envelope-percentile downward
+    expansion can't tell a musical build from a low section, so it flattened builds and pumped the
+    level (broke 9/16 techno masters). Real macro-dynamics come from the arrangement + not over-limiting,
+    not from a post-hoc envelope ride. See the mastering-b1-removed memory."""
     sentinel = tracklist / ".mastered"
     if sentinel.exists():
         emit("=== master: tracklist already mastered (.mastered present) — skipping ===")
         return
-    emit("=== master: de-resonance + tone + -12 LUFS, in place (originals = your picks) ===")
-    r = _run([PYTHON, "src/music_channel/master_tracklist.py",
-              "--src", str(tracklist), "--out", str(tracklist)], emit, timeout=3600)
+    cmd = [PYTHON, "src/music_channel/master_tracklist.py", "--src", str(tracklist), "--out", str(tracklist)]
+    emit("=== master: de-resonance + tone + -12 LUFS, in place ===")
+    r = _run(cmd, emit, timeout=3600)
     if r.returncode != 0:
         emit("WARNING: master step returned nonzero — building video from tracks as-is")
         return
@@ -384,7 +401,8 @@ def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
     for n in named:
         emit(f"  {Path(n).name}")
 
-    master_tracklist_inplace(tracklist, emit)
+    genre = params.get("genre") or prep.get("genre") or _genre_from_folder(out_dir.name)
+    master_tracklist_inplace(tracklist, emit, genre)
 
     candidate = Path(prep["cover"])
     if not candidate.exists():

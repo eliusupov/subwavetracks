@@ -43,8 +43,12 @@ USAGE
   $PY ... --no-tone                      # de-resonance + leveling only (the "clean" variant)
   $PY ... --lufs -14                     # project-standard loudness instead of -12
 """
-import argparse, glob, json, os, re, subprocess
+import argparse, glob, json, os, re, subprocess, sys
 import numpy as np, soundfile as sf
+
+# B1 macro-dynamics (dynamics_expand) REMOVED 2026-07-03 — it pumped 9/16 techno masters (flattened
+# builds it mistook for low sections). Dynamics come from the arrangement + not over-limiting, not a
+# post-hoc envelope ride. See the mastering-b1-removed memory.
 
 TP, LRA = -1, 11
 THR, RAT = 0.018, 4.0                 # per-band dynamic threshold (linear) + ratio
@@ -144,17 +148,18 @@ def main():
                 d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                           "-of", "csv=p=0", f], capture_output=True, text=True).stdout.strip())
                 nd = d - cut; tflag = ["-t", f"{nd:.3f}"]; fade = f"afade=t=out:st={nd-fd:.3f}:d={fd}"
+        src = f
         Pin, frin = stft(f); wi, fi = worst_peak(Pin, frin); ai = air(Pin, frin)
         # in-place safe: render to temp, then replace
         if os.path.abspath(a.out) == os.path.abspath(a.src):
             # tmp MUST sit on the same drive as the dest — os.replace can't cross drives
             # (output/ is junctioned to D:, system temp is C: → WinError 17). Keep it beside dest.
             tmp = os.path.join(a.out, "__mt_" + base)
-            if not render_one(f, tmp, tflag, fade, tone, a.lufs): return
+            if not render_one(src, tmp, tflag, fade, tone, a.lufs): return
             os.replace(tmp, f); outp = f
         else:
             outp = os.path.join(a.out, base)
-            if not render_one(f, outp, tflag, fade, tone, a.lufs): return
+            if not render_one(src, outp, tflag, fade, tone, a.lufs): return
         Po, fro = stft(outp); wo, fo = worst_peak(Po, fro); ao = air(Po, fro)
         print(f"{base.split(' [')[0]:<13}{wi:>+9.1f}{fi:>7.0f}{wo:>+9.1f}{fo:>7.0f}{ao-ai:>+7.1f}")
     print("harshIN/OUT = worst harsh-zone (2.2-13k) peak prominence; dAir<0 = slightly darker (keep > -1.5).")

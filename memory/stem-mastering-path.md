@@ -27,6 +27,13 @@ re-renders). Vocal-to-backing ratio seated by the vocal STEM gain (no separate d
 **Why:** masters were 2-buss only — forcing cross-band compromises a studio never makes
 ([[mastering-by-ear-system]] ADVANCED_TECHNIQUES §10 literally documented "no stem access"). Now we have it.
 
+**Auto-escalate (2026-07-03):** stems are opt-in EXCEPT one auto-trigger in `auto-master.md`'s BEST-EFFORT
+block — a **vocal** track whose `PERCEPT/sharp` failure sits in the **5–9k sibilance band** (de-essing it on
+the 2-buss also dulls the cymbals). There the agent auto-escalates to `stem_master.py`, de-esses the vocal
+stem in isolation, re-grades, and a stem PASS is a WIN (not BEST-EFFORT). **Instrumental / non-sibilance
+harshness does NOT auto-escalate** — it's a real generation floor (regenerate), and extraction can't help, so
+don't burn ~9 min on it. Closed the gap where a fixable vocal was mislabeled "bad take."
+
 **How to apply:** `D:/ai-music/.venv-matchering/Scripts/python.exe Mastering/scripts/stem_master.py SRC
 --out M.wav --perceptual` (auto-picks pendulum stats; `--stems-dir`, `--no-extract`, `--max-iter`).
 Extraction ~9 min (base model, base/SFT-only) but CACHED to `<src>/stems/` → iterations cheap. **Verified

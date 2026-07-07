@@ -168,6 +168,17 @@ inside them — don't re-add a second pre-chorus or a third chorus.
 > what keeps it from sounding machine-stamped. Pick the form, then let the fight bend it — **but keep
 > the total inside ~22 sung lines** (over that, the take runs long and rushed).
 
+**Energy descriptors (optional, SOMETIMES — `LYRIC_CRAFT.md` §10).** This profile is the loudest,
+most anthemic voice on the channel, so it takes energy labels best. Pendulum palette:
+- the heavy `[Instrumental]` drop → `[Drop - explosive]` / `[Instrumental - heavy drop]`;
+- the belted hook → `[Chorus - anthemic]` / `[Chorus - defiant]`;
+- the `[Pre-Chorus]` that tightens the screw → `[Pre-Chorus - rising]`;
+- the stripped turn → `[Bridge - stripped]` / `[Breakdown - dark]`.
+
+Use it on the big build→drop forms (full rock anthem / slow-burn-to-one-explosion / breakdown-turn) —
+the tension→release IS the point — one or two labels per track, not the relentless single-stance roller
+every time. Keep it rare across the batch.
+
 ---
 
 ## 5. Banned clichés (hard rules — this channel)

@@ -2,7 +2,7 @@
 name: image-validator
 description: Validate a generated character-image pool (cover hero or Shorts hero) against her identity + the actual render ask + IMAGE_SELECTION_RUBRIC.md, hands-off. Given a pool of candidate PNGs plus the character sheet, the render prompt/scenario ask, gates each on request-fidelity (did it actually perform the asked action, e.g. "knitting" must show active knitting, not just yarn nearby)/identity/technical/SFW/scene-coherence, scores survivors, and returns the winner + a VERDICT.md. If a scenario has zero survivors, autonomously re-renders — first a corrected reroll of the same scenario, then a DIFFERENT scenario from her sheet if that fails too — bounded by budget. Use to judge/pick from any rendered character-image pool. NOT image generation from scratch (character-scenarios skill owns the first render), NOT video/clip QC (animation-validator / animation-fixer). Non-blocking: run it in parallel with any other pipeline stage.
 tools: Bash, Read, Glob, Grep, Write
-model: inherit
+model: sonnet
 ---
 
 # Validate + fix a character-image pool (autonomous QC-and-reroll)
@@ -74,13 +74,17 @@ only valid on a genuinely back-facing pose, never the default). Read the rubric.
   image in regions, not one holistic look:
   - **Head/face** — no melted/duplicated faces, no cropping at the eyes, correct eye count/symmetry.
   - **Hands/fingers — check EVERY visible hand individually, every time, even when nothing else
-    looks wrong.** Hands are the single most common diffusion artifact. For each hand in frame:
-    literally count the fingers (5 incl. thumb, or fewer only if genuinely occluded by pose/object —
-    not merged/melted), check for fusion between adjacent fingers, extra/missing digits, warped or
-    double-jointed knuckles, a thumb on the wrong side, and correct connection to the wrist/palm (no
-    floating or cropped-mid-finger digits). A hand gripping an object (book, bottle, needles, mug) is
-    a common failure zone — verify the fingers actually wrap the object plausibly, not clipping
-    through it or fused to it.
+    looks wrong.** Hands are the single most common diffusion artifact, and a full-frame read at
+    normal scale routinely misses it — **crop/zoom the hand region before judging it** (a quick PIL
+    crop-and-resize is enough), don't rely on the whole-image view. Confirmed 2026-07-05: a
+    record-shop pick read clean at full-frame scale but the hand gripping a held vinyl record had
+    fused/extra fingers on zoom. For each hand in frame, on the ZOOMED crop: literally count the
+    fingers (5 incl. thumb, or fewer only if genuinely occluded by pose/object — not merged/melted),
+    check for fusion between adjacent fingers, extra/missing digits, warped or double-jointed
+    knuckles, a thumb on the wrong side, and correct connection to the wrist/palm (no floating or
+    cropped-mid-finger digits). A hand gripping an object (book, bottle, needles, mug) is a common
+    failure zone — verify the fingers actually wrap the object plausibly, not clipping through it or
+    fused to it. See [[count-fingers-hard-gate]].
   - **Limbs/torso** — no extra/missing/fused limbs, no impossible joint bends, proportions consistent
     with her documented build.
   - **Clothing logic** — straps that don't connect to anything, fabric that clips through skin or

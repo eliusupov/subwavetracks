@@ -20,7 +20,9 @@ import numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import master_grade as mg
+import ozone_tune as oz
 TUNE = os.path.join(HERE, "ozone_tune.py")
+_CACHE = {}   # persistent VST cache: plugins load from disk ONCE, stay warm across every candidate render
 
 # minimal starting master: just limit + light broadband harsh-tame + loudness
 START = {"hpf": 30, "bass": 0, "bassfreq": 90, "mud": 0, "mudfreq": 250, "mudq": 1.0,
@@ -29,10 +31,13 @@ START = {"hpf": 30, "bass": 0, "bassfreq": 90, "mud": 0, "mudfreq": 250, "mudq":
          "air": 0, "tame": 0, "transient": 0, "maxdrive": 1.5, "ceiling": -1.0,
          "shaper": 55, "shaper_mode": "Heavy", "dyneq_hi": 2, "dyneq_pres": 0,
          "impact": 0, "exciter": 0, "lowendfocus": 0, "declip": False, "denoise": 0}
+# air/exciter caps raised 6->10 (2026-07-02): AI techno tops render ~2.5 dB dark vs commercial
+# (air rel-mid -18.5 raw vs -16.1 corpus mean); the old 6 caps stalled the loop at a false ceiling
+# while harshness had headroom. The real limiter is the airharsh/sharp gate, not these clamps.
 CLAMP = {"bass": (-6, 3), "mud": (-9, 0), "mid": (-6, 6), "umid": (-6, 2), "pres": (-6, 4),
-         "sib": (-9, 0), "air": (-3, 6), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),
+         "sib": (-9, 0), "air": (-3, 10), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),
          "dyneq_pres": (0, 6), "dyneq_hi": (0, 4), "tame": (0, 1),
-         "impact": (0, 6), "exciter": (0, 6), "lowendfocus": (0, 12)}
+         "impact": (0, 6), "exciter": (0, 10), "lowendfocus": (0, 12)}
 
 
 def cl(flags, k):
@@ -41,22 +46,13 @@ def cl(flags, k):
 
 
 def render(flags, src, out, lufs):
-    args = [sys.executable, TUNE, src, out,
-            "--hpf", flags["hpf"], "--bass", flags["bass"], "--bassfreq", flags["bassfreq"],
-            "--mud", flags["mud"], "--mudfreq", flags["mudfreq"], "--mudq", flags["mudq"],
-            "--mid", flags["mid"], "--midfreq", flags["midfreq"], "--midq", flags["midq"],
-            "--umid", flags["umid"], "--umidfreq", flags["umidfreq"], "--umidq", flags["umidq"],
-            "--pres", flags["pres"], "--presfreq", flags["presfreq"], "--presq", flags["presq"],
-            "--sib", flags["sib"], "--sibfreq", flags["sibfreq"], "--sibq", flags["sibq"],
-            "--air", flags["air"], "--tame", flags["tame"], "--transient", flags["transient"],
-            "--maxdrive", flags["maxdrive"], "--ceiling", flags["ceiling"],
-            "--shaper", flags["shaper"], "--shaper-mode", flags["shaper_mode"],
-            "--dyneq-hi", flags["dyneq_hi"], "--dyneq-pres", flags["dyneq_pres"],
-            "--impact", flags["impact"], "--exciter", flags["exciter"], "--lowendfocus", flags["lowendfocus"],
-            "--lufs", lufs]
-    if flags.get("declip"): args.append("--declip")
-    if flags.get("denoise"): args += ["--denoise", flags["denoise"]]
-    subprocess.run([str(a) for a in args], check=True, capture_output=True)
+    # In-process render with a WARM VST cache (was: subprocess ozone_tune.py per candidate, which
+    # cold-loaded every plugin from disk each time). Build a full ozone_tune param dict from its own
+    # defaults, then overlay the flags this loop controls -- same DSP, same output, minus the reloads.
+    p = vars(oz.build_parser().parse_args([src, out]))
+    p.update({k: v for k, v in flags.items() if k in p})
+    p["lufs"] = lufs
+    oz.render_file(p, _CACHE)
 
 
 def adjust(flags, res, stats, tried):
@@ -129,11 +125,10 @@ def main():
     ap.add_argument("--target-lufs", type=float, default=-14.0)
     ap.add_argument("--max-iter", type=int, default=8)
     ap.add_argument("--stats", default="dnb_ref_stats.json")
+    ap.add_argument("--instrumental", action="store_true",
+                    help="genre is instrumental -> skip the demucs vocal-ratio probe (saves a model load; "
+                         "mastering can't move the ratio anyway and the vocal gate is skipped)")
     a = ap.parse_args()
-    # auto-pick the genre-matched envelope from the source name (pendulum -> lossless In Silico stats)
-    if a.stats == "dnb_ref_stats.json" and "pendulum" in os.path.basename(a.source).lower():
-        if os.path.exists(os.path.join(HERE, "dnb_ref_stats_pendulum.json")):
-            a.stats = "dnb_ref_stats_pendulum.json"
     print(f"envelope: {a.stats}")
     stats = mg.load_stats(a.stats)
     if not stats:
@@ -149,7 +144,7 @@ def main():
     # toward the corpus mean and master the seated source instead. (Mastering doesn't change the ratio,
     # so it's measured once and fed to every grade.)
     src = a.source
-    vr, vr_instr = mg.vocal_ratio(a.source)
+    vr, vr_instr = (None, True) if a.instrumental else mg.vocal_ratio(a.source)
     vrx = vr
     if vr is not None and stats.get("vocal_ratio") and not vr_instr and vr > mg.VOCAL_FLOOR:
         s = stats["vocal_ratio"]; lo, hi = s["min"] - mg.VOCAL_MARGIN, s["max"] + mg.VOCAL_MARGIN

@@ -2,7 +2,7 @@
 name: video-compositor
 description: Compose the final video deliverables from QC-passed clips, hands-off. Given the video ask plus the locations of clips that passed quality control, it runs the compose-video skill to assemble the mix video or a Short, then QC-inspects the OUTPUT against the ask and re-composes if it fails. Use to build and validate a finished mix video or Short. NOT clip-level QC and salvage (animation-validator / animation-fixer), NOT rendering clips (animation-scout / animation-fixer).
 tools: Bash, Read, Glob, Grep, Skill, Write
-model: inherit
+model: sonnet
 ---
 
 # Compose a video + validate the output (autonomous)
@@ -53,7 +53,8 @@ the composite itself. You do NOT render new clips (no GPU) and you do NOT upload
    iterations stay at 720p; only the winning, QC-passed take gets the 4K upscale (step 4b).**
 6. **Finish** — write/refresh `output/<session>/video/BUILD_LOG.md` (tracks + durations, clips used +
    their schedule roles, exact commands, CRT params, output file, issues). Housekeeping: delete the
-   idle track + upscaled temps + scratch frames.
+   idle track + loose scratch frames/PNGs only — NEVER delete rendered clips (source keepers, RIFE'd,
+   or upscaled .mp4s) — they cost real GPU time to regenerate ([[never-delete-rendered-clips]]).
 
 ## Output (your final message)
 The deliverable path, a one-line composition summary (schedule used, CRT yes/no, length), the

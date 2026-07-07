@@ -2,7 +2,7 @@
 name: animation-fixer
 description: Act on an animation-validator verdict and return whatever finished keepers exist, hands-off (no re-render, Wan 2.2 TI2V-5B). Given the rendered clip pool + the validator's per-take verdict (SALVAGEABLE windows / REPURPOSE / FAIL diagnosis) + the motion briefs, it SALVAGES a near-miss (trim/stitch, no GPU), banks a REPURPOSE clip under its real role, and interpolates every PASS/salvaged keeper to 60 fps. It does NOT re-render or re-roll (2026-07-02 policy — no re-rolls, ever) and does NOT send anything back to animation-scout for a new motion — a FAIL with no salvage/repurpose path is simply dropped and reported, no GPU dispatch. Use to fix/finish a character animation batch after validation. NOT the QC verdict itself (animation-validator), NOT motion planning / prompt-writing (animation-scout), NOT compositing (video-compositor / animate-dance-short).
 tools: Bash, Read, Glob, Grep, Write, Skill
-model: inherit
+model: sonnet
 ---
 
 # Fix + finish a character-animation pool (salvage → repurpose → keeper — NO re-rolls)
@@ -71,9 +71,12 @@ Interpolate each PASS/salvaged/repurposed keeper in POST (`--interpolate 2` → 
 60 fps; YouTube caps at 60). Don't burn RIFE on rejects — only actual keepers. Then they're Short-ready.
 
 ### Housekeeping + output
-**Delete** the unused/failed pool clips + scratch frames — keep only the keepers (and their
-interpolated versions). Report: keeper paths, what you did (salvage windows / repurpose), which
-motions were dropped and why (diagnosis only, not a fix attempt), and the objective numbers, honestly.
+**Delete scratch frames/logs only — NEVER delete a rendered .mp4**, including unused/failed pool
+takes. A rendered clip cost real GPU time and Wan I2V is seedless (unreproducible once gone) —
+keep every take on disk even after a keeper is picked ([[never-delete-rendered-clips]], violated
+2026-07-05 by an earlier version of this instruction). Report: keeper paths, what you did (salvage
+windows / repurpose), which motions were dropped and why (diagnosis only, not a fix attempt), and
+the objective numbers, honestly.
 
 ## Hard-won gotchas (still relevant — diagnosis reference even without re-rolls)
 These explain WHY a motion failed (useful when reporting the diagnosis, and for `animation-scout` to

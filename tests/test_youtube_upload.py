@@ -22,7 +22,7 @@ Midnight Drive | Liquid Drum & Bass Mix | Vol 1
 
 A nocturnal journey through rain-slick streets.
 
-Subscribe if you enjoyed the vibe!
+Subscribe if you enjoyed!
 
 Support the channel: https://ko-fi.com/subwavetracks
 

@@ -37,7 +37,7 @@ DEFAULT_TITLE_TEMPLATE = "{{ mood }} {{ display_name }} Mix | {{ theme }}"
 FALLBACK_MOODS = ["Atmospheric", "Late Night", "Soulful"]
 FALLBACK_THEMES = ["Night Drive", "City Lights", "Deep Space"]
 KOFI_URL = "https://ko-fi.com/subwavetracks"
-SUBSCRIBE_NOTE = "Subscribe if you enjoyed the vibe!"
+SUBSCRIBE_NOTE = "Subscribe if you enjoyed!"
 SUPPORT_NOTE = f"Support the channel: {KOFI_URL}"
 
 
@@ -92,14 +92,19 @@ def aggregate_profiles(track_meta: list[dict]) -> tuple[dict, list[dict]]:
 
 
 def render_title(primary: dict, moods: list[str], themes: list[str], rng: random.Random,
-                  volume: int | None = None, theme_override: str | None = None) -> str:
+                  volume: int | None = None, theme_override: str | None = None,
+                  character: str | None = None) -> str:
     tmpl = primary.get("title_template") or DEFAULT_TITLE_TEMPLATE
     mood = rng.choice(moods or FALLBACK_MOODS)
     # theme doubles as the "mix name" in the title; an override lets run_full_flow pin it
     # to the SAME theme the cover frame's big title uses, so video + thumbnail agree.
     theme = theme_override or rng.choice(themes or FALLBACK_THEMES)
     display = primary.get("display_name", primary.get("name", "Drum & Bass"))
-    return jinja2.Template(tmpl).render(mood=mood, theme=theme, display_name=display, volume=volume)
+    # A genre can be fronted by more than one girl (e.g. liquid_dnb), so a hardcoded girl's name
+    # in a genre's title_template is wrong -- templates should use {{ character }} and this passes
+    # whichever girl actually fronts THIS run (falls back to "Mix" if none given).
+    return jinja2.Template(tmpl).render(mood=mood, theme=theme, display_name=display, volume=volume,
+                                         character=character or "Mix")
 
 
 def build_tracklist(track_meta: list[dict], durs: list[float], xfade: float) -> tuple[list[str], str]:
@@ -172,8 +177,9 @@ def main() -> None:
     durs = [_duration(fp, tm["path"]) for tm in track_meta]
     tracklist_lines, total = build_tracklist(track_meta, durs, args.crossfade)
 
+    char_display = characters.display_name(args.character) if args.character else None
     title = render_title(primary, moods, themes, rng, volume=args.volume,
-                         theme_override=args.title_theme)
+                         theme_override=args.title_theme, character=char_display)
     display = primary.get("display_name", primary.get("name", "music"))
 
     # The intro blurb is inferred from the FINISHED mix's vibe — its actual songs (their

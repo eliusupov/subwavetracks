@@ -3,7 +3,7 @@ Then cam_opencv.py applies the winning keyframed handheld camera. 720x1280 revie
 import subprocess, os
 PROJ=r"C:/Users/elius/Documents/projects/youtube-music-channel"
 RAW=f"{PROJ}/output/mira_shorts_pool/fast_wan/test/raw_originals"; TL=f"{PROJ}/output/mira_vol1/tracklist_best"
-WORK=r"C:/Users/elius/AppData/Local/Temp/claude/C--Users-elius-Documents-projects-youtube-music-channel/aae205f3-bb71-4723-9294-8796bd764043/scratchpad/s23build"
+WORK=r"D:/ai-music/tmp/s23build"   # D:, never C: (project keeps all I/O off C: — was a stale old-session C: scratchpad path)
 os.makedirs(WORK,exist_ok=True)
 def run(c):
     p=subprocess.run(c,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)

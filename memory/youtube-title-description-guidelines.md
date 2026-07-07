@@ -24,6 +24,14 @@ she's sharing this mix, or opens with a small in-character aside. Judge it fresh
 `lyrics_llm._blurb_system` (the LLM path) and this memory/the `youtube-metadata` skill were updated
 2026-07-02 to say this explicitly.
 
+**Third correction, same day (2026-07-02): "varied" opener still must make LITERAL, PLAIN sense.**
+Nadia Vol 1's first redo shipped `"Took me long enough to actually finish a room the way I hear it
+in my head"` — moody-sounding but not concretely meaningful (what room? finish how?). A varied
+opener is still a real person saying a real, ordinary thing (the mix, finishing it, posting it, how
+long it took) — not an abstraction standing in for those. Fixed to `"Vol 1's out, finally — took
+longer than I meant it to."` Don't let "avoid the fixed template" turn into "reach for a vague
+metaphor" — that's the opposite failure mode, equally bad.
+
 **Title format = girl-fronted branding: `<Girl>'s Mix | <Genre(s)> | Vol <N>`** (user, 2026-06-29).
 The girl's name leads (she is the brand), then the genre(s), then the volume. Example for Mira's City
 Pop + Mallsoft Vol 1: **`Mira's Mix | City Pop/Mall Soft | Vol 1`** (genres joined with `/`). NOT the
@@ -32,8 +40,9 @@ old `{{theme}} | City Pop Mix | Vol {{volume}}` theme-led template.
 **Description must follow `_blurb_system` (src/music_channel/lyrics_llm.py) — keep it TIGHT** (user
 flagged an over-long, over-poetic blurb 2026-06-29). The rules, verbatim from the system prompt:
 - **Two or three SHORT sentences**, lean shorter, no filler.
-- Opens with a **quiet self-introduction** — "It's Mira." / "It's Mira — Vol 1 is finally out." — NOT
-  a sign-off; she shows up calmly, no "Hey!"/exclamation/enthusiasm.
+- Opens the way *this specific girl* would actually talk — varied per mix, NOT a fixed "It's <Girl>."
+  template every time (see the two corrections above). Must read as plain, literal sense, not a vague
+  mood-metaphor. She shows up calmly either way, no "Hey!"/exclamation/enthusiasm.
 - One short **why-she-shared-THIS-mix** clause, personal + in-character (not generic "I made this for
   you"), with **exactly one emoji** (fits her per [[character-lora-pipeline]] emoji rules) at the END
   of that middle beat — never at the very end.

@@ -73,6 +73,13 @@ uploading (no upload automation exists yet — this only produces the text).
     like the way *this specific girl* would actually start talking, not a DJ-intro formula.
   - Whatever the opener, it stays **understated, not performative**. NOT `"Hey, it's Mira!"` — she
     doesn't announce herself, she just shows up, quietly, in whatever way fits her mood this time.
+  - **The opener must make LITERAL, PLAIN sense on first read (2026-07-02, user correction).**
+    "Varied" does NOT mean vague or metaphorical — a real girl's actual words about a real,
+    ordinary thing (the mix, finishing it, posting it, how long it took), not an abstraction
+    standing in for those. Nadia Vol 1's first pass shipped `"Took me long enough to actually
+    finish a room the way I hear it in my head"` — moody-sounding but doesn't concretely mean
+    anything (what room? finish how?) — exactly what to avoid. Fixed to `"Vol 1's out, finally —
+    took longer than I meant it to."`
   - **Why she chose to upload THIS mix (added 2026-06-22, user ask).** In character, her *personal*
     reason for putting this particular mix out / sharing it — tied to her personality, NOT a generic
     "I made this for you". This is distinct from "what it's for": it faces *her* (her motive for
@@ -93,7 +100,7 @@ uploading (no upload automation exists yet — this only produces the text).
   - **Locked reference — Mira, Vol 1 (the user's hand-finalized blurb; match this register):**
     `It's Mira — Vol. 1 is finally out. I almost kept this one to myself — but a mix is how I say the things I don't say out loud 🌸 Put it on for the late nights when you'd rather feel something than explain it.`
 - **Support note — every video, every time, as two separate lines.** Right after the
-  blurb: `metadata.SUBSCRIBE_NOTE` ("Subscribe if you enjoyed the vibe!") then a blank
+  blurb: `metadata.SUBSCRIBE_NOTE` ("Subscribe if you enjoyed!") then a blank
   line then `metadata.SUPPORT_NOTE` ("Support the channel: https://ko-fi.com/subwavetracks",
   URL in `metadata.KOFI_URL`) — **two separate paragraphs, not one combined sentence**
   (the user explicitly corrected an earlier single-line version 2026-06-18: "this is how

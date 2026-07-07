@@ -138,14 +138,15 @@ structure:
   # 0 = Driver: build-first, ends on the drop, 2 breakdowns (short) / 3 (long).
   # 1 = Melodic Journey: cold-opens on the breakdown theme (Afterlife-style), closes on a breakdown
   #     that dissolves into the outro instead of a hard drop.
-  # SECTION MODIFIERS (2026-07-03, ACE docs bless them on instrumental sections, one per tag): applied
-  # to only SOME archetypes for cross-track VARIETY — the Driver (0) stays RAW/plain so ACE interprets
-  # it freely; only the Melodic Journey (1) carries the power+melody characterization, [Drop - explosive]
-  # (peak power) + [Breakdown - euphoric] (emotional/melodic lift, matches the caption). [Build]/[Outro]
-  # always plain (self-describing / code-appended).
+  # SECTION MODIFIERS (2026-07-03, ACE docs bless them on instrumental sections, one per tag): BOTH
+  # archetypes carry energy descriptors, via DISTINCT words for cross-track VARIETY (user 2026-07-03:
+  # use ENERGY in techno, NOT `explosive` — techno's power SUSTAINS, it doesn't detonate) —
+  # the Driver (0) = raw sustained drive `[Drop - driving]`; the Melodic Journey (1) = `[Drop - high energy]`
+  # (peak power) + `[Breakdown - euphoric]` (emotional/melodic lift, matches the caption). `explosive`
+  # dropped. [Build]/[Outro] always plain (self-describing / code-appended).
   sections_pool:
-    - ["[Build]", "[Breakdown]", "[Drop]", "[Build]", "[Breakdown]", "[Drop]"]
-    - ["[Breakdown - euphoric]", "[Build]", "[Drop - explosive]", "[Build]", "[Drop - explosive]", "[Breakdown - euphoric]"]
+    - ["[Build]", "[Breakdown]", "[Drop - driving]", "[Build]", "[Breakdown]", "[Drop - driving]"]
+    - ["[Breakdown - euphoric]", "[Build]", "[Drop - high energy]", "[Build]", "[Drop - high energy]", "[Breakdown - euphoric]"]
   long_extra_pool:
     - ["[Breakdown]", "[Drop]"]
     - ["[Build]", "[Breakdown - euphoric]"]
@@ -153,7 +154,7 @@ structure:
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"
 visual_negative_prompt: "text, watermark, blurry, low quality, harsh, daytime, cartoon"
-title_template: "Nadia's Mix | Progressive Techno | Vol {{ volume }}"
+title_template: "{{ character }}'s Mix | Progressive Techno | Vol {{ volume }}"
 moods: ["Hypnotic", "Driving", "Emotional", "Deep", "Cinematic"]
 themes: ["Warehouse", "Afterlife", "Midnight Drive", "Terrace Sunrise", "Neon Tunnel"]
 hashtags: ["progressivetechno", "melodictechno", "techno", "afterlife", "melodichouse", "deeptechno", "electronicmusic", "djmix"]

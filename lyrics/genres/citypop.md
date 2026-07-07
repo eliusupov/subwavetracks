@@ -80,6 +80,16 @@ sign-grammar inversion.
 
 > It's a tape someone half-remembers — let the chop and the warp differ each time; that's the variation.
 
+**Texture descriptors (optional, SOMETIMES — `LYRIC_CRAFT.md` §10).** Energy/"drop" labels do NOT fit
+here — there is no build→drop, no anthem. But the descriptor mechanism still serves the genre's OWN
+aesthetic: label the **decay/haze**, not energy. City-pop palette:
+- a `[Chorus]` loop pass → `[Chorus - chopped]` / `[Chorus - warped]` / `[Chorus - buried]`;
+- a degrading later pass (form 4) → `[Chorus - tape-warped]` / `[Chorus - barely-there]`;
+- the fade → `[Outro - dissolving]`; a mallsoft far-off line → `[Chorus - distant]`.
+
+Use it to cue the tape warping further each pass (the degrading-loop form). **Never** an energy word
+(high energy / explosive / euphoric) — that breaks the hazy spell.
+
 ## 7. Example shape (a loop, not a song)
 
 ```

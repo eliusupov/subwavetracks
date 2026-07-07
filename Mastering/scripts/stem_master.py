@@ -49,15 +49,16 @@ CLI = [("hpf", "--hpf"), ("bass", "--bass"), ("bassfreq", "--bassfreq"),
        ("umid", "--umid"), ("umidfreq", "--umidfreq"), ("umidq", "--umidq"),
        ("pres", "--pres"), ("presfreq", "--presfreq"), ("presq", "--presq"),
        ("sib", "--sib"), ("sibfreq", "--sibfreq"), ("sibq", "--sibq"),
-       ("air", "--air"), ("stab", "--stab"), ("tame", "--tame"), ("shaper", "--shaper"),
+       ("air", "--air"), ("brilliance", "--brilliance"), ("lowpass", "--lowpass"),
+       ("stab", "--stab"), ("tame", "--tame"), ("shaper", "--shaper"),
        ("shaper_mode", "--shaper-mode"), ("dyneq_hi", "--dyneq-hi"), ("dyneq_pres", "--dyneq-pres"),
        ("impact", "--impact"), ("exciter", "--exciter"), ("lowendfocus", "--lowendfocus"),
-       ("mono_below", "--mono-below")]
+       ("mono_below", "--mono-below"), ("narrow_high", "--narrow-high")]
 BUSS_EXTRA = [("maxdrive", "--maxdrive"), ("ceiling", "--ceiling"), ("transient", "--transient")]
 CLAMP = {"bass": (-6, 3), "mud": (-9, 0), "mid": (-6, 6), "umid": (-6, 2), "pres": (-6, 4),
-         "sib": (-9, 0), "air": (-3, 6), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),
+         "sib": (-9, 0), "air": (-3, 10), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),  # air/exciter 6->10: see auto_master_loop.py
          "dyneq_pres": (0, 6), "dyneq_hi": (0, 4), "tame": (0, 1), "impact": (0, 6),
-         "exciter": (0, 6), "lowendfocus": (0, 12), "mono_below": (0, 200)}
+         "exciter": (0, 10), "lowendfocus": (0, 12), "mono_below": (0, 200), "brilliance": (-2, 10)}
 
 
 def clamp(fl):
@@ -71,7 +72,7 @@ def transparent():
     return {"hpf": 0, "bass": 0, "bassfreq": 90, "mud": 0, "mudfreq": 250, "mudq": 1.0,
             "mid": 0, "midfreq": 900, "midq": 0.8, "umid": 0, "umidfreq": 2000, "umidq": 1.0,
             "pres": 0, "presfreq": 3500, "presq": 0.9, "sib": 0, "sibfreq": 6500, "sibq": 2.0,
-            "air": 0, "stab": 0, "tame": 0, "shaper": 0, "shaper_mode": "Medium",
+            "air": 0, "brilliance": 0, "lowpass": 0, "stab": 0, "tame": 0, "shaper": 0, "shaper_mode": "Medium",
             "dyneq_hi": 0, "dyneq_pres": 0, "impact": 0, "exciter": 0, "lowendfocus": 0, "mono_below": 0}
 
 
@@ -90,7 +91,11 @@ def buss_flags():
     """2-buss GLUE: just the limiter + loudnorm (stems are already clean, so no heavy shaper here).
     The loop may add --air/--exciter to the buss for a dull top."""
     f = transparent()
-    f.update({"maxdrive": 1.5, "ceiling": -1.0, "transient": 0})
+    # steep low-pass on the glue: real masters roll off hard >16k; AI runs it flat/hot (measured).
+    # Spares the audible 14-16k air below the corner. See the tilt work in master_measure.py.
+    # narrow_high: AI masters run the top too wide/diffuse vs commercial (measured highs side/mid
+    # -0.7 vs -5.2); focus it toward the commercial center. Applied on the buss (post-chain in ozone_tune).
+    f.update({"maxdrive": 1.5, "ceiling": -1.0, "transient": 0, "lowpass": 14500, "narrow_high": 6})
     return f
 
 
@@ -114,15 +119,21 @@ def ensure_stems(src, stems_dir, tracks, allow_extract=True):
     """Return {track: path} for every present stem; extract any missing (one base-model load)."""
     os.makedirs(stems_dir, exist_ok=True)
     stem = os.path.splitext(os.path.basename(src))[0]
-    paths = {t: os.path.join(stems_dir, f"{stem}__{t}.wav") for t in tracks}
-    missing = [t for t, p in paths.items() if not os.path.exists(p)]
+    def find(t):                              # extractor writes .flac; older paths may be .wav
+        for ext in (".flac", ".wav"):
+            p = os.path.join(stems_dir, f"{stem}__{t}{ext}")
+            if os.path.exists(p): return p
+        return None
+    paths = {t: find(t) for t in tracks}
+    missing = [t for t, p in paths.items() if p is None]
     if missing:
         if not allow_extract:
             print(f"missing stems {missing} and --no-extract set"); sys.exit(1)
         print(f"extracting {len(missing)} stem(s) via ACE base (cached): {missing}")
         subprocess.run([VENV_ACE, ACE_EXTRACT, src, "--tracks", *missing, "--out-dir", stems_dir],
                        check=True)
-    return {t: p for t, p in paths.items() if os.path.exists(p)}
+        paths = {t: find(t) for t in tracks}  # re-scan after extraction
+    return {t: p for t, p in paths.items() if p}
 
 
 def _read(path, n=None):
@@ -254,13 +265,15 @@ def stem_adjust(res, stats, parts, sr, flags, bflags, seat_db, tried):
             nm = "vocals" if "vocals" in parts else owner(parts, sr, 3000, 5000)
             flags[nm]["pres"] += -1.5 if v > hi else 1.5; changed.append(f"{nm}:pres")
         elif g == "BALANCE/air":
+            # SURGICAL openness: brighten the stem that OWNS the 6-12k air (cymbals/hats/synth), not the
+            # whole buss — no vocal sibilance or hiss dragged up. A bell (brilliance), not a broad shelf,
+            # so the >15k fizz isn't raised (the buss low-pass handles the ultrasonic).
             s = stats["regions"]["air"]; v = res["regions"]["air"]
+            nm = owner(parts, sr, 6000, 12000, exclude=VOCAL_STEMS)
             if v > s["max"] + mg.BAL_MARGIN:
-                bflags["air"] -= 1.0; changed.append("buss:air down")
-            elif bflags["air"] >= CLAMP["air"][1]:
-                bflags["exciter"] += 2; changed.append("buss:exciter+ (air maxed)")
+                flags[nm]["brilliance"] -= 1.5; changed.append(f"{nm}:brilliance-")
             else:
-                bflags["air"] += 2.0; changed.append("buss:air up")
+                flags[nm]["brilliance"] += 2.0; changed.append(f"{nm}:brilliance+ (openness)")
         elif g == "BALANCE/vocal":
             vr = res["metrics"]["vocal"]; s = stats["vocal_ratio"]
             if vr is not None:
@@ -318,11 +331,8 @@ def main():
     ap.add_argument("--perceptual", action="store_true")
     a = ap.parse_args()
 
-    # envelope (auto-pick pendulum lossless stats; fill cross-genre keys) -- mirrors auto_master_loop
+    # envelope (fill cross-genre keys) -- mirrors auto_master_loop
     stats_name = a.stats
-    if stats_name == "dnb_ref_stats.json" and "pendulum" in os.path.basename(a.source).lower():
-        if os.path.exists(os.path.join(HERE, "dnb_ref_stats_pendulum.json")):
-            stats_name = "dnb_ref_stats_pendulum.json"
     stats = mg.load_stats(stats_name)
     if not stats:
         print("ERROR: no envelope stats (run build_reference.py)"); sys.exit(1)

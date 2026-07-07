@@ -14,7 +14,7 @@ USAGE
   MPY=D:/ai-music/.venv-matchering/Scripts/python.exe
   $MPY build_reference.py "D:/ai-music/tuner-workspace/dataset" --out dnb_ref_stats.json [--subset heavy]
 """
-import os, sys, re, json, glob, argparse, subprocess
+import os, sys, re, json, glob, argparse, subprocess, time
 import numpy as np, soundfile as sf
 from concurrent.futures import ProcessPoolExecutor
 
@@ -31,20 +31,21 @@ SCAN = {"woody": (800, 2000), "bite": (2000, 4000), "presence": (4000, 6000),
 
 
 def loudness(path):
-    m = subprocess.run(["ffmpeg", "-i", path, "-af",
+    m = subprocess.run(["ffmpeg", "-nostdin", "-i", path, "-af",
                         "loudnorm=I=-14:TP=-1:LRA=11:print_format=json", "-f", "null", "-"],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")  # ffmpeg echoes UTF-8 tags; default cp1252 decode crashes on non-ASCII metadata
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=120)  # -nostdin + timeout: a corrupt file ERRORS out (caught -> logged ERR), never hangs the pool
     d = json.loads(re.search(r"\{[^{}]*input_i[^{}]*\}", m.stderr, re.S).group(0))
     return float(d["input_i"]), float(d["input_tp"]), float(d["input_lra"])
 
 
-def noise_floor(path):
+def noise_floor(path, xsr=None):
     """Quiet-part noise floor (dB below peak) + HF content in the quietest windows (hiss indicator).
 
     A clean master's quietest moments fall far below peak and are NOT high-frequency heavy;
     broadband hiss/diffusion-wash raises the floor AND tilts the quiet spectrum toward HF.
     """
-    x, sr = sf.read(path, always_2d=True); y = x.mean(1)
+    x, sr = xsr if xsr is not None else sf.read(path, always_2d=True); y = x.mean(1)
     peak = float(np.max(np.abs(y)) + 1e-12)
     win = int(0.4 * sr); n = len(y) // win
     if n < 4:
@@ -62,13 +63,13 @@ def noise_floor(path):
     return floor, float(np.median(hf))                     # (floor dB, HF-in-quiet dB)
 
 
-def dynamics_stereo(path):
+def dynamics_stereo(path, xsr=None):
     """Transient PUNCH (p90 of positive 10 ms energy jumps, dB) + stereo WIDTH (side/mid dB, full & highs).
 
     Punch = how hard the drum onsets hit (diffusion can soften them). Width = side-to-mid energy
     (narrow/collapsed vs healthy). These are the 'a real engineer also judges these' dimensions.
     """
-    x, sr = sf.read(path, always_2d=True)
+    x, sr = xsr if xsr is not None else sf.read(path, always_2d=True)
     L, R = (x[:, 0], x[:, 0]) if x.shape[1] == 1 else (x[:, 0], x[:, 1])
     mid = 0.5 * (L + R); side = 0.5 * (L - R)
     win = int(0.01 * sr); n = len(mid) // win
@@ -113,25 +114,55 @@ def measure_safe(f):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("folder")
+    ap.add_argument("folder", nargs="+", help="one or MORE reference folders (a genre's refs may span albums)")
     ap.add_argument("--out", default="dnb_ref_stats.json")
     ap.add_argument("--subset", choices=["all", "heavy"], default="all")
-    ap.add_argument("--jobs", type=int, default=min(os.cpu_count() or 4, 8),
-                    help="parallel worker processes (tracks are independent)")
+    ap.add_argument("--filter", default=None, help="keep only files whose PATH contains this (case-insensitive), e.g. 'remaster'")
+    ap.add_argument("--jobs", type=int, default=min(os.cpu_count() or 4, 16),
+                    help="parallel worker processes (tracks are independent; analysis scales near-linearly)")
     a = ap.parse_args()
-    fdir = glob.escape(a.folder)   # path may contain [] (e.g. "[Forward Music]") which glob reads as a char class
-    files = sorted(glob.glob(os.path.join(fdir, "*.wav")) + glob.glob(os.path.join(fdir, "*.flac")))
+    files = []
+    for fd in a.folder:
+        fdir = glob.escape(fd)   # path may contain [] (e.g. "[Forward Music]") which glob reads as a char class
+        files += (glob.glob(os.path.join(fdir, "*.wav")) + glob.glob(os.path.join(fdir, "*.flac"))
+                  + glob.glob(os.path.join(fdir, "**", "*.wav"), recursive=True)   # nested album/disc dirs
+                  + glob.glob(os.path.join(fdir, "**", "*.flac"), recursive=True))
+    files = sorted(set(files))
     if a.subset == "heavy":
         files = [f for f in files if any(k in os.path.basename(f).lower() for k in HEAVY_KEYS)]
+    if a.filter:
+        files = [f for f in files if a.filter.lower() in f.lower()]
+    if not files:
+        print(f"ERROR: no .wav/.flac found under {a.folder}"
+              + (f" matching --filter '{a.filter}'" if a.filter else "")); sys.exit(1)
     jobs = max(1, min(a.jobs, len(files)))
     print(f"analysing {len(files)} reference masters ({a.subset}) on {jobs} workers...", flush=True)
-    M = []
-    with ProcessPoolExecutor(max_workers=jobs) as ex:
-        for f, res, err in ex.map(measure_safe, files):   # ordered; preserves filename order
-            if err:
-                print(f"  ERR {os.path.basename(f)}: {err}", flush=True)
-            else:
-                M.append(res); print(f"  ok  {os.path.basename(f)}", flush=True)
+    # POLL-and-watchdog collector (NOT ex.map): libsndfile can HANG on a corrupt FLAC with no timeout,
+    # and an ordered collector would block forever on it. Collect futures as they finish; if STALL secs
+    # pass with ZERO completions, the rest are hung on bad files -> abandon them and proceed.
+    M = []; STALL = 90
+    ex = ProcessPoolExecutor(max_workers=jobs)
+    futs = {ex.submit(measure_safe, f): f for f in files}
+    pending = set(futs); last = time.time()
+    while pending:
+        done_now = [fu for fu in pending if fu.done()]
+        if done_now:
+            last = time.time()
+            for fu in done_now:
+                pending.discard(fu)
+                f, res, err = fu.result()
+                if err:
+                    print(f"  ERR {os.path.basename(f)}: {err}", flush=True)
+                else:
+                    M.append(res); print(f"  ok  {os.path.basename(f)}", flush=True)
+        elif time.time() - last > STALL:
+            print(f"  ...{len(pending)} file(s) hung (corrupt) -> abandoned", flush=True); break
+        else:
+            time.sleep(0.5)
+    for p in list(getattr(ex, "_processes", {}).values()):   # kill any hung workers so we don't leak
+        try: p.terminate()
+        except Exception: pass
+    ex.shutdown(wait=False, cancel_futures=True)
 
     shapes = np.array([m["shape"] for m in M])
     def stat(vals):

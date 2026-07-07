@@ -42,9 +42,15 @@ keepers do; the cover should be **alive but near-static**):
   and ship the more realistic one** — if the touch-up didn't help or made it worse, **say so and keep
   the original** (tell the user / note it for the compositor). The pass is mandatory; *shipping* the
   edit is not — the gate is "more realistic wins."
-  - **Retiming a beat realistically — the frame-index-remap method (proven 2026-06-29, foot-stretch).**
-    The robust, fully-controllable way to humanize a beat is to **re-sequence the clip's OWN frames by an
-    eased index map** (decode → reorder → re-encode → `minterpolate` to 60fps), not fragile `setpts`
+  - **Retiming a beat realistically — `shorts/retime_turn.py` is the tool, not just prose (proven
+    2026-07-04, studio shoulder-turn).** For a one-way/reversible gesture (turn, lean, head glance)
+    that needs a pingpong return, run `python src/music_channel/shorts/retime_turn.py IN.mp4 OUT.mp4`
+    BY DEFAULT instead of a plain `ffmpeg -vf reverse` concat — it already does the frame-index-remap
+    method below (arc-length map + accelerating p=t^2 return + damped bounce/settle) as a single call,
+    so there is no excuse to skip it for time. Still A/B the result against the naive reverse before
+    shipping (mandatory, below) — keep whichever reads more real for the ask.
+    The underlying method (what the script automates): re-sequence the clip's OWN frames by an
+    eased index map (decode → reorder → re-encode → `minterpolate` to 60fps), not fragile `setpts`
     expressions. Steps:
     1. **Measure the motion profile first** — region-cropped frame-diff (crop to the moving part, e.g.
        the feet; a global mean can't see a local beat). Find the rest pose, the apex, and where the
@@ -138,6 +144,29 @@ re-encode) + the mastered audio crossfaded per the `compile-video` recipe (0.25 
 (AAC 320k) → the expensive 4K work was the one short upscale, not the full runtime. Final = native 4K
 H.265 + AAC 320k @ 60 fps.
 
+**6. Brand intro overlay — STANDARD on every mix video (NOT Shorts).** Burn the semi-transparent,
+beat-synced `SUB WAVE TRACKS` wordmark over the FIRST ~12 s of the finished video; it fades in, dances
+to the track's beat, then fades out (the rest of the runtime is untouched). **Default behavior: the
+wordmark is STEADILY visible the whole ~12 s (fade-in ~0.8 s → hold → single clean fade-out ~2.2 s at
+the end); the beat only ADDS sparkle (glitch/glow/split) on top, it must never gate base visibility.**
+If a render looks like it fades/flickers mid-intro, the steady-presence floor regressed — see [[brand-intro-overlay]]. This is the **one overlay
+allowed** on an otherwise-static mix video ([[video-static-only]]) — Shorts never get it. **Default
+style = `chroma_glitch`** (RGB-split + beat slice-glitch + scanlines; user pick 2026-07-07). The
+resolution-matched alpha overlays are prebuilt brand assets — `assets/branding/intro/chroma_glitch_1080p.mov`
+and `chroma_glitch_4k.mov` (ProRes 4444, alpha); regenerate for a new track/res with
+`brand_intro.py --styles chroma_glitch --no-preview --res WxH` (the glitch is beat-synced to the audio
+you pass, so re-render per video for true beat-lock — the prebuilt movs are keyed to *lost myself* and
+fine as a generic fallback). Apply it **LAST, after the 4K encode (step 5)** — same "effects come last"
+rule as 4c. Short video → overlay in one pass; long mix → overlay+re-encode only the ~15 s head, then
+`concat`-copy the untouched tail so you never re-encode the full runtime:
+```bash
+# overlay onto the first ~12s of the finished 4K H.265 (short video / single: one pass)
+ffmpeg -y -i final_4k.mp4 -i assets/branding/intro/chroma_glitch_4k.mov \
+  -filter_complex "[0:v][1:v]overlay=0:0:eof_action=pass[v]" -map "[v]" -map 0:a \
+  -c:v libx265 -tag:v hvc1 -preset medium -pix_fmt yuv420p10le -c:a copy final_4k_branded.mp4
+```
+See [[brand-intro-overlay]].
+
 ---
 
 ## B. THE SHORTS (×3) — true 9:16
@@ -166,20 +195,28 @@ H.265 + AAC 320k @ 60 fps.
   **length = `dur_s`**, **loop seam on a downbeat**, vibe-matched — then mux it. A silent Short is NOT
   final.
 - **Build:** `clip_to_short.py` interpolate→ease/sharp moves, off-beat humanization, 60 fps; render Wan
-  at **TRUE 9:16**. **Edit, interpolate to 60 fps, mux the picked music, and QC the Short at 720p first;
-  upscale to 4K only the FINISHED, QC-passed Short** — `shorts/upscale_4k.py` (NVENC) is the LAST step,
-  once, on the locked deliverable (never a candidate/reject — same rule as the mix loop at 4b). Detail →
-  `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md`.
-  - **"The finished Short" = the SHORT SOURCE CLIP(S), not the extended runtime** (confirmed bug,
-    2026-07-02 — a Short built from ONE ~2.7s keeper looped ~6× to fill a 16s runtime got upscaled as
-    the full 16s/960-frame timeline, running Real-ESRGAN over the same handful of unique frames 6
-    times and stalling the GPU for nothing). Apply the **exact same rule as 4b**: if the Short's
-    runtime is a single clip (or a few distinct clips) *repeated/looped* to reach `dur_s`, RIFE +
-    Real-ESRGAN-upscale the short unique clip(s) ONCE at native length, THEN loop/tile the
-    already-upscaled 4K clip to fill the runtime, THEN mux the music — never upscale a
-    pre-extended/pre-looped timeline. Only upscale the genuinely full extended timeline when the
-    content is truly non-repeating across the whole runtime (e.g. a dance Short's distinct
-    beat-by-beat edits from `clip_to_short.py`, where no span is a literal repeat of another).
+  at **TRUE 9:16**. QC the Short's motion at 720p first.
+- **⭐ UPSCALE THE UNIQUE SOURCE CLIPS, THEN COMPOSE — never upscale the composed/extended timeline.**
+  4K is the quality step, but it runs on the **CLIPS**, not the finished runtime. The order is
+  clip-first (user 2026-07-04, after the composed-timeline upscale thrashed the GPU and truncated):
+  1. Take the handful of QC-passed **unique keeper clips** (each ~65 frames at 704×1280).
+  2. Per clip, ONCE: RIFE to 60 fps (`interpolate.py`) + Real-ESRGAN-upscale to 4K (`shorts/upscale_4k.py IN.mp4 OUT.mp4`,
+     NVENC, anime6b) — small, fast, robust. **A ~65-frame clip never truncates.**
+  3. THEN compose the runtime from the **already-4K clips**: stretch/cut/tile/loop them to `dur_s` on
+     the beat grid and mux the picked music in one ffmpeg pass (`-c:v copy` where possible — no re-upscale).
+     The composed 4K output **IS** the deliverable; there is NO separate "upscale the finished Short" pass.
+  - **This holds for BOTH shapes** — a single clip looped to fill AND a **multi-clip CUT** (cutting
+    between N distinct keepers). Even a cut has only N unique ~65-frame sources (e.g. 7 clips ≈ 455
+    frames) versus a 960-frame composed 16 s timeline — **upscale the 455, not the 960.** "Non-repeating
+    runtime" is NOT a license to upscale the composed timeline: decompose it into its unique source
+    clips and upscale those.
+  - **Never run Real-ESRGAN / cv2 over the pre-extended/pre-looped/composed timeline** (confirmed bugs:
+    2026-07-02 single-loop-6× re-ran ESRGAN over the same frames 6×; **2026-07-04 a 16 s/960-frame
+    multi-clip cut both stalled/thrashed the GPU when launched in parallel AND silently truncated at
+    ~456/960 — `upscale_4k.py` decodes with `cv2.VideoCapture`, which reads HEVC unreliably and stops
+    mid-stream with no error**). Upscaling small native clips sidesteps all of it. Only upscale one
+    genuinely continuous single render (no decomposable repeated clips) as a whole — rare.
+  - Detail → `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md`.
 - Budget: **3 Shorts = 2h total** of clip render ([[render-time-budget]]).
 
 ---
@@ -196,8 +233,10 @@ H.265 + AAC 320k @ 60 fps.
   job is to say *where* a requested effect goes, not to ban it.
 - **`BUILD_LOG.md`** in the video/ (or shorts/) folder — tracks/durations, clips used + schedule roles,
   exact commands, output file, CRT params, issues. Mandatory; it's how we re-render.
-- **Housekeeping:** delete the idle track, upscaled temps, scratch frames; keep the final mp4 + BUILD_LOG
-  + `.youtube.md` + source clips.
+- **Housekeeping:** delete the idle track + loose scratch frames/PNGs only. **NEVER delete a
+  rendered clip** (source keepers, RIFE'd 60fps versions, or 4K-upscaled .mp4s) — they cost
+  real GPU time to regenerate ([[never-delete-rendered-clips]]); keep the final mp4 + BUILD_LOG
+  + `.youtube.md` + every source/intermediate clip.
 - **Do NOT upload** — present for review ([[no-upload-until-user-reviews]]).
 
 Deep reference: [[cover-idle-composite]] (choreography + scanlines-last), `compile-video` (mix audio/encode

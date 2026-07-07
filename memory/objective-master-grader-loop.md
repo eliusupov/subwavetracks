@@ -109,3 +109,27 @@ objective-grader flow above):
   SEQUENTIALLY cross-venv (16 GB). House −14 LUFS / −1 dBTP.
 - A subagent can't prompt the user → the MAIN thread asks startup Qs + plays candidates; the agent does
   the autonomous middle.
+
+## 2026-07-03 UPDATE — this system got a big layer on top (see [[studio-master-shape-match-plan]])
+The grader/loop/ears above still stand, but the state-of-the-art moved. Corrections + additions:
+- **Shape-MATCH, not just gates:** `master_grade.py --score` = continuous **soft 0-100 objective + `worst`**;
+  the `auto-master` agent now OPTIMIZES it (best version) instead of stopping at first PASS. **`master_try.py`
+  (full render + real perceptual grade) is the SINGLE evaluator** — the warm-session live-tuner was built then
+  REMOVED 2026-07-03 (no quality edge at full song, ctrl.json daemon hung). Tilt-match fixes the muffle (`--brilliance` bell + `--lowpass`).
+- **Loudness is NO LONGER fixed −14:** release/Bandcamp = **−11**, loudness NOT hard-capped — a **crest
+  guardian** finds each song's "good loud". Density toolkit now WIRED (was undriven): `--comp` (Ozone
+  Dynamics multiband), `--tape` (Vintage Tape), `--clip` (soft-clip), `--widen` (Imager), **`--unlimiter`
+  (NOW installed + wired — the old "not installed" note is stale)**, `--narrow-high` (width focus).
+- **Techno reference = 360 Progressive Collection masters** (`techno_ref_stats.json`); air/exciter caps raised 6→10.
+- Reference-curve MATCH is done via our averaged curve (the old "Match EQ dropped" is moot — we match the curve directly).
+- **PQ & CE DROPPED from the master grader (2026-07-03, user call).** Both are Audiobox *generation* traits, INERT to
+  mastering — PROVEN: on static PQ went 8.18→8.17 across the whole master; an iron loudness head-to-head scoring
+  every recipe with vs without the PQ lane returned the **IDENTICAL winner** (PQ is ~constant across recipes → it
+  can't steer; the **crest brake** does). So the master no longer GATES or SCORES PQ/CE (the historical `PERCEPT PQ≥7.8
+  / CE≥7.0` gate + the `perc/pq`/`perc/ce` score lanes are GONE). They're still measured + printed as **diagnostics**.
+  The lone perceptual driver at the master is **mosqito sharpness** (`perc/sharp`, the harshness lane mastering steers).
+  The per-genre PQ floor stays where it belongs — the **generation** gate (`quality_gate.py`), on the RAW take. The
+  master's job = "sounds like a real commercial master" (curve-match + crest + sharpness + guardrails), not PQ. Reason
+  it matters: a take that BARELY cleared the gen floor (raw 7.95) reads ~0.05–0.07 lower as a loud master — re-gating the
+  master at the gen floor would FALSE-REJECT it for the price of loudness. `master_grade.py`, `auto-master.md` synced.
+- Full detail: `Mastering/STUDIO_MASTER_PLAN.md`; remaining work: `docs/improver/MASTERING_TODO.md`.

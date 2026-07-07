@@ -2,7 +2,7 @@
 name: animation-scout
 description: Plan the MOTION for a character-girl still and build the ready-to-render Wan 2.2 I2V prompt — the animation lane's scout, output is a motion BRIEF + prompt, not a rendered clip. Given one still + her character sheet + a rough motion ask, it reads her personality, studies the pose for what can plausibly move, picks ONE in-character motion at the subtle-to-moderate ceiling, and writes the full front-loaded motion prompt + negative (identity/eye locks, jiggle physics, anti-shimmer) to the binding I2V rules, plus the recommended render settings and the QC region to score. Use to decide + prompt a character animation before it's rendered. NOT the QC verdict (animation-validator) or the render/salvage/re-roll/interpolate loop (animation-fixer), NOT the cover-frame "alive cover" (create-cover-animation), NOT compositing (video-compositor / animate-dance-short). Non-blocking: run it whenever a hero still exists.
 tools: Read, Glob, Grep, Write, Skill
-model: inherit
+model: sonnet
 ---
 
 # Scout + prompt a character animation (motion plan, no render)
@@ -99,13 +99,22 @@ torso-driven beat, not a hand/eye/hair beat. When planning the 4 briefs:
   in scope (§5 below applies in full). Still front-loaded locks (head/face/feet unless the motion IS
   the feet/hips), still one clean action — but don't undersell it down to a small/safe version; brief
   the full verified-clean amount, not a diluted one.
-- **The other 3 are slow/subtle beats** (blink, head-tilt ~15-20°, a soft smile easing in, gaze-ease,
-  hair-strand drift) — each still carries the "alive" layer where physically appropriate (a slow
-  breath — chest/shoulders rise and settle gently; fabric/garment responding to the breath or tilt)
-  per §5's jiggle-physics rule, so a "slow" motion still visibly breathes, it's just not the
-  torso/whole-body beat. **Never a hand-to-face/hand-to-hair gesture** (see above — verified
-  broken every time); if the ask is specifically "she tucks her hair behind her ear" or similar,
-  swap it for a hands-elsewhere version of the same idea (a loose strand drifting on its own).
+- **The other 3 are slow/subtle beats — but each STILL needs its own visible-amplitude carrier; do
+  NOT brief them as pure facial/hair micro-beats.** ⚠️ **AMPLITUDE DATA (2026-07-04, 12-clip fresh
+  Nadia batch):** blink, ≤20° head-tilt, chin-dip, soft-smile-easing-in, breath-only, single-braid-
+  drift **all rendered frozen** (post-settle frame-diff 0.18–0.43) **even with definite verbs** —
+  while every whole-body/prop beat moved (2.5–3.9). Wan 2.2 5B systematically under-drives small beats;
+  verb strength alone does NOT fix it (steps 30 vs 50 made no difference). So the 3 "slow" beats are
+  **scaled-down carrier motions with NET DISPLACEMENT, not micro-beats**: a slow shoulder/upper-body
+  turn that settles to a new angle (measured most reliable, 3.0–4.6), a hand traveling to a prop (mug
+  lift→sip→lower), an arm settling to the hip, a lean — each slower/smaller than the medium slot but
+  still a real, visible carrier. ⚠️ **AVOID head-only beats** (tilt, chin-dip, AND a turn-and-back
+  glance): all froze in testing (0.2–0.6) — a returning head move nets ~zero displacement and Wan
+  averages it out. A head beat only survives one-way (turn and HOLD, `--no-loop`) riding on a torso turn. Micro-beats (blink, breath,
+  braid/hair sway, small smile) ride ON TOP of that carrier as follow-through per §5, **never as the
+  sole beat of a clip**. Command MORE amplitude than you want (the model delivers less — a briefed
+  "~20°" tilt rendered as ~0°). **Never a hand-to-face/hand-to-hair gesture** (see above — verified
+  broken every time); a hand traveling to a *prop* is fine (that's a carrier), just not to her face/hair.
 - The ceiling is still the ceiling: don't cross what §"HARD CEILING" bans (no fuller head turns, no
   bold skirt lifts, no hip sway past an easy contrapposto, no hand-to-face/hair) — "up to the
   ceiling" means reaching the full top of the verified-clean band, not a new experiment past it.
@@ -184,8 +193,12 @@ will save it, because it won't get one.
 7. **Anti-shimmer environment lock (busy background only).** If the still has a detailed/high-frequency
    background (cobblestones, market shelves, foliage, neon), add a hard environment lock —
    "the street/buildings/ground behind her stay completely still and frozen, perfectly sharp and
-   stable, no warping/rippling/shimmering/flickering" — and flag in the brief that the init should be
-   pre-resized to the exact render size (704×1280 Lanczos) before rendering.
+   stable, no warping/rippling/shimmering/flickering" — plus the busy-bg negative block below, and
+   recommend **steps 50** (vs 30) for it. **The init pre-resize is now automatic** —
+   `animate_cover.py` Lanczos-downscales the init internally (its old bicubic default was itself a
+   major shimmer source, fixed 2026-07-04), so you no longer need to flag a manual 704×1280 Lanczos
+   pre-resize. Note the ceiling still applies: a big/torso beat over a busy background shimmers more
+   than a calm one — if a still's background is severe, prefer a calmer beat for it.
 
 ### Negative prompt (always)
 Anti-realism + anti-distortion + anti-freeze, e.g.:

@@ -1,5 +1,27 @@
 {
   "enabledPlugins": {
     "ponytail@ponytail": true
+  },
+  "env": {
+    "TEMP": "D:\\ai-music\\tmp",
+    "TMP": "D:\\ai-music\\tmp",
+    "TMPDIR": "D:\\ai-music\\tmp"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -ExecutionPolicy Bypass -File \"C:\\Users\\elius\\Documents\\projects\\youtube-music-channel\\.claude\\hooks\\log-launch.ps1\""
+          },
+          {
+            "type": "command",
+            "command": "/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -ExecutionPolicy Bypass -File \"C:\\Users\\elius\\Documents\\projects\\youtube-music-channel\\.claude\\hooks\\remind.ps1\""
+          }
+        ]
+      }
+    ]
   }
 }

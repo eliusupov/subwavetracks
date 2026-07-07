@@ -1,6 +1,6 @@
 ---
 name: liquid-dnb-lora
-description: Liquid-DnB LoRA — v2 (D:\ai-music\lora\liquid_dnb_v2\final, 800ep/loss 0.7104) WIRED as the liquid_dnb default for MODERN DnB @ scale 0.5; lm_temperature 0.4 + lm_cfg_scale 2.6 (ear-tuned 2026-07-01 for tighter/in-key note choice on turbo, where DiT guidance is inert); gate PQ floor 7.90. v1 (\liquid_dnb\final, 400ep) kept as rollback.
+description: Liquid-DnB LoRA — v3 (D:\ai-music\lora\liquid_dnb_v3\final, epoch_20/loss 0.7275) NOW WIRED as the liquid_dnb default for MODERN DnB @ scale 0.5; lm_temperature 0.4 + lm_cfg_scale 2.6 (ear-tuned 2026-07-01 for tighter/in-key note choice on turbo, where DiT guidance is inert); gate PQ floor 7.95. v2 (\liquid_dnb_v2\final, 800ep/0.7104) + v1 kept as rollback (yaml comment).
 metadata: 
   node_type: memory
   type: project
@@ -75,6 +75,20 @@ drags the output away from the genre character (so the earlier 0.35–0.70 sweep
 rejected on this basis). A focused male-vocal sweep zoomed into **0.39 / 0.40 / 0.41** to find
 the vocal sweet spot inside that window. This SUPERSEDES the earlier "vocals @ 0.4" single-point
 call below with the 0.39–0.43 range.
+
+---
+
+## LoRA v3 — trained + wired 2026-07-05 (CURRENT DEFAULT)
+
+**v3 = `D:\ai-music\lora\liquid_dnb_v3\final` (checkpoint `epoch_20`, loss 0.7275).** `config/genres/liquid_dnb.yaml`
+now points `lora.path` → v3 @ `scale: 0.5` (v2 + v1 paths kept in the yaml comment for rollback).
+
+- **Best checkpoint = e20** — loss dipped to 0.7275 at e20 then ROSE (25:0.7331, 30:0.7524 rising), so e20 is the
+  sweet spot before overfit. Trend: 5:0.7477 10:0.7395 15:0.7407 **20:0.7275** 25:0.7331 30:0.7524.
+- **Dataset:** 511 clips (198 vocal / 313 instr) from Liquicity COMP001-024 + Reflections — bigger + cleaner than v2's.
+- **Ear-validation status:** v3's own WINNER.md still says "not yet ear-validated," but it was wired into the profile
+  anyway to be tried on the Nadia Vol 1 DnB run (2026-07-05) alongside the new structure/profile changes. So that
+  generation IS the v3 ear-test. If v3 loses to v2 by ear at pick time, rollback = swap the yaml path to `liquid_dnb_v2\final`.
 
 ---
 

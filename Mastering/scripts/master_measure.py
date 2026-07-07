@@ -30,8 +30,8 @@ f = 50.0
 while f <= 16000: CENTERS.append(f); f *= 2 ** (1/3)
 CENTERS = np.array(CENTERS)
 
-def avg_shape(path):
-    x, sr = sf.read(path, always_2d=True); x = x.mean(1)
+def avg_shape(path, xsr=None):
+    x, sr = xsr if xsr is not None else sf.read(path, always_2d=True); x = x.mean(1)
     N, hop = 8192, 4096; nfr = 1 + (len(x) - N)//hop
     out = np.zeros(len(CENTERS)); P = None
     for s in range(0, nfr, 3000):
@@ -57,6 +57,18 @@ def avg_shape(path):
 def region(dev, lo, hi):
     m = (CENTERS >= lo) & (CENTERS < hi)
     return float(dev[m].mean()) if m.any() else 0.0
+
+# Commercial 15-20k sits ~-22 dB below the 1-3k body (Forward Music n=60). The 1/3-oct ref curve tops
+# out at 16k so the tilt-match can't see the extreme top; AI runs it flat/hot -> measure it directly.
+EXTREME_TOP_TARGET = -22.0
+def extreme_top_rel(path):
+    x, sr = sf.read(path, always_2d=True); y = x.mean(1)
+    N = 16384; hop = N; nfr = 1 + (len(y) - N)//hop
+    idx = np.arange(N)[None, :] + hop*np.arange(nfr)[:, None]
+    P = (np.abs(np.fft.rfft(y[idx]*np.hanning(N), axis=1))**2).mean(0)
+    fr = np.fft.rfftfreq(N, 1/sr)
+    body = 10*np.log10(P[(fr >= 1000) & (fr < 3000)].mean() + 1e-12)
+    return 10*np.log10(P[(fr >= 16000) & (fr < 20000)].mean() + 1e-12) - body   # 16k+ = above the toproll corner
 
 def r2(x): return round(x*2)/2   # nearest 0.5 dB
 
@@ -85,7 +97,20 @@ def main():
     mid  = r2(np.clip(region(dev, 700, 1300), -3, 5))  # body
     umid = r2(np.clip(region(dev, 1600, 3000), -5, 1)) # harsh upper-mid (cut-leaning)
     pres = r2(np.clip(region(dev, 3000, 5000), -4, 4))
-    air  = r2(np.clip(region(dev, 8000, 14000), -3, 5))
+    # TILT-aware top (2026-07-02): the muffle is a SHAPE problem, not a level one — match the curve's
+    # slope, don't lift the whole top. Openness bell at ~7.5k (the dark 6-10k band) instead of a
+    # broadband shelf that would also raise the >15k exciter fizz; add a rolloff CUT when we carry
+    # excess above the natural commercial slope (real masters roll off hard >14k, AI stays flat/hot).
+    brill = r2(np.clip(region(dev, 6000, 10000), -2, 6))     # 6-10k openness
+    hi_excess = region(dev, 11000, 16000)                    # <0 => we have MORE top than real (fizz)
+    toproll = r2(np.clip(-hi_excess, 0, 10)) if hi_excess < -1.0 else 0.0
+    xtop = extreme_top_rel(track)                            # 16-20k vs body (beyond the ref curve's 16k reach)
+    lowpass = 0.0
+    if xtop > EXTREME_TOP_TARGET + 2:                        # extreme top hotter than commercial ->
+        # STEEP low-pass (not a flat shelf): corner just above the audible 14-16k air so that band is
+        # spared, and the 2nd-order slope pulls 16k+ down to the reference's steep ultrasonic rolloff.
+        # Hotter extreme top -> slightly lower corner (bounded to protect 14-16k).
+        lowpass = float(int(np.clip(16800 - (xtop - EXTREME_TOP_TARGET) * 80, 15800, 16800)))
 
     print(f"\n=== {os.path.basename(track)} ===")
     print(f"tonal deviation vs {ref_name} reference (relative dB; + = track lacks it, - = track has excess):")
@@ -118,14 +143,15 @@ def main():
     # always-on defaults (ACE/DnB house settings) + derived EQ
     dn_flags = f' --denoise {denoise}' + (f' --denoise-thresh {denoise_thresh}' if denoise_thresh else '') if denoise else ''
     flags = (f'--hpf 30 --bass {bass} --mud {mud} --mid {mid} --umid {umid} '
-             f'--pres {pres} --air {air} --tame 1 --transient 0 --maxdrive 3 --lufs -14{dn_flags}')
+             f'--pres {pres} --brilliance {brill} --toproll {toproll} --lowpass {lowpass} --tame 1 --transient 0 --maxdrive 3 --lufs -14{dn_flags}')
     cmd = f'"{TUNE}" "{track}" "OUT.wav" {flags}'
     print("\nSUGGESTED BASELINE (then fine-tune by ear):")
     print(f"  {cmd}\n")
 
     if render:
         out_cmd = [TUNE, track, render, "--hpf","30","--bass",str(bass),"--mud",str(mud),
-                   "--mid",str(mid),"--umid",str(umid),"--pres",str(pres),"--air",str(air),
+                   "--mid",str(mid),"--umid",str(umid),"--pres",str(pres),
+                   "--brilliance",str(brill),"--toproll",str(toproll),"--lowpass",str(lowpass),
                    "--tame","1","--transient","0","--maxdrive","3","--lufs","-14"]
         if denoise:
             out_cmd += ["--denoise", str(denoise)]

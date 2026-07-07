@@ -110,5 +110,5 @@ visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm
 visual_negative_prompt: "text, watermark, people, blurry, low quality, harsh"
 
 # Module D — metadata
-title_template: "Mira Mix | Liquid Drum & Bass | Vol {{ volume }}"
+title_template: "{{ character }}'s Mix | Liquid Drum & Bass | Vol {{ volume }}"
 hashtags: ["liquiddnb", "drumandbass", "dnb", "liquidfunk", "melodicdnb", "atmosphericmusic", "chilldnb", "nightdrive"]

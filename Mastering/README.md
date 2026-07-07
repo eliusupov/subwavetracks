@@ -20,7 +20,7 @@ Mastering/
     # --- OBJECTIVE autonomous stack: master with NO ears, NO per-track reference (2026-06-26) ---
     build_reference.py  LEARN the envelope (tonal/harsh/dynamics/noise/punch/width) from a folder of masters
     learn_vocal_balance.py  demucs the corpus -> learn the vocal-to-backing ratio -> merge into *_stats.json
-    master_grade.py     the STOP CONDITION: PASS/FAIL vs the envelope (+ vocal/punch/stereo gates) + PQ/CE/sharpness
+    master_grade.py     the STOP CONDITION: PASS/FAIL vs the envelope (+ vocal/punch/stereo gates) + sharpness (PQ/CE = diagnostics only, NOT gated — generation traits, inert to mastering; 2026-07-03)
     auto_master_loop.py the LOOP (2-buss): minimal -> grade -> nudge the failing knob w/ the right specialist -> studio PASS
     stem_master.py      STEM path (studio, opt-in): ACE-extract every stem -> fix each in isolation -> reassemble (lossless) -> glue -> grade
     dnb_ref_stats.json          envelope from the v2-LoRA's 20 modern training tracks (+ vocal_ratio/punch/width/noise)
@@ -39,7 +39,7 @@ Mastering/
   `auto_master_loop.py`: start minimal -> grade vs the learned envelope -> nudge the failing knob with the
   RIGHT specialist tool -> until `master_grade.py` says **STUDIO PASS**, then **finalize itself**. It masters
   EVERY dimension a real engineer judges: tonal balance, harshness, dynamics, mono, **vocal-to-backing balance**
-  (demucs pre-seat), **transient punch**, **stereo width**, + Audiobox PQ/CE/sharpness — driving the full
+  (demucs pre-seat), **transient punch**, **stereo width**, + **sharpness** (PQ/CE printed as diagnostics, not gated) — driving the full
   Ozone/RX rig: dull-top -> `--air` then `--exciter` (harmonic rebuild) brightening to a **per-song ceiling**,
   soft-transient -> `--impact`, loose-sub -> `--lowendfocus`, forward-vocal -> demucs, rough-source -> RX
   `--declip`/`--denoise` (auto). The envelope (`*_stats.json`, learned ONCE per genre by `build_reference.py`
