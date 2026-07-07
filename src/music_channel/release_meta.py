@@ -87,16 +87,24 @@ def build(folder: Path, volume: int, genre: str, songwriter: str,
     if not album:
         who = character.title() if character else prim
         album = f"{who}'s Mix Vol {volume}"
+    # prefer measured vocal detection (distrokid_lyrics.py) over the filename guess
+    detect_path = folder.parent / "vocal_detect.json"
+    detect = json.loads(detect_path.read_text(encoding="utf-8")) if detect_path.exists() else {}
     ff = _ffprobe()
     tracks = []
     for i, p in enumerate(collect(folder), 1):
-        tracks.append({
+        d = detect.get(p.name)
+        instrumental = (not d["vocal"]) if d else (not looks_vocal(p))
+        t = {
             "track": i,
             "title": _title(p),
             "duration": _fmt(_duration(ff, p)),
-            "instrumental": not looks_vocal(p),   # EDIT: best-guess from filename
+            "instrumental": instrumental,   # measured if vocal_detect.json present, else filename guess
             "file": p.name,
-        })
+        }
+        if d and d.get("lyric"):
+            t["lyric"] = f"lyrics/{d['lyric']}"
+        tracks.append(t)
     return {
         "artist": ARTIST,
         "album": album,
@@ -127,7 +135,8 @@ def render_txt(m: dict) -> str:
         "",
         "AI-generated: DISCLOSE at the distributor when asked (streaming policy).",
         "",
-        "TRACKS  (EDIT the instr/vocal column — it is a best-guess from filenames):",
+        "TRACKS  (vocal/instr measured by distrokid_lyrics.py when vocal_detect.json"
+        " is present, else a filename best-guess — verify):",
     ]
     for t in m["tracks"]:
         kind = "instrumental" if t["instrumental"] else "vocal"

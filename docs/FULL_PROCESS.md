@@ -425,12 +425,24 @@ assuming the convention is remembered.
 
 ## Stage 7 — Music distribution *(extra revenue — the mix also sells)*
 Each volume also ships to **Bandcamp + a distributor** (album/release per volume, direct link in
-the YouTube description). One command turns the finished tracklist into the upload sheet:
-`release_meta.py --tracklist output/<ts>/tracklist --volume N --genre <profile> --character <name>`
-→ writes `release.json` + `release.txt` (artist=SUB WAVE TRACKS, songwriter=Eli Usupov, ℗ SUB WAVE
-TRACKS — all baked in; titles/order/length/genre derived). **Two manual touches:** (1) flip any
-track it guessed vocal-vs-instrumental wrong (best-guess from filename), (2) **disclose AI** at the
-distributor. Accounts are one-time; the sheet doesn't depend on them. See [[music-distribution-identity]].
+the YouTube description).
+
+**Step 7a — DistroKid lyrics (MANDATORY for any volume with vocals).** The distributor wants
+per-song lyrics. First run, in **`.venv-baker`** (shells demucs):
+`distrokid_lyrics.py --tracklist output/<ts>/tracklist --lyrics output/<ts>/lyrics`
+→ measures vocal-vs-instrumental from the AUDIO (demucs vocal-stem energy — the filename tag lies,
+an "instrumental"-tagged take can be fully sung), then for each vocal track transcribes the stem and
+fuzzy-matches (distinctive-word overlap) the authored `lyrics/*.txt` to recover the clean text,
+writing `lyrics for distrokid/NN Title.txt` (DistroKid rules: no tags/names, capitalized lines, no
+trailing punctuation, repeats written out) + `vocal_detect.json`. **A track it can't confidently
+match is flagged `NO CONFIDENT MATCH` — drop that one lyric in by hand** (it never mis-assigns).
+
+**Step 7b — the upload sheet.** Then `release_meta.py --tracklist output/<ts>/tracklist --volume N
+--genre <profile> --character <name>` → writes `release.json` + `release.txt` (artist=SUB WAVE TRACKS,
+songwriter=Eli Usupov, ℗ SUB WAVE TRACKS — all baked in; titles/order/length/genre derived). It
+reads `vocal_detect.json` so the vocal/instrumental column is **measured, not guessed** (falls back
+to a filename guess only if 7a wasn't run). **One manual touch:** **disclose AI** at the distributor.
+Accounts are one-time; the sheet doesn't depend on them. See [[music-distribution-identity]].
 
 **Cover art for the release** — the distributor/Bandcamp needs a **square 3000×3000** album cover
 (NOT the looping video cover). Produce it per mix with the **`make-cover-for-distribution`** skill: a
