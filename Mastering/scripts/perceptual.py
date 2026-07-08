@@ -7,7 +7,15 @@ Scores N candidate masters (Audiobox loads once). Three perceptual layers that c
                      src/music_channel/quality.py:score_take (loads the model once).
   sharpness       -- mosqito Zwicker SHARPNESS (acum). PERCEIVED brightness/harshness -- the exact
                      thing the raw `harsh` FFT metric under-reads. mean + p95 (spikes fatigue the ear).
+                     MULTI-WINDOW (2026-07-08, Phase 3.5): up to 3x 30s windows (start/middle/end)
+                     instead of one middle 45s slice, so a harsh intro/drop/outro outside the old
+                     middle excerpt can't hide from the gate. sharp_p95 = MAX across windows (the
+                     worst window governs -- that's the fatigue the gate protects against);
+                     sharp_mean = mean of window means. Tracks < 100s keep the old single middle
+                     window (3 windows wouldn't fit without heavy overlap). mosqito cost: ~3x30s vs
+                     the old 1x45s -- roughly 2x runtime, absorbed by the resident daemon.
   centroid/onset  -- librosa spectral centroid (brightness proxy, Hz) + onset strength (punch).
+                     Still the single middle window (cheap consistency check, not a gate).
 
 Output: JSON list, one dict per candidate.
 
@@ -37,7 +45,8 @@ import numpy as np, soundfile as sf
 # module top so a --cands call that routes to the daemon never pays it.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-EXCERPT_SEC = 45   # psychoacoustic + librosa metrics on a representative middle slice (speed)
+EXCERPT_SEC = 45   # centroid/onset: representative middle slice (speed, not a gate)
+SHARP_WIN_SEC = 30   # sharpness: up to 3 windows of this length (start/middle/end) -- see score_one
 
 DAEMON_HOST = "127.0.0.1"
 DAEMON_PORT = int(os.environ.get("PERCEPTUAL_PORT", "8765"))   # client + daemon agree on this w/o env
@@ -50,6 +59,43 @@ def _excerpt(path):
         s = (len(y) - n) // 2
         y = y[s:s + n]
     return y.astype(np.float64), sr
+
+
+def _full(path):
+    """Whole-track mono decode (for sharpness windowing -- needs the full duration, not just the
+    old middle excerpt)."""
+    x, sr = sf.read(path, always_2d=True)
+    return x.mean(1).astype(np.float64), sr
+
+
+def _sharp_windows(y, sr):
+    """Up to 3 non-overlapping SHARP_WIN_SEC windows (start ~10%, middle, end ~90%-win) so a harsh
+    intro/drop/outro can't hide outside a single middle excerpt. < 100 s tracks -> one middle
+    window (3 windows wouldn't fit without heavy overlap, same as the old behavior)."""
+    dur = len(y) / sr
+    win = min(int(SHARP_WIN_SEC * sr), len(y))
+    if dur < 100 or win <= 0:
+        s = max(0, (len(y) - win) // 2)
+        return [y[s:s + win]]
+    starts = [dur * 0.10, dur * 0.50, max(0.0, dur * 0.90 - SHARP_WIN_SEC)]
+    seen, windows = set(), []
+    for st in starts:
+        s = max(0, min(int(st * sr), len(y) - win))
+        if s in seen:          # dedupe overlapping/clipped starts (short tracks near the 100s edge)
+            continue
+        seen.add(s); windows.append(y[s:s + win])
+    return windows
+
+
+def _sharpness_multi(y, sr):
+    """SHARPNESS gate over _sharp_windows: sharp_mean = mean of window means; sharp_p95 = MAX of
+    window p95s -- the worst window governs (the fatigue the gate protects against), not the
+    average."""
+    means, p95s = [], []
+    for w in _sharp_windows(y, sr):
+        sm, sp = _sharpness(w, sr)
+        means.append(sm); p95s.append(sp)
+    return float(np.mean(means)), float(np.max(p95s))
 
 
 def _sharpness(y, sr):
@@ -74,8 +120,9 @@ def _librosa_feats(y, sr):
 def score_one(path):
     from music_channel.quality import score_take   # lazy: torch only when scoring locally
     aes = score_take(path)                       # PQ/CE/CU/PC (+ sane checks)
-    y, sr = _excerpt(path)
-    sm, sp95 = _sharpness(y, sr)
+    yf, srf = _full(path)
+    sm, sp95 = _sharpness_multi(yf, srf)          # multi-window (Phase 3.5) -- worst window governs
+    y, sr = _excerpt(path)                        # centroid/onset: still the middle slice (cheap, not a gate)
     cent, onset = _librosa_feats(y, sr)
     return {
         "file": Path(path).name,

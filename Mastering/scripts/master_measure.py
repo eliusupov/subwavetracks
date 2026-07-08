@@ -72,6 +72,36 @@ def extreme_top_rel(path):
 
 def r2(x): return round(x*2)/2   # nearest 0.5 dB
 
+def curve_name_for_stats(stats_name):
+    """<x>_ref_stats.json -> <x>_ref_curve.npy (same rule build_reference.py uses to name the
+    curve it saves alongside each stats file)."""
+    return os.path.splitext(os.path.basename(stats_name))[0].replace("_stats", "") + "_curve.npy"
+
+def derive_baseline(track, ref_path=REF, dev=None):
+    """Auto-derive the EQ baseline (bass/mud/mid/umid/pres/brilliance/toproll/lowpass) from the
+    track's measured deviation vs a reference tonal-balance curve. Pure function extracted from
+    main()'s flag-derivation block (identical formulas/caps) so auto_master_loop.py can seed the
+    gate loop's START from a measurement instead of a flat start (1d). Pass a precomputed `dev`
+    (ref - shape) to skip re-running avg_shape when the caller already has it."""
+    if dev is None:
+        shape, _, _ = avg_shape(track)
+        ref = np.load(ref_path)
+        dev = ref - shape
+    bass = r2(np.clip(region(dev, 60, 120),  -4, 3))
+    mud  = r2(np.clip(region(dev, 180, 320), -6, 1))   # cut-leaning (boom)
+    mid  = r2(np.clip(region(dev, 700, 1300), -3, 5))  # body
+    umid = r2(np.clip(region(dev, 1600, 3000), -5, 1)) # harsh upper-mid (cut-leaning)
+    pres = r2(np.clip(region(dev, 3000, 5000), -4, 4))
+    brill = r2(np.clip(region(dev, 6000, 10000), -2, 6))     # 6-10k openness
+    hi_excess = region(dev, 11000, 16000)                    # <0 => we have MORE top than real (fizz)
+    toproll = r2(np.clip(-hi_excess, 0, 10)) if hi_excess < -1.0 else 0.0
+    xtop = extreme_top_rel(track)                            # 16-20k vs body (beyond the ref curve's 16k reach)
+    lowpass = 0.0
+    if xtop > EXTREME_TOP_TARGET + 2:
+        lowpass = float(int(np.clip(16800 - (xtop - EXTREME_TOP_TARGET) * 80, 15800, 16800)))
+    return {"bass": bass, "mud": mud, "mid": mid, "umid": umid, "pres": pres,
+            "brilliance": brill, "toproll": toproll, "lowpass": lowpass}
+
 def main():
     track = sys.argv[1]
     render = sys.argv[sys.argv.index("--render")+1] if "--render" in sys.argv else None
@@ -92,25 +122,12 @@ def main():
     dev = ref - shape   # +ve => track is deficient (boost); -ve => track has excess (cut)
 
     # map deviation in each knob's band -> a starting gain, capped so nothing is extreme
-    bass = r2(np.clip(region(dev, 60, 120),  -4, 3))
-    mud  = r2(np.clip(region(dev, 180, 320), -6, 1))   # cut-leaning (boom)
-    mid  = r2(np.clip(region(dev, 700, 1300), -3, 5))  # body
-    umid = r2(np.clip(region(dev, 1600, 3000), -5, 1)) # harsh upper-mid (cut-leaning)
-    pres = r2(np.clip(region(dev, 3000, 5000), -4, 4))
-    # TILT-aware top (2026-07-02): the muffle is a SHAPE problem, not a level one — match the curve's
-    # slope, don't lift the whole top. Openness bell at ~7.5k (the dark 6-10k band) instead of a
-    # broadband shelf that would also raise the >15k exciter fizz; add a rolloff CUT when we carry
-    # excess above the natural commercial slope (real masters roll off hard >14k, AI stays flat/hot).
-    brill = r2(np.clip(region(dev, 6000, 10000), -2, 6))     # 6-10k openness
-    hi_excess = region(dev, 11000, 16000)                    # <0 => we have MORE top than real (fizz)
-    toproll = r2(np.clip(-hi_excess, 0, 10)) if hi_excess < -1.0 else 0.0
-    xtop = extreme_top_rel(track)                            # 16-20k vs body (beyond the ref curve's 16k reach)
-    lowpass = 0.0
-    if xtop > EXTREME_TOP_TARGET + 2:                        # extreme top hotter than commercial ->
-        # STEEP low-pass (not a flat shelf): corner just above the audible 14-16k air so that band is
-        # spared, and the 2nd-order slope pulls 16k+ down to the reference's steep ultrasonic rolloff.
-        # Hotter extreme top -> slightly lower corner (bounded to protect 14-16k).
-        lowpass = float(int(np.clip(16800 - (xtop - EXTREME_TOP_TARGET) * 80, 15800, 16800)))
+    # (TILT-aware top, 2026-07-02: the muffle is a SHAPE problem, not a level one — match the
+    # curve's slope, don't lift the whole top. See derive_baseline() for the formulas.)
+    baseline = derive_baseline(track, ref_path, dev=dev)
+    bass, mud, mid, umid, pres = (baseline["bass"], baseline["mud"], baseline["mid"],
+                                   baseline["umid"], baseline["pres"])
+    brill, toproll, lowpass = baseline["brilliance"], baseline["toproll"], baseline["lowpass"]
 
     print(f"\n=== {os.path.basename(track)} ===")
     print(f"tonal deviation vs {ref_name} reference (relative dB; + = track lacks it, - = track has excess):")

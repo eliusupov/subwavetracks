@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import master_grade as mg
 import ozone_tune as oz
+from master_measure import derive_baseline, curve_name_for_stats, EXTREME_TOP_TARGET
 TUNE = os.path.join(HERE, "ozone_tune.py")
 _CACHE = {}   # persistent VST cache: plugins load from disk ONCE, stay warm across every candidate render
 
@@ -28,16 +29,22 @@ _CACHE = {}   # persistent VST cache: plugins load from disk ONCE, stay warm acr
 START = {"hpf": 30, "bass": 0, "bassfreq": 90, "mud": 0, "mudfreq": 250, "mudq": 1.0,
          "mid": 0, "midfreq": 900, "midq": 0.8, "umid": 0, "umidfreq": 2000, "umidq": 1.0,
          "pres": 0, "presfreq": 3500, "presq": 0.9, "sib": 0, "sibfreq": 6500, "sibq": 2.0,
-         "air": 0, "tame": 0, "transient": 0, "maxdrive": 1.5, "ceiling": -1.0,
+         "air": 0, "brilliance": 0, "toproll": 0, "lowpass": 0, "tame": 0, "transient": 0,
+         "maxdrive": 1.5, "ceiling": -1.0,
          "shaper": 55, "shaper_mode": "Heavy", "dyneq_hi": 2, "dyneq_pres": 0,
-         "impact": 0, "exciter": 0, "lowendfocus": 0, "declip": False, "denoise": 0}
+         "impact": 0, "exciter": 0, "lowendfocus": 0, "declip": False, "denoise": 0,
+         "widen": 0, "narrow_high": 0, "mono_below": 0}
 # air/exciter caps raised 6->10 (2026-07-02): AI techno tops render ~2.5 dB dark vs commercial
 # (air rel-mid -18.5 raw vs -16.1 corpus mean); the old 6 caps stalled the loop at a false ceiling
 # while harshness had headroom. The real limiter is the airharsh/sharp gate, not these clamps.
+# air CLAMP lowered 10->4 (2026-07-08, Phase 3.3): --brilliance (a bell, doesn't drag up >15k fizz)
+# now carries openness FIRST; the broadband --air shelf is only the last resort once brilliance +
+# exciter both max out, so it no longer needs the wide headroom it had when it was the only lever.
 CLAMP = {"bass": (-6, 3), "mud": (-9, 0), "mid": (-6, 6), "umid": (-6, 2), "pres": (-6, 4),
-         "sib": (-9, 0), "air": (-3, 10), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),
+         "sib": (-9, 0), "air": (-3, 4), "brilliance": (-2, 10), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),
          "dyneq_pres": (0, 6), "dyneq_hi": (0, 4), "tame": (0, 1),
-         "impact": (0, 6), "exciter": (0, 10), "lowendfocus": (0, 12)}
+         "impact": (0, 6), "exciter": (0, 10), "lowendfocus": (0, 12),
+         "widen": (0, 40), "narrow_high": (0, 8), "mono_below": (0, 200)}
 
 
 def cl(flags, k):
@@ -77,13 +84,21 @@ def adjust(flags, res, stats, tried):
             v = res["regions"]["pres"]; hi = rg["pres"]["max"] + mg.BAL_MARGIN
             flags["pres"] += -1.5 if v > hi else 1.5; changed.append("pres")
         elif g == "BALANCE/air":
+            # brilliance FIRST (a bell at ~8.5k -- carries openness without dragging up the >15k
+            # fizz a broadband --air shelf would); exciter next (harmonic rebuild); --air shelf is
+            # the LAST resort once both max out (2026-07-08, Phase 3.3 -- was: air then exciter).
             v = res["regions"]["air"]; hi = rg["air"]["max"] + mg.BAL_MARGIN
             if v > hi:
-                flags["air"] -= 1.0; changed.append("air down")
-            elif flags["air"] >= CLAMP["air"][1]:        # EQ shelf maxed -> REBUILD highs with the exciter
-                flags["exciter"] += 2; changed.append("exciter + (EQ air maxed -> harmonic rebuild)")
+                if flags["brilliance"] > 0:
+                    flags["brilliance"] -= 1.5; changed.append("brilliance down")
+                else:
+                    flags["air"] -= 1.0; changed.append("air down")
+            elif flags["brilliance"] < CLAMP["brilliance"][1]:
+                flags["brilliance"] += 2; changed.append("brilliance up (openness)")
+            elif flags["exciter"] < CLAMP["exciter"][1]:
+                flags["exciter"] += 2; changed.append("exciter + (brilliance maxed -> harmonic rebuild)")
             else:
-                flags["air"] += 2.0; changed.append("air up")
+                flags["air"] += 2.0; changed.append("air up (last resort, brilliance+exciter maxed)")
         elif g == "BALANCE/vocal":
             changed.append("vocal seated pre-loop (demucs); EQ can't move it")
         elif g == "PUNCH/transient":
@@ -93,7 +108,31 @@ def adjust(flags, res, stats, tried):
             else:
                 flags["maxdrive"] -= 0.3; changed.append("ease maxdrive (over-punchy)")
         elif g == "STEREO/width":
-            changed.append("stereo width OUT (Ozone Imager not wired -> flagged)")
+            # Ozone Imager IS wired (widen/narrow_high, Phase 3.4) -- narrow band 2-4 width% for a
+            # too-narrow mix, or trim the highs' width for an over-wide/phase-loose top.
+            v = res["metrics"]["width"]
+            if stats.get("width"):
+                s = stats["width"]; lo, hi = s["min"] - mg.WIDTH_MARGIN, s["max"] + mg.WIDTH_MARGIN
+                if v < lo:
+                    flags["widen"] = min(flags.get("widen", 0) + 10, 40); changed.append("widen +")
+                else:
+                    flags["narrow_high"] = min(flags.get("narrow_high", 0) + 2, 8); changed.append("narrow_high +")
+            else:
+                changed.append("stereo width OUT (no width envelope for this genre -> flagged)")
+        elif g == "MONO/bass":
+            # mono the sub below N Hz (club-safe low end); widen the corner if still failing.
+            flags["mono_below"] = min((flags.get("mono_below", 0) + 60) if flags.get("mono_below") else 90, 200)
+            changed.append(f"mono_below {flags['mono_below']}")
+        elif g == "SHAPE/tilt":
+            # curve-aware tilt gate (1c, master_grade.py): dark 6-10k deficit -> brilliance (same
+            # lever BALANCE/air uses); hot extreme top (16-20k) -> the bounded low-pass corner
+            # master_measure.derive_baseline() uses for the same defect.
+            met = res["metrics"]
+            if met.get("shape_open") is not None and met["shape_open"] > 3.5:
+                flags["brilliance"] += 2; changed.append("brilliance + (SHAPE/tilt open deficit)")
+            if met.get("xtop") is not None and met["xtop"] > EXTREME_TOP_TARGET + 8:
+                flags["lowpass"] = float(int(np.clip(16800 - (met["xtop"] - EXTREME_TOP_TARGET) * 80, 15800, 16800)))
+                changed.append(f"lowpass {flags['lowpass']} (SHAPE/tilt xtop hot)")
         elif g == "CLEAN/woody":
             if not tried.get("woody_tame"):
                 flags["tame"] = 1; tried["woody_tame"] = 1; changed.append("tame 1")
@@ -108,7 +147,11 @@ def adjust(flags, res, stats, tried):
             else:
                 flags["sib"] -= 1.5; flags["sibfreq"] = res["harsh"][g.split("/")[1]]["hz"]; changed.append("sib down")
         elif g == "CLEAN/airharsh":
-            flags["dyneq_hi"] += 1; changed.append("dyneq-hi up")
+            if flags["dyneq_hi"] < CLAMP["dyneq_hi"][1]:
+                flags["dyneq_hi"] += 1; changed.append("dyneq-hi up")
+            else:   # dynamic EQ maxed -> steep low-pass, mirrors stem_master's buss default (14500 floor)
+                flags["lowpass"] = 16000 if flags["lowpass"] == 0 else max(14500, flags["lowpass"] - 300)
+                changed.append(f"lowpass {flags['lowpass']} (dyneq-hi maxed)")
         elif g == "DYNAMICS/crest":
             flags["maxdrive"] -= 0.4; changed.append("maxdrive down")
         elif g == "DYNAMICS/lra":
@@ -128,6 +171,11 @@ def main():
     ap.add_argument("--instrumental", action="store_true",
                     help="genre is instrumental -> skip the demucs vocal-ratio probe (saves a model load; "
                          "mastering can't move the ratio anyway and the vocal gate is skipped)")
+    ap.add_argument("--ref", default=None, help="reference tonal-balance curve .npy for the measured "
+                    "baseline start (default: derived from --stats name, e.g. dnb_ref_stats.json -> "
+                    "dnb_ref_curve.npy)")
+    ap.add_argument("--no-baseline", action="store_true",
+                    help="skip the measured baseline start (1d); use the old flat START (A/B bench only)")
     a = ap.parse_args()
     print(f"envelope: {a.stats}")
     stats = mg.load_stats(a.stats)
@@ -161,6 +209,21 @@ def main():
     flags = copy.deepcopy(START); tried = {}; tmp = a.out + ".iter.wav"
     last = None; air_ceiling = False
 
+    # 1d: seed START from a MEASUREMENT instead of flat -- the baseline lands ~80% of the tone in
+    # one shot, so the loop spends fewer iterations rediscovering what master_measure already knows.
+    if not a.no_baseline:
+        ref_name = a.ref or curve_name_for_stats(a.stats)
+        ref_path = next((p for p in (ref_name, os.path.join(HERE, ref_name),
+                                      os.path.join(HERE, os.path.basename(ref_name))) if os.path.exists(p)), None)
+        if ref_path:
+            baseline = derive_baseline(src, ref_path)
+            flags.update(baseline)
+            for k in CLAMP: cl(flags, k)
+            print(f"baseline (measured vs {os.path.basename(ref_path)}): "
+                  + " ".join(f"{k}={v}" for k, v in baseline.items()))
+        else:
+            print(f"baseline: no ref curve found for '{ref_name}' -> flat start")
+
     # SOURCE-ROBUSTNESS: detect rough-source defects on the input and auto-engage RX cleanup, so a
     # less-good source still lands at studio quality. (No-op on clean ACE output -- measure-driven.)
     sm = sf.read(src, always_2d=True)[0].mean(1)
@@ -186,7 +249,8 @@ def main():
         ah = res["harsh"].get("airharsh", {"v": 0.0})
         ah_cap = (stats["harsh"]["airharsh"]["max"] + mg.HARSH_MARGIN) if stats.get("harsh") else 99.0
         harsh_lim = ah["v"] >= ah_cap
-        tool_lim = flags["air"] >= CLAMP["air"][1] and flags["exciter"] >= CLAMP["exciter"][1]
+        tool_lim = (flags["brilliance"] >= CLAMP["brilliance"][1] and flags["exciter"] >= CLAMP["exciter"][1]
+                    and flags["air"] >= CLAMP["air"][1])
         if ("BALANCE/air" in res["failed"] and (harsh_lim or tool_lim)
                 and (flags["air"] > START["air"] or flags["exciter"] > 0)):
             if harsh_lim:                                # too bright -> back off one step to stay clean

@@ -35,7 +35,7 @@ import numpy as np, soundfile as sf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from master_measure import avg_shape, CENTERS
+from master_measure import avg_shape, CENTERS, extreme_top_rel, EXTREME_TOP_TARGET, curve_name_for_stats
 from build_reference import noise_floor, dynamics_stereo   # noise/hiss (info) + transient-punch & stereo-width
 VENV_PERCEPTUAL = r"D:/ai-music/.venv/Scripts/python.exe"
 VENV_DEMUCS     = r"D:/ai-music/.venv-demucs/Scripts/python.exe"
@@ -76,7 +76,20 @@ def load_stats(name):
     #  the old os.path.join(HERE, name) double-joined a dir'd path and silently returned None.)
     for p in (name, os.path.join(HERE, name), os.path.join(HERE, os.path.basename(name))):
         if os.path.exists(p):
-            return json.load(open(p))
+            d = json.load(open(p))
+            d["_ref_curve"] = load_curve(name)   # None if no matching curve -> SHAPE lane skips (1c)
+            return d
+    return None
+
+
+def load_curve(stats_name):
+    """<x>_ref_stats.json -> <x>_ref_curve.npy, same resolution ladder as load_stats. Returns the
+    loaded array, or None when no matching curve exists (e.g. dnb_ref_stats_pendulum.json has no
+    curve yet) -- the SHAPE lane then skips itself, never crashes."""
+    curve_name = curve_name_for_stats(stats_name)
+    for p in (curve_name, os.path.join(HERE, curve_name), os.path.join(HERE, os.path.basename(curve_name))):
+        if os.path.exists(p):
+            return np.load(p)
     return None
 
 
@@ -189,6 +202,32 @@ def grade(path, stats, target_lufs=TGT_LUFS, pq=None, ce=None, sharp=None, vr=No
     elif vr is not None:
         info.append(f"vocal {vr:+.1f}dB ({'instrumental' if (vr_instr or vr <= VOCAL_FLOOR) else 'no envelope'})")
 
+    # SHAPE (1c): curve-aware tilt lane. Region AVERAGES above gate on WIDE bands (e.g. air
+    # 8-14k), which can hide a tilt that cancels to a passing mean (2026-07-02 audit: dark 6-10k +
+    # hot >14k averaged to a pass). dev = ref_curve - measured shape, mean-relative on the same
+    # CENTERS grid the tonal-balance gates use above -- reuses the avg_shape() already computed,
+    # no extra FFT. xtop covers 16-20k, beyond the curve's 16k reach (measured directly, as
+    # master_measure.py does for the baseline). Missing/mismatched curve -> skip, never crash.
+    ref_curve = stats.get("_ref_curve") if stats else None
+    shape_open = shape_top = xtop = None
+    if ref_curve is not None and len(ref_curve) == len(CENTERS):
+        sdev = np.asarray(ref_curve, dtype=float) - shape
+        m_open = (CENTERS >= 6000) & (CENTERS < 10000); shape_open = float(sdev[m_open].mean()) if m_open.any() else 0.0
+        m_top = (CENTERS >= 10000) & (CENTERS < 16000); shape_top = float(sdev[m_top].mean()) if m_top.any() else 0.0
+        xtop = extreme_top_rel(path)
+        # ONE hard gate for gross tilt only (guardrail, not a target) -- everything subtler stays
+        # soft-score-only (soft_score() below). Deficit = track lacks 6-10k openness vs the
+        # reference (muffle); xtop hot = raw-AI ultrasonic fizz the curve can't see.
+        open_bad = shape_open > 3.5; xtop_bad = xtop > EXTREME_TOP_TARGET + 8
+        fix = (f"--brilliance + (6-10k deficit {shape_open:+.1f} dB > 3.5)" if open_bad
+               else f"--lowpass (16-20k {xtop:+.1f} dB > target {EXTREME_TOP_TARGET + 8:+.1f})" if xtop_bad else None)
+        gate("SHAPE/tilt", not (open_bad or xtop_bad),
+             f"open-dev {shape_open:+.1f}dB top-dev {shape_top:+.1f}dB xtop {xtop:+.1f}dB (target {EXTREME_TOP_TARGET:+.1f})", fix)
+    elif ref_curve is not None:
+        info.append(f"SHAPE lane skipped: curve/CENTERS length mismatch ({len(ref_curve)} vs {len(CENTERS)})")
+    else:
+        info.append("SHAPE lane skipped: no ref curve for this stats file")
+
     # CLEAN: per-band resonance vs what real masters carry (corpus max + margin)
     for k, (lo, hi, tool) in SCAN.items():
         v, fpk = band_harsh(lo, hi)
@@ -234,7 +273,10 @@ def grade(path, stats, target_lufs=TGT_LUFS, pq=None, ce=None, sharp=None, vr=No
                         "crest": round(crest, 1), "mono": round(mono, 1), "pq": pq, "ce": ce, "sharp": sharp,
                         "floor": round(floor, 1), "hf_quiet": round(hfq, 1), "vocal": vr,
                         "punch": round(punch, 1), "width": round(width, 1), "width_hi": round(width_hi, 1),
-                        "micro": round(micro, 1), "dist": round(dist, 4)}}
+                        "micro": round(micro, 1), "dist": round(dist, 4),
+                        "shape_open": round(shape_open, 2) if shape_open is not None else None,
+                        "shape_top": round(shape_top, 2) if shape_top is not None else None,
+                        "xtop": round(xtop, 2) if xtop is not None else None}}
 
 
 def soft_score(res, stats, target_lufs=LOUD_AIM):
@@ -270,6 +312,15 @@ def soft_score(res, stats, target_lufs=LOUD_AIM):
         s = stats["width"]; loss["width/full"] = rng(m["width"], s["min"], s["max"], 3.0)
         if stats.get("width_hi"):
             s = stats["width_hi"]; loss["width/high"] = rng(m["width_hi"], s["min"], s["max"], 3.0)
+        # SHAPE (1c): dead zone +/-2 dB around the curve (0 cost inside -- guardrail, not a target),
+        # quadratic beyond. Weights open 5 / top 3 / xtop 3 (<=11 pts total -- refines, cannot
+        # dominate the crest/sharp lanes above). Two-sided (rng already penalizes both directions).
+        if m.get("shape_open") is not None:
+            loss["shape/open"] = rng(m["shape_open"], 0.0, 0.0, 5.0, soft=3.0, margin=2.0)
+        if m.get("shape_top") is not None:
+            loss["shape/top"] = rng(m["shape_top"], 0.0, 0.0, 3.0, soft=3.0, margin=2.0)
+        if m.get("xtop") is not None:
+            loss["shape/xtop"] = rng(m["xtop"], EXTREME_TOP_TARGET, EXTREME_TOP_TARGET, 3.0, soft=3.0, margin=2.0)
     # LOUDNESS = a continuous REWARD toward a HOT absolute aim (target_lufs = LOUD_AIM -6, hotter than any
     # genre norm ON PURPOSE): there is ALWAYS a pull to push LOUDER, at every level, right up to -6. So NOTHING
     # caps loudness at the genre number -- the CONVEX crest detail-guardian above is the ONLY brake. Result:
