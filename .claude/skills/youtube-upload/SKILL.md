@@ -47,12 +47,54 @@ PYTHONUNBUFFERED=1 D:/ai-music/.venv/Scripts/python.exe src/music_channel/youtub
     [--privacy private|unlisted|public] # defaults to private
     [--category-id 10]                  # 10 = Music, the default
     [--thumbnail <img.png>]             # full mixes only (see Thumbnails); skip for Shorts
-    [--synthetic-media]                 # disclose altered/synthetic content ON (default OFF — see below)
+    [--no-synthetic-media]               # disclose altered/synthetic content OFF (default ON — see below)
+    [--localize-ja-file <path>]         # citypop JP localization (see below); adds localizations.ja
+    [--playlists "<name1>,<name2>"]     # find-or-create + add this upload (Phase 5 T2, see below)
+    [--dry-run]                         # print the request body JSON and exit -- no auth, no network, no upload
 ```
 
 Prints the uploaded video ID and a `studio.youtube.com/video/<id>/edit` link. Use
 `PYTHONUNBUFFERED=1` so upload `%` progress lands in the log (block-buffered stdout otherwise looks
 dead — never relaunch a buffered upload off a "no process" check; it duplicates).
+
+## Japanese localization (citypop, T5 2026-07-08)
+
+`--localize-ja-file <path>` adds `localizations: {"ja": {"title": ..., "description": ...}}` to the
+upload request body (+ `snippet.defaultLanguage: "en"`, `part=` gains `localizations`). The file:
+first line = JP title, a blank line, then the JP description body — the driving agent writes this
+text at metadata time (agent-does-text rule, natural JP phrasing, not a machine translation), same
+as it writes the EN blurb. English metadata is unaffected; this is additive. Citypop-only for now
+(other genres have no JP audience angle yet). Build the file with the `youtube-metadata` skill's
+localization section, then pass it here.
+
+## `--dry-run` — verify without uploading
+
+`--dry-run` builds the exact request body (`build_body()`) and prints it as JSON, then exits —
+**no `get_credentials()` call, no network, no upload**. Use it to sanity-check a title/description/
+tags/localization combination before spending an actual upload, or as the test hook for any change
+to this script's request-building logic. Still needs the `.youtube.md` sidecar (and
+`--localize-ja-file` if testing that path) but never touches `client_secret.json`/`token.json` or
+the video file's bytes.
+
+## Playlists (Phase 5 T2 — auto-add every upload, the session-time surface)
+
+`--playlists "<name1>,<name2>"` find-or-creates each named playlist (`playlists.list(mine=true)` →
+`playlists.insert` if not found, created **public** with a keyword description) then
+`playlistItems.insert`s the just-uploaded video into it. Best-effort per playlist name — one failure
+doesn't lose the upload (prints "add it manually in Studio" and moves on).
+
+**Needs the full `youtube` OAuth scope**, not the original `youtube.upload`-only scope (`SCOPES` in
+`youtube_upload.py`, broadened Phase 5 2026-07-08) — playlist writes 403 on an upload-only token.
+**One-time re-consent if `token.json` predates this change:** delete it and re-run any real upload
+(a `--dry-run` never calls `get_credentials()` so it won't trigger the browser) — `rm token.json`
+then the normal upload command reopens the consent screen once, caches the new-scope token, and every
+run after is silent again.
+
+Playlist scheme (`youtube-metadata` skill maps genre → the right names to pass):
+per girl+genre series (`Mira's Liquid DnB Mixes`), per use-case (`Music for Late Night Focus`, `Night
+Drive Mixes`, `Study & Deep Work Mixes`), per genre (`Liquid Drum & Bass Mixes`, `City Pop Mixes`,
+`Melodic Techno Mixes`). See `docs/FULL_PROCESS.md` Stage 6 for the full checklist (end
+screens/cards/pinned comment are manual Studio steps the API still can't do).
 
 ## Shorts vs full mixes — what makes a Short a Short
 
@@ -70,11 +112,15 @@ a Short on its own).
 
 ## Altered/synthetic-content disclosure (`containsSyntheticMedia`)
 
-The script sets `status.containsSyntheticMedia` on every upload. **Default = `False`** (off): our
-anime art + AI-*produced* music falls under YouTube's **animation/clearly-unrealistic +
-production-tool exemptions** (the disclosure is only required for *realistic* synthetic media that
-could mislead) — policy-correct, not a false "non-AI" claim. Pass **`--synthetic-media`** to set it
-`True` for the rare realistic case (photoreal AI humans, an AI voice imitating a real person).
+The script sets `status.containsSyntheticMedia` on every upload. **Default = `True`** (on, flipped
+2026-07-08, Phase 6 T1): re-verified against YouTube's official GenAI disclosure help page
+(support.google.com/youtube/answer/14328491) — its own examples table lists **"AI generated music"**
+as requiring disclosure as a standalone item, separate from the realistic-video examples (a real
+tennis match, etc). Our anime cover art is unrealistic and would be exempt on its own, but the
+AI-produced music on every track is not, so every upload discloses. (The earlier reasoning — that
+the animation/production-tool exemption covered the whole upload — was wrong and is superseded.)
+Pass **`--no-synthetic-media`** only for an upload with zero AI-generated audio (doesn't happen on
+this channel today).
 
 ## Thumbnails
 
@@ -89,10 +135,16 @@ could mislead) — policy-correct, not a false "non-AI" claim. Pass **`--synthet
 
 ## After upload — manual Studio steps the API can't do
 
-Our OAuth scope is **`youtube.upload` only** — it can insert + set a thumbnail, but **cannot
-`videos.update`/`videos.delete`**. So these are manual (tell the user):
+The script itself only calls `videos.insert`, `thumbnails.set`, and (Phase 5 T2)
+`playlists.list`/`insert`/`playlistItems.insert` — it never calls `videos.update`/`videos.delete`
+(the OAuth scope was broadened to full `youtube` for playlist writes, but the code has no update/
+delete path, so this remains a code limitation, not a scope one). So these are manual (tell the user):
 - **Editing a caption/metadata after upload = RE-UPLOAD** (edit the sidecar, re-run → new video id),
-  then delete the old id in Studio. There's no in-place edit via this scope.
+  then delete the old id in Studio. There's no in-place edit via this script.
+- **Thumbnail A/B via "Test and compare"** — Studio → the video → Thumbnail panel → load the 3 staged
+  variants (`docs/FULL_PROCESS.md` Stage 6 T1); YouTube needs ~2 weeks of impressions to a verdict.
+- **End screens, cards, pinned comment** — set per `docs/FULL_PROCESS.md` Stage 6 T3 checklist; the
+  agent hands the user a drafted `pinned_comment:` (see `youtube-metadata` skill) to paste.
 - **Shorts: set "Related video" → the full mix** for a tappable on-player link (Studio → Content →
   Shorts → the Short → Details → Related video). API can't set it; end screens/cards don't work on
   Shorts. See the `shorts-related-video-link` memory.

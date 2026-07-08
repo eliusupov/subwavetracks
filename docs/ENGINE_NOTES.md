@@ -151,6 +151,15 @@ ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` bl
   - **`ace_style_pool`** — a SMALL set (2–3) of distinct caption flavours appended to `ace_style`;
     the real fix for an instrumental genre repeating itself. Keep textural (a big lead *menu* pulls
     ACE off-genre; name at most the genre's OWN signature leads). Vaporwave has 3.
+  - **`prompt_add_pool`** (PHASE 2, 2026-07-08) — the equivalent lever for the **single-prompt**
+    path (no `ace_style` — `liquid_dnb`/`liquid_dnb_atmospheric`): `build_caption` samples ONE
+    entry and appends it to `music_prompt`, so same-profile takes stop sharing an identical
+    caption. Same authoring rules as `ace_style_pool` (short, LoRA-achievable, no console/BPM/key/
+    vocal-claim language, avoid re-using `music_prompt`'s own vocabulary). Absent → caption
+    unchanged (byte-identical) from before this field existed; profiles without it (citypop,
+    progressive_techno, any legacy-`ace_style` profile) are untouched — they never enter that
+    branch. Also read generically by SA3's `build_prompt` (every `*_pool` key), so it doubles as
+    the SA3 flavour lever too.
   - **`bpm_pool`** (discrete list) — takes priority over `bpm_range`; use it for a NON-uniform /
     multi-modal tempo spread a flat range can't express (vaporwave's bimodal ~70–96 + ~129–162).
   - **`vocal.keyscale_pool`** — sampled key per run, priority over a single pinned `vocal.keyscale`;

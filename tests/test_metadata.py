@@ -15,6 +15,7 @@ if str(SRC) not in sys.path:
 
 from music_channel.metadata import (
     DEFAULT_TITLE_TEMPLATE,
+    OLD_BRAND_FIRST_TEMPLATE,
     _dedup,
     _hashtags_for,
     _profile_of,
@@ -166,36 +167,58 @@ class TestRenderTitle:
             "title_template": "{{ mood }} {{ theme }} | Liquid DnB Mix | Vol {{ volume }}",
             "moods": ["Soulful", "Dreamy"],
             "themes": ["Night Drive"],
+            # a custom title_template is only honored when the profile is migrated (has a
+            # usecase_pool) -- see test_no_usecase_pool_falls_back_to_old_brand_first below.
+            "usecase_pool": ["late night focus"],
         }
         return {**base, **extra}
 
     def test_renders_volume(self):
         g = self._genre()
-        title = render_title(g, ["Soulful"], ["Night Drive"], random.Random(0), volume=5)
+        title, _uc = render_title(g, ["Soulful"], ["Night Drive"], random.Random(0), volume=5)
         assert "Vol 5" in title
 
     def test_renders_mood(self):
         g = self._genre()
-        title = render_title(g, ["Soulful"], ["Night Drive"], random.Random(0), volume=1)
+        title, _uc = render_title(g, ["Soulful"], ["Night Drive"], random.Random(0), volume=1)
         assert "Soulful" in title
 
     def test_theme_override_is_used(self):
         g = self._genre()
-        title = render_title(g, ["Soulful"], ["Night Drive"], random.Random(0),
-                             volume=1, theme_override="Ocean Sunrise")
+        title, _uc = render_title(g, ["Soulful"], ["Night Drive"], random.Random(0),
+                                   volume=1, theme_override="Ocean Sunrise")
         assert "Ocean Sunrise" in title
 
-    def test_uses_default_template_when_not_set(self):
+    def test_no_usecase_pool_falls_back_to_old_brand_first(self):
+        # T1.3: a profile without usecase_pool never renders {{ usecase }} -- old girl-first format.
         g = {"display_name": "Test Genre"}
-        title = render_title(g, ["Calm"], ["Space"], random.Random(0), volume=2)
-        # DEFAULT_TITLE_TEMPLATE renders mood/theme/display_name
-        assert isinstance(title, str)
-        assert len(title) > 0
+        title, usecase = render_title(g, ["Calm"], ["Space"], random.Random(0),
+                                       volume=2, character="Mira")
+        assert usecase is None
+        assert title == "Mira's Mix | Test Genre | Vol 2"
 
     def test_empty_moods_uses_fallback(self):
         g = self._genre()
-        title = render_title(g, [], [], random.Random(0), volume=1)
+        title, _uc = render_title(g, [], [], random.Random(0), volume=1)
         assert isinstance(title, str)
+
+    def test_usecase_pool_drives_keyword_first_title(self):
+        g = self._genre(
+            title_template="{{ display_name }} Mix — {{ usecase }} | {{ character }}'s Mix Vol {{ volume }}",
+            usecase_pool=["late night focus"],
+        )
+        title, usecase = render_title(g, ["Soulful"], ["Night Drive"], random.Random(0),
+                                       volume=5, character="Mira")
+        assert usecase == "late night focus"
+        assert title == "Liquid Drum & Bass Mix — late night focus | Mira's Mix Vol 5"
+
+    def test_usecase_pool_without_title_template_uses_default(self):
+        g = {"display_name": "Test Genre", "usecase_pool": ["deep focus"]}
+        title, usecase = render_title(g, [], [], random.Random(0), volume=1, character="Mira")
+        assert usecase == "deep focus"
+        assert title == DEFAULT_TITLE_TEMPLATE.replace("{{ display_name }}", "Test Genre") \
+            .replace("{{ usecase }}", "deep focus").replace("{{ character }}", "Mira") \
+            .replace("{{ volume }}", "1")
 
 
 # ---------------------------------------------------------------------------
@@ -282,3 +305,14 @@ class TestBuildTags:
         tags = build_tags(self._genre(), [], [])
         bpm_tags = [t for t in tags if "174" in t]
         assert len(bpm_tags) >= 1
+
+    def test_usecase_phrase_tags_added_after_genre_seeds(self):
+        tags = build_tags(self._genre(), [], [], usecase="late night focus")
+        assert "liquid drum & bass mix for late night focus" in tags
+        assert "music for late night focus" in tags
+        # genre seed (display_name) still leads, ahead of the use-case tags
+        assert tags.index("liquid drum & bass") < tags.index("music for late night focus")
+
+    def test_no_usecase_no_usecase_tags(self):
+        tags = build_tags(self._genre(), [], [])
+        assert not any("mix for" in t for t in tags)

@@ -100,7 +100,7 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 - [Video must be static](video-static-only.md) — mix videos static; effects are Shorts-only
 - [Brand intro overlay](brand-intro-overlay.md) — beat-synced SUB WAVE TRACKS sting first ~12s on every MIX video (not Shorts); brand_intro.py, chroma_glitch default, applied last after 4K
 - [Video always H.265](video-always-h265.md) — every deliverable HEVC; ffprobe before shipping
-- [YouTube upload pipeline](youtube-upload-pipeline.md) — OAuth2; 15-min unverified cap; native-res thumbnail; upload scope can't edit an existing video's text
-- [YouTube title + description guidelines](youtube-title-description-guidelines.md) — Girl's Mix | Genres | Vol N; tight _blurb_system voice; Shorts = first-person invite
+- [YouTube upload pipeline](youtube-upload-pipeline.md) — OAuth2 full `youtube` scope (re-consented 2026-07-08; playlists via --playlists); synthetic-media disclosure ON by default; 15-min unverified cap; native-res thumbnail
+- [YouTube title + description guidelines](youtube-title-description-guidelines.md) — keyword-first: `<Genre> Mix — <usecase> | <Girl>'s Mix Vol N` (2026-07-08, supersedes girl-first); tight _blurb_system voice + genre name in first 2 lines; Shorts = first-person invite
 - [Channel brand identity](channel-brand-identity.md) — SUB WAVE TRACKS / @subwavetracks; AI disclaimer removed; Ko-fi
 - [Music distribution identity](music-distribution-identity.md) — Bandcamp + distributor; songwriter = Eli Usupov (passport spelling); rights line = SUB WAVE TRACKS; release_meta.py

@@ -33,7 +33,11 @@ from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
 
 TRACK_RE = re.compile(r"\[(.+)_(\d+)\]\.(?:wav|flac)$")
 
-DEFAULT_TITLE_TEMPLATE = "{{ mood }} {{ display_name }} Mix | {{ theme }}"
+DEFAULT_TITLE_TEMPLATE = "{{ display_name }} Mix — {{ usecase }} | {{ character }}'s Mix Vol {{ volume }}"
+# Un-migrated fallback (no usecase_pool on the profile) = the old girl-fronted format, so a new
+# genre added without T2's keyword pool still renders a sane title instead of crashing on {{ usecase }}.
+OLD_BRAND_FIRST_TEMPLATE = "{{ character }}'s Mix | {{ display_name }} | Vol {{ volume }}"
+TITLE_LEN_SOFT_CAP = 70
 FALLBACK_MOODS = ["Atmospheric", "Late Night", "Soulful"]
 FALLBACK_THEMES = ["Night Drive", "City Lights", "Deep Space"]
 KOFI_URL = "https://ko-fi.com/subwavetracks"
@@ -93,18 +97,26 @@ def aggregate_profiles(track_meta: list[dict]) -> tuple[dict, list[dict]]:
 
 def render_title(primary: dict, moods: list[str], themes: list[str], rng: random.Random,
                   volume: int | None = None, theme_override: str | None = None,
-                  character: str | None = None) -> str:
-    tmpl = primary.get("title_template") or DEFAULT_TITLE_TEMPLATE
+                  character: str | None = None) -> tuple[str, str | None]:
+    """Returns (title, usecase) -- usecase is None for un-migrated profiles (no usecase_pool),
+    which fall back to the old brand-first title (T1.3)."""
     mood = rng.choice(moods or FALLBACK_MOODS)
     # theme doubles as the "mix name" in the title; an override lets run_full_flow pin it
     # to the SAME theme the cover frame's big title uses, so video + thumbnail agree.
     theme = theme_override or rng.choice(themes or FALLBACK_THEMES)
     display = primary.get("display_name", primary.get("name", "Drum & Bass"))
+    usecase_pool = primary.get("usecase_pool")
+    usecase = rng.choice(usecase_pool) if usecase_pool else None
+    tmpl = (primary.get("title_template") or DEFAULT_TITLE_TEMPLATE) if usecase_pool else OLD_BRAND_FIRST_TEMPLATE
     # A genre can be fronted by more than one girl (e.g. liquid_dnb), so a hardcoded girl's name
     # in a genre's title_template is wrong -- templates should use {{ character }} and this passes
     # whichever girl actually fronts THIS run (falls back to "Mix" if none given).
-    return jinja2.Template(tmpl).render(mood=mood, theme=theme, display_name=display, volume=volume,
-                                         character=character or "Mix")
+    title = jinja2.Template(tmpl).render(mood=mood, theme=theme, display_name=display, volume=volume,
+                                          character=character or "Mix", usecase=usecase)
+    if len(title) > TITLE_LEN_SOFT_CAP:
+        print(f"[metadata] warning: title is {len(title)} chars (>{TITLE_LEN_SOFT_CAP}), "
+              f"may truncate in search results: {title!r}")
+    return title, usecase
 
 
 def build_tracklist(track_meta: list[dict], durs: list[float], xfade: float) -> tuple[list[str], str]:
@@ -116,7 +128,7 @@ def build_tracklist(track_meta: list[dict], durs: list[float], xfade: float) -> 
     return lines, _fmt(t)
 
 
-def build_tags(primary: dict, moods: list[str], themes: list[str]) -> list[str]:
+def build_tags(primary: dict, moods: list[str], themes: list[str], usecase: str | None = None) -> list[str]:
     """Broader keyword phrases for YouTube Studio's Tags box (distinct from hashtags)."""
     display = primary.get("display_name", primary.get("name", "music"))
     bpm_range = primary.get("bpm_range")
@@ -128,6 +140,8 @@ def build_tags(primary: dict, moods: list[str], themes: list[str]) -> list[str]:
             tags.append(f"{int(bpm_range[0])} bpm dnb")
     tags += [m.lower() for m in moods[:6]]
     tags += [t.lower() for t in themes[:6]]
+    if usecase:   # T4: use-case search phrases go in AFTER genre seeds so those never get crowded out
+        tags += [f"{display.lower()} mix for {usecase.lower()}", f"music for {usecase.lower()}"]
     return _dedup(tags)[:25]
 
 
@@ -178,8 +192,8 @@ def main() -> None:
     tracklist_lines, total = build_tracklist(track_meta, durs, args.crossfade)
 
     char_display = characters.display_name(args.character) if args.character else None
-    title = render_title(primary, moods, themes, rng, volume=args.volume,
-                         theme_override=args.title_theme, character=char_display)
+    title, usecase = render_title(primary, moods, themes, rng, volume=args.volume,
+                                   theme_override=args.title_theme, character=char_display)
     display = primary.get("display_name", primary.get("name", "music"))
 
     # The intro blurb is inferred from the FINISHED mix's vibe — its actual songs (their
@@ -192,7 +206,7 @@ def main() -> None:
     if not blurb:
         blurb = f"I made this one for the late nights — {total} of {display.lower()}."
 
-    tags = build_tags(primary, moods, themes)
+    tags = build_tags(primary, moods, themes, usecase=usecase)
 
     lines = [
         "# Title", "",

@@ -21,3 +21,12 @@ music_prompt: "atmospheric liquid drum and bass, deeply cinematic and spacious, 
 # Stays at the canonical liquid-DnB 174 BPM lock (inherited from base).
 
 hashtags: ["atmosphericdnb", "liquiddnb", "drumandbass", "ambientdnb", "chilldnb", "cinematicmusic"]
+
+# prompt_add_pool (2026-07-08, PHASE 2 T2 — caption anti-sameness for the single-prompt path,
+# this fork's own cinematic/spacious register). Same rules as the base profile's pool: only
+# LoRA-achievable sounds, 5-12 words, no console/BPM/key/vocal-claim language, vocabulary kept
+# distinct from this fork's own music_prompt above.
+prompt_add_pool:
+  - "distant keys glimpsed through drifting mist"
+  - "gradual swelling wash, unhurried and dreamlike"
+  - "faint far-off keys echo, drifting into silence"

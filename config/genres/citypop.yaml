@@ -46,6 +46,17 @@ ace_voice_pools:
 lm_temperature: 0.5   # user 2026-07-01: kept at 0.5 (temp −0.1 applied to DnB/techno only, NOT citypop). mallsoft inherits.
 lm_cfg_scale: 2.6      # user 2026-07-01: 2.5→2.6 (+0.1, applied to ALL genres incl. citypop). mallsoft inherits.
 vocal:
+  # T1 (2026-07-08): citypop had NO keyscale_pool at all -> profiles.vocal_keyscale fell back to
+  # DEFAULT_KEYSCALE="" -> uncontrolled ACE auto-detect, the exact drift the pin exists to prevent.
+  # No local dataset.json/source audio survives for the vaporwave-trained LoRA (workspace only has
+  # the yt-dlp mix.info.json, the source audio was cleaned up post-training) -> researched real
+  # city-pop key signatures instead (WebSearch, 2026-07-08): "Stay With Me" (Miki Matsubara) = F
+  # major; "Ride On Time" (Tatsuro Yamashita) = D major; "Plastic Love" (Mariya Takeuchi) = D minor
+  # over major-7 changes (F major's relative minor). Pool = the two grounded majors + D minor
+  # (weighted 2x, doubly-sourced) + B minor (D major's relative minor, completes the pairing) —
+  # majors + relative minors, matching real city-pop's major-7 harmonic world.
+  keyscale_pool: ["F major", "F major", "D major", "D minor", "D minor", "B minor"]
+  keyscale: "F major"
   voice: slowed and pitched-down chopped vocal sample, synthed and vocoder-tinged, breathy hazy female
     voice, drenched in cavernous plate reverb, lo-fi and washed-out
   # Neutral haze bed only — NO forward/submerged dictate here (that's per-voice in ace_voice_pools, so
@@ -140,7 +151,12 @@ visual_prompt: vaporwave aesthetic, pink and teal neon grid horizon, Roman marbl
   80s computer and CRT, glitchy VHS scanlines, sunset gradient sky in magenta and cyan, dreamy nostalgic
   haze, highly detailed
 visual_negative_prompt: text, watermark, blurry, low quality, harsh, modern
-title_template: '{{ theme }} | City Pop Mix | Vol {{ volume }}'
+# Keyword-first title (user decision 2026-07-08, supersedes the old theme-led format). mallsoft
+# fork overrides usecase_pool below with its own sleep/ambient-leaning phrases + inherits this
+# template. Seasonal rule: prefer the pool entry matching the real-world season/time-of-day when
+# writing metadata (mirrors seasonal-alignment for covers), rather than a pure random pick.
+title_template: "{{ display_name }} Mix — {{ usecase }} | {{ character }}'s Mix Vol {{ volume }}"
+usecase_pool: ["summer night drive", "rainy evening chill", "late night lounge", "retro chill"]
 moods:
 - Nostalgic
 - Uplifting

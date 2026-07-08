@@ -408,20 +408,109 @@ budgeted ~2h total.
 **Guides:** **`docs/SHORTS_PROCESS.md`** (the Shorts runbook — binding, 1:1).
 
 ## Stage 6 — Metadata, then gated upload
-`youtube-metadata` / `metadata.py --character <name>` *(+ addon's `--genre` pin)* → girl-fronted title,
-tracklist + timestamps, her hashtags ahead of genre tags. **Stop for review.** After sign-off:
-`youtube_upload.py --privacy private` (default), cover set as the custom thumbnail.
+`youtube-metadata` / `metadata.py --character <name>` *(+ addon's `--genre` pin)* → **keyword-first
+title** (search use-case leads, girl brand kept after — user decision 2026-07-08, supersedes the old
+brand-first format), tracklist + timestamps, her hashtags ahead of genre tags. **Stop for review.**
+After sign-off: `youtube_upload.py --privacy private` (default), cover set as the custom thumbnail.
 
-**The TITLE is third-person branding (`<Girl>'s Mix | <Genre> | Vol N`) but the DESCRIPTION must be
-FIRST-PERSON, in HER voice** — a quiet self-intro ("It's Mira." / "It's Nadia.", optionally folding in
-the release: "It's Nadia — Vol 1 is out."), NOT third-person copy describing her/the mix from outside.
-**This has been gotten wrong more than once** (recurred on Nadia Vol 1, 2026-07-02, despite being
-documented since 2026-06-22) — before finalizing ANY description, explicitly re-check
-[[youtube-title-description-guidelines]] / the `youtube-metadata` skill's blurb-voice rules rather than
-assuming the convention is remembered.
+**TITLE = `<Genre> Mix — <use-case phrase> | <Girl>'s Mix Vol <N>`** (e.g. `Liquid Drum & Bass Mix —
+late night focus | Mira's Mix Vol 5`) — `render_title` samples one `usecase_pool` entry per profile
+(`config/genres/*.yaml`); a profile with no `usecase_pool` falls back to the old girl-first form (no
+crash on un-migrated genres). **The DESCRIPTION must be FIRST-PERSON, in HER voice** — a quiet
+self-intro ("It's Mira." / "It's Nadia.", optionally folding in the release: "It's Nadia — Vol 1 is
+out."), NOT third-person copy describing her/the mix from outside, and the genre name is now woven
+naturally into the first two lines (`lyrics_llm._blurb_system`, T3) so the description also carries
+search intent — never a bolted-on SEO sentence. **This has been gotten wrong more than once**
+(recurred on Nadia Vol 1, 2026-07-02, despite being documented since 2026-06-22) — before finalizing
+ANY description, explicitly re-check [[youtube-title-description-guidelines]] / the `youtube-metadata`
+skill's blurb-voice rules rather than assuming the convention is remembered.
+
+**Citypop uploads may add Japanese localized metadata**: `youtube_upload.py --localize-ja-file
+<path>` (first line = JP title, blank line, then JP description body — agent-written natural JP, not
+a machine translation) adds `localizations.ja` to the upload request. `--dry-run` prints the request
+body JSON and exits (no auth/network) — the verification hook for this logic.
+
+**Thumbnail A/B (Phase 5 T1) — zero extra GPU cost.** At cover-selection time
+(`cover-image-selection-loop`), keep the **TOP 3** candidates from the existing 4-candidate pool
+instead of discarding the runners-up — they become the A/B/C thumbnail variants. Pick the 3 so they
+differ on **one axis each** where possible: framing closeness (face-forward vs full scene),
+expression, or background color contrast (bright-vs-dark reads better at postage-stamp size).
+**Same brand rule as the cover itself: NO text/badge/scrim/overlay on her, ever — variation is
+different RENDERS only.** Stage the 3 as `output/<ts>/thumbs/thumb_a.png|thumb_b.png|thumb_c.png`,
+each downscaled to compliant **1280×720, ≤2 MB**:
+```bash
+ffmpeg -i candidate.png -vf "scale=1280:720" -q:v 3 output/<ts>/thumbs/thumb_a.png
+```
+After upload, in **Studio → your video → Editor/Details → Thumbnail → "Test and compare"**, load
+all 3 and let it run (~2 weeks of impressions to a verdict — not same-session). One-time per
+channel: verify Test & Compare is available (Studio → the thumbnail panel shows the option, or
+Settings → Channel → feature eligibility — it needs channel history/subscriber thresholds YouTube
+doesn't publish exactly). **If unavailable, fall back to sequential thumbnail swaps** logged the
+same way, weaker signal. Record the winning variant + which axis won in `GROWTH_LOG.md` (Phase 6).
+
+**Playlists (Phase 5 T2) — auto-add every upload.** `youtube_upload.py --playlists "<name1>,<name2>"`
+find-or-creates each named playlist (public, keyword description) and adds the upload to it.
+**Needs the full `youtube` OAuth scope** (`playlists.insert`/`playlistItems.insert` — the original
+`youtube.upload`-only scope can't write playlists); `SCOPES` in `youtube_upload.py` was broadened
+2026-07-08. **A token.json minted under the old scope must be re-consented once** — delete it and
+re-run any upload (or `--dry-run` won't trigger auth; use a real, tiny private test upload) to open
+the browser consent screen again: `rm token.json` then re-run the normal upload command. Scheme (map
+genre → playlists so the agent passes the right `--playlists` value):
+- Per girl+genre series: `Mira's Liquid DnB Mixes` (repeat-viewer signal).
+- Per use-case: `Music for Late Night Focus`, `Night Drive Mixes`, `Study & Deep Work Mixes`.
+- Per genre: `Liquid Drum & Bass Mixes`, `City Pop Mixes`, `Melodic Techno Mixes`.
+
+**End screens + cards + pinned comment (Phase 5 T3) — manual Studio checklist, API can't do these.**
+After publish:
+1. End screen (last 20s, our outro is a static cover — no layout conflict): 1 element → "Best for
+   viewer" (or the previous volume), 1 element → the girl's series playlist.
+2. Card at ~40% duration → the series playlist.
+3. Pinned comment in her voice — one line + a question inviting replies (e.g. which track to extend
+   next volume). The agent drafts this as a `pinned_comment:` block alongside the metadata; the user
+   pastes it after publish.
+
+**Chapters (Phase 5 T4) — verified compliant, no fix needed.** `metadata.py`'s `build_tracklist`
+(`src/music_channel/metadata.py:122`) already starts the first line at `0:00` (`_fmt(0.0)`, imported
+from `video.py`) with each subsequent track's crossfade-adjusted timestamp — YouTube's chapter
+requirements are: first timestamp `0:00`, ≥3 chapters, each ≥10s apart, ascending order. Any mix with
+3+ tracks qualifies automatically; nothing to fix. On the first published video after this phase,
+manually confirm chapter segments render on the progress bar (one-time spot check, not per-volume).
 
 **Guides:** `youtube-metadata` + `youtube-upload` skills · [[youtube-title-description-guidelines]]
 · [[youtube-upload-pipeline]].
+
+### Compliance (Phase 6 T1) — channel-hygiene checklist under YouTube's inauthentic-content policy
+
+**1. Synthetic-media disclosure — verdict (re-verified 2026-07-08).** `youtube_upload.py` sets
+`status.containsSyntheticMedia`. Checked YouTube's official GenAI disclosure help page
+(support.google.com/youtube/answer/14328491, fetched 2026-07-08): its examples table lists
+**"AI generated music" as requiring disclosure**, as a standalone item — separate from, and not
+gated on, the realistic-video examples (a real tennis match, etc). Our anime cover art is
+unrealistic and would be exempt on its own, but the AI-produced music on every track is not, so
+every upload discloses as a whole. The channel's old default (`containsSyntheticMedia=False`,
+reasoned "animation + production-tool exemption covers it") was **wrong under current policy** and
+has been corrected: **default is now `True`** on every upload (`--no-synthetic-media` opts out, for
+an upload with zero AI-generated audio — doesn't happen here today). See the updated comment in
+`src/music_channel/youtube_upload.py:113-127` and [[youtube-upload-pipeline]].
+
+**2. Human-curation evidence** — what separates this channel from a mass-produced AI farm under the
+2026 inauthentic-content policy. Confirm each item true per volume (already true by process, this is
+the checklist that makes sure it stays true, not new work):
+- [ ] Unique, hand-picked tracklist (human track-pick gate at `--mode prepare` → `tracklist/`).
+- [ ] Original per-volume cover art (fresh character render, never reused across volumes).
+- [ ] Hand-written, in-voice description (first-person, her voice — not templated boilerplate).
+- [ ] `BUILD_LOG.md` exists for the video (tracks, animation clips, command, output, issues).
+- [ ] Custom thumbnail set (not YouTube's auto-pick).
+- [ ] Upload cadence stays deliberate — volumes spaced out, never a same-day bulk dump.
+
+**3. Risk symmetry.** Do NOT add fake "commentary," filler narration, or manufactured human-ness to
+*look* curated — that reads as deceptive if discovered and is its own risk. The defense is the real
+curation signals above (quality + a human picking, describing, and pacing every release), not
+decoration on top of them.
+
+After every publish, log the volume in `docs/improver/GROWTH_LOG.md` (Phase 6 T2) and fill its
++7d/+28d rows from Studio — see that file's review procedure for the decision rules feeding the next
+volume's packaging choice.
 
 ## Stage 7 — Music distribution *(extra revenue — the mix also sells)*
 Each volume also ships to **Bandcamp + a distributor** (album/release per volume, direct link in

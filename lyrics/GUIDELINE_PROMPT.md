@@ -122,6 +122,12 @@ ALLOWED here (unlike the base ban): "neon" — sparingly; it's genre-true for va
 The body is a LOOP: the same chopped phrase repeated across [Chorus] blocks with long [Instrumental]
 between — NOT verses that tell a story. Themes: malls, food courts, infomercials, summer, the
 seaside highway, faded VHS/cassette memory, corporate calm.
+
+BILINGUAL (roll it, ~1 in 3 vocal takes; default stays English): drop 1-2 short Japanese found-
+phrases into the loop, written in real kana/kanji — NEVER romaji (ACE expects native script, per
+its own docs). Plain everyday meaning, same found-phrase treatment as any EN line (e.g. 忘れられない
+"I can't forget", 夜のドライブ "night drive" — illustrative only, invent your own). See
+`genres/citypop.md` §6.6.
 ```
 
 > Wiring note: when the agent writes lyrics in-session (the agent-does-text path), it should follow

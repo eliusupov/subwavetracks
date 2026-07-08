@@ -32,6 +32,12 @@ ace_voice_pools:
 # cavernous reverb, muffled and far-off. Only sings with ALLOW_VOCALS=1; instrumental otherwise.
 vocal:
   instrumental: false
+  # T1 (2026-07-08): RESTATED (shallow merge) so mallsoft doesn't fall back to citypop's default
+  # keyscale_pool empty/uncontrolled — mirrors citypop's own new pool (same WebSearch research:
+  # Stay With Me = F major, Ride On Time = D major, Plastic Love = D minor) but DARKER-weighted
+  # (mostly minor, one major kept only for an occasional lift) to fit the cavernous/lonely register.
+  keyscale_pool: ["D minor", "D minor", "B minor", "F major"]
+  keyscale: "D minor"
   voice: "a ghostly distant mall-PA announcement voice, muffled and far-off, slowed and hyper-reverbed, swallowed by cavernous empty-atrium echo, eerie and serene, barely a melody"
   mix: "the voice drifts in from three floors away, drowned in plate reverb and lowpass haze, half-remembered and barely intelligible — a diegetic closing-time announcement under the muzak, never a forward lead"
   # Mallsoft lyric flavour (user 2026-06-30) — City Pop's chopped found-phrase inversion, pushed
@@ -73,6 +79,9 @@ structure:                # RESTATED (shallow merge) — mallsoft is NOT city po
 lora:                     # RESTATED (shallow merge) to override ONLY mallsoft's scale, keeping citypop's path.
   path: D:\ai-music\lora\vaporwave\final
   scale: 0.1              # user 2026-07-01: mallsoft dropped 0.3→0.1 (lighter LoRA touch; ambient wants less genre-push)
+# Own use-case pool (overrides citypop's summer-drive phrasing — mallsoft is the sleep/ambient
+# strain); title_template inherits from citypop (keyword-first, user decision 2026-07-08).
+usecase_pool: ["sleep & unwind", "ambient study", "liminal late night"]
 moods: ["Lonely", "Cavernous", "Nostalgic", "Liminal", "Hazy"]
 themes: ["Dead Mall", "Empty Atrium", "Food Court", "Closing Time", "Faded Memory"]
 # Shared City Pop brand tags + mallsoft's own (user 2026-06-29: whole volume reads as one City Pop release).

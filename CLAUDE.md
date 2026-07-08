@@ -214,12 +214,19 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   user pick 2026-07-07), applied LAST after the 4K encode — **mix videos only, NEVER Shorts**. Prebuilt
   alpha overlays at both resolutions: `assets/branding/intro/chroma_glitch_{1080p,4k}.mov`. All other
   effects remain Shorts-only. See the `compose-video` skill step 6 + [[brand-intro-overlay]].
-- **YouTube uploads default to `--privacy private`.** `youtube_upload.py` (OAuth2,
-  `client_secret.json`/`token.json` gitignored). Skills: **`youtube-upload`**, **`youtube-metadata`**.
+- **YouTube uploads default to `--privacy private`.** `youtube_upload.py` (OAuth2 full `youtube`
+  scope, `client_secret.json`/`token.json` gitignored). **Synthetic-media disclosure defaults ON**
+  (2026-07-08: YouTube's policy lists AI-generated music as requiring disclosure; `--no-synthetic-media`
+  to opt out). `--playlists "<n1>,<n2>"` auto-adds the upload to (find-or-create) playlists; citypop
+  gets JP localized metadata via `--localize-ja-file` (agent writes the JP text). Skills:
+  **`youtube-upload`**, **`youtube-metadata`**.
 - **Metadata** (`metadata.py`): title + tracklist/timestamps + hashtags + tags; intro blurb inferred
-  from the finished mix's song titles. `--character <name>` prepends her (genre-neutral) hashtags;
-  `--genre <name>` forces the genre source when filenames lack a resolvable `[profile_seed]` (curated/
-  renamed tracklists). Tags are genre-aware (DnB SEO phrases only for DnB).
+  from the finished mix's song titles (genre name woven into its first 2 lines, still her voice).
+  **Titles are keyword-first** (user 2026-07-08): `<Genre> Mix — <usecase> | <Girl>'s Mix Vol <N>`,
+  use-case sampled from each genre's `usecase_pool` (seasonal-aware; brand-first fallback for profiles
+  without one). `--character <name>` prepends her (genre-neutral) hashtags; `--genre <name>` forces the
+  genre source when filenames lack a resolvable `[profile_seed]` (curated/renamed tracklists). Tags are
+  genre-aware + use-case phrases. Full plan/results: `docs/improver/PLAN_2026-07_MUSIC_VARIETY_YT_GROWTH/`.
 - **Housekeeping:** delete intermediate/cache files at every stage (frames, segment clips,
   window-tracks, logs) — the 4K/video stages generate GBs; keep only deliverables.
 
