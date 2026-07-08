@@ -15,12 +15,13 @@ USAGE
   MPY=D:/ai-music/.venv-matchering/Scripts/python.exe
   $MPY auto_master_loop.py SOURCE.wav --out MASTER.wav [--target-lufs -14] [--max-iter 8]
 """
-import os, sys, json, argparse, subprocess, copy
+import os, sys, json, shlex, argparse, subprocess, copy
 import numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import master_grade as mg
 import ozone_tune as oz
+import master_try   # Phase 4: reuses master_try._sweep for the --optimize density-ladder (no reimplementation)
 from master_measure import derive_baseline, curve_name_for_stats, EXTREME_TOP_TARGET
 TUNE = os.path.join(HERE, "ozone_tune.py")
 _CACHE = {}   # persistent VST cache: plugins load from disk ONCE, stay warm across every candidate render
@@ -62,104 +63,274 @@ def render(flags, src, out, lufs):
     oz.render_file(p, _CACHE)
 
 
-def adjust(flags, res, stats, tried):
-    """Nudge ONE knob per failing gate, using the corpus range to pick direction/size."""
-    rg = stats["regions"]; hs = stats["harsh"]; changed = []
-    for g in res["failed"]:
-        if g == "LEVEL/truepeak":
-            flags["ceiling"] -= 0.4; flags["maxdrive"] -= 0.3; changed.append("ceiling/maxdrive down")
-        elif g == "BALANCE/bass":
-            v = res["regions"]["bass"]; hi = rg["bass"]["max"] + mg.BAL_MARGIN; lo = rg["bass"]["min"] - mg.BAL_MARGIN
-            flags["bass"] += -1.5 if v > hi else 1.5; changed.append(f"bass {'down' if v>hi else 'up'}")
-        elif g == "BALANCE/lowmid":
-            v = res["regions"]["lowmid"]; hi = rg["lowmid"]["max"] + mg.BAL_MARGIN
-            flags["mud"] += -1.5 if v > hi else 1.5; changed.append("mud")
-        elif g == "BALANCE/body":
-            v = res["regions"]["body"]; hi = rg["body"]["max"] + mg.BAL_MARGIN
-            flags["mid"] += -1.5 if v > hi else 1.5; changed.append("mid")
-        elif g == "BALANCE/umid":
-            v = res["regions"]["umid"]; hi = rg["umid"]["max"] + mg.BAL_MARGIN
-            flags["umid"] += -1.5 if v > hi else 1.5; changed.append("umid")
-        elif g == "BALANCE/pres":
-            v = res["regions"]["pres"]; hi = rg["pres"]["max"] + mg.BAL_MARGIN
-            flags["pres"] += -1.5 if v > hi else 1.5; changed.append("pres")
-        elif g == "BALANCE/air":
-            # brilliance FIRST (a bell at ~8.5k -- carries openness without dragging up the >15k
-            # fizz a broadband --air shelf would); exciter next (harmonic rebuild); --air shelf is
-            # the LAST resort once both max out (2026-07-08, Phase 3.3 -- was: air then exciter).
-            v = res["regions"]["air"]; hi = rg["air"]["max"] + mg.BAL_MARGIN
-            if v > hi:
-                if flags["brilliance"] > 0:
-                    flags["brilliance"] -= 1.5; changed.append("brilliance down")
-                else:
-                    flags["air"] -= 1.0; changed.append("air down")
-            elif flags["brilliance"] < CLAMP["brilliance"][1]:
-                flags["brilliance"] += 2; changed.append("brilliance up (openness)")
-            elif flags["exciter"] < CLAMP["exciter"][1]:
-                flags["exciter"] += 2; changed.append("exciter + (brilliance maxed -> harmonic rebuild)")
+def _nudge(flags, g, res, stats, tried):
+    """ONE gate's knob-delta move (factored out of adjust(), Phase 4 4.1.1) -- pure w.r.t. the
+    CALLER's flags dict: mutates whatever dict it's handed, so the gate loop passes its own live
+    `flags` (today's behavior, unchanged) and refine_step() (optimize mode) passes a COPY of the
+    best recipe, aimed at a soft-score `worst` lane instead of a hard-failed gate, without
+    touching the gate loop's state."""
+    rg = stats["regions"]; changed = []
+    if g == "LEVEL/truepeak":
+        flags["ceiling"] -= 0.4; flags["maxdrive"] -= 0.3; changed.append("ceiling/maxdrive down")
+    elif g == "BALANCE/bass":
+        v = res["regions"]["bass"]; hi = rg["bass"]["max"] + mg.BAL_MARGIN; lo = rg["bass"]["min"] - mg.BAL_MARGIN
+        flags["bass"] += -1.5 if v > hi else 1.5; changed.append(f"bass {'down' if v>hi else 'up'}")
+    elif g == "BALANCE/lowmid":
+        v = res["regions"]["lowmid"]; hi = rg["lowmid"]["max"] + mg.BAL_MARGIN
+        flags["mud"] += -1.5 if v > hi else 1.5; changed.append("mud")
+    elif g == "BALANCE/body":
+        v = res["regions"]["body"]; hi = rg["body"]["max"] + mg.BAL_MARGIN
+        flags["mid"] += -1.5 if v > hi else 1.5; changed.append("mid")
+    elif g == "BALANCE/umid":
+        v = res["regions"]["umid"]; hi = rg["umid"]["max"] + mg.BAL_MARGIN
+        flags["umid"] += -1.5 if v > hi else 1.5; changed.append("umid")
+    elif g == "BALANCE/pres":
+        v = res["regions"]["pres"]; hi = rg["pres"]["max"] + mg.BAL_MARGIN
+        flags["pres"] += -1.5 if v > hi else 1.5; changed.append("pres")
+    elif g == "BALANCE/air":
+        # brilliance FIRST (a bell at ~8.5k -- carries openness without dragging up the >15k
+        # fizz a broadband --air shelf would); exciter next (harmonic rebuild); --air shelf is
+        # the LAST resort once both max out (2026-07-08, Phase 3.3 -- was: air then exciter).
+        v = res["regions"]["air"]; hi = rg["air"]["max"] + mg.BAL_MARGIN
+        if v > hi:
+            if flags["brilliance"] > 0:
+                flags["brilliance"] -= 1.5; changed.append("brilliance down")
             else:
-                flags["air"] += 2.0; changed.append("air up (last resort, brilliance+exciter maxed)")
-        elif g == "BALANCE/vocal":
-            changed.append("vocal seated pre-loop (demucs); EQ can't move it")
-        elif g == "PUNCH/transient":
-            v = res["metrics"]["punch"]; lo = stats["punch"]["min"] - mg.PUNCH_MARGIN
+                flags["air"] -= 1.0; changed.append("air down")
+        elif flags["brilliance"] < CLAMP["brilliance"][1]:
+            flags["brilliance"] += 2; changed.append("brilliance up (openness)")
+        elif flags["exciter"] < CLAMP["exciter"][1]:
+            flags["exciter"] += 2; changed.append("exciter + (brilliance maxed -> harmonic rebuild)")
+        else:
+            flags["air"] += 2.0; changed.append("air up (last resort, brilliance+exciter maxed)")
+    elif g == "BALANCE/vocal":
+        changed.append("vocal seated pre-loop (demucs); EQ can't move it")
+    elif g == "PUNCH/transient":
+        v = res["metrics"]["punch"]; lo = stats["punch"]["min"] - mg.PUNCH_MARGIN
+        if v < lo:
+            flags["impact"] += 2; changed.append("impact + (soft transients)")
+        else:
+            flags["maxdrive"] -= 0.3; changed.append("ease maxdrive (over-punchy)")
+    elif g == "STEREO/width":
+        # Ozone Imager IS wired (widen/narrow_high, Phase 3.4) -- narrow band 2-4 width% for a
+        # too-narrow mix, or trim the highs' width for an over-wide/phase-loose top.
+        v = res["metrics"]["width"]
+        if stats.get("width"):
+            s = stats["width"]; lo, hi = s["min"] - mg.WIDTH_MARGIN, s["max"] + mg.WIDTH_MARGIN
             if v < lo:
-                flags["impact"] += 2; changed.append("impact + (soft transients)")
+                flags["widen"] = min(flags.get("widen", 0) + 10, 40); changed.append("widen +")
             else:
-                flags["maxdrive"] -= 0.3; changed.append("ease maxdrive (over-punchy)")
-        elif g == "STEREO/width":
-            # Ozone Imager IS wired (widen/narrow_high, Phase 3.4) -- narrow band 2-4 width% for a
-            # too-narrow mix, or trim the highs' width for an over-wide/phase-loose top.
-            v = res["metrics"]["width"]
-            if stats.get("width"):
-                s = stats["width"]; lo, hi = s["min"] - mg.WIDTH_MARGIN, s["max"] + mg.WIDTH_MARGIN
-                if v < lo:
-                    flags["widen"] = min(flags.get("widen", 0) + 10, 40); changed.append("widen +")
-                else:
-                    flags["narrow_high"] = min(flags.get("narrow_high", 0) + 2, 8); changed.append("narrow_high +")
-            else:
-                changed.append("stereo width OUT (no width envelope for this genre -> flagged)")
-        elif g == "MONO/bass":
-            # mono the sub below N Hz (club-safe low end); widen the corner if still failing.
-            flags["mono_below"] = min((flags.get("mono_below", 0) + 60) if flags.get("mono_below") else 90, 200)
-            changed.append(f"mono_below {flags['mono_below']}")
-        elif g == "SHAPE/tilt":
-            # curve-aware tilt gate (1c, master_grade.py): dark 6-10k deficit -> brilliance (same
-            # lever BALANCE/air uses); hot extreme top (16-20k) -> the bounded low-pass corner
-            # master_measure.derive_baseline() uses for the same defect.
-            met = res["metrics"]
-            if met.get("shape_open") is not None and met["shape_open"] > 3.5:
-                flags["brilliance"] += 2; changed.append("brilliance + (SHAPE/tilt open deficit)")
-            if met.get("xtop") is not None and met["xtop"] > EXTREME_TOP_TARGET + 8:
-                flags["lowpass"] = float(int(np.clip(16800 - (met["xtop"] - EXTREME_TOP_TARGET) * 80, 15800, 16800)))
-                changed.append(f"lowpass {flags['lowpass']} (SHAPE/tilt xtop hot)")
-        elif g == "CLEAN/woody":
-            if not tried.get("woody_tame"):
-                flags["tame"] = 1; tried["woody_tame"] = 1; changed.append("tame 1")
-            else:  # narrow notch at the peak freq
-                flags["mid"] -= 2; flags["midfreq"] = res["harsh"]["woody"]["hz"]; flags["midq"] = 4.0
-                changed.append(f"mid notch @{res['harsh']['woody']['hz']}")
-        elif g == "CLEAN/bite":
-            flags["umid"] -= 1.5; flags["umidfreq"] = res["harsh"]["bite"]["hz"]; changed.append("umid notch")
-        elif g in ("CLEAN/presence", "CLEAN/sizzle"):
-            if flags["dyneq_pres"] < 6:
-                flags["dyneq_pres"] += 2; changed.append("dyneq-pres up")
-            else:
-                flags["sib"] -= 1.5; flags["sibfreq"] = res["harsh"][g.split("/")[1]]["hz"]; changed.append("sib down")
-        elif g == "CLEAN/airharsh":
-            if flags["dyneq_hi"] < CLAMP["dyneq_hi"][1]:
-                flags["dyneq_hi"] += 1; changed.append("dyneq-hi up")
-            else:   # dynamic EQ maxed -> steep low-pass, mirrors stem_master's buss default (14500 floor)
-                flags["lowpass"] = 16000 if flags["lowpass"] == 0 else max(14500, flags["lowpass"] - 300)
-                changed.append(f"lowpass {flags['lowpass']} (dyneq-hi maxed)")
-        elif g == "DYNAMICS/crest":
-            flags["maxdrive"] -= 0.4; changed.append("maxdrive down")
-        elif g == "DYNAMICS/lra":
-            changed.append("LRA off (generation-level; not EQ-fixable)")
-        elif g.startswith("PERCEPT"):
-            changed.append(f"{g} FAIL -> generation floor (regenerate); loop cannot fix")
+                flags["narrow_high"] = min(flags.get("narrow_high", 0) + 2, 8); changed.append("narrow_high +")
+        else:
+            changed.append("stereo width OUT (no width envelope for this genre -> flagged)")
+    elif g == "MONO/bass":
+        # mono the sub below N Hz (club-safe low end); widen the corner if still failing.
+        flags["mono_below"] = min((flags.get("mono_below", 0) + 60) if flags.get("mono_below") else 90, 200)
+        changed.append(f"mono_below {flags['mono_below']}")
+    elif g == "SHAPE/tilt":
+        # curve-aware tilt gate (1c, master_grade.py): dark 6-10k deficit -> brilliance (same
+        # lever BALANCE/air uses); hot extreme top (16-20k) -> the bounded low-pass corner
+        # master_measure.derive_baseline() uses for the same defect.
+        met = res["metrics"]
+        if met.get("shape_open") is not None and met["shape_open"] > 3.5:
+            flags["brilliance"] += 2; changed.append("brilliance + (SHAPE/tilt open deficit)")
+        if met.get("xtop") is not None and met["xtop"] > EXTREME_TOP_TARGET + 8:
+            flags["lowpass"] = float(int(np.clip(16800 - (met["xtop"] - EXTREME_TOP_TARGET) * 80, 15800, 16800)))
+            changed.append(f"lowpass {flags['lowpass']} (SHAPE/tilt xtop hot)")
+    elif g == "CLEAN/woody":
+        if not tried.get("woody_tame"):
+            flags["tame"] = 1; tried["woody_tame"] = 1; changed.append("tame 1")
+        else:  # narrow notch at the peak freq
+            flags["mid"] -= 2; flags["midfreq"] = res["harsh"]["woody"]["hz"]; flags["midq"] = 4.0
+            changed.append(f"mid notch @{res['harsh']['woody']['hz']}")
+    elif g == "CLEAN/bite":
+        flags["umid"] -= 1.5; flags["umidfreq"] = res["harsh"]["bite"]["hz"]; changed.append("umid notch")
+    elif g in ("CLEAN/presence", "CLEAN/sizzle"):
+        if flags["dyneq_pres"] < 6:
+            flags["dyneq_pres"] += 2; changed.append("dyneq-pres up")
+        else:
+            flags["sib"] -= 1.5; flags["sibfreq"] = res["harsh"][g.split("/")[1]]["hz"]; changed.append("sib down")
+    elif g == "CLEAN/airharsh":
+        if flags["dyneq_hi"] < CLAMP["dyneq_hi"][1]:
+            flags["dyneq_hi"] += 1; changed.append("dyneq-hi up")
+        else:   # dynamic EQ maxed -> steep low-pass, mirrors stem_master's buss default (14500 floor)
+            flags["lowpass"] = 16000 if flags["lowpass"] == 0 else max(14500, flags["lowpass"] - 300)
+            changed.append(f"lowpass {flags['lowpass']} (dyneq-hi maxed)")
+    elif g == "DYNAMICS/crest":
+        flags["maxdrive"] -= 0.4; changed.append("maxdrive down")
+    elif g == "DYNAMICS/lra":
+        changed.append("LRA off (generation-level; not EQ-fixable)")
+    elif g.startswith("PERCEPT"):
+        changed.append(f"{g} FAIL -> generation floor (regenerate); loop cannot fix")
+    return changed
+
+
+def adjust(flags, res, stats, tried):
+    """Nudge ONE knob per failing gate (gate-LOOP path, unchanged behavior): calls _nudge() for
+    every failing gate against the loop's own live `flags`, then clamps once at the end -- exactly
+    as before the Phase 4 refactor (same order, same single end-of-call clamp pass)."""
+    changed = []
+    for g in res["failed"]:
+        changed += _nudge(flags, g, res, stats, tried)
     for k in CLAMP: cl(flags, k)
     return changed
+
+
+DENSITY_LADDER = [{}, {"comp": 2, "tape": 2}, {"comp": 4, "tape": 3, "clip": 1.5}, {"comp": 5, "tape": 4, "clip": 2}]
+SWEEP_RUNGS = [-14, -12, -11, -10, -9]
+
+# soft_score() `worst`-lane name -> the master_grade gate name _nudge() knows how to fix.
+# Omitted on purpose: "loudness" (the density ladder + sweep own it, not an EQ move) and
+# "perc/sharp" (generation-floor, same as adjust()'s own PERCEPT branch -- a no-op there too).
+SCORE_LANE_TO_GATE = {
+    "tone/bass": "BALANCE/bass", "tone/lowmid": "BALANCE/lowmid", "tone/body": "BALANCE/body",
+    "tone/umid": "BALANCE/umid", "tone/pres": "BALANCE/pres", "tone/air": "BALANCE/air",
+    "harsh/woody": "CLEAN/woody", "harsh/bite": "CLEAN/bite", "harsh/presence": "CLEAN/presence",
+    "harsh/sizzle": "CLEAN/sizzle", "harsh/airharsh": "CLEAN/airharsh",
+    "dyn/crest": "DYNAMICS/crest", "dyn/punch": "PUNCH/transient",
+    "width/full": "STEREO/width", "width/high": "STEREO/width",
+    "shape/open": "SHAPE/tilt", "shape/top": "SHAPE/tilt", "shape/xtop": "SHAPE/tilt",
+    "mono": "MONO/bass",
+}
+
+
+def refine_step(flags, res, worst, stats, tried):
+    """Targeted refinement (4.1.3): the SAME _nudge() mapping the gate loop uses, aimed at the
+    top SCORE lane (continuous `worst`, from soft_score) instead of a hard-failed gate -- lets it
+    polish a lane that's inside the hard-gate margin but still costing score. Tries the next lane
+    down when a lane has no mapped gate, or the mapped gate's branch has nothing to do (e.g.
+    SHAPE/tilt below its hard threshold -- would render an identical file for free)."""
+    for lane, _pts in worst:
+        gate = SCORE_LANE_TO_GATE.get(lane)
+        if not gate:
+            continue
+        ch = _nudge(flags, gate, res, stats, tried)
+        if ch:
+            for k in CLAMP: cl(flags, k)
+            return gate, ch
+    return None, []
+
+
+def _dict_to_flags_str(d):
+    """ozone_tune param dict -> its CLI flags string (inverse of build_parser().parse_args)."""
+    parts = []
+    for k, v in d.items():
+        if k in ("inp", "out"):
+            continue
+        flag = "--" + k.replace("_", "-")
+        if isinstance(v, bool):
+            if v: parts.append(flag)
+        elif v is not None:
+            parts.append(f"{flag} {v}")
+    return " ".join(parts)
+
+
+def _parse_recipe(src, out, flags_str):
+    return vars(oz.build_parser().parse_args([src, out, *shlex.split(flags_str)]))
+
+
+def _render_and_grade(p, out, stats, target_lufs, score_lufs, vr=None, vr_instr=None):
+    """Render+grade+score on THIS module's own warm _CACHE (the refinement step's evaluator --
+    same mg.grade/mg.perceptual/mg.soft_score master_try.run_one uses, called in-process so
+    refinement stays on the gate loop's cache instead of warming a second one via master_try)."""
+    oz.render_file(p, _CACHE)
+    pq, ce, sharp = mg.perceptual(out)
+    res = mg.grade(out, stats, target_lufs, pq, ce, sharp, vr=vr, vr_instr=vr_instr)
+    sc = mg.soft_score(res, stats, score_lufs)
+    return res, sc
+
+
+def run_optimize(flags0, src, a, stats, vrx, vr_instr, log):
+    """--optimize (Task 4.1): density ladder x drive-coupled sweep (imports master_try._sweep,
+    step 2) -> targeted refinement (step 3) -> deadlock guard (step 4). Returns (winner_out,
+    winner_flags, n_renders, best_score, knee_lufs, history); caller finalizes + writes grade.json."""
+    a_budget = max(1, a.budget)
+    out_dir = os.path.dirname(a.out) or "."
+    # `renders` counts SCORED CANDIDATES (one per sweep rung / refinement step), not every internal
+    # ffmpeg/VST call -- a rung's <=2 drive-bump corrections inside _sweep don't count separately
+    # (bounded already, and the budget's job is to cap EXPLORATION width, not micro-account ffmpeg
+    # calls). This is also what makes the progressive `rungs = SWEEP_RUNGS[:remaining]` slicing below
+    # land exactly at a_budget candidates across the ladder (ponytail: simplest correct accounting).
+    made, renders, scored = [], 0, []          # scored: (score, out, flags_dict)
+
+    base_str = _dict_to_flags_str(flags0) + f" --lufs {a.target_lufs}"
+    for i, density in enumerate(DENSITY_LADDER):
+        if renders >= a_budget:
+            break
+        dstr = " ".join(f"--{k} {v}" for k, v in density.items())
+        cand_str = f"{base_str} {dstr}".strip()
+        rungs = SWEEP_RUNGS[:max(1, a_budget - renders)]
+        out_base = os.path.join(out_dir, f"opt_d{i}")
+        results = master_try._sweep(src, out_base, cand_str, rungs, stats, a.target_lufs,
+                                     mg.LOUD_AIM, log, early_stop=True)
+        renders += len(results)
+        for r in results:
+            made.append(r["out"])
+            scored.append((r["score"], r["out"], _parse_recipe(src, r["out"], r["recipe"])))
+
+    if not scored:   # budget exhausted before any sweep rung -- fall back to R0 alone, no density
+        out0 = os.path.join(out_dir, "opt_d0_fallback.wav")
+        p0 = _parse_recipe(src, out0, base_str)
+        res0, sc0 = _render_and_grade(p0, out0, stats, a.target_lufs, mg.LOUD_AIM, vrx, vr_instr)
+        made.append(out0); renders += 1
+        scored.append((sc0["score"], out0, p0))
+
+    best_score, best_out, best_flags = max(scored, key=lambda c: c[0])
+
+    # targeted refinement (4.1.3) + deadlock guard (4.1.3/4)
+    tried, history, unchanged = {}, [], 0
+    cur_p, cur_out = best_flags, best_out
+    pq, ce, sharp = mg.perceptual(cur_out)
+    cur_res = mg.grade(cur_out, stats, a.target_lufs, pq, ce, sharp, vr=vrx, vr_instr=vr_instr)
+    cur_sc = mg.soft_score(cur_res, stats, mg.LOUD_AIM)
+    for i in range(1, a.refine + 1):
+        if renders >= a_budget:
+            break
+        cand_flags = copy.deepcopy(cur_p)
+        gate, ch = refine_step(cand_flags, cur_res, cur_sc["worst"], stats, tried)
+        if not gate:
+            break                                     # nothing left an EQ move can fix
+        out_r = os.path.join(out_dir, f"opt_refine_{i}.wav")
+        cand_flags["out"] = out_r
+        res_r, sc_r = _render_and_grade(cand_flags, out_r, stats, a.target_lufs, mg.LOUD_AIM, vrx, vr_instr)
+        made.append(out_r); renders += 1
+
+        # deadlock guard: did fixing `gate` break a gate the predecessor had passed? If a LATER
+        # step fixes THAT gate and re-breaks this one -> ping-pong (the documented air<->sharp
+        # grind) -- stop, prefer the not-harsh (sharp-passing) side. Catches the observed 2-cycle,
+        # not arbitrary longer cycles (ponytail: matches the real failure mode, not a generalized
+        # N-cycle detector).
+        broken = set(res_r["failed"]) - set(cur_res["failed"])
+        cleared = gate not in res_r["failed"] and gate in cur_res["failed"]
+        deadlock = False
+        if cleared and broken:
+            pair = (gate, next(iter(broken)))
+            if (pair[1], pair[0]) in history:
+                deadlock = True
+                a_sharp = "PERCEPT/sharp" in cur_res["failed"]; b_sharp = "PERCEPT/sharp" in res_r["failed"]
+                keep_new = (not b_sharp and a_sharp) or (a_sharp == b_sharp and sc_r["score"] > cur_sc["score"])
+                if keep_new and sc_r["score"] > best_score:
+                    best_score, best_out, best_flags = sc_r["score"], out_r, cand_flags
+                history.append(f"deadlock {pair} -> kept {'new' if keep_new else 'previous'} (sharp-passing preferred)")
+            else:
+                history.append(pair)
+        if deadlock:
+            break
+
+        if sc_r["score"] > cur_sc["score"]:
+            cur_p, cur_out, cur_res, cur_sc = cand_flags, out_r, res_r, sc_r
+            unchanged = 0
+            if sc_r["score"] > best_score:
+                best_score, best_out, best_flags = sc_r["score"], out_r, cand_flags
+        else:
+            unchanged += 1
+        if unchanged >= 2:
+            break
+
+    for p in made:                                     # cleanup every non-winner render
+        if p != best_out and os.path.exists(p):
+            os.remove(p)
+    return best_out, best_flags, len(made), best_score, best_flags.get("lufs", a.target_lufs), history
 
 
 def main():
@@ -176,6 +347,14 @@ def main():
                     "dnb_ref_curve.npy)")
     ap.add_argument("--no-baseline", action="store_true",
                     help="skip the measured baseline start (1d); use the old flat START (A/B bench only)")
+    ap.add_argument("--optimize", action="store_true", help="Phase 4: after the gate loop reaches R0, run the "
+                    "density ladder x drive-coupled loudness sweep + targeted refinement to find the BEST "
+                    "recipe (not just the first PASS) -- ADDITIVE, the plain loop path above is unchanged "
+                    "when this flag is absent.")
+    ap.add_argument("--refine", type=int, default=6, help="--optimize only: max targeted-refinement candidates "
+                    "after the density ladder (plateau-stops after 2 unchanged).")
+    ap.add_argument("--budget", type=int, default=14, help="--optimize only: hard cap on total renders across "
+                    "the density ladder + sweep rungs + refinement.")
     a = ap.parse_args()
     print(f"envelope: {a.stats}")
     stats = mg.load_stats(a.stats)
@@ -265,6 +444,34 @@ def main():
         print(f"        -> adjust: {', '.join(ch)}")
         if any(c.startswith(("PERCEPT", "DYNAMICS/lra")) and "FAIL" in c for c in ch):
             print("        loop cannot fix a generation-floor gate; stopping."); break
+
+    if a.optimize:
+        # R0 = the gate loop's flags dict above (PASS or its best iter at max-iter). The ladder
+        # re-renders R0 fresh through master_try._sweep (step 2), so the loop's own scratch `tmp`
+        # is superseded -- drop it rather than folding it in, keeps run_optimize's bookkeeping simple.
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        log = a.out + ".optimize_search.log"
+        winner_out, winner_flags, n, best_score, knee, history = run_optimize(flags, src, a, stats, vrx, vr_instr, log)
+        if src != a.source and os.path.exists(src):
+            os.remove(src)                                  # drop the seated-source temp
+        os.replace(winner_out, a.out)
+        pq, ce, sharp = mg.perceptual(a.out)
+        # final grade vs the WINNER's own loudness landing (the knee the sweep chose), not the
+        # gate-loop's --target-lufs: the optimizer INTENTIONALLY lands hotter than -14 ("-14 is a
+        # floor, not a ceiling"), so grading vs -14 would fail LEVEL/lufs on every good loud master
+        # by construction; vs the knee, LEVEL/lufs verifies the render actually landed there.
+        final = mg.grade(a.out, stats, knee, pq, ce, sharp, vr=vrx, vr_instr=vr_instr)
+        verdict = "*** STUDIO-QUALITY PASS ***" if final["pass"] else "BEST EFFORT -> " + ",".join(final["failed"])
+        print(f"\n=== FINAL (optimize): {os.path.basename(a.out)} ===")
+        print(f"  VERDICT: {verdict}")
+        print(f"  PQ {pq} CE {ce} sharp {sharp}  |  candidates {n}  best_score {best_score}  knee_lufs {knee}")
+        json.dump({"pass": final["pass"], "air_ceiling": False, "flags": winner_flags, "grade": final["failed"],
+                   "metrics": final["metrics"],
+                   "optimize": {"candidates": n, "best_score": best_score, "knee_lufs": knee, "history": history}},
+                  open(a.out + ".grade.json", "w"), indent=2)
+        return
+
     # finalize: confirm perceptual on the winner
     os.replace(tmp, a.out)
     if src != a.source and os.path.exists(src):

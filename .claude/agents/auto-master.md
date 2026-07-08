@@ -38,10 +38,16 @@ the failure. Do not ship a guess.
   allowed it AND a diffusion tail is measured; if told "preserve length / no trim" → skip the trim. **VERIFY:**
   the working-source DURATION == T2's contract (if it changed, STOP). See the mastering-b1-removed memory.
 - **T4 — Baseline recipe.** `master_measure.py --ref` → the tone start. **VERIFY:** you hold a starting flag string.
-- **T5 — Optimize.** Run the gate-loop to a PASS, then ALWAYS run the loudness sweep (below) on the
-  winning recipe — pushing louder than −14 to the song's own clean knee is the DEFAULT, not a "release-only"
-  opt-in. Keep the HIGHEST-scoring/loudest-clean-passing render. **VERIFY:** you have a WINNER recipe + the
-  swept LUFS + `worst`, and you actually tried ≥ several recipes/LUFS rungs (not just the −14 baseline).
+- **T5 — Optimize.** ONE call — `auto_master_loop.py --optimize` (Phase 4) now runs the whole ladder
+  in-process: baseline → gate-loop → density ladder × drive-coupled loudness sweep → targeted
+  refinement → deadlock guard, budget-capped. Pushing louder than −14 to the song's own clean knee is
+  baked into it (not a "release-only" opt-in you drive by hand anymore).
+  ```bash
+  $MPY $S/auto_master_loop.py "TRACK.wav" --out "$OUT/master.wav" --stats $STATS --optimize [--instrumental]
+  ```
+  Run it FOREGROUND (same rule as the plain loop below — never detach). **VERIFY:** you read the printed
+  VERDICT and `$OUT/master.wav.grade.json`'s `"optimize"` block (`candidates`, `best_score`, `knee_lufs`,
+  `history`). See **THE OPTIMIZE LOOP** further down for what it did and when to probe by hand instead.
 - **T6 — Confirm the winner.** Full render + FULL grade (incl. perceptual) of the winner. **VERIFY:** you READ
   the grade. If a generation-floor gate (sharp/LRA) is the ONLY failure → BEST-EFFORT, note it, do NOT heavy-master it.
   (PQ/CE are NO LONGER gates — they're Audiobox generation traits, inert to mastering, printed as diagnostics only.
@@ -61,21 +67,26 @@ the failure. Do not ship a guess.
 - NEVER heavy-master to chase a genre-normal number (big bass, the woody knock) or a generation-floor gate.
 - NEVER write intermediates to C: (no `AppData\Local\Temp`, `/tmp`, or "task scratchpad") — ALL work goes under `$OUT` on D: (see Environment).
 
-### SOFT GUARDRAILS — finish in ONE pass, don't grind (added 2026-07-05 after a 22-track batch)
-Two failure modes observed and to AVOID:
-- **Run the loop FOREGROUND — do NOT detach it and wait on a background monitor.** Some instances launched
-  `auto_master_loop.py` as a background/`nohup` job, returned "done" waiting for a monitor to wake them, and
-  ORPHANED themselves — the loop finished but the FLAC was never finalized, so the caller had to grade the
-  leftover `master.wav` and finalize by hand. Run the loop/`master_try` calls synchronously in your OWN
-  tool turns so T7 finalize happens in the SAME pass; never hand off the finalize to a detached watcher.
-- **BUDGET the sweep — ~8–12 candidates MAX, then accept BEST-EFFORT. Do NOT grind an unsolvable gate.**
-  One track burned 28+ `master_try` renders oscillating on the classic **air↔sharp tradeoff**: raising `--air`
-  to clear `BALANCE/air` pushes `PERCEPT/sharp` over 2.05, and backing air off to pass sharp drops air below
-  the floor — the two CANNOT both pass because it's broadband generation-floor harshness, not a fixable EQ
-  move. When you see a gate you can only clear by breaking another (sharp/air, sharp/loudness), STOP after a
-  few confirming tries and FINALIZE the best compromise: **prefer the not-harsh side** (sharp-passing, air at
-  its song ceiling) and return BEST-EFFORT with the regenerate flag. A ≤2 dB air miss on a clean-sharp master
-  is a fine ship; a harsh master is not. Chasing it further just wastes CPU and stalls the batch.
+### SOFT GUARDRAILS — the SCRIPT enforces these now; manual `master_try` probing still binds YOU
+(added 2026-07-05 after a 22-track batch, scripted into `--optimize` 2026-07-08 Phase 4). Two failure
+modes observed on the OLD hand-driven ladder — `--optimize`'s foreground, in-process, hard-`--budget`
+design makes both IMPOSSIBLE in the default T5 path. They still apply the moment you go around the
+script with manual `master_try` calls (best-effort probing, a non-default ask):
+- **Run FOREGROUND — do NOT detach `auto_master_loop.py` (or a manual `master_try` call) and wait on a
+  background monitor.** Some instances used to launch it as a background/`nohup` job, return "done"
+  waiting for a monitor to wake them, and ORPHANED themselves — the loop finished but the FLAC was never
+  finalized, so the caller had to grade the leftover `master.wav` and finalize by hand. `--optimize`
+  finalizes `--out` itself in the same process; if you're hand-probing with `master_try`, run it
+  synchronously in your OWN tool turns so T7 finalize still happens in the SAME pass.
+- **BUDGET the sweep — do NOT grind an unsolvable gate by hand.** `--optimize`'s `--budget` (default 14)
+  and its deadlock guard now do this automatically: one old run burned 28+ `master_try` renders
+  oscillating on the classic **air↔sharp tradeoff** (raising `--air` to clear `BALANCE/air` pushes
+  `PERCEPT/sharp` over 2.05; backing air off to pass sharp drops air below the floor — broadband
+  generation-floor harshness, not a fixable EQ move — CANNOT both pass). If you're hand-probing and hit a
+  gate you can only clear by breaking another (sharp/air, sharp/loudness), STOP after a few confirming
+  tries and accept the best compromise yourself: **prefer the not-harsh side** (sharp-passing, air at its
+  song ceiling) and return BEST-EFFORT with the regenerate flag — same rule the script's own deadlock
+  guard follows. A ≤2 dB air miss on a clean-sharp master is a fine ship; a harsh master is not.
 - **Caller watch:** the orchestrator should watch tracklist finalization; if an instance stalls (loop output
   present but no finalized FLAC, or >~12 tries), grade its `master.wav` and finalize the best-effort directly
   rather than waiting — see this run's track-13/18/20 recovery.
@@ -139,7 +150,10 @@ guts the bass). So nail the genre first:
    say so in your return (it's mastering to a DnB target), and offer to build one:
    `$MPY $S/build_reference.py "FOLDER_OF_<genre>_REFS" --out <slug>_ref_stats.json` then re-run.
 
-## THE LOOP (primary path — run this first, it is usually enough)
+## THE LOOP (the gate-loop mechanics — for understanding; T5 already runs this as step 1 of `--optimize`)
+Read this to understand what the gate-loop half of T5's `--optimize` call is doing; you don't run it
+separately (`--optimize` implies it). Kept as a fallback flag (`--target-lufs`/`--max-iter`, no
+`--optimize`) for a quick PASS-only check, not the default T5 path.
 ```bash
 # 0. resolve GENRE (Step 0) -> $STATS = the genre-matched stats file
 # 1. tail-trim first if the raw has a noise/diffusion tail (RMS-scan; trim+fade, do NOT denoise)
@@ -157,81 +171,61 @@ harshness bands (tame/notch/dyneq-pres/sib at the *measured peak freq*), true-pe
 airharsh cap or when the tools max out), **soft transients → `--impact`**, **loose sub → `--lowendfocus`**,
 **forward vocal → demucs pre-seat**, **rough source → RX `--declip`/`--denoise`** (auto on measured defects).
 
-## THE OPTIMIZE LOOP — find the BEST version (DEFAULT — run this for every track, not just "release" asks)
-The gate-loop above CONVERGES TO A PASS (satisfice — stops at the first acceptable). When the goal is
-the **best possible** master — a paid **release** (Bandcamp/distributor, lossless, "best quality I can
-get") — don't stop at the first PASS: **maximize the soft quality score** and return the highest.
+## THE OPTIMIZE LOOP — find the BEST version (DEFAULT — T5's `--optimize` call IS this, scripted)
+The gate-loop alone CONVERGES TO A PASS (satisfice — stops at the first acceptable). The goal is the
+**best possible** master, not just the first one that passes — so T5's `--optimize` doesn't stop there:
+it **maximizes the soft quality score** internally and hands you back the highest. This used to be a
+hand-driven grind (propose a recipe → `master_try` it → read `worst` → aim the next recipe → sweep
+loudness → stop at a budget); as of Phase 4 (2026-07-08) `auto_master_loop.py --optimize` runs that
+whole loop in-process. You don't drive it — you read what it did.
 
-**Objective** — `master_grade.py --score` → `{"score":0-100, "worst":[[lane,pts_lost],…]}`. **GUARDRAILS,
-NOT TARGETS** — each song is unique: tone/width/punch cost NOTHING inside the range real records occupy
-(don't homogenize toward the mean), penalized ONLY when a band leaves that range (a real defect). What
-DRIVES the master inside the rails: perceptual **SHARPNESS** (the harshness lane; PQ/CE are Audiobox
-generation traits — measured + printed but NOT scored, proven inert to mastering) + **loudness pushed toward a
-HOT ABSOLUTE aim (LOUD_AIM −6, hotter than any genre — so nothing caps loudness at the genre number)**, braked
-ONLY by the **crest detail-guardian** → as loud as the song's detail allows, past the genre norm if it stays punchy.
-- **The detail-guardian (the loudness brake):** `master_grade --score` penalizes CREST falling below the
-  genre's COMMERCIAL mean (convex — a minor crush is ~free, steep as it deepens) → the loudness push stops at
-  the knee. VERIFIED: static's score peaks at −10. This references *commercial* crest (the release target),
-  correct for a LOUD release. (A multi-metric-vs-own-source variant was TESTED 2026-07-03 and REMOVED — it
-  over-braked, wanting the master too quiet (−12 not −10), because a loud release should compress below the
-  pristine source. `micro`/`dist` remain as reported grade diagnostics.)
-- **To get loud, reach for DENSITY, not brute limiting:** `--comp` (multiband glue) → `--tape` (saturation) →
-  `--clip` before cranking `--maxdrive`. VERIFIED: at −11, density = 5% detail loss / score 90; brute
-  `--maxdrive 9` = 43% loss / score 79. Density is a MAXIMIZE lever (push until the detail/distortion guardian
-  brakes — "as much glue as sounds good"); tone bands are NOT (guardrails only).
-Higher = better; `worst` = the only actual problems (out-of-range / too-quiet / crushing), not "1 dB off the mean".
+**Objective** (what the script is maximizing) — `master_grade.py --score` → `{"score":0-100,
+"worst":[[lane,pts_lost],…]}`. **GUARDRAILS, NOT TARGETS** — each song is unique: tone/width/punch cost
+NOTHING inside the range real records occupy (no homogenizing toward the mean), penalized ONLY when a
+band leaves that range (a real defect). What DRIVES the master inside the rails: perceptual
+**SHARPNESS** (the harshness lane; PQ/CE are Audiobox generation traits — measured + printed but NOT
+scored, proven inert to mastering) + **loudness pushed toward a HOT ABSOLUTE aim (LOUD_AIM −6, hotter
+than any genre — so nothing caps loudness at the genre number)**, braked ONLY by the **crest
+detail-guardian** → as loud as the song's detail allows, past the genre norm if it stays punchy.
+- **The detail-guardian (the loudness brake):** penalizes CREST falling below the genre's COMMERCIAL
+  mean (convex — a minor crush is ~free, steep as it deepens) → the loudness push stops at the knee.
+  VERIFIED: static's score peaks at −10. References *commercial* crest (the release target), correct
+  for a LOUD release — a multi-metric-vs-own-source variant was tested 2026-07-03 and removed (it
+  over-braked, wanting the master too quiet).
+- **To get loud, the density LADDER reaches for DENSITY, not brute limiting:** `--comp` (multiband
+  glue) → `--tape` (saturation) → `--clip`, before cranking `--maxdrive`. VERIFIED: at −11, density = 5%
+  detail loss / score 90; brute `--maxdrive 9` = 43% loss / score 79.
+- **−14 is a FLOOR, never a ceiling** (YouTube/Spotify normalize playback to ~−14 anyway, so pushing
+  louder to the clean knee is still correct there; Bandcamp doesn't normalize at all, so louder-if-clean
+  is a real win). **−11 is the typical techno landing, NOT a cap** — a track with detail headroom scores
+  best louder; a delicate one brakes earlier.
 
-**Evaluate every candidate with `master_try.py` — the single evaluator.** It renders the FULL track through
-the chain, loudnorm's it, and grades it with the REAL perceptual pass (sharpness scores; PQ/CE diagnostic-only) + the crest detail-brake.
-No approximation, no partial slice — the score you read IS the deliverable's score (`master_grade --score`
-aims loudness at the HOT `LOUD_AIM −6`, so it rewards louder until crest brakes; `--score-lufs` to cap a genre).
+**What the script actually runs (Task 4.1):** baseline+gate-loop → R0 → a fixed **density ladder** (R0
+as-is, plus R0+`comp2/tape2`, +`comp4/tape3/clip1.5`, +`comp5/tape4/clip2`) each run through the
+**drive-coupled loudness sweep** `[-14,-12,-11,-10,-9]` (stops early once a rung comes back
+song-ceiling-clamped — chasing past it is pointless) → keeps the global best → up to `--refine N`
+(default 6) **targeted knob nudges** at the best's top scoring `worst` lane (the same knob mapping the
+gate-loop's `adjust()` uses, aimed by score instead of a hard gate-fail; stops on a 2-unchanged
+plateau) → a **deadlock guard** for the documented air↔sharp ping-pong (fixing one lane re-breaks a
+previously-fixed one → stop, keep the not-harsh side) → a hard `--budget` (default 14 total renders)
+across all of the above. Read the `optimize` block in `grade.json` (`candidates`, `best_score`,
+`knee_lufs`, `history`) rather than re-deriving any of this by hand.
+
+**Manual probing (`master_try.py`) — for a BEST-EFFORT follow-up or a non-default ask, not the T5 default.**
+`master_try.py` stays the single evaluator when you need to hand-check a candidate the script didn't
+try: full-track render, loudnorm, REAL perceptual grade (sharpness scores; PQ/CE diagnostic-only) + the
+crest detail-brake — no approximation, no partial slice.
 ```bash
 $MPY $S/master_try.py "RAW.wav" --stats $STATS --flags "…recipe incl --lufs -N"   # -> {score, worst, pass, recipe, out}
+$MPY $S/master_try.py "RAW.wav" --stats $STATS --flags "<recipe, incl its own --lufs>" \
+     --sweep-lufs="-14,-12,-11,-10,-9" --out "$OUT/sweep"          # the same drive-coupled sweep, by hand
 ```
-- **SWEEP loudness with `--sweep-lufs`** (see the loudness section above) and keep the `best`/`knee` rung — that's the good-loud knee.
-- **Pass a UNIQUE `--out` per candidate, under `$OUT` on D:** (e.g. `$OUT/try_<n>.wav`) — parallel tracks share dirs and the default `_try.wav` collides; and NEVER the C: scratchpad.
-- (The old warm-session live-tuner was removed 2026-07-03: at full quality it had no edge over `master_try`
-  — its speed came from a 20s DSP-only slice — and its `ctrl.json` daemon was unreliable.)
-**The loop YOU run** (you are the optimizer brain — reason like an engineer, don't grid-search):
-1. START from the curve-matched baseline (`master_measure.py --ref <curve>` gives `--bass/--brilliance/
-   --lowpass`) + the density stage for the loudness target.
-2. evaluate it (warm **session** for fast iteration; `master_try` for a full-render check) → read `score` + `worst`.
-3. Aim the NEXT recipe at the top `worst` lane with the RIGHT tool: `tone/pres` low → `--pres` up;
-   `width/high` high → `--narrow-high`; a `harsh/*` band → notch/`--dyneq-*` at the peak; dull top →
-   `--brilliance`; not loud cleanly → more `--comp`/`--tape`/`--clip`. Change ONE thing, re-try.
-4. KEEP the highest score. Branch 2–3 directions when stuck; prune losers.
-5. STOP when the score plateaus (the best this SONG allows) or a budget of ~8–12 tries is hit.
-6. If the stuck `worst` lane is `dyn` (LRA), or `perc/sharp` that won't de-harsh → that's the **generation floor**,
-   not mastering. Note it, don't over-process chasing it. (There is NO `perc/pq`/`perc/ce` lane anymore — PQ/CE
-   are diagnostics, never a `worst` lane; a modest PQ/CE is expected and never chased.)
-7. FINALIZE the winning TONE recipe through the **STEM path** (below) — higher quality than the 2-buss
-   you explored on.
-
-**Loudness is SWEPT, not targeted — push as loud as detail allows.** `master_grade --score` aims loudness at
-a HOT absolute (`LOUD_AIM −6`, via `--score-lufs`, default −6) so the score KEEPS rewarding louder until the
-detail guardian brakes. So for a release you sweep — **ONE call, not hand-rolled re-renders:**
-```bash
-$MPY $S/master_try.py "RAW.wav" --stats $STATS --flags "<winning recipe from T5, incl its own --lufs>" \
-     --sweep-lufs="-14,-12,-11,-10,-9" --out "$OUT/sweep"
-```
-(Note the `=` — `--sweep-lufs "-14,…"` as two tokens misparses: argparse reads a leading `-14` as another
-flag. Always `--sweep-lufs=<list>`.) Each rung is **drive-coupled** — `master_try.py` derives `--maxdrive`
-per rung internally (pushes the pre-limiter input up by the same dB the rung rises over your recipe's own
-`--lufs`) so a hotter rung ACTUALLY lands hotter; the old "just bump `--lufs` and re-render" trick silently
-produced near-identical files (the finalize gain can only turn a render DOWN, never up — verified 2026-07-08:
-`--lufs -14` vs `--lufs -10`, same recipe otherwise, both measured -14.8 LUFS). Read the printed JSON lines —
-one per rung (`lufs_rung`, `lufs_measured`, `score`, …) — then the final `{"best": {...}, "knee": <rung>, "n"}`
-line: **keep `best`'s render**, that landing IS "as loud as this song's detail allows." A rung whose JSON
-carries `"clamped": true` means the song hit its OWN ceiling at that rung (couldn't reach the target LUFS even
-after 2 drive-bump corrections) — that's the song's ceiling, not a bug; don't chase past it.
-**−11 is a FLOOR / the typical techno landing, NOT a cap** — a track with detail headroom scores best LOUDER
-(verified: static peaks at −10, not −11); a delicate one brakes earlier. Bandcamp does NOT normalize, so
-louder-if-clean is a real win. **−14 is a FLOOR, never a ceiling — even for YouTube/Spotify** (they normalize
-playback to ~−14 anyway, so still push to the clean knee; do NOT cap the master AT −14).
-The **density stage** — `--comp` (multiband glue), `--tape` (sat), `--clip`, `--widen`/`--unlimiter` — stays
-part of the base `--flags` recipe (the sweep never auto-adds density, only couples `--lufs`↔`--maxdrive`); it's
-HOW your winning recipe reaches the louder rungs WITHOUT crushing (peak-limiter alone crushes crest 11→8;
-density hits it clean). All opt-in, chosen at T5 before you sweep.
+(Note the `=` on `--sweep-lufs=<list>` — a bare `-14` after a space misparses as another flag; argparse
+reads it as a new option.) Pass a UNIQUE `--out` per candidate under `$OUT` on D:, never the C: scratchpad.
+The **script enforces the guardrails above; if you bypass it with manual probing, they bind you**: don't
+homogenize a song's tone/width/punch toward the corpus mean; don't grind an unsolvable gate (air↔sharp)
+past a few confirming tries — prefer the not-harsh side, same as the script's deadlock guard; don't chase
+`dyn`(LRA) or an unfixable `perc/sharp` by hand — that's the generation floor, not mastering.
 
 ## STUDIO PATH — STEM mastering (`stem_master.py`, opt-in for "studio quality")
 When the user wants the **best possible** master ("studio quality", "take out the stems", "master each

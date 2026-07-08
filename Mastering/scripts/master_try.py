@@ -73,7 +73,7 @@ def _with_overrides(flags_str, lufs, maxdrive):
     return f"{flags_str} --lufs {lufs} --maxdrive {round(maxdrive, 3)}"
 
 
-def _sweep(source, out_base, base_flags, rungs, stats, target, score_lufs, log, dry_run=False):
+def _sweep(source, out_base, base_flags, rungs, stats, target, score_lufs, log, dry_run=False, early_stop=False):
     """Drive-coupled loudness sweep (Phase 2). For each rung L (ascending loudness), derive
     maxdrive = base_drive + (L - base_lufs) -- i.e. push the pre-limiter input UP by the same dB
     the target RISES over the base recipe's own --lufs (clamped [0.5, 12], sweep-only -- the gate
@@ -81,7 +81,10 @@ def _sweep(source, out_base, base_flags, rungs, stats, target, score_lufs, log, 
     it undershoots the rung by > 0.7 dB bump maxdrive +1.5 and re-render (<= 2 corrections/rung); a
     rung that still can't reach target is marked "clamped": true -- that IS the song's ceiling, not
     a failure. Grades+scores every rung. Reusable: Phase 4's auto_master_loop imports this directly.
-    dry_run=True skips rendering and just returns the derived {lufs_rung, maxdrive} per rung."""
+    dry_run=True skips rendering and just returns the derived {lufs_rung, maxdrive} per rung.
+    early_stop=True (Phase 4): stop after a rung comes back "clamped" or "ceiling-clamped; rungs
+    identical" -- higher rungs would just re-confirm the same song ceiling, so the caller's render
+    budget isn't spent proving that twice. Off by default -- CLI behavior unchanged."""
     base = vars(oz.build_parser().parse_args([source, out_base, *shlex.split(base_flags)]))
     base_lufs, base_drive = base["lufs"], base["maxdrive"]
     rungs = sorted(rungs)
@@ -124,6 +127,8 @@ def _sweep(source, out_base, base_flags, rungs, stats, target, score_lufs, log, 
         with open(log, "a", encoding="utf-8") as f:
             f.write(f"{datetime.datetime.now():%H:%M:%S}\t{sc['score']:>5}\tsweep{L:+.1f}\t{flags_str}\n")
         results.append(result)
+        if early_stop and (clamped or "note" in result):
+            break
     return results
 
 
