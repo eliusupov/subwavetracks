@@ -55,11 +55,11 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 ## Mastering
 - [Mastering removed from pipeline](mastering-removed-from-pipeline.md) — generation = passthrough rename; MANDATORY pre-video master = master_tracklist.py
 - [Mastering is genre-aware](mastering-genre-aware.md) — grader resolves genre (ask then CLAP detect) + per-genre reference; master_tracklist itself is genre-agnostic, safe on any genre
-- [Objective master grader + loop + ears stack](objective-master-grader-loop.md) — master_grade.py PASS/FAIL vs commercial envelope; auto_master_loop drives Ozone/RX; the LLM "ears" stack incl. demucs vocal-ratio
-- [Stem mastering path](stem-mastering-path.md) — stem_master.py opt-in: fix each stem in isolation, lossless reassembly, grade
+- [Objective master grader + loop + ears stack](objective-master-grader-loop.md) — master_grade.py PASS/FAIL vs commercial envelope + curve-aware SHAPE/tilt lane; auto_master_loop --optimize (default) drives Ozone/RX from a measured baseline, drive-coupled loudness sweep; the LLM "ears" stack incl. demucs vocal-ratio
+- [Stem mastering path](stem-mastering-path.md) — stem_master.py opt-in: fix each stem in isolation, lossless reassembly, grade; parallel renders + genre-aware reduced set + batch extraction; score gap vs --optimize is the loudness lane (decision pending)
 - [ACE native stem extract](ace15-native-stem-extract.md) — ace15_extract.py (base-only, skips LM); 12 track types; feeds stem mastering
 - [Studio-master shape-match plan (DEFERRED)](studio-master-shape-match-plan.md) — build later: match each song to its genre's real-master CURVE; muffle = TILT (dark 6-10k + fizzy >14k), not level; 3 chain gaps
-- [Mastering speed optimizations](mastering-speed-optimizations.md) — warm VST cache + shared grade decode + --instrumental skip-demucs + fixed loudnorm finalize; all proven zero-quality-loss
+- [Mastering speed optimizations](mastering-speed-optimizations.md) — warm VST cache + shared grade decode + --instrumental skip-demucs + fixed loudnorm finalize + in-process master_try + lazy torch import + parallel/reduced/batch stem extraction; all proven zero-quality-loss
 - [B1 macro-dynamics REMOVED](mastering-b1-removed.md) — dynamics_expand pumped 9/16 masters (flattened builds); get LRA from arrangement + not over-limiting (−14), never a post-hoc envelope ride
 
 ## Covers & images (the girls = the brand)

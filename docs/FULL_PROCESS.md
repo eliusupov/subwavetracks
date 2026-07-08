@@ -321,6 +321,10 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   8 then runs clean. Kill the daemon when the batch finishes. See [[mastering-speed-optimizations]]. Each instance writes ALL intermediates to its
   OWN work dir **on D:** (`$OUT`, a sibling of its deliverable under `output/` → D:) — **never the C: scratchpad**
   ([[never-use-c-drive-nvme-only]]); cleans it on finish.
+- **If several tracks in the batch will escalate to the STEM path**, pre-extract them in ONE
+  `ace15_extract.py src1 src2 … --tracks vocals backing_vocals drums bass synth` call (one model load
+  for all N, ~60s saved per additional source) before forking the per-track agents, so each just runs
+  `stem_master.py --no-extract` against its own cached stems.
 
 **The 2026-07-03 studio-quality system (full detail → `Mastering/STUDIO_MASTER_PLAN.md`):**
 - **SHAPE-MATCH, not band-averages** — match the genre's tonal CURVE (`*_ref_curve.npy`). Fixed the "muffle"
@@ -337,10 +341,16 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   lives at the GENERATION gate (`quality_gate.py`, raw take), NOT the master — re-gating a loud master there would
   false-reject a take that barely cleared the floor and lost ~0.05 PQ to loudness. Master = "sounds like a real
   commercial master" (curve + crest + sharpness + guardrails), not a PQ number.
-- **Agent OPTIMIZES the score** (best UNIQUE version) by evaluating each candidate with `master_try.py`
-  (full render + real perceptual grade), SWEEPING the loudness to the knee. Not "converge to first PASS."
-  (The warm-session live-tuner was removed 2026-07-03 — no quality edge over full-render, and unreliable.)
-- **STEM path is OPT-IN** (`stem_master.py`, ~9 min GPU/track) for hero/vocal tracks — NOT the default.
+- **`auto_master_loop.py --optimize` is the per-track default (2026-07-08, Phase 4 of
+  `docs/improver/auto-master-upgrade/`)** — ONE call runs the whole ladder in-process: baseline →
+  gate-loop → density × drive-coupled `--sweep-lufs` sweep → targeted refinement → deadlock guard,
+  budget-capped (default 14 scored candidates). Replaces the old hand-driven "propose → `master_try` →
+  read `worst` → sweep by hand" grind; `--sweep-lufs` itself is now drive-coupled (the old form silently
+  rendered identical files past −14). `master_grade.py` is curve-aware (`SHAPE/tilt` vs `*_ref_curve.npy`)
+  and the loop starts from the measured tilt baseline, not flat. See the `auto-master` agent's T5.
+- **STEM path is OPT-IN** (`stem_master.py`) for hero/vocal tracks — NOT the default. Extraction is a
+  genre-aware reduced set on DnB/techno (~5 min; full 12-track set on citypop/unknown, ~9 min), cached,
+  with parallel per-stem renders; batch pre-extract (above) amortizes the model load across a tracklist.
 - **NO macro-dynamics stage — B1 (`dynamics_expand.py`) was REMOVED 2026-07-03.** It downward-expanded a
   FLAT track's "quiet" sections toward the genre LRA, but keyed purely on the energy percentile it could not
   tell a musical BUILD from a genuinely low section — so it flattened builds and PUMPED the level (the volume

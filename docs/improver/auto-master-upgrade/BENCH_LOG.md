@@ -4,6 +4,51 @@ Bench dir: `D:\ai-music\tmp\am_upgrade_bench\phase<N>\`. Bench track (techno): `
 (raw) / `src_MASTERED.wav` (graded reference, has `.grade.json`). Perceptual daemon: `D:/ai-music/.venv/Scripts/python.exe
 Mastering/scripts/perceptual.py --serve` (127.0.0.1:8765).
 
+## FINAL before/after (Phase 6, 2026-07-08) — the project's VERIFY
+
+One clean end-to-end master per genre via the new default path (`auto_master_loop.py --optimize`,
+default budget 14, `--instrumental`, daemon UP, solo foreground runs, GPU otherwise idle).
+Artifacts: `D:\ai-music\tmp\am_upgrade_bench\phase6\{techno,dnb}_master.wav` (+`.grade.json`,
+run/search logs). **citypop: SKIPPED — no raw citypop take exists under `output/*/candidates/`**
+(globbed `*citypop*`/`*mallsoft*`, zero hits).
+
+| Genre | Path | Wall time | Score | Gates | Landing LUFS |
+|---|---|---|---|---|---|
+| techno | OLD plain loop (pre-optimize default, Phase 4 "(a)" row) | 44.9s | 73.6 | BEST EFFORT → PERCEPT/sharp | −14.0 (floor) |
+| techno | **NEW `--optimize` (Phase 6 clean run)** | **15m37s** (14 candidates) | **78.1** | BEST EFFORT → PERCEPT/sharp (2.257)¹ | **−11.0** (knee) |
+| DnB | OLD plain loop (Phase 4 "(a)" row) | 7m48s² | 73.0 | BEST EFFORT → PERCEPT/sharp | −14.0 (floor) |
+| DnB | **NEW `--optimize` (Phase 6 clean run)** | **15m54s** (12 candidates, early-stop) | **81.6** | BEST EFFORT → PERCEPT/sharp (2.168)¹ | **−9.0** (knee) |
+
+¹ Both bench tracks carry the documented broadband generation-floor harshness (raw AI takes) — the
+windowed-sharpness gate (Phase 3.5) correctly flags it on every path; every OTHER gate passes.
+Scores/knees reproduce the Phase 4 runs exactly (78.1/−11, 81.6/−9) — the pipeline is deterministic
+end-to-end on these sources.
+² Phase 4's DnB plain-loop wall time was contaminated by a concurrent run (documented there).
+
+The `--optimize` default trades ~15 min of unattended compute for +4.5 to +8.6 score points (the
+loudness knee the plain −14 loop never approaches) and collapses the old hand-driven ladder (dozens
+of agent turns, 15–18 min compute PLUS turn overhead, with the documented 28-render-grind /
+orphaned-loop failure modes) into ONE call + one read.
+
+**Speed wins landed along the way (each proven zero-quality-loss in its phase log):**
+
+| Win | Phase | Measured |
+|---|---|---|
+| Warm VST cache via in-process `master_try` (no cold plugin reload per candidate) | 1 | 4.4s → 0.001s per candidate after the first |
+| Lazy torch import in `perceptual.py` (daemon-up calls skip torch entirely) | 1 | ~2.3s faster per `--cands` call (−46%) |
+| `--sweep-lufs` correctness (drive-coupled) | 2 | old sweep was a NO-OP (−10 and −14 both rendered −14.8); now every rung lands ±0.7 dB and the knee is real |
+| Measured baseline start (1d) | 3 | techno gate-loop PASS in 1 iter vs 2 |
+| Parallel per-stem renders (`STEM_JOBS` pool) | 5 | 309s → 209s (−32%) per stem run, bit-identical gates |
+| Genre-aware reduced stem set (DnB/techno → 5 stems) | 5 | extraction 10.4min → 4.9min/track, PASS-equivalent |
+| Batch stem extraction (N sources, 1 model load) | 5 | ~60s saved per additional source |
+
+**Per-phase logs (detail, kept separate):**
+- Phase 1 — evaluator hot path: the "Phase 1" section below in this file
+- [Phase 2 — drive-coupled loudness sweep](BENCH_LOG_phase2.md)
+- [Phase 3 — quality gaps (curve grader, baseline, tilt/width/mono, windowed sharpness)](BENCH_LOG_phase3.md)
+- [Phase 4 — scripted `--optimize` ladder](BENCH_LOG_phase4.md)
+- [Phase 5 — stem speedups + the stems-vs-optimize comparison (5.4 USER DECISION PENDING — stems stay opt-in)](BENCH_LOG_phase5.md)
+
 ## Phase 1 — Evaluator hot-path speed
 
 Daemon state for every timing below: **UP** (loaded once at ~10:09, warm for the whole bench run) unless noted.

@@ -77,11 +77,16 @@ Use `candidates/ace15/*.flac`, not the tracklist (already −14 LUFS = mastered)
   WHOLE spectrum incl. the top — openness 6–8k −6.1 (real −5.4), air 14–16k −16.2 (−15.7), 16–18k −19.5
   (−20.6), 18–20k −26.4 (−28.1). Muffle gone, ultrasonic fizz gone. Recipe: `--bass -2.5 --brilliance 4.5
   --lowpass 15954` (lowpass corner auto-derived from the extreme-top excess, bounded 15.8–16.8k to spare 14–16k).
-- **1c. TODO — make `master_grade.py` curve-aware:** score RMS deviation from `*_ref_curve.npy` across
-  fine sub-bands incl. the top split, so the loop fine-tunes toward the SHAPE not a range-floor average
-  (subsumes the "passes at −17.4 instead of the mean" under-brighten). **CPU.**
-- **1d. TODO — wire `auto_master_loop.py` to START from the 1b match baseline**, then iterate. Building
-  is CPU; a full loop run's final perceptual check (Audiobox) needs GPU.
+- **1c. ✅ DONE (auto-master-upgrade Phase 3, Task 3.1)** — `master_grade.py` now curve-aware:
+  `SHAPE/tilt` hard gate + `shape_open`/`shape_top`/`xtop` soft-score lanes vs `*_ref_curve.npy`.
+  Detail → `docs/improver/auto-master-upgrade/BENCH_LOG_phase3.md`.
+- **1d. ✅ DONE (auto-master-upgrade Phase 3, Task 3.2)** — `auto_master_loop.py --ref/--no-baseline`
+  starts from `master_measure.derive_baseline()` instead of a flat `START`; techno reaches PASS in 1
+  iter instead of 2. Detail → `docs/improver/auto-master-upgrade/BENCH_LOG_phase3.md`.
+- **Sweep clamp fix (auto-master-upgrade Phase 2):** `master_try.py --sweep-lufs` is now drive-coupled
+  (bumps `--maxdrive` per rung, ≤2 corrections) — the old sweep silently rendered identical files
+  because `ozone_tune.render_file`'s finalize gain clamps to `ceiling − TP`, so raising `--lufs` alone
+  never moved the actual loudness. Detail → `docs/improver/auto-master-upgrade/BENCH_LOG_phase2.md`.
 
 ### Phase 2 — Prove on `03 static`
 Re-master from RAW, **both 2-buss and stems**, A/B vs references, verify by the CURVE (not averages),
@@ -109,7 +114,8 @@ ONCE with the model kept loaded, master stems in **parallel sub-agents** (so "st
 - Caps raised 6→10 for air/exciter in `auto_master_loop.py` + `stem_master.py` (false-ceiling fix).
 - `master_grade.py --json` numpy-bool crash fixed (coercer).
 - `build_reference.py` now globs nested dirs (recursive) + de-dups.
-- `matchering_master.py` added (single-ref match) — **superseded** by the averaged-curve match (1b); drop.
+- `matchering_master.py` added (single-ref match) — **superseded** by the averaged-curve match (1b);
+  deleted 2026-07-08 (auto-master-upgrade Phase 6, Task 6.1).
 - **Whole techno volume re-mastered from RAW** with the tilt chain →
   `output/nadia_vol1_techno/master/compare/tilt/*.wav` (2-buss, for review by ear).
 - Reference artifacts in `output/nadia_vol1_techno/master/`: `03 static_MASTERED.flac` (old agent air-fix,

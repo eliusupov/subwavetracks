@@ -29,6 +29,15 @@
 >   percentile it flattened musical BUILDS it mistook for low sections → the level pumped up/down (broke 9/16
 >   techno masters). Get LRA from dynamic takes (the `structure:` build→drop arc; SELECT higher-LRA raw takes)
 >   + a sane −14 loudness. A genuinely flat take is a REGENERATION problem. See the mastering-b1-removed memory.
+>
+> ### 2026-07-08 — auto-master-upgrade (speed + quality), see `docs/improver/auto-master-upgrade/`
+> - `master_grade.py` is now **curve-aware** (`SHAPE/tilt` gate vs `<genre>_ref_curve.npy`), and the loop
+>   **starts from the measured tilt baseline** instead of flat.
+> - `auto_master_loop.py --optimize` is now the **per-track default** (density × drive-coupled
+>   `--sweep-lufs` × targeted refinement, one call, budget-capped) — the old hand-driven sweep is
+>   retired; `--sweep-lufs` itself was fixed to actually couple drive to loudness (the old form was a no-op).
+> - Stem path got faster (parallel per-stem renders, genre-aware reduced stem set, batch extraction) —
+>   still **opt-in**, not the default.
 
 ---
 

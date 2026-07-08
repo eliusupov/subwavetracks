@@ -42,3 +42,29 @@ vocal seated) → loop closed BALANCE/air → 23/23 PASS.** A/B vs 2-buss: both 
 (woody +2.6 vs +3.3, higher PQ/CE, hits air with one +2 nudge vs the 2-buss maxing its shelf to +6);
 stem `sharp` lands nearer the cap (realer top). Polish-not-repair still holds. Extends [[objective-master-grader-loop]]
 + [[auto-master-agent]]; tests in `tests/test_mastering.py`.
+
+## 2026-07-08 UPDATE — speedups (Phase 5.1-5.3) + the stems-vs-optimize verdict (Phase 5.4, USER PENDING)
+`docs/improver/auto-master-upgrade/BENCH_LOG_phase5.md` has the full numbers.
+- **Parallel per-stem renders** — `build_master`'s per-stem `ozone_tune.py` calls now run in a Popen
+  pool (`STEM_JOBS` env, default `min(jobs, max(2,cpu//2))`) instead of serially. ~309s→~209s (−32%)
+  on a 4-iteration bench run, bit-identical gate tables.
+- **Genre-aware REDUCED default stem set** — a `dnb*`/`techno*` `--stats` slug now defaults to 5 stems
+  (`vocals, backing_vocals, drums, bass, synth` — the beat/synth body survives fine in the residual on
+  electronic genres) instead of the full 12; `citypop*`/unknown genres still get `ALL_TRACKS`.
+  Extraction ~10.4min→~4.9min, PASS-equivalent grades (metrics agree within 0.1 dB), same lossless null
+  test. `--tracks` always overrides.
+- **Batch extraction** — `src/music_channel/ace15_extract.py` now takes multiple `src` positionals; ONE
+  call loads the model once for N sources (`--out-dir` omitted → each gets its own sibling `stems/`).
+  ~60s saved per additional source vs one call per track. `stem_master.py --no-extract` then reads each
+  source's own cache.
+- **Task 5.4 finding (data only, default NOT flipped — stays opt-in):** on the two instrumental
+  broadband-harsh bench tracks (techno + DnB), the optimized 2-buss path (`--optimize`) outscored stems
+  by 5.9–8.6 points — but that gap is **almost entirely the loudness lane**: `stem_master.py` has no
+  `--sweep-lufs` and lands at its `--target-lufs` −14 FLOOR, while `--optimize` sweeps to each song's
+  clean knee (−11/−9). At MATCHED loudness (both at −14) the two paths score the same (stems 72.2/73.0
+  vs the 2-buss ladder's own −14 rung 73.6/73.0). Neither path cleared `PERCEPT/sharp` on either bench
+  track — stems bought NO sharpness win here, consistent with the documented rule that stems only fix
+  sharpness when the harshness is vocal-sibilance-band (5–9k), isolable on a stem; both bench tracks are
+  instrumental/broadband. The stem path's documented strength (vocal-sibilance isolation) remains
+  untested by this pair. Decision on a `--sweep-lufs` equivalent for `stem_master.py`, or on any
+  stems-by-default change, is the USER's call — not made here.

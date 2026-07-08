@@ -133,3 +133,32 @@ The grader/loop/ears above still stand, but the state-of-the-art moved. Correcti
   it matters: a take that BARELY cleared the gen floor (raw 7.95) reads ~0.05–0.07 lower as a loud master — re-gating the
   master at the gen floor would FALSE-REJECT it for the price of loudness. `master_grade.py`, `auto-master.md` synced.
 - Full detail: `Mastering/STUDIO_MASTER_PLAN.md`; remaining work: `docs/improver/MASTERING_TODO.md`.
+
+## 2026-07-08 UPDATE — auto-master-upgrade Phases 2-4 shipped (`docs/improver/auto-master-upgrade/`)
+Closed the two TODO gaps from the 2026-07-03 update above (1c curve-aware grader, 1d baseline start)
+and made loudness sweeping actually work:
+- **`--sweep-lufs` is now drive-coupled (Phase 2)** — the old sweep was a NO-OP past the first rung:
+  `ozone_tune.render_file`'s finalize gain clamps to `ceiling − TP`, and since the Maximizer already
+  parks TP at the ceiling, raising `--lufs` alone couldn't move the render (confirmed: requesting −10
+  vs −14 both measured −14.8). Now each rung bumps `--maxdrive` (≤2 corrections to land within ~0.7 dB)
+  before scoring — proven on the techno bench: the sweep found a real knee at −11 (score 89.9) that the
+  naive −14 floor (86.0) never reached.
+- **`master_grade.py` is curve-aware (Phase 3.1, closes 1c)** — `SHAPE/tilt` hard gate + `shape_open`/
+  `shape_top`/`xtop` soft-score lanes score deviation from `*_ref_curve.npy` directly (not just region
+  averages), catching the muffle+fizz tilt the old averaged gates hid.
+- **`auto_master_loop.py --ref`/`--no-baseline` (Phase 3.2, closes 1d)** — starts from
+  `master_measure.derive_baseline()` (the measured tilt-match) instead of a flat `START` dict; techno
+  reached PASS in 1 iter instead of 2 with no other change.
+- **Multi-window sharpness (Phase 3.5)** — `perceptual.py` now measures sharpness on ≤3 windows
+  (start/middle/end) instead of one middle 45s excerpt, `sharp_p95` = max across windows — catches
+  intro/outro harshness spikes the old single-window gate was blind to (a real, previously-hidden
+  behavior change, flagged not silently shipped — `SHARP_MAX` itself was NOT moved).
+- **Width/mono gates wired (Phase 3.4)** — `STEREO/width`→`widen`/`narrow_high`, `MONO/bass`→
+  `mono_below`, both fire/ramp/clamp in `adjust()` (previously flags existed in `ozone_tune.py` but
+  nothing in the loop drove them).
+- **`auto_master_loop.py --optimize` (Phase 4) is now the per-track DEFAULT** — see the `auto-master`
+  agent's T5. ONE call scripts the whole ladder that used to be a hand-driven grind (density ×
+  drive-coupled sweep × targeted refinement, budget + deadlock guard) — +4.5 to +8.6 score points over
+  the old plain −14 loop on the two benches, structurally eliminates the documented grind/orphan agent
+  failure modes. Full numbers: `docs/improver/auto-master-upgrade/BENCH_LOG.md` +
+  `BENCH_LOG_phase2/3/4.md`.

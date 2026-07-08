@@ -61,3 +61,22 @@ target; the optimize loop's sweep is agent-driven, no grid to replace).
 Extends [[objective-master-grader-loop]] + [[stem-mastering-path]]. Files touched: `ozone_tune.py`
 (render_file + finalize), `auto_master_loop.py` (warm cache + --instrumental), `master_grade.py`,
 `master_measure.py`, `build_reference.py` (shared-decode `xsr` params), `auto-master.md` (doc).
+
+## 2026-07-08 UPDATE — auto-master-upgrade Phases 1 & 5 (see `docs/improver/auto-master-upgrade/`)
+More zero-quality-loss speed, same discipline (each proven bit-identical/score-identical before landing):
+- **`master_try.py` now in-process** (Phase 1.2): imports `ozone_tune`/`master_grade` directly instead
+  of shelling two subprocesses, reusing the same warm `_CACHE` as `auto_master_loop.py`. Added
+  `--recipes FILE` batch mode (one process, N candidates, `{"best":…,"n":N}` summary). Proven
+  bit-identical audio + identical scores old vs new. Net per-candidate win is real but small on a
+  ~3.7-min track (VST-load savings are a small slice of full-file DSP+loudnorm time) — it matters most
+  across a long `--target`/`--optimize` candidate search where the fixed savings accumulate.
+- **`perceptual.py` lazy torch import** (Phase 1.1): moved the `music_channel.quality` import out of
+  module-top into `score_one()` — a daemon-up `--cands` call no longer pays a torch import just to
+  forward a path over the socket. ~2.3s faster/call measured (daemon up).
+- **Stem path (Phase 5.1–5.3):** `stem_master.py`'s per-stem renders now run in a **parallel pool**
+  (`STEM_JOBS` env, default `min(jobs, max(2,cpu//2))`) — ~309s→~209s on the bench pair, bit-identical
+  gate tables. Default stem set is now **genre-aware REDUCED** on DnB/techno (5 stems:
+  vocals/backing_vocals/drums/bass/synth vs the full 12) — ~10.4min→~4.9min extraction, PASS-equivalent
+  grades. **Batch extraction:** `ace15_extract.py src1 src2 … --tracks …` in ONE call loads the model
+  ONCE for N sources (~60s saved per additional source) — `stem_master.py --no-extract` then reads each
+  source's own cache.

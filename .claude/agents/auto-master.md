@@ -101,6 +101,10 @@ should be treated as a fallback, not the default, for a multi-track mastering re
 - **Batch size = up to 8 at once** (the tested PC ceiling); more tracks → successive batches of ≤ 8. Above
   8 it's CPU-bound (the DSP/render is all CPU) and the perceptual daemon's single-model eval queue backs up,
   so 8 stays the cap even with the daemon.
+- **If several tracks in the batch need the STEM path** (below), pre-extract them in ONE
+  `ace15_extract.py src1 src2 … --tracks vocals backing_vocals drums bass synth` call (one model
+  load for all N) before forking the per-track agents, so each agent just runs `stem_master.py
+  --no-extract` against its own cached stems.
 - **⚡ Run the perceptual DAEMON first (the caller does this) so those 8 run WITHOUT the GPU-VRAM clog.** Each
   grading call (`master_grade.py --perceptual` / `master_try.py`) otherwise loads Meta's Audiobox model
   onto the GPU in its OWN subprocess — the ONLY GPU use in mastering (EQ/limiting is all CPU). With many
@@ -229,7 +233,8 @@ past a few confirming tries — prefer the not-harsh side, same as the script's 
 
 ## STUDIO PATH — STEM mastering (`stem_master.py`, opt-in for "studio quality")
 When the user wants the **best possible** master ("studio quality", "take out the stems", "master each
-part") — and it's worth ~9 min of extraction — use the **stem path** instead of the 2-buss loop. It
+part") — and it's worth ~5 min of extraction on DnB/techno (~9 min on citypop/unknown's full set) — use
+the **stem path** instead of the 2-buss loop. It
 splits the track into its parts with ACE-Step's native `extract` (clean, background-free cuts), fixes
 each part **in isolation** (de-ess the vocal without dulling cymbals, punch the drums without pumping
 bass, **mono the sub at the source**, tame the synth sweep alone), then reassembles + glues. Same
@@ -238,9 +243,18 @@ PASS gates that trade off against each other on the 2-buss.
 ```bash
 $MPY $S/stem_master.py "TRACK.wav" --out "OUT/stem_master.wav" --target-lufs -14 --perceptual --max-iter 8
 ```
-- **Extraction is base/SFT-only and slow (~99 s load + ~38 s/stem, ~9 min for the full set) but CACHED**
-  to `<src_dir>/stems/` (or `--stems-dir DIR`) — re-runs and loop iterations never re-extract. Pass
-  `--no-extract` to require the cache.
+- **Extraction is base/SFT-only** (~99 s load + ~38 s/stem) but **genre-aware REDUCED by default**
+  (Phase 5.2): a `dnb*`/`techno*` `--stats` slug pulls only `[vocals, backing_vocals, drums, bass,
+  synth]` (5 stems — the beat/synth body survives fine in the residual on electronic genres) instead
+  of the full 12-track `ALL_TRACKS` set, cutting extraction to **~5 min**; `citypop*`/unknown genres
+  still get the full set. `--tracks` always overrides. Extraction is **CACHED** to `<src_dir>/stems/`
+  (or `--stems-dir DIR`) — re-runs and loop iterations never re-extract. Pass `--no-extract` to
+  require the cache. Per-stem renders inside the loop run in a **parallel pool** (`STEM_JOBS` env,
+  default `min(jobs, max(2, cpu//2))`) — cuts a 4-iteration run from ~309s to ~209s on the bench pair.
+- **Mastering N tracks at once? Batch-extract in ONE model load** instead of N: `ace15_extract.py
+  src1.flac src2.flac … --tracks vocals backing_vocals drums bass synth` (no `--out-dir` → each source
+  gets its own sibling `stems/`) — saves ~60s/additional source vs one `ace15_extract.py` call per
+  track. Then run `stem_master.py --no-extract` per track (each just reads its own cache).
 - **Reassembly is lossless by construction:** a `residual = source − Σ stems` stem makes
   `Σ stems + residual ≡ source` regardless of stem count (null test ≈ −142 dB). Silent stems
   (e.g. brass/woodwinds in DnB) auto-drop.
@@ -263,8 +277,9 @@ Grade the loser to see WHICH gate: `$MPY $S/master_grade.py "OUT/master.wav" --p
   (`stem_master.py`, above) and re-grade sharpness. If stems clear it → finalize via stems (this is a WIN,
   not a BEST-EFFORT). Only if stems ALSO can't clear it, or it's an INSTRUMENTAL / broadband harshness (not
   sibilance) → **generation floor**: EQ won't fix a bad take, return BEST-EFFORT and flag for regenerate /
-  `craft-music-prompt`. Do not heavy-master it, and do NOT waste ~9 min extracting stems on an instrumental
-  harshness they can't help.
+  `craft-music-prompt`. Do not heavy-master it, and do NOT waste ~5–9 min extracting stems on an instrumental
+  harshness they can't help (confirmed empirically, Phase 5.4: on two instrumental broadband-harsh bench
+  tracks, stems bought zero sharpness win over the 2-buss `--optimize` path).
   (`PERCEPT/PQ` no longer exists — PQ/CE are printed diagnostics, never gates; a low PQ is NOT a master failure.)
 - **`DYNAMICS/lra` fails** → over-/under-dynamic at the source; ease `--maxdrive`/`--tame` once, else
   it's generation-level — flag it.

@@ -51,8 +51,18 @@ Mastering/
   without dulling cymbals, mono the sub at the source, punch the drums without pumping bass, tame the
   synth sweep alone), then reassembled **losslessly** (a `residual = source − Σ stems` stem guarantees
   `Σ stems + residual ≡ source`) and glued. Same `master_grade.py` stop-condition; the loop routes each
-  failing gate to the stem that OWNS its frequency. Extraction is slow (~9 min) but cached. Verified
-  23/23 on the pendulum track (22/23 in one pass). NOT the default — opt-in when stems are worth it.
+  failing gate to the stem that OWNS its frequency. Extraction uses a genre-aware reduced stem set on
+  DnB/techno (~5 min; full 12-track set on citypop/unknown, ~9 min) and is cached; per-stem renders
+  run in a parallel pool. Verified 23/23 on the pendulum track (22/23 in one pass). NOT the default —
+  opt-in when stems are worth it (2026-07-08 bench: on instrumental broadband-harsh tracks, stems
+  score the same as the optimized 2-buss path at matched loudness — see
+  `docs/improver/auto-master-upgrade/BENCH_LOG_phase5.md`).
+
+## 2026-07-08 upgrade (speed + quality)
+`master_grade.py` is curve-aware (`SHAPE/tilt` vs the genre curve); `auto_master_loop.py --optimize`
+(density x drive-coupled `--sweep-lufs` x refinement, one call, budget-capped) is the per-track
+default; stem extraction is parallel + reduced-set + batchable across tracks. Full record:
+`docs/improver/auto-master-upgrade/` (`PLAN_OVERVIEW.md` + per-phase `BENCH_LOG*.md`).
 
 ## The flow (per song)
 1. **Baseline** — `master_measure.py "track.wav" --render "track_BASELINE.wav"`
