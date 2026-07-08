@@ -160,6 +160,23 @@ def _nudge(flags, g, res, stats, tried):
         flags["maxdrive"] -= 0.4; changed.append("maxdrive down")
     elif g == "DYNAMICS/lra":
         changed.append("LRA off (generation-level; not EQ-fixable)")
+    elif g == "PERCEPT/sharp":
+        # PROMOTED from "generation floor" (2026-07-08, clean-priority follow-up -- user decision:
+        # "make it sound the best it can, and clean, regardless of generation"). Same harshness
+        # toolchain as CLEAN/airharsh, one tier further once it maxes out: dyneq-hi -> lowpass ladder
+        # (floor 14500) -> brilliance down -> air down. Never maxdrive/density here -- sharpness is
+        # spectral (what's THERE), not level (how LOUD it is).
+        if flags["dyneq_hi"] < CLAMP["dyneq_hi"][1]:
+            flags["dyneq_hi"] += 1; changed.append("dyneq-hi up (PERCEPT/sharp)")
+        elif flags["lowpass"] == 0 or flags["lowpass"] > 14500:
+            flags["lowpass"] = 16000 if flags["lowpass"] == 0 else max(14500, flags["lowpass"] - 300)
+            changed.append(f"lowpass {flags['lowpass']} (PERCEPT/sharp)")
+        elif flags["brilliance"] > CLAMP["brilliance"][0]:
+            flags["brilliance"] -= 1.5; changed.append("brilliance down (PERCEPT/sharp)")
+        elif flags["air"] > CLAMP["air"][0]:
+            flags["air"] -= 1.0; changed.append("air down (PERCEPT/sharp)")
+        # else: toolchain exhausted -- changed stays [] for this call; the clean-pass loop's caller
+        # reads an empty `ch` as "nothing left an EQ move can fix" and tries the quieter-rung fallback.
     elif g.startswith("PERCEPT"):
         changed.append(f"{g} FAIL -> generation floor (regenerate); loop cannot fix")
     return changed
@@ -229,15 +246,31 @@ def _parse_recipe(src, out, flags_str):
     return vars(oz.build_parser().parse_args([src, out, *shlex.split(flags_str)]))
 
 
+def _grade_only(out, stats, target_lufs, score_lufs=mg.LOUD_AIM, vr=None, vr_instr=None):
+    """Grade+score an ALREADY-RENDERED file -- no render (used by the clean-priority selection to
+    re-grade a sweep/refine candidate whose .wav is already on disk: cheap, just analysis, no VST
+    pass)."""
+    pq, ce, sharp = mg.perceptual(out)
+    res = mg.grade(out, stats, target_lufs, pq, ce, sharp, vr=vr, vr_instr=vr_instr)
+    sc = mg.soft_score(res, stats, score_lufs)
+    return res, sc
+
+
 def _render_and_grade(p, out, stats, target_lufs, score_lufs, vr=None, vr_instr=None):
     """Render+grade+score on THIS module's own warm _CACHE (the refinement step's evaluator --
     same mg.grade/mg.perceptual/mg.soft_score master_try.run_one uses, called in-process so
     refinement stays on the gate loop's cache instead of warming a second one via master_try)."""
     oz.render_file(p, _CACHE)
-    pq, ce, sharp = mg.perceptual(out)
-    res = mg.grade(out, stats, target_lufs, pq, ce, sharp, vr=vr, vr_instr=vr_instr)
-    sc = mg.soft_score(res, stats, score_lufs)
-    return res, sc
+    return _grade_only(out, stats, target_lufs, score_lufs, vr, vr_instr)
+
+
+def _dirty_gates(res):
+    """The gates the CLEAN PASS owns: perceived sharpness + any full-range resonance band."""
+    return [g for g in res["failed"] if g == "PERCEPT/sharp" or g.startswith("CLEAN/")]
+
+
+def _clean_ok(res):
+    return not _dirty_gates(res)
 
 
 def run_optimize(flags0, src, a, stats, vrx, vr_instr, log):
@@ -251,7 +284,7 @@ def run_optimize(flags0, src, a, stats, vrx, vr_instr, log):
     # (bounded already, and the budget's job is to cap EXPLORATION width, not micro-account ffmpeg
     # calls). This is also what makes the progressive `rungs = SWEEP_RUNGS[:remaining]` slicing below
     # land exactly at a_budget candidates across the ladder (ponytail: simplest correct accounting).
-    made, renders, scored = [], 0, []          # scored: (score, out, flags_dict)
+    made, renders, scored = [], 0, []          # scored: (score, clean_ok, out, flags_dict)
 
     base_str = _dict_to_flags_str(flags0) + f" --lufs {a.target_lufs}"
     for i, density in enumerate(DENSITY_LADDER):
@@ -266,16 +299,20 @@ def run_optimize(flags0, src, a, stats, vrx, vr_instr, log):
         renders += len(results)
         for r in results:
             made.append(r["out"])
-            scored.append((r["score"], r["out"], _parse_recipe(src, r["out"], r["recipe"])))
+            # clean-priority selection (2026-07-08): re-grade each already-rendered candidate (no
+            # extra VST pass) so the ladder pick can prefer clean-passing over merely higher-scoring.
+            res_c, _ = _grade_only(r["out"], stats, a.target_lufs, mg.LOUD_AIM, vrx, vr_instr)
+            scored.append((r["score"], _clean_ok(res_c), r["out"], _parse_recipe(src, r["out"], r["recipe"])))
 
     if not scored:   # budget exhausted before any sweep rung -- fall back to R0 alone, no density
         out0 = os.path.join(out_dir, "opt_d0_fallback.wav")
         p0 = _parse_recipe(src, out0, base_str)
         res0, sc0 = _render_and_grade(p0, out0, stats, a.target_lufs, mg.LOUD_AIM, vrx, vr_instr)
         made.append(out0); renders += 1
-        scored.append((sc0["score"], out0, p0))
+        scored.append((sc0["score"], _clean_ok(res0), out0, p0))
 
-    best_score, best_out, best_flags = max(scored, key=lambda c: c[0])
+    # clean-first, then score (cheap: just the comparison key -- the clean flag above is already computed).
+    best_score, _best_clean, best_out, best_flags = max(scored, key=lambda c: (c[1], c[0]))
 
     # targeted refinement (4.1.3) + deadlock guard (4.1.3/4)
     tried, history, unchanged = {}, [], 0
@@ -327,10 +364,76 @@ def run_optimize(flags0, src, a, stats, vrx, vr_instr, log):
         if unchanged >= 2:
             break
 
+    # best_res is the CLEAN PASS starting point. Re-derive from best_out (cheap: grade-only, no
+    # render -- the file's already on disk) rather than trusting cur_res: best_out can diverge from
+    # cur_out on a deadlock-guard round (best updates there without cur following), so this is the
+    # one path that's always correct.
+    best_res, best_sc = _grade_only(best_out, stats, a.target_lufs, mg.LOUD_AIM, vrx, vr_instr)
+
+    # CLEAN PASS (2026-07-08, user decision: "make it sound the best it can, and clean, regardless
+    # of generation" -- cleanliness now outranks score). While the current winner still fails
+    # PERCEPT/sharp or any CLEAN/* gate, nudge the SPECIFIC dirty gate(s) on a COPY of the winner
+    # recipe (reusing _nudge -- the same knobs the gate loop already drives) and re-render+grade,
+    # accepting a cleaner render even at a LOWER score. Bounded by its own --clean-budget (on top of
+    # --budget) so this can't run away; stops the moment it's clean, a round makes no progress
+    # (tools clamped out), or the budget is spent.
+    clean_tried, clean_history = {}, []
+    clean_p, clean_out, clean_res, clean_sc = best_flags, best_out, best_res, best_sc
+    clean_renders, tried_quieter = 0, False
+    while not _clean_ok(clean_res) and clean_renders < a.clean_budget:
+        dirty = _dirty_gates(clean_res)
+        cand_flags = copy.deepcopy(clean_p)
+        ch = []
+        for g in dirty:
+            ch += _nudge(cand_flags, g, clean_res, stats, clean_tried)
+        for k in CLAMP: cl(cand_flags, k)
+        if not ch:
+            # EQ toolchain exhausted -- last clean-pass candidate (point 4): the winner's recipe one
+            # sweep rung QUIETER (crest/limiter-driven sharpness an EQ move can't reach). Tried once.
+            if tried_quieter:
+                break
+            cur_lufs = clean_p.get("lufs", a.target_lufs)
+            if cur_lufs not in SWEEP_RUNGS or SWEEP_RUNGS.index(cur_lufs) == 0:
+                break
+            idx = SWEEP_RUNGS.index(cur_lufs); quieter = SWEEP_RUNGS[idx - 1]
+            cand_flags = copy.deepcopy(clean_p)
+            cand_flags["lufs"] = quieter
+            cand_flags["maxdrive"] = max(0.5, cand_flags.get("maxdrive", 1.5) + (quieter - cur_lufs))
+            for k in CLAMP: cl(cand_flags, k)
+            ch = [f"lufs {quieter} (one rung quieter, EQ tools exhausted)"]
+            tried_quieter = True
+        out_c = os.path.join(out_dir, f"opt_clean_{clean_renders + 1}.wav")
+        cand_flags["out"] = out_c
+        res_c, sc_c = _render_and_grade(cand_flags, out_c, stats, a.target_lufs, mg.LOUD_AIM, vrx, vr_instr)
+        made.append(out_c); renders += 1; clean_renders += 1
+        clean_history.append({"gate": dirty, "change": ch, "clean": _clean_ok(res_c),
+                               "sharp": res_c["metrics"]["sharp"]})
+
+        d_before, d_after = len(_dirty_gates(clean_res)), len(_dirty_gates(res_c))
+        s_before, s_after = clean_res["metrics"]["sharp"], res_c["metrics"]["sharp"]
+        progressed = d_after < d_before or (d_after == d_before and None not in (s_before, s_after)
+                                             and s_after < s_before - 0.005)
+        if not progressed:
+            break                                        # clamped/plateaued -- stop spending budget
+        clean_p, clean_out, clean_res, clean_sc = cand_flags, out_c, res_c, sc_c
+
+    best_out, best_flags, best_score = clean_out, clean_p, clean_sc["score"]
+    achieved_clean = _clean_ok(clean_res)
+    clean_note = None
+    if not achieved_clean:
+        # ship the LOWEST-sharp candidate found (monotonic improvement trail -- never regresses),
+        # not necessarily the highest score, per the user decision; note what was tried.
+        tried_desc = "; ".join(f"{','.join(h['gate'])}: {'; '.join(h['change'])}" for h in clean_history) \
+                     or "no clean-pass candidate available"
+        clean_note = (f"clean pass tried {clean_renders}/{a.clean_budget}, "
+                      f"best sharp {clean_res['metrics']['sharp']} ({tried_desc})")
+    clean_info = {"tried": clean_renders, "achieved_clean": achieved_clean,
+                  "final_sharp": clean_res["metrics"]["sharp"], "note": clean_note}
+
     for p in made:                                     # cleanup every non-winner render
         if p != best_out and os.path.exists(p):
             os.remove(p)
-    return best_out, best_flags, len(made), best_score, best_flags.get("lufs", a.target_lufs), history
+    return best_out, best_flags, len(made), best_score, best_flags.get("lufs", a.target_lufs), history, clean_info
 
 
 def main():
@@ -355,6 +458,10 @@ def main():
                     "after the density ladder (plateau-stops after 2 unchanged).")
     ap.add_argument("--budget", type=int, default=14, help="--optimize only: hard cap on total renders across "
                     "the density ladder + sweep rungs + refinement.")
+    ap.add_argument("--clean-budget", type=int, default=6, help="--optimize only: extra bounded budget, ON TOP "
+                    "of --budget, spent forcing the global-best winner CLEAN (PERCEPT/sharp + any CLEAN/* gate) "
+                    "via targeted EQ nudges -- cleanliness outranks score (user decision 2026-07-08); stops on "
+                    "clean, a non-improving round, or this budget.")
     a = ap.parse_args()
     print(f"envelope: {a.stats}")
     stats = mg.load_stats(a.stats)
@@ -452,7 +559,8 @@ def main():
         if os.path.exists(tmp):
             os.remove(tmp)
         log = a.out + ".optimize_search.log"
-        winner_out, winner_flags, n, best_score, knee, history = run_optimize(flags, src, a, stats, vrx, vr_instr, log)
+        winner_out, winner_flags, n, best_score, knee, history, clean_info = run_optimize(
+            flags, src, a, stats, vrx, vr_instr, log)
         if src != a.source and os.path.exists(src):
             os.remove(src)                                  # drop the seated-source temp
         os.replace(winner_out, a.out)
@@ -463,12 +571,19 @@ def main():
         # by construction; vs the knee, LEVEL/lufs verifies the render actually landed there.
         final = mg.grade(a.out, stats, knee, pq, ce, sharp, vr=vrx, vr_instr=vr_instr)
         verdict = "*** STUDIO-QUALITY PASS ***" if final["pass"] else "BEST EFFORT -> " + ",".join(final["failed"])
+        if not final["pass"] and clean_info.get("note"):
+            verdict += f"  [{clean_info['note']}]"
         print(f"\n=== FINAL (optimize): {os.path.basename(a.out)} ===")
         print(f"  VERDICT: {verdict}")
         print(f"  PQ {pq} CE {ce} sharp {sharp}  |  candidates {n}  best_score {best_score}  knee_lufs {knee}")
+        print(f"  clean pass: tried {clean_info['tried']}  achieved_clean {clean_info['achieved_clean']} "
+              f" final_sharp {clean_info['final_sharp']}")
         json.dump({"pass": final["pass"], "air_ceiling": False, "flags": winner_flags, "grade": final["failed"],
                    "metrics": final["metrics"],
-                   "optimize": {"candidates": n, "best_score": best_score, "knee_lufs": knee, "history": history}},
+                   "optimize": {"candidates": n, "best_score": best_score, "knee_lufs": knee, "history": history,
+                                "clean_pass": {"tried": clean_info["tried"],
+                                               "achieved_clean": clean_info["achieved_clean"],
+                                               "final_sharp": clean_info["final_sharp"]}}},
                   open(a.out + ".grade.json", "w"), indent=2)
         return
 

@@ -40,8 +40,11 @@ the failure. Do not ship a guess.
 - **T4 — Baseline recipe.** `master_measure.py --ref` → the tone start. **VERIFY:** you hold a starting flag string.
 - **T5 — Optimize.** ONE call — `auto_master_loop.py --optimize` (Phase 4) now runs the whole ladder
   in-process: baseline → gate-loop → density ladder × drive-coupled loudness sweep → targeted
-  refinement → deadlock guard, budget-capped. Pushing louder than −14 to the song's own clean knee is
-  baked into it (not a "release-only" opt-in you drive by hand anymore).
+  refinement → deadlock guard → **CLEAN PASS** (user decision 2026-07-08: cleanliness OUTRANKS score —
+  if the best candidate still fails `PERCEPT/sharp` or any `CLEAN/*` gate, up to `--clean-budget`
+  (default 6) extra targeted renders de-harsh it, accepting a score drop; last resort = one rung
+  quieter), budget-capped. Pushing louder than −14 to the song's own clean knee is baked into it
+  (not a "release-only" opt-in you drive by hand anymore).
   ```bash
   $MPY $S/auto_master_loop.py "TRACK.wav" --out "$OUT/master.wav" --stats $STATS --optimize [--instrumental]
   ```
@@ -49,7 +52,9 @@ the failure. Do not ship a guess.
   VERDICT and `$OUT/master.wav.grade.json`'s `"optimize"` block (`candidates`, `best_score`, `knee_lufs`,
   `history`). See **THE OPTIMIZE LOOP** further down for what it did and when to probe by hand instead.
 - **T6 — Confirm the winner.** Full render + FULL grade (incl. perceptual) of the winner. **VERIFY:** you READ
-  the grade. If a generation-floor gate (sharp/LRA) is the ONLY failure → BEST-EFFORT, note it, do NOT heavy-master it.
+  the grade. The script's clean pass has already spent its de-harsh budget — if `PERCEPT/sharp` STILL fails,
+  the shipped file is the lowest-sharp candidate found (`optimize.clean_pass` in grade.json says what was
+  tried): accept it as BEST-EFFORT, note the regenerate advice, do NOT pile on more by hand.
   (PQ/CE are NO LONGER gates — they're Audiobox generation traits, inert to mastering, printed as diagnostics only.
   A low PQ/CE is NOT a failure and NOT something you chase; the generation gate owns that upstream.)
 - **T7 — Finalize (HARD GATE — all three).** Encode the winner to the EXACT requested output path (FLAC).
@@ -64,7 +69,9 @@ the failure. Do not ship a guess.
   in "When the loop returns BEST-EFFORT" below: a vocal track whose sharpness failure sits in the 5–9k
   sibilance band, where stems are the only fix. Instrumental / non-sibilance harshness never auto-escalates.
 - NEVER mark a phase done you didn't verify, or finalize on a grade you didn't read.
-- NEVER heavy-master to chase a genre-normal number (big bass, the woody knock) or a generation-floor gate.
+- NEVER heavy-master to chase a genre-normal number (big bass, the woody knock). Harshness is the
+  exception (user decision 2026-07-08): the script's bounded CLEAN PASS owns it (spectral tools only,
+  never density/drive) — deliver the cleanest best it reaches; don't exceed it with hand-grinding.
 - NEVER write intermediates to C: (no `AppData\Local\Temp`, `/tmp`, or "task scratchpad") — ALL work goes under `$OUT` on D: (see Environment).
 
 ### SOFT GUARDRAILS — the SCRIPT enforces these now; manual `master_try` probing still binds YOU
@@ -212,8 +219,13 @@ song-ceiling-clamped — chasing past it is pointless) → keeps the global best
 gate-loop's `adjust()` uses, aimed by score instead of a hard gate-fail; stops on a 2-unchanged
 plateau) → a **deadlock guard** for the documented air↔sharp ping-pong (fixing one lane re-breaks a
 previously-fixed one → stop, keep the not-harsh side) → a hard `--budget` (default 14 total renders)
-across all of the above. Read the `optimize` block in `grade.json` (`candidates`, `best_score`,
-`knee_lufs`, `history`) rather than re-deriving any of this by hand.
+across all of the above → then the **CLEAN PASS** (its own `--clean-budget`, default 6): while the
+winner fails `PERCEPT/sharp`/`CLEAN/*`, targeted de-harsh nudges (dyneq-hi → lowpass ladder →
+brilliance/air down; never density/drive) on a copy of the recipe — a CLEAN candidate beats a
+higher-scoring dirty one; if EQ clamps out, the winner one rung quieter is the last candidate; if
+nothing gets clean, the LOWEST-SHARP render ships. Read the `optimize` block in `grade.json`
+(`candidates`, `best_score`, `knee_lufs`, `history`, `clean_pass`) rather than re-deriving any of
+this by hand.
 
 **Manual probing (`master_try.py`) — for a BEST-EFFORT follow-up or a non-default ask, not the T5 default.**
 `master_try.py` stays the single evaluator when you need to hand-check a candidate the script didn't
@@ -229,7 +241,8 @@ reads it as a new option.) Pass a UNIQUE `--out` per candidate under `$OUT` on D
 The **script enforces the guardrails above; if you bypass it with manual probing, they bind you**: don't
 homogenize a song's tone/width/punch toward the corpus mean; don't grind an unsolvable gate (air↔sharp)
 past a few confirming tries — prefer the not-harsh side, same as the script's deadlock guard; don't chase
-`dyn`(LRA) or an unfixable `perc/sharp` by hand — that's the generation floor, not mastering.
+`dyn`(LRA) by hand, and don't re-grind `perc/sharp` past what the script's clean pass already tried —
+its `clean_pass` block records the attempt; accept its lowest-sharp best-effort.
 
 ## STUDIO PATH — STEM mastering (`stem_master.py`, opt-in for "studio quality")
 When the user wants the **best possible** master ("studio quality", "take out the stems", "master each
@@ -243,6 +256,12 @@ PASS gates that trade off against each other on the 2-buss.
 ```bash
 $MPY $S/stem_master.py "TRACK.wav" --out "OUT/stem_master.wav" --target-lufs -14 --perceptual --max-iter 8
 ```
+- **Stems SWEEP loudness too (default, user decision 2026-07-08):** once the stem loop converges, the
+  final glue stage sweeps the same drive-coupled rungs `[-14,-12,-11,-10,-9]` (reuses
+  `master_try._sweep`; per-stem renders do NOT re-run per rung — only the cheap buss render) and the
+  winner is graded at its OWN knee. Fixes the Phase-5.4 gap where stems stopped at −14 and lost the
+  whole score margin to the loudness lane. `--no-sweep` restores the fixed landing; grade.json gains a
+  `"sweep"` block (`rungs`, `knee`, `best_score`).
 - **Extraction is base/SFT-only** (~99 s load + ~38 s/stem) but **genre-aware REDUCED by default**
   (Phase 5.2): a `dnb*`/`techno*` `--stats` slug pulls only `[vocals, backing_vocals, drums, bass,
   synth]` (5 stems — the beat/synth body survives fine in the residual on electronic genres) instead
@@ -276,8 +295,9 @@ Grade the loser to see WHICH gate: `$MPY $S/master_grade.py "OUT/master.wav" --p
   the caller said vocal) AND the measured harsh peak is in 5–9k → **AUTO-ESCALATE to the STEM path**
   (`stem_master.py`, above) and re-grade sharpness. If stems clear it → finalize via stems (this is a WIN,
   not a BEST-EFFORT). Only if stems ALSO can't clear it, or it's an INSTRUMENTAL / broadband harshness (not
-  sibilance) → **generation floor**: EQ won't fix a bad take, return BEST-EFFORT and flag for regenerate /
-  `craft-music-prompt`. Do not heavy-master it, and do NOT waste ~5–9 min extracting stems on an instrumental
+  sibilance) → the script's clean pass has already delivered the cleanest render its tools reach (user
+  decision 2026-07-08: best-and-clean regardless of generation) — return that BEST-EFFORT and note the
+  regenerate advice as ADVICE. Do NOT waste ~5–9 min extracting stems on an instrumental
   harshness they can't help (confirmed empirically, Phase 5.4: on two instrumental broadband-harsh bench
   tracks, stems bought zero sharpness win over the 2-buss `--optimize` path).
   (`PERCEPT/PQ` no longer exists — PQ/CE are printed diagnostics, never gates; a low PQ is NOT a master failure.)

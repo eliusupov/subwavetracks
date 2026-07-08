@@ -344,13 +344,17 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
 - **`auto_master_loop.py --optimize` is the per-track default (2026-07-08, Phase 4 of
   `docs/improver/auto-master-upgrade/`)** — ONE call runs the whole ladder in-process: baseline →
   gate-loop → density × drive-coupled `--sweep-lufs` sweep → targeted refinement → deadlock guard,
-  budget-capped (default 14 scored candidates). Replaces the old hand-driven "propose → `master_try` →
+  budget-capped (default 14 scored candidates), then a **clean pass** (`--clean-budget` 6, user decision
+  2026-07-08: cleanliness OUTRANKS score — de-harsh the winner with spectral tools, accept a score drop,
+  ship the lowest-sharp render if it can't fully pass). Replaces the old hand-driven "propose → `master_try` →
   read `worst` → sweep by hand" grind; `--sweep-lufs` itself is now drive-coupled (the old form silently
   rendered identical files past −14). `master_grade.py` is curve-aware (`SHAPE/tilt` vs `*_ref_curve.npy`)
   and the loop starts from the measured tilt baseline, not flat. See the `auto-master` agent's T5.
 - **STEM path is OPT-IN** (`stem_master.py`) for hero/vocal tracks — NOT the default. Extraction is a
   genre-aware reduced set on DnB/techno (~5 min; full 12-track set on citypop/unknown, ~9 min), cached,
   with parallel per-stem renders; batch pre-extract (above) amortizes the model load across a tracklist.
+  Stems also **sweep loudness by default** (final buss only, same drive-coupled rungs, winner graded at
+  its knee; `--no-sweep` opts out) — they no longer stop at −14 (closed the Phase-5.4 score gap).
 - **NO macro-dynamics stage — B1 (`dynamics_expand.py`) was REMOVED 2026-07-03.** It downward-expanded a
   FLAT track's "quiet" sections toward the genre LRA, but keyed purely on the energy percentile it could not
   tell a musical BUILD from a genuinely low section — so it flattened builds and PUMPED the level (the volume

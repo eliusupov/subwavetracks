@@ -162,3 +162,13 @@ and made loudness sweeping actually work:
   the old plain −14 loop on the two benches, structurally eliminates the documented grind/orphan agent
   failure modes. Full numbers: `docs/improver/auto-master-upgrade/BENCH_LOG.md` +
   `BENCH_LOG_phase2/3/4.md`.
+- **CLEAN PASS (user decision 2026-07-08: "make the song sound the best it can, and clean, regardless
+  of generation"):** `--optimize` now ends with a bounded de-harsh stage (`--clean-budget`, default 6)
+  — while the winner fails `PERCEPT/sharp` or any `CLEAN/*` gate, targeted spectral nudges (new
+  `PERCEPT/sharp` branch in `_nudge`: dyneq-hi → lowpass ladder floor 14500 → brilliance/air down;
+  NEVER density/maxdrive) on a copy of the recipe; a CLEAN candidate outranks a higher-scoring dirty
+  one (density-ladder selection keys on `(clean_ok, score)`); last resort = the winner one rung
+  quieter; if nothing gets clean, the LOWEST-SHARP render ships as BEST-EFFORT with a note.
+  "Regenerate" is now ADVICE attached to the verdict, never an early surrender — the agent no longer
+  stops at "generation floor, don't master it". grade.json `optimize.clean_pass` = `{tried,
+  achieved_clean, final_sharp}`.

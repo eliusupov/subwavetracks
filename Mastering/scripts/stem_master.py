@@ -16,6 +16,10 @@ PIPELINE
   5. glue: one ozone_tune.py 2-buss pass (Maximizer + loudnorm -14 LUFS / -1 dBTP)
   6. grade vs the commercial envelope (master_grade.grade)
   (the stem-aware routing LOOP -- nudge the stem that owns each failing gate -- is step 6+, added on top)
+  7. SWEEP (default, 2026-07-08 user decision): once the loop converges, sweep ONLY the cheap final
+     glue stage over ascending loudness rungs (reuses master_try._sweep, Phase 2's drive-coupled
+     sweep) -- the expensive per-stem renders above do NOT re-run per rung. `--no-sweep` restores
+     the old fixed -14 landing.
 
 Runs in .venv-matchering (pedalboard); shells to .venv-ace15 (extract) and reuses master_grade
 (which shells to .venv / .venv-demucs). NOT the batch pre-video gate -- this is the per-song
@@ -24,13 +28,16 @@ studio path; extraction is slow (~9 min for the full set) but CACHED so iteratio
 USAGE
   MPY=D:/ai-music/.venv-matchering/Scripts/python.exe
   $MPY stem_master.py SOURCE.wav --out MASTER.wav [--stems-dir DIR] [--target-lufs -14] [--no-extract]
+  $MPY stem_master.py SOURCE.wav --out MASTER.wav --no-sweep   # old fixed -14 landing, no sweep
 """
-import os, sys, json, argparse, subprocess
+import os, sys, json, shutil, argparse, subprocess
 import numpy as np, soundfile as sf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import master_grade as mg
+import master_try   # sweep default (2026-07-08): reuses master_try._sweep, the Phase 2 drive-coupled
+                     # loudness sweep, on the final buss stage -- not reimplemented
 
 TUNE = os.path.join(HERE, "ozone_tune.py")
 ACE_EXTRACT = os.path.normpath(os.path.join(HERE, "..", "..", "src", "music_channel", "ace15_extract.py"))
@@ -63,6 +70,17 @@ CLAMP = {"bass": (-6, 3), "mud": (-9, 0), "mid": (-6, 6), "umid": (-6, 2), "pres
          "sib": (-9, 0), "air": (-3, 10), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),  # air/exciter 6->10: see auto_master_loop.py
          "dyneq_pres": (0, 6), "dyneq_hi": (0, 4), "tame": (0, 1), "impact": (0, 6),
          "exciter": (0, 10), "lowendfocus": (0, 12), "mono_below": (0, 200), "brilliance": (-2, 10)}
+SWEEP_RUNGS = [-14, -12, -11, -10, -9]     # same rungs as auto_master_loop.py's --optimize ladder
+
+
+def _bflags_to_str(fl):
+    """buss flags dict -> ozone_tune CLI string (same key set render_args() emits for a buss render,
+    minus --lufs -- master_try._sweep appends lufs/maxdrive itself per rung)."""
+    parts = []
+    for k, flag in CLI + BUSS_EXTRA:
+        if k in fl:
+            parts += [flag, str(fl[k])]
+    return " ".join(parts)
 
 
 def clamp(fl):
@@ -366,6 +384,9 @@ def main():
     ap.add_argument("--no-extract", action="store_true")
     ap.add_argument("--stats", default="dnb_ref_stats.json")
     ap.add_argument("--perceptual", action="store_true")
+    ap.add_argument("--no-sweep", action="store_true",
+                     help="skip the final-buss loudness sweep; land at the fixed --target-lufs "
+                          "(pre-2026-07-08 behavior)")
     a = ap.parse_args()
 
     # genre-aware default stem set: explicit --tracks always wins; else resolve from the
@@ -435,11 +456,36 @@ def main():
         if changed and all(("skip" in c or "generation floor" in c or "unwired" in c) for c in changed):
             print("        only unfixable gates remain; stopping."); break
 
+    # SWEEP (default, user decision 2026-07-08): tone is fixed at the stem level above -- now sweep
+    # ONLY the cheap final glue stage over ascending loudness rungs. `presum.wav` (this iteration's
+    # reassembled pre-glue mix, still on disk from the last build_master call) is the sweep SOURCE;
+    # the expensive stem renders do NOT re-run per rung. Grade the winner at its OWN knee LUFS
+    # (Phase 4's convention -- grading a hotter winner vs the -14 floor fails LEVELS by construction).
+    knee, sweep_block = a.target_lufs, None
+    if not a.no_sweep:
+        presum = os.path.join(work, "presum.wav")
+        base_str = _bflags_to_str(bflags) + f" --lufs {a.target_lufs}"
+        results = master_try._sweep(presum, os.path.join(work, "sweep"), base_str, SWEEP_RUNGS,
+                                     stats, a.target_lufs, mg.LOUD_AIM,
+                                     a.out + ".sweep_search.log", early_stop=True)
+        for r in results:
+            print(json.dumps(r))
+        best = max(results, key=lambda c: c["score"])
+        knee = best["lufs_rung"]
+        print(json.dumps({"best": {"lufs_rung": knee, "score": best["score"]}, "knee": knee, "n": len(results)}))
+        shutil.copyfile(best["out"], a.out)
+        for r in results:                      # sweep candidates are D: work-dir scratch, not deliverables
+            try: os.remove(r["out"])
+            except OSError: pass
+        sweep_block = {"rungs": [{"lufs_rung": r["lufs_rung"], "score": r["score"],
+                                   "clamped": r.get("clamped", False)} for r in results],
+                        "knee": knee, "best_score": best["score"]}
+
     # finalize: confirm perceptual on the winner
     pq = ce = sharp = None
     if a.perceptual:
         pq, ce, sharp = mg.perceptual(a.out)
-    final = mg.grade(a.out, stats, a.target_lufs, pq, ce, sharp, vr=vr_seated, vr_instr=vr_instr)
+    final = mg.grade(a.out, stats, knee, pq, ce, sharp, vr=vr_seated, vr_instr=vr_instr)
     print(f"\n=== STEM MASTER: {os.path.basename(a.out)} ===")
     for n, ok, detail in final["gates"]:
         print(f"  [{'PASS' if ok else 'FAIL'}] {n:<16} {detail}")
@@ -449,7 +495,8 @@ def main():
     json.dump({"pass": final["pass"], "failed": final["failed"], "metrics": final["metrics"],
                "stems": list(kept), "seat_db": seat_db,
                "stem_flags": {n: d for n, d in nonbase.items() if d},
-               "buss_flags": {k: v for k, v in bflags.items() if buss_flags().get(k) != v}},
+               "buss_flags": {k: v for k, v in bflags.items() if buss_flags().get(k) != v},
+               "sweep": sweep_block},
               open(a.out + ".grade.json", "w"), indent=2)
 
 

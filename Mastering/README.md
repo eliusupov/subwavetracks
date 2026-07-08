@@ -61,7 +61,9 @@ Mastering/
 ## 2026-07-08 upgrade (speed + quality)
 `master_grade.py` is curve-aware (`SHAPE/tilt` vs the genre curve); `auto_master_loop.py --optimize`
 (density x drive-coupled `--sweep-lufs` x refinement, one call, budget-capped) is the per-track
-default; stem extraction is parallel + reduced-set + batchable across tracks. Full record:
+default and ends with a clean pass (cleanliness outranks score -- de-harsh the winner, ship the
+cleanest reachable render); stem extraction is parallel + reduced-set + batchable across tracks,
+and the stem path sweeps loudness on the final buss by default (`--no-sweep` opts out). Full record:
 `docs/improver/auto-master-upgrade/` (`PLAN_OVERVIEW.md` + per-phase `BENCH_LOG*.md`).
 
 ## The flow (per song)

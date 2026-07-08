@@ -37,7 +37,10 @@
 >   `--sweep-lufs` × targeted refinement, one call, budget-capped) — the old hand-driven sweep is
 >   retired; `--sweep-lufs` itself was fixed to actually couple drive to loudness (the old form was a no-op).
 > - Stem path got faster (parallel per-stem renders, genre-aware reduced stem set, batch extraction) —
->   still **opt-in**, not the default.
+>   still **opt-in**, not the default — and now **sweeps loudness by default** on the final buss
+>   (`--no-sweep` opts out), graded at its own knee instead of stopping at −14.
+> - `--optimize` ends with a **clean pass** (`--clean-budget` 6): cleanliness outranks score — it
+>   de-harshes the winner (spectral tools only) and ships the cleanest render it can reach.
 
 ---
 

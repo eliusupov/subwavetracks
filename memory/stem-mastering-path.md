@@ -66,5 +66,10 @@ stem `sharp` lands nearer the cap (realer top). Polish-not-repair still holds. E
   track — stems bought NO sharpness win here, consistent with the documented rule that stems only fix
   sharpness when the harshness is vocal-sibilance-band (5–9k), isolable on a stem; both bench tracks are
   instrumental/broadband. The stem path's documented strength (vocal-sibilance isolation) remains
-  untested by this pair. Decision on a `--sweep-lufs` equivalent for `stem_master.py`, or on any
-  stems-by-default change, is the USER's call — not made here.
+  untested by this pair.
+- **RESOLVED (user decision 2026-07-08): stems now SWEEP by default.** After the stem loop converges,
+  `stem_master.py` sweeps the final glue stage over the same drive-coupled rungs `[-14,-12,-11,-10,-9]`
+  (reuses `master_try._sweep` on the on-disk `presum.wav` — per-stem renders do NOT re-run per rung),
+  keeps the best-scoring rung, and grades the winner at its OWN knee (Phase-4 convention). `--no-sweep`
+  restores the fixed −14 landing; grade.json gains a `"sweep"` block. This closes the loudness-lane gap
+  above by design. Stems-by-default was NOT flipped — the path stays opt-in.
