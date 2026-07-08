@@ -39,6 +39,10 @@ SELF_PY = sys.executable     # .venv-matchering (runs ozone_tune.py)
 
 ALL_TRACKS = ["woodwinds", "brass", "fx", "synth", "strings", "percussion",
               "keyboard", "guitar", "bass", "drums", "backing_vocals", "vocals"]
+# ACE separation on electronic material leaves the beat/synth body in the residual anyway
+# (reassembly is lossless for ANY subset) -- so most of the 12 extractions buy nothing on
+# DnB/techno. Reduced default for those genres; other/unknown genres keep the full set.
+REDUCED_TRACKS = ["vocals", "backing_vocals", "drums", "bass", "synth"]
 DROP_DB = -40.0              # a stem contributing < this (rel. source RMS) is silent/irrelevant -> drop
 VOCAL_STEMS = ("vocals", "backing_vocals")
 
@@ -99,8 +103,8 @@ def buss_flags():
     return f
 
 
-def render(flags, src, out, *, stem, lufs=None):
-    """One ozone_tune.py render. stem=True -> no Maximizer/loudnorm (native level for summing)."""
+def render_args(flags, src, out, *, stem, lufs=None):
+    """Build the ozone_tune.py CLI for one render (shared by serial + parallel paths)."""
     args = [SELF_PY, TUNE, src, out]
     for k, fl in CLI:
         if k in flags:
@@ -112,7 +116,19 @@ def render(flags, src, out, *, stem, lufs=None):
             if k in flags:
                 args += [fl, flags[k]]
         args += ["--lufs", lufs]
-    subprocess.run([str(a) for a in args], check=True, capture_output=True)
+    return [str(a) for a in args]
+
+
+def render(flags, src, out, *, stem, lufs=None):
+    """One ozone_tune.py render. stem=True -> no Maximizer/loudnorm (native level for summing)."""
+    subprocess.run(render_args(flags, src, out, stem=stem, lufs=lufs), check=True, capture_output=True)
+
+
+def _stem_pool_size(njobs):
+    """Parallel-render pool size: STEM_JOBS env overrides; else max(2, cpu_count//2), capped to njobs."""
+    default = max(2, (os.cpu_count() or 2) // 2)
+    n = int(os.environ.get("STEM_JOBS", default))
+    return max(1, min(njobs, n))
 
 
 def ensure_stems(src, stems_dir, tracks, allow_extract=True):
@@ -194,16 +210,36 @@ def fit_stems(src, stem_paths):
 def build_master(raw_paths, gains, flags, bflags, seat_db, out, lufs, work, cache):
     """Render each stem+residual (CACHED on its flags) at native level, reassemble with the vocal
     seat, glue the 2-buss -> out. `cache` maps name -> last-rendered flags, so an unchanged stem is
-    not re-processed -> loop iterations only re-render the one stem that changed."""
+    not re-processed -> loop iterations only re-render the one stem that changed.
+
+    Changed stems render CONCURRENTLY (subprocess.Popen pool, size via _stem_pool_size /
+    STEM_JOBS env) -- they're independent ozone_tune.py processes with no shared state. A
+    nonzero returncode fails LOUD (a silently missing stem would corrupt the reassembly sum);
+    the cache is only updated for stems that rendered successfully."""
     os.makedirs(work, exist_ok=True)
     seat = 10 ** (seat_db / 20.0)
-    arrs = {}
+    procps = {}
+    jobs = []  # (name, key, args, procp)
     for name, rawp in raw_paths.items():
         fl = flags[name]; key = tuple(sorted(fl.items()))
         procp = os.path.join(work, f"{name}_proc.wav")
+        procps[name] = procp
         if cache.get(name) != key or not os.path.exists(procp):
-            render(fl, rawp, procp, stem=True); cache[name] = key
-        arrs[name] = _read(procp)[0]
+            jobs.append((name, key, render_args(fl, rawp, procp, stem=True), procp))
+    if jobs:
+        pool = _stem_pool_size(len(jobs))
+        for i in range(0, len(jobs), pool):
+            batch = jobs[i:i + pool]
+            running = [(name, key, subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
+                       for name, key, args, _procp in batch]
+            for name, key, proc in running:
+                _out, err = proc.communicate()
+                if proc.returncode != 0:
+                    raise RuntimeError(
+                        f"stem render FAILED for '{name}' (rc={proc.returncode}): "
+                        f"{err.decode(errors='replace')[-2000:]}")
+                cache[name] = key  # only after a successful render
+    arrs = {name: _read(procps[name])[0] for name in raw_paths}
     n = min(len(a) for a in arrs.values())
     master = np.zeros((n, 2), dtype=np.float32)
     for name, arr in arrs.items():
@@ -323,13 +359,29 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source"); ap.add_argument("--out", required=True)
     ap.add_argument("--stems-dir", default=None)
-    ap.add_argument("--tracks", nargs="+", default=ALL_TRACKS)
+    ap.add_argument("--tracks", nargs="+", default=None,
+                     help="explicit stem set (always wins); default resolves from --stats slug")
     ap.add_argument("--target-lufs", type=float, default=-14.0)
     ap.add_argument("--max-iter", type=int, default=10)
     ap.add_argument("--no-extract", action="store_true")
     ap.add_argument("--stats", default="dnb_ref_stats.json")
     ap.add_argument("--perceptual", action="store_true")
     a = ap.parse_args()
+
+    # genre-aware default stem set: explicit --tracks always wins; else resolve from the
+    # --stats slug (dnb*/techno* -> reduced electronic set; citypop*/unknown -> ALL_TRACKS).
+    if a.tracks is not None:
+        print(f"stems: explicit --tracks ({len(a.tracks)}): {a.tracks}")
+    else:
+        slug = os.path.splitext(os.path.basename(a.stats))[0].lower()
+        if slug.startswith("dnb") or slug.startswith("techno"):
+            a.tracks = REDUCED_TRACKS
+            print(f"stems: reduced electronic set ({len(a.tracks)}) -- stats slug '{slug}' is "
+                  f"electronic, beat/synth body survives in residual: {a.tracks}")
+        else:
+            a.tracks = ALL_TRACKS
+            print(f"stems: full set ({len(a.tracks)}) -- stats slug '{slug}' not recognized "
+                  f"electronic: {a.tracks}")
 
     # envelope (fill cross-genre keys) -- mirrors auto_master_loop
     stats_name = a.stats

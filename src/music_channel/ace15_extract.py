@@ -92,10 +92,11 @@ def extract_one(dit, llm, src: Path, track: str, out_dir: Path, *,
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="ACE-Step 1.5 XL base native stem extraction.")
-    ap.add_argument("src", help="source mix wav to separate")
+    ap.add_argument("src", nargs="+", help="source mix wav/flac file(s) to separate")
     ap.add_argument("--tracks", nargs="+", default=["vocals"],
                     help=f"track(s) to isolate (default: vocals). Valid: {', '.join(sorted(VALID_TRACKS))}")
-    ap.add_argument("--out-dir", default=None, help="output dir (default: <src_dir>/stems)")
+    ap.add_argument("--out-dir", default=None,
+                    help="output dir for ALL sources (default: each source's own sibling <src_dir>/stems)")
     ap.add_argument("--steps", type=int, default=STEPS)
     ap.add_argument("--guidance", type=float, default=GUIDANCE)
     ap.add_argument("--shift", type=float, default=SHIFT)
@@ -107,27 +108,31 @@ def main() -> None:
     if bad:
         ap.error(f"invalid track(s) {bad}; valid: {', '.join(sorted(VALID_TRACKS))}")
 
-    src = Path(args.src)
-    if not src.exists():
-        ap.error(f"source not found: {src}")
-    out_dir = Path(args.out_dir) if args.out_dir else src.parent / "stems"
-    out_dir.mkdir(parents=True, exist_ok=True)
+    srcs = [Path(s) for s in args.src]
+    for s in srcs:
+        if not s.exists():
+            ap.error(f"source not found: {s}")
 
     print(f"[ace15_extract] loading XL base model (extract is base/SFT-only)...", flush=True)
     t0 = time.time()
     dit, llm = init_models_base()
-    print(f"[ace15_extract] model ready in {time.time() - t0:.0f}s | tracks={args.tracks} "
-          f"steps={args.steps} cfg={args.guidance} shift={args.shift}", flush=True)
+    print(f"[ace15_extract] model ready in {time.time() - t0:.0f}s | sources={len(srcs)} "
+          f"tracks={args.tracks} steps={args.steps} cfg={args.guidance} shift={args.shift}", flush=True)
 
-    for track in args.tracks:
-        t1 = time.time()
-        try:
-            dst = extract_one(dit, llm, src, track, out_dir,
-                              steps=args.steps, guidance=args.guidance, shift=args.shift,
-                              normalize=args.normalize)
-            print(f"Wrote {dst}  ({time.time() - t1:.0f}s)", flush=True)
-        except Exception as e:
-            print(f"FAILED {track}: {e}", flush=True)
+    for src in srcs:
+        # per-source default: its OWN sibling stems/ dir (matches stem_master.ensure_stems);
+        # an explicit --out-dir is shared by every source (naming already prefixes src_stem).
+        out_dir = Path(args.out_dir) if args.out_dir else src.parent / "stems"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for track in args.tracks:
+            t1 = time.time()
+            try:
+                dst = extract_one(dit, llm, src, track, out_dir,
+                                  steps=args.steps, guidance=args.guidance, shift=args.shift,
+                                  normalize=args.normalize)
+                print(f"Wrote {dst}  ({time.time() - t1:.0f}s)", flush=True)
+            except Exception as e:
+                print(f"FAILED {src.name}/{track}: {e}", flush=True)
 
 
 if __name__ == "__main__":
