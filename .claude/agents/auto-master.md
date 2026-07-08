@@ -188,7 +188,7 @@ aims loudness at the HOT `LOUD_AIM −6`, so it rewards louder until crest brake
 ```bash
 $MPY $S/master_try.py "RAW.wav" --stats $STATS --flags "…recipe incl --lufs -N"   # -> {score, worst, pass, recipe, out}
 ```
-- **SWEEP `--lufs`** (see the loudness section above) and keep the top score — that's the good-loud knee.
+- **SWEEP loudness with `--sweep-lufs`** (see the loudness section above) and keep the `best`/`knee` rung — that's the good-loud knee.
 - **Pass a UNIQUE `--out` per candidate, under `$OUT` on D:** (e.g. `$OUT/try_<n>.wav`) — parallel tracks share dirs and the default `_try.wav` collides; and NEVER the C: scratchpad.
 - (The old warm-session live-tuner was removed 2026-07-03: at full quality it had no edge over `master_try`
   — its speed came from a 20s DSP-only slice — and its `ctrl.json` daemon was unreliable.)
@@ -209,14 +209,29 @@ $MPY $S/master_try.py "RAW.wav" --stats $STATS --flags "…recipe incl --lufs -N
 
 **Loudness is SWEPT, not targeted — push as loud as detail allows.** `master_grade --score` aims loudness at
 a HOT absolute (`LOUD_AIM −6`, via `--score-lufs`, default −6) so the score KEEPS rewarding louder until the
-detail guardian brakes. So for a release you **SWEEP the render `--lufs`** (start −11, then −10, −9, …) and
-**KEEP THE HIGHEST-SCORING render** — that landing IS "as loud as this song's detail allows." **−11 is a
-FLOOR / the typical techno landing, NOT a cap** — a track with detail headroom scores best LOUDER (verified:
-static peaks at −10, not −11); a delicate one brakes earlier. Bandcamp does NOT normalize, so louder-if-clean
-is a real win. **−14 is a FLOOR, never a ceiling — even for YouTube/Spotify** (they normalize playback to ~−14
-anyway, so still push to the clean knee; do NOT cap the master AT −14).
-The **density stage** — `--comp` (multiband glue), `--tape` (sat), `--clip`, `--widen`/`--unlimiter` — is HOW
-you reach the louder rungs WITHOUT crushing (peak-limiter alone crushes crest 11→8; density hits it clean). All opt-in.
+detail guardian brakes. So for a release you sweep — **ONE call, not hand-rolled re-renders:**
+```bash
+$MPY $S/master_try.py "RAW.wav" --stats $STATS --flags "<winning recipe from T5, incl its own --lufs>" \
+     --sweep-lufs="-14,-12,-11,-10,-9" --out "$OUT/sweep"
+```
+(Note the `=` — `--sweep-lufs "-14,…"` as two tokens misparses: argparse reads a leading `-14` as another
+flag. Always `--sweep-lufs=<list>`.) Each rung is **drive-coupled** — `master_try.py` derives `--maxdrive`
+per rung internally (pushes the pre-limiter input up by the same dB the rung rises over your recipe's own
+`--lufs`) so a hotter rung ACTUALLY lands hotter; the old "just bump `--lufs` and re-render" trick silently
+produced near-identical files (the finalize gain can only turn a render DOWN, never up — verified 2026-07-08:
+`--lufs -14` vs `--lufs -10`, same recipe otherwise, both measured -14.8 LUFS). Read the printed JSON lines —
+one per rung (`lufs_rung`, `lufs_measured`, `score`, …) — then the final `{"best": {...}, "knee": <rung>, "n"}`
+line: **keep `best`'s render**, that landing IS "as loud as this song's detail allows." A rung whose JSON
+carries `"clamped": true` means the song hit its OWN ceiling at that rung (couldn't reach the target LUFS even
+after 2 drive-bump corrections) — that's the song's ceiling, not a bug; don't chase past it.
+**−11 is a FLOOR / the typical techno landing, NOT a cap** — a track with detail headroom scores best LOUDER
+(verified: static peaks at −10, not −11); a delicate one brakes earlier. Bandcamp does NOT normalize, so
+louder-if-clean is a real win. **−14 is a FLOOR, never a ceiling — even for YouTube/Spotify** (they normalize
+playback to ~−14 anyway, so still push to the clean knee; do NOT cap the master AT −14).
+The **density stage** — `--comp` (multiband glue), `--tape` (sat), `--clip`, `--widen`/`--unlimiter` — stays
+part of the base `--flags` recipe (the sweep never auto-adds density, only couples `--lufs`↔`--maxdrive`); it's
+HOW your winning recipe reaches the louder rungs WITHOUT crushing (peak-limiter alone crushes crest 11→8;
+density hits it clean). All opt-in, chosen at T5 before you sweep.
 
 ## STUDIO PATH — STEM mastering (`stem_master.py`, opt-in for "studio quality")
 When the user wants the **best possible** master ("studio quality", "take out the stems", "master each
