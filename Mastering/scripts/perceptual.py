@@ -32,9 +32,10 @@ import os, sys, json, argparse, socket, socketserver, threading
 from pathlib import Path
 import numpy as np, soundfile as sf
 
-# reuse the project's Audiobox scorer (loads the model once, caches globally)
+# reuse the project's Audiobox scorer (loads the model once, caches globally). Path insert is cheap
+# and needed by score_one's lazy import below; the import itself (torch, ~10-30s) stays OUT of the
+# module top so a --cands call that routes to the daemon never pays it.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from music_channel.quality import score_take   # noqa: E402
 
 EXCERPT_SEC = 45   # psychoacoustic + librosa metrics on a representative middle slice (speed)
 
@@ -71,6 +72,7 @@ def _librosa_feats(y, sr):
 
 
 def score_one(path):
+    from music_channel.quality import score_take   # lazy: torch only when scoring locally
     aes = score_take(path)                       # PQ/CE/CU/PC (+ sane checks)
     y, sr = _excerpt(path)
     sm, sp95 = _sharpness(y, sr)
