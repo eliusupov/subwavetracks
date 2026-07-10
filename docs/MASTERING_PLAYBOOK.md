@@ -36,9 +36,11 @@
 > - `auto_master_loop.py --optimize` is now the **per-track default** (density × drive-coupled
 >   `--sweep-lufs` × targeted refinement, one call, budget-capped) — the old hand-driven sweep is
 >   retired; `--sweep-lufs` itself was fixed to actually couple drive to loudness (the old form was a no-op).
-> - Stem path got faster (parallel per-stem renders, genre-aware reduced stem set, batch extraction) —
->   still **opt-in**, not the default — and now **sweeps loudness by default** on the final buss
->   (`--no-sweep` opts out), graded at its own knee instead of stopping at −14.
+> - Stem path got faster (parallel per-stem renders, genre-aware reduced stem set, batch extraction) and
+>   now **sweeps loudness by default** on the final buss (`--no-sweep` opts out), graded at its own knee
+>   instead of stopping at −14. **It is the DEFAULT for VOCAL tracks (2026-07-10)** — the caller passes
+>   vocal/instr per track; instrumentals stay on the 2-buss `--optimize` loop (stems opt-in there for
+>   "studio quality"). See the `auto-master` agent T2 + `FULL_PROCESS.md` Stage 3.
 > - `--optimize` ends with a **clean pass** (`--clean-budget` 6): cleanliness outranks score — it
 >   de-harshes the winner (spectral tools only) and ships the cleanest render it can reach.
 

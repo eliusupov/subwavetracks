@@ -314,6 +314,13 @@ Hands-off, no by-ear gate. Masters **from the RAW take** (`candidates/`), not an
 double-processing), and writes back to `tracklist/` keeping the SAME name + length. Default = the
 **auto-master agent**; each genre is graded against its OWN reference (dnb n=199 / techno n=360 / citypop
 n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
+- **Pass which tracks are VOCAL — not only genre.** For every track the caller tells its auto-master agent
+  BOTH the genre AND whether it's **vocal or instrumental**. Vocal-ness comes from the generation kind
+  (the gen log / qc_report tags each take `instr`/`vocal`); if the tracklist was curated/renamed so
+  provenance is lost, measure it — `demucs_tool.py --mode ratio` per track, or reuse `vocal_detect.json`
+  if Step 7a already ran ("the filename tag lies" — don't guess from the name). **VOCAL tracks default to
+  the STEM path** (`stem_master.py` — de-ess/seat the vocal on its isolated stem); **INSTRUMENTAL tracks
+  default to the 2-buss `--optimize` loop.**
 - **Parallel: one agent per track, up to 8 at once per batch** (the tested PC ceiling — CPU-bound above that);
   more tracks → successive batches of ≤ 8. ⚡ First start the **perceptual daemon** (`perceptual.py --serve`, one
   resident Audiobox on 127.0.0.1:8765) — every `--perceptual`/`master_try` grade transparently routes to it, so
@@ -321,10 +328,10 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   8 then runs clean. Kill the daemon when the batch finishes. See [[mastering-speed-optimizations]]. Each instance writes ALL intermediates to its
   OWN work dir **on D:** (`$OUT`, a sibling of its deliverable under `output/` → D:) — **never the C: scratchpad**
   ([[never-use-c-drive-nvme-only]]); cleans it on finish.
-- **If several tracks in the batch will escalate to the STEM path**, pre-extract them in ONE
+- **The VOCAL tracks in the batch take the STEM path — pre-extract them all in ONE**
   `ace15_extract.py src1 src2 … --tracks vocals backing_vocals drums bass synth` call (one model load
-  for all N, ~60s saved per additional source) before forking the per-track agents, so each just runs
-  `stem_master.py --no-extract` against its own cached stems.
+  for all N, ~60s saved per additional source) before forking the per-track agents, so each vocal agent
+  just runs `stem_master.py --no-extract` against its own cached stems. Instrumental tracks skip this.
 
 **The 2026-07-03 studio-quality system (full detail → `Mastering/STUDIO_MASTER_PLAN.md`):**
 - **SHAPE-MATCH, not band-averages** — match the genre's tonal CURVE (`*_ref_curve.npy`). Fixed the "muffle"
@@ -350,7 +357,8 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   read `worst` → sweep by hand" grind; `--sweep-lufs` itself is now drive-coupled (the old form silently
   rendered identical files past −14). `master_grade.py` is curve-aware (`SHAPE/tilt` vs `*_ref_curve.npy`)
   and the loop starts from the measured tilt baseline, not flat. See the `auto-master` agent's T5.
-- **STEM path is OPT-IN** (`stem_master.py`) for hero/vocal tracks — NOT the default. Extraction is a
+- **STEM path is the DEFAULT for VOCAL tracks** (`stem_master.py`) and opt-in "studio quality" on
+  instrumentals — instrumentals otherwise take the 2-buss loop above. Extraction is a
   genre-aware reduced set on DnB/techno (~5 min; full 12-track set on citypop/unknown, ~9 min), cached,
   with parallel per-stem renders; batch pre-extract (above) amortizes the model load across a tracklist.
   Stems also **sweep loudness by default** (final buss only, same drive-coupled rungs, winner graded at

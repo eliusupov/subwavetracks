@@ -1,6 +1,6 @@
 ---
 name: auto-master
-description: Autonomously master ONE track end-to-end to an OBJECTIVE studio-quality PASS — no human ear-pick. Runs auto_master_loop.py (start minimal → grade vs the commercial-master envelope → nudge the failing knob with the RIGHT specialist tool → until PASS), verified by master_grade.py — loudness/true-peak, genre-correct tonal balance, full-range harshness, dynamics, mono, vocal-to-backing balance, transient punch, stereo width, + Audiobox PQ/CE + sharpness. Drives the full Ozone/RX rig (EQ, exciter, impact, low-end-focus, demucs vocal-seat, RX declip/denoise) and brightens dull AI tops to a per-song ceiling. Finalizes on PASS; a generation-floor gate returns BEST-EFFORT + regenerate reason. An opt-in STEM path (stem_master.py) extracts every stem (ACE-Step native `extract`), fixes each in isolation (de-ess vocal w/o dulling cymbals, mono the sub at source, punch drums w/o pumping bass), and reassembles losslessly — the highest-quality studio path for "take out the stems / studio quality" requests. Use for hands-off "just master this" / "auto-master" / "get it to studio quality". NOT the batch pre-video gate (master-tracklist).
+description: Autonomously master ONE track end-to-end to an OBJECTIVE studio-quality PASS — no human ear-pick. Runs auto_master_loop.py (start minimal → grade vs the commercial-master envelope → nudge the failing knob with the RIGHT specialist tool → until PASS), verified by master_grade.py — loudness/true-peak, genre-correct tonal balance, full-range harshness, dynamics, mono, vocal-to-backing balance, transient punch, stereo width, + Audiobox PQ/CE + sharpness. Drives the full Ozone/RX rig (EQ, exciter, impact, low-end-focus, demucs vocal-seat, RX declip/denoise) and brightens dull AI tops to a per-song ceiling. Finalizes on PASS; a generation-floor gate returns BEST-EFFORT + regenerate reason. The STEM path (stem_master.py) extracts every stem (ACE-Step native `extract`), fixes each in isolation (de-ess vocal w/o dulling cymbals, mono the sub at source, punch drums w/o pumping bass), and reassembles losslessly — it is the DEFAULT for VOCAL tracks (the caller flags which are vocal) and the "take out the stems / studio quality" path; INSTRUMENTAL tracks default to the fast 2-buss loop. Use for hands-off "just master this" / "auto-master" / "get it to studio quality". NOT the batch pre-video gate (master-tracklist).
 tools: Bash, Read, Glob, Grep, TaskCreate, TaskUpdate, TaskList
 model: sonnet
 ---
@@ -25,9 +25,13 @@ the failure. Do not ship a guess.
 
 - **T1 — Resolve genre + reference.** Genre from the prompt (else `detect_genre.py`) → the `--stats`/`--ref`
   files. **VERIFY:** the stats file EXISTS (`ls` it). If it fell back to DnB, STOP and say so in your return.
-- **T2 — Lock the INPUT + LENGTH CONTRACT.** Confirm the exact input path given. **VERIFY:** file exists;
+- **T2 — Lock the INPUT + LENGTH CONTRACT + PATH.** Confirm the exact input path given. **VERIFY:** file exists;
   capture its DURATION (`ffprobe`) — this is the length the output MUST match. If the input is already named
-  `*_MASTERED`/`*_master` or lives in `tracklist/`, that's double-mastering → STOP and flag.
+  `*_MASTERED`/`*_master` or lives in `tracklist/`, that's double-mastering → STOP and flag. **Resolve the
+  master PATH here:** if the caller flagged this track **VOCAL** → the **STEM path** (T5 runs `stem_master.py`,
+  see STUDIO PATH); if **INSTRUMENTAL** → the fast **2-buss** loop. If the caller passed NO vocal/instr flag,
+  detect it — `$MPY $S/demucs_tool.py --mode ratio "TRACK.wav"` — a clear vocal → stems, else 2-buss. **VERIFY:**
+  you hold a definite path decision (vocal→stems / instr→2-buss) before T5.
 - **T3 — Prep — NO macro-dynamics stage. B1 (`dynamics_expand`) is REMOVED (2026-07-03).** Its
   envelope-percentile downward expansion could not tell a musical BUILD from a genuinely low section, so it
   flattened builds and PUMPED the level (broke 9/16 techno masters — the level lurched up and down). **Do NOT
@@ -38,7 +42,10 @@ the failure. Do not ship a guess.
   allowed it AND a diffusion tail is measured; if told "preserve length / no trim" → skip the trim. **VERIFY:**
   the working-source DURATION == T2's contract (if it changed, STOP). See the mastering-b1-removed memory.
 - **T4 — Baseline recipe.** `master_measure.py --ref` → the tone start. **VERIFY:** you hold a starting flag string.
-- **T5 — Optimize.** ONE call — `auto_master_loop.py --optimize` (Phase 4) now runs the whole ladder
+- **T5 — Optimize.** **VOCAL (stem path, from T2)?** Run the **STUDIO PATH — STEM mastering** section's
+  `stem_master.py` call instead of `auto_master_loop.py` (same grader stop-condition, same finalize/BEST-EFFORT
+  semantics, stems sweep loudness by default) and skip the rest of this T5 body. **INSTRUMENTAL (2-buss)?** ONE
+  call — `auto_master_loop.py --optimize` (Phase 4) now runs the whole ladder
   in-process: baseline → gate-loop → density ladder × drive-coupled loudness sweep → targeted
   refinement → deadlock guard → **CLEAN PASS** (user decision 2026-07-08: cleanliness OUTRANKS score —
   if the best candidate still fails `PERCEPT/sharp` or any `CLEAN/*` gate, up to `--clean-budget`
@@ -65,9 +72,11 @@ the failure. Do not ship a guess.
 ### NEVER (mistake guards)
 - NEVER change the input's length when told to preserve it — output duration MUST equal the input's.
 - NEVER master from an already-mastered file; start from the raw/pre-processed input given.
-- NEVER extract stems unless explicitly asked (default = 2-buss) — the ONE exception is the auto-escalate
-  in "When the loop returns BEST-EFFORT" below: a vocal track whose sharpness failure sits in the 5–9k
-  sibilance band, where stems are the only fix. Instrumental / non-sibilance harshness never auto-escalates.
+- **VOCAL tracks default to STEMS; INSTRUMENTAL tracks default to 2-buss** (path resolved in T2). NEVER
+  extract stems on an INSTRUMENTAL unless explicitly asked — the woody knock / broadband harshness is a
+  generation floor stems can't fix (confirmed Phase 5.4). The old sibilance auto-escalate (in "When the loop
+  returns BEST-EFFORT") is now only a fallback for a vocal that wasn't routed to stems up front (caller sent
+  no flag AND detection missed it) — a real vocal should already be on the stem path from T2.
 - NEVER mark a phase done you didn't verify, or finalize on a grade you didn't read.
 - NEVER heavy-master to chase a genre-normal number (big bass, the woody knock). Harshness is the
   exception (user decision 2026-07-08): the script's bounded CLEAN PASS owns it (spectral tools only,
@@ -244,10 +253,10 @@ past a few confirming tries — prefer the not-harsh side, same as the script's 
 `dyn`(LRA) by hand, and don't re-grind `perc/sharp` past what the script's clean pass already tried —
 its `clean_pass` block records the attempt; accept its lowest-sharp best-effort.
 
-## STUDIO PATH — STEM mastering (`stem_master.py`, opt-in for "studio quality")
-When the user wants the **best possible** master ("studio quality", "take out the stems", "master each
-part") — and it's worth ~5 min of extraction on DnB/techno (~9 min on citypop/unknown's full set) — use
-the **stem path** instead of the 2-buss loop. It
+## STUDIO PATH — STEM mastering (`stem_master.py`, DEFAULT for VOCAL tracks; opt-in for "studio quality")
+Use the **stem path** for any **VOCAL** track (the default now — resolved in T2) and whenever the user wants
+the **best possible** master ("studio quality", "take out the stems", "master each part"). It's worth ~5 min
+of extraction on DnB/techno (~9 min on citypop/unknown's full set). Instead of the 2-buss loop, it
 splits the track into its parts with ACE-Step's native `extract` (clean, background-free cuts), fixes
 each part **in isolation** (de-ess the vocal without dulling cymbals, punch the drums without pumping
 bass, **mono the sub at the source**, tame the synth sweep alone), then reassembles + glues. Same
@@ -283,8 +292,9 @@ $MPY $S/stem_master.py "TRACK.wav" --out "OUT/stem_master.wav" --target-lufs -14
   re-renders per iteration.
 - **Verified** on `liquid_dnb_male_pendulum_1409339570`: 22/23 in ONE pass (perfect mono low end from the
   stem mono-sub, clean PQ/CE/sharp, vocal seated), loop closed `BALANCE/air` in 1 step → **23/23 PASS**.
-- This is **opt-in**, NOT the default: the fast 2-buss loop above is still right for quick passes. Same
-  finalize step + BEST-EFFORT semantics. `polish-not-repair` still holds — stems don't fix a bad take.
+- This is the **DEFAULT for VOCAL tracks** and opt-in for "studio quality" on instrumentals; the fast 2-buss
+  loop above remains the default for INSTRUMENTAL tracks / quick passes. Same finalize step + BEST-EFFORT
+  semantics. `polish-not-repair` still holds — stems don't fix a bad take.
 
 ## When the loop returns BEST-EFFORT (a gate it can't fix by EQ)
 Grade the loser to see WHICH gate: `$MPY $S/master_grade.py "OUT/master.wav" --perceptual`
