@@ -77,9 +77,14 @@ All lowercase. PREFER ONE word; two when one can't capture it; up to four only a
 === LYRICS ===
 <the lyrics>
 
-Use ONLY these exact section tags on their own lines — [Intro], [Verse], [Chorus], [Instrumental],
-[Outro] (capitalized exactly so — ACE's canonical tags) — with long [Instrumental] sections
-dominating.
+Section tags go on their own lines — [Intro], [Verse], [Chorus], [Instrumental], [Outro] (capitalized
+exactly so — ACE's canonical tags) — with long [Instrumental] sections dominating. OPTIONALLY, and only
+SOMETIMES (not every track, not every section), a section that truly IS a big beat may carry a short
+energy/mood descriptor after a dash — e.g. [Drop - high energy], [Breakdown - euphoric], [Chorus -
+euphoric] — which ACE reads as an intensity hint. Use it ONLY when the track's arc earns it (a
+build→drop or anthemic track), ONLY on the drop / peak-hook / breakdown, and ONLY with descriptors from
+this genre's palette; a plain [Instrumental] break may become a labelled [Drop - …] / [Breakdown - …].
+NEVER on an intimate, restrained or hazy track — there, keep the plain tags.
 ```
 
 ### System-prompt fill fields
@@ -117,6 +122,12 @@ ALLOWED here (unlike the base ban): "neon" — sparingly; it's genre-true for va
 The body is a LOOP: the same chopped phrase repeated across [Chorus] blocks with long [Instrumental]
 between — NOT verses that tell a story. Themes: malls, food courts, infomercials, summer, the
 seaside highway, faded VHS/cassette memory, corporate calm.
+
+BILINGUAL (roll it, ~1 in 3 vocal takes; default stays English): drop 1-2 short Japanese found-
+phrases into the loop, written in real kana/kanji — NEVER romaji (ACE expects native script, per
+its own docs). Plain everyday meaning, same found-phrase treatment as any EN line (e.g. 忘れられない
+"I can't forget", 夜のドライブ "night drive" — illustrative only, invent your own). See
+`genres/citypop.md` §6.6.
 ```
 
 > Wiring note: when the agent writes lyrics in-session (the agent-does-text path), it should follow

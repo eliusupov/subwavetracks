@@ -82,7 +82,7 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
              upscale_inputs: list[str] | None = None, character: str | None = None,
              render_res: str | None = None, hidiffusion: bool = False,
              negative: str | None = None, persona: str | None = None,
-             lora_scale: float | None = None) -> None:
+             lora_scale: float | None = None, cfg: float | None = None) -> None:
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     task_name = f"GenImage_{ts}"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -100,7 +100,7 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
               "init_image": str(Path(init_image).resolve()) if init_image else None,
               "strength": strength, "character": character, "render_res": render_res,
               "hidiffusion": hidiffusion, "negative": negative, "persona": persona,
-              "lora_scale": lora_scale}
+              "lora_scale": lora_scale, "cfg": cfg}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
     # Task Scheduler does NOT capture the /tr process's own stdout/stderr -- if the process
@@ -116,8 +116,11 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
     # nested-quote gymnastics and matches the plain-path pattern that has always worked.
     raw_log_path = LOG_DIR / f"{task_name}.raw.log"
     wrapper_path = LOG_DIR / f"{task_name}.cmd"
+    # PYTHONUTF8=1: force the detached task's Python into UTF-8 mode so printing/logging a special
+    # char from the prompt or character sheet can't crash under the task console's cp1252 codepage
+    # (an UnicodeEncodeError post-save was marking finished images "FAILED", 2026-07-05).
     wrapper_path.write_text(
-        f'@echo off\r\n"{PYTHON}" "{SELF}" --params-file "{params_path}" > "{raw_log_path}" 2>&1\r\n',
+        f'@echo off\r\nset PYTHONUTF8=1\r\n"{PYTHON}" "{SELF}" --params-file "{params_path}" > "{raw_log_path}" 2>&1\r\n',
         encoding="utf-8")
     tr = f'"{wrapper_path}"'
     subprocess.run(["schtasks", "/create", "/tn", task_name, "/tr", tr,
@@ -208,6 +211,8 @@ def work(params_file: str) -> None:
                     cmd.extend(["--character", params["character"]])
                     if params.get("lora_scale") is not None:
                         cmd.extend(["--lora-scale", str(params["lora_scale"])])
+                    if params.get("cfg") is not None:
+                        cmd.extend(["--cfg", str(params["cfg"])])
                 if params.get("persona"):
                     cmd.extend(["--persona", params["persona"]])
                 if params.get("allow_text"):
@@ -292,6 +297,9 @@ def main() -> None:
     ap.add_argument("--persona",
                      help="a --character's persona preset (passed to art.py --persona), e.g. "
                           "--character kira --persona nadia for her real/at-home self")
+    ap.add_argument("--cfg", type=float, default=None,
+                    help="override the character's recipe CFG for this render (passed to art.py "
+                         "--cfg, e.g. 9 to push identity/prompt adherence harder)")
     ap.add_argument("--lora-scale", type=float, default=None,
                      help="override the --character's sheet LoRA scale for this render (passed to "
                           "art.py --lora-scale, e.g. 1.5 to strengthen identity in a busy scene); "
@@ -349,7 +357,7 @@ def main() -> None:
                  no_upscale=args.no_upscale, init_image=args.init_image,
                  strength=args.strength, character=args.character, render_res=args.render_res,
                  hidiffusion=args.hidiffusion, negative=args.negative, persona=args.persona,
-                 lora_scale=args.lora_scale)
+                 lora_scale=args.lora_scale, cfg=args.cfg)
     else:
         ap.error("pass --prompt/--out (normal use, repeatable for a batch) or --params-file (internal, used by the scheduled task)")
 

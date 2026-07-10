@@ -186,6 +186,22 @@ sparse accents between them). **Use ACE's canonical tags, capitalized exactly:**
 `[Chorus]`, `[Instrumental]`, `[Outro]` (and `[Pre-Chorus]`/`[Bridge]` if needed) — NOT `[inst]`.
 **The arrangement of these sections is NOT fixed** — each genre file offers a *pool* of forms; pick
 and vary per track (§14, lever 5). The list below is what each section *does*, not the order to use.
+
+**Optional energy/mood descriptor on a section tag — `[Section - descriptor]` (use SOMETIMES + SMART).**
+ACE reads a short descriptor after a dash as an *intensity/mood hint* and responds to it (validated by
+ear 2026-07-03: `[Drop - high energy]` and `[Breakdown - euphoric]` measurably lifted the take). It's a
+seasoning, not a default — apply it only when ALL of these hold, else use the plain tag:
+- **the track's ARC earns it** — a genuine build→drop / anthemic track (per its brief); **never** on an
+  intimate, restrained, hypnotic or hazy track (a whispered ballad with an `[Drop - explosive]` is wrong);
+- **only on the section that IS that beat** — the drop-into-hook, the peak chorus, the one big breakdown —
+  and at most a couple of sections, never every tag;
+- **only descriptors from THIS genre's palette** (see the genre file's structure-pool section) — energy
+  words fit anthemic DnB/Pendulum; techno wants *driving/hypnotic/euphoric-breakdown*, not "explosive";
+  city-pop wants *chopped/warped/dissolving* texture, not energy at all;
+- a plain `[Instrumental]` break MAY be relabelled into the beat it performs (`[Drop - …]`, `[Build]`,
+  `[Breakdown - …]`) — the duration count is unchanged (an empty section still counts as one break).
+
+Keep it rare across a batch (a few tracks, not all) — same anti-sameness logic as §14.
 - **[Verse]** — situate and advance the real situation; new information each time. *Show* here (§4).
 - **[Pre-Chorus]** (optional) — build into the hook so its arrival feels earned.
 - **[Chorus]** — the emotional centre; **same words each time**; the hook/thesis/title (§7).

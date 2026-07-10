@@ -28,6 +28,17 @@ ace_style_pool:
   - "punchy four-on-the-floor kick, hypnotic evolving arpeggio, atmospheric building breakdown, propulsive"
   - "soaring detuned lead melody, emotional building breakdown, cinematic and driving"
 
+# Key paired to each ace_style_pool flavour (profiles.ace_keyscale_for samples per-index,
+# parallel arrays, like ace_voice_pools) — PHASE 2 T3 (2026-07-08). Confirmed wired: ace15.py
+# and ace15_base.py both call pick_ace_style -> ace_keyscale_for(genre, flavour_idx, rng), which
+# falls back to vocal.keyscale_pool only when this is absent. Keys drawn ONLY from Phase 1 T1's
+# measured histogram (G# minor 10 > F minor 9 > G minor 8 > F# minor 7 > D minor 4 > A minor 3) —
+# index 0 (percussive/driving) gets the darker/grounded half, index 1 (soaring/melodic) the
+# brighter half.
+ace_keyscale_pools:
+  - ["D minor", "F minor", "G minor"]
+  - ["G# minor", "F# minor", "A minor"]
+
 # Singer paired to each ace_style_pool flavour (ace_voice_for samples per-index, parallel
 # arrays). Both real, contrasting melodic-techno/progressive-house vocal lineages
 # (research-vocal-profile, 2026-07-01) are offered for either flavour, so a vocal take picks
@@ -55,7 +66,13 @@ vocal:
   # ALWAYS pass a real key (empty keyscale = ACE auto-detect → the (none) we saw in the score sheet).
   # Pool sampled per take (profiles.vocal_keyscale); `keyscale` is the no-rng fallback. Keys = the
   # prog/melodic-techno minor core the user picked by ear (2026-07-01): dark, emotional, cinematic.
-  keyscale_pool: ["E minor", "F minor", "C minor", "D minor"]
+  # T1 (2026-07-08): widened from real librosa key detection on the actual 120-track training
+  # corpus (Forward Music Progressive Collection Vol.18-2025 + Vol.19-2026, stride-2/60-track
+  # sample, 30s-clip Krumhansl-Schmuckler): G# minor(10) > F minor(9) > G minor(8) > F# minor(7) >
+  # D minor(4) > A minor(3) — F/D minor already validated the existing pool; added the top two
+  # NOT already in it (G# minor, G minor). Stays all-minor (no majors) per the genre's dark-lane
+  # rule — the citypop major-lift lesson cuts both ways.
+  keyscale_pool: ["E minor", "F minor", "C minor", "D minor", "G# minor", "G minor"]
   keyscale: "E minor"
   # `mix` sets the caption's vocal PLACEMENT (build_caption default is now neutral "with a lead vocal").
   # Techno needs the voice explicitly SUBMERGED (user 2026-07-01: earlier takes sounded forward/poppy,
@@ -135,25 +152,47 @@ structure:
   # TWO archetypes (2026-07-03, user: mix it up + more melody — the single fixed arc felt boring).
   # sections_pool[i] pairs with long_extra_pool[i] (index-linked, like ace_style_pool/ace_voice_pools)
   # so a long take extends the SAME archetype's short arc, never a mismatched splice.
-  # 0 = Driver: build-first, ends on the drop, 2 breakdowns (short) / 3 (long).
+  # 0 = Driver: build-first, ends on the drop, 2 breakdowns (short) / 3 (long); fully PLAIN (no
+  #     modifiers) so ACE self-interprets its raw sustained drive.
   # 1 = Melodic Journey: cold-opens on the breakdown theme (Afterlife-style), closes on a breakdown
   #     that dissolves into the outro instead of a hard drop.
-  # SECTION MODIFIERS (2026-07-03, ACE docs bless them on instrumental sections, one per tag): applied
-  # to only SOME archetypes for cross-track VARIETY — the Driver (0) stays RAW/plain so ACE interprets
-  # it freely; only the Melodic Journey (1) carries the power+melody characterization, [Drop - explosive]
-  # (peak power) + [Breakdown - euphoric] (emotional/melodic lift, matches the caption). [Build]/[Outro]
-  # always plain (self-describing / code-appended).
+  # SECTION MODIFIERS (2026-07-03, ACE docs bless them on instrumental sections, one per tag): the
+  # Melodic Journey (1) carries energy descriptors, via DISTINCT words for cross-track VARIETY (user
+  # 2026-07-03: use ENERGY in techno, NOT `explosive` — techno's power SUSTAINS, it doesn't detonate).
+  # `explosive` dropped. [Build]/[Outro] always plain (self-describing / code-appended).
+  # PHASE 3 T1 (2026-07-08, theproducerschool.com "How To Make Melodic Techno like MRAK (Afterlife)" +
+  # presetground.com chord-progression guide — both describe "subtle escalations rather than
+  # aggressive drops" and a hypnotic, never-fully-resolving peak-time journey, confirming the
+  # sustained-power/never-explosive lane, and naming no third distinct arrangement shape beyond
+  # what archetypes 0/1 already cover): widened the palette with `relentless`/`hypnotic`/`stripped`,
+  # and made the Driver (0) the genre's fully-PLAIN archetype (T1.2's "keep >=1 plain archetype" rule
+  # — techno had zero before this pass) so ACE interprets its raw sustained drive freely; the Melodic
+  # Journey (1) now opens on a `[Breakdown - hypnotic]` cold-open theme, alternates `[Drop -
+  # relentless]` / `[Drop - high energy]` across its two drops (was the same word twice — cross-take
+  # AND within-take distinctness), and its long extension leans `[Breakdown - stripped]` (a long DJ
+  # track's extra breakdown reads as the stripped-back moment, not another emotional swell).
+  # long_extra_pool FIX (smoke-check, 2026-07-08): BOTH archetypes already sit at 2 breakdowns
+  # baseline (pre-existing, not introduced by this pass) — the old long_extra_pool[0]
+  # (`["[Breakdown]", "[Drop]"]`) would have pushed a long Driver take to 3 breakdowns, violating
+  # the hard "cap 2 ever" rule the first time a long take rolled archetype 0 (`dur > 360`, well
+  # within techno's real length_range_sec max of 450 — LIVE, unlike liquid's unreachable case).
+  # Neither archetype's long extension may add another [Breakdown]; both now extend with an extra
+  # Build→Drop peak only.
   sections_pool:
     - ["[Build]", "[Breakdown]", "[Drop]", "[Build]", "[Breakdown]", "[Drop]"]
-    - ["[Breakdown - euphoric]", "[Build]", "[Drop - explosive]", "[Build]", "[Drop - explosive]", "[Breakdown - euphoric]"]
+    - ["[Breakdown - hypnotic]", "[Build]", "[Drop - relentless]", "[Build]", "[Drop - high energy]", "[Breakdown - euphoric]"]
   long_extra_pool:
-    - ["[Breakdown]", "[Drop]"]
-    - ["[Build]", "[Breakdown - euphoric]"]
+    - ["[Build]", "[Drop]"]
+    - ["[Build]", "[Drop - relentless]"]
 
 # Module D — background art + metadata
 visual_prompt: "progressive techno aesthetic, dark warehouse club bathed in deep blue and violet, laser beams cutting through fog, silhouettes, moody cinematic lighting, minimal industrial, restrained neon, highly detailed"
 visual_negative_prompt: "text, watermark, blurry, low quality, harsh, daytime, cartoon"
-title_template: "Nadia's Mix | Progressive Techno | Vol {{ volume }}"
+# Keyword-first title (user decision 2026-07-08, supersedes the old girl-first format); +melodic
+# fork inherits. Seasonal rule: prefer the pool entry matching the real-world season/time-of-day
+# when writing metadata (mirrors seasonal-alignment for covers), rather than a pure random pick.
+title_template: "{{ display_name }} Mix — {{ usecase }} | {{ character }}'s Mix Vol {{ volume }}"
+usecase_pool: ["deep focus", "coding & work flow", "gaming session", "night drive"]
 moods: ["Hypnotic", "Driving", "Emotional", "Deep", "Cinematic"]
 themes: ["Warehouse", "Afterlife", "Midnight Drive", "Terrace Sunrise", "Neon Tunnel"]
 hashtags: ["progressivetechno", "melodictechno", "techno", "afterlife", "melodichouse", "deeptechno", "electronicmusic", "djmix"]

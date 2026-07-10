@@ -59,9 +59,16 @@ This skill is the entry point + the guardrails.
 6. **Wire + validate** — verify `profiles.lora_for` and generate validation takes with
    `--profile <genre>` (run ace15 under **`.venv-ace15`**), sweep the LoRA scale, quality-gate,
    and **chroma-check for originality**.
-7. **Cover** — expand the spec's `cover_prompt` with **`craft-image-prompt`** (channel/frame/
+7. **Mastering reference envelope** — the **auto-master** agent grades against the genre's
+   commercial-master envelope; a new genre has none → it falls back to DnB's (wrong target). **Source
+   QUALITY material and sweep it:** 10–20 professionally-mastered *individual* commercial tracks of the
+   genre (NOT the sliced LoRA mix — crossfades/level-riding poison the stats; include ≥1 LOSSLESS rip
+   for the air-band anchor) → `build_reference.py "D:\...\<genre>-refs" --out <genre>_ref_stats.json`
+   (`.venv-matchering`), which writes `<genre>_ref_stats.json` + `<genre>_ref_curve.npy`. Independent
+   of the LoRA — runs in parallel. See `NEW_GENRE_PLAYBOOK.md` §9.
+8. **Cover** — expand the spec's `cover_prompt` with **`craft-image-prompt`** (channel/frame/
    upload stay on SUB WAVE TRACKS; only the illustration changes).
-8. **Document** — update the parent `CLAUDE.md` + the `genre-initiator` memory once verified.
+9. **Document** — update the parent `CLAUDE.md` + the `genre-initiator` memory once verified.
 
 ## Guardrails (the DnB lessons — do not skip)
 
@@ -88,4 +95,6 @@ authored + distilled into `vocal.lyric_style` + a real popular `vocal.voice` fro
 **SONG STRUCTURE:** an instrumental genre has a `structure:` block (from `structure-creator-for-genre`)
 so takes carry a crafted arc, not the bare `[Instrumental]`; a singing genre also gets a vocal
 `## Structure pool` in `lyrics/genres/<genre>.md` §4.5 as a lyric-form variety aid. **LENGTH:**
-`length_range_sec` set from the genre's MEASURED real track lengths.
+`length_range_sec` set from the genre's MEASURED real track lengths. **MASTERING ENVELOPE:**
+`Mastering/scripts/<genre>_ref_stats.json` + `<genre>_ref_curve.npy` swept from quality commercial
+masters (`build_reference.py`), so the auto-master agent grades the genre on-genre, not off DnB's.

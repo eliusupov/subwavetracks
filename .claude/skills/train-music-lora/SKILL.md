@@ -54,6 +54,21 @@ tight at train time (or add `--gradient-checkpointing`). `--window-sec` sets it.
 - **Instrumental genres** (techno, ambient): `instrumental_only: true` → skips Whisper
   entirely, tags every clip `[Instrumental]`. Faster, no GPU for annotate.
 
+**Lyrics from ONLINE beats Whisper when the tracks are KNOWN** (a named label catalog, e.g.
+Liquicity). The real published lyrics are on the web (Genius/Musixmatch/etc.) and are far
+cleaner than Whisper, which *mishears* heavily-produced/reverbed melodic singing AND — worse —
+**stalls/loops for 30s+ on instrumental clips** (its temperature-fallback retries every
+"failed" segment ~6×). For a known catalog, prefer: identify the vocal clips, fetch their real
+lyrics online, and only fall back to Whisper for anything you can't find. This is both higher
+quality and avoids the instrumental-clip stalls entirely.
+- If you DO run Whisper: pass `temperature=0` + `condition_on_previous_text=False` (kills the
+  loop/stall) and DON'T use `vad_filter` (Silero VAD silently drops melodic singing — measured
+  0 vs 80–396s of vocals on known-vocal tracks).
+- `annotate.py` fast-path spec flags (uniform-tempo + vocal-marked windows, e.g. liquid_dnb_v3):
+  `fixed_bpm: <n>` skips librosa entirely; `vocal_window_marker: v` = a clip is vocal iff its
+  build window-type token is `v` (Whisper only those; energy windows tagged instrumental with
+  no Whisper). Cuts Whisper to the vocal clips only — no stalls.
+
 ### 4. Exclusions (catalog hygiene, set per dataset)
 A label discography bundles junk that poisons training — filter at cut time:
 `--max-sec 1200` drops continuous **DJ "Album Mix" megamixes** (transition-contaminated —

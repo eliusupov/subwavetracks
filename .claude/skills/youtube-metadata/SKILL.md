@@ -20,10 +20,20 @@ uploading (no upload automation exists yet — this only produces the text).
 
 ## How it works
 
-- **Title** — Jinja2-templated from the primary track's profile `title_template`
-  (e.g. `liquid_dnb.yaml`'s `"{{ mood }} Liquid Drum & Bass | {{ theme }}"`),
-  filling in one sampled `mood` + `theme` from the profile's `moods`/`themes` lists.
-  Deterministic per seed, no LLM involved.
+- **Title — KEYWORD-FIRST (user decision 2026-07-08, supersedes the old brand-first format)**:
+  search use-case leads, girl brand kept after. Format: `<Genre> Mix — <use-case phrase> |
+  <Girl>'s Mix Vol <N>` (e.g. `Liquid Drum & Bass Mix — late night focus | Mira's Mix Vol 5`).
+  Jinja2-templated from the primary track's profile `title_template`
+  (`"{{ display_name }} Mix — {{ usecase }} | {{ character }}'s Mix Vol {{ volume }}"`), filling
+  in one sampled `usecase` from the profile's `usecase_pool` (`config/genres/*.yaml`) with the
+  existing rng — `mood`/`theme` still fill for templates that use them. Deterministic per seed, no
+  LLM involved. **A profile with no `usecase_pool` falls back to the old girl-first template**
+  (`"{{ character }}'s Mix | {{ display_name }} | Vol {{ volume }}"` — `OLD_BRAND_FIRST_TEMPLATE`
+  in `metadata.py`) so an un-migrated genre never crashes on `{{ usecase }}`. A soft length warning
+  prints if the rendered title exceeds ~70 chars (search-result truncation) — prefer short
+  use-case phrases. **Seasonal rule**: when writing metadata, the agent may prefer/adapt the pool
+  entry matching the real-world season/time-of-day (mirrors [[seasonal-alignment]] for covers)
+  instead of leaving it to a pure random pick.
 - **Tracklist + timestamps** — imports `video.py`'s own private helpers
   (`_duration`, `_ffprobe`, `_fmt`, `_title`, `CROSSFADE_SEC`) instead of
   recomputing the crossfade math, so the timestamps here can never drift from the
@@ -35,7 +45,9 @@ uploading (no upload automation exists yet — this only produces the text).
   script generates both, deliberately differently: a profile's `hashtags:` field (or
   auto-slugged `display_name`/`moods` if it doesn't have one) becomes the inline
   `#hashtags` line in the description; a separate, broader `build_tags()` keyword list
-  (genre, mood/theme phrases, BPM) is meant for **manual paste into YouTube Studio's
+  (genre, mood/theme phrases, BPM, **and now the sampled use-case phrase** — `"<genre> mix
+  for <usecase>"` / `"music for <usecase>"`, appended AFTER the genre seeds so those never get
+  crowded out of the 25-tag cap) is meant for **manual paste into YouTube Studio's
   Tags field** — there's no API for that field without an authenticated upload, which
   isn't built yet.
 - **`--character <name>` — the girls are the brand.** Pass the featured cover girl
@@ -73,12 +85,24 @@ uploading (no upload automation exists yet — this only produces the text).
     like the way *this specific girl* would actually start talking, not a DJ-intro formula.
   - Whatever the opener, it stays **understated, not performative**. NOT `"Hey, it's Mira!"` — she
     doesn't announce herself, she just shows up, quietly, in whatever way fits her mood this time.
+  - **The opener must make LITERAL, PLAIN sense on first read (2026-07-02, user correction).**
+    "Varied" does NOT mean vague or metaphorical — a real girl's actual words about a real,
+    ordinary thing (the mix, finishing it, posting it, how long it took), not an abstraction
+    standing in for those. Nadia Vol 1's first pass shipped `"Took me long enough to actually
+    finish a room the way I hear it in my head"` — moody-sounding but doesn't concretely mean
+    anything (what room? finish how?) — exactly what to avoid. Fixed to `"Vol 1's out, finally —
+    took longer than I meant it to."`
   - **Why she chose to upload THIS mix (added 2026-06-22, user ask).** In character, her *personal*
     reason for putting this particular mix out / sharing it — tied to her personality, NOT a generic
     "I made this for you". This is distinct from "what it's for": it faces *her* (her motive for
     sharing), not the listener's use-case. Keep it to one short clause — don't over-explain or pin it
     to the volume number. (Mira: making a mix is how she says the thing she won't say out loud — so
     uploading one is her quietly letting people hear it.)
+  - **The genre name appears naturally within the FIRST TWO LINES (T3, 2026-07-08 — search-intent
+    fix)**, in her voice, lowercase-casual is fine (`"...put this liquid drum & bass mix on and..."`).
+    It's her mentioning what she's playing, not an SEO tag — woven in, **never a bolted-on standalone
+    sentence**. All the voice rules above still apply; the keyword is folded into the existing beats,
+    not an extra one.
   - Closing beat: honest and simple, warm, direct, a little introspective — like a close friend
     sharing something she loves.
   - **No purple prose**: no metaphors about bodies, feelings settling, space between notes,
@@ -93,7 +117,7 @@ uploading (no upload automation exists yet — this only produces the text).
   - **Locked reference — Mira, Vol 1 (the user's hand-finalized blurb; match this register):**
     `It's Mira — Vol. 1 is finally out. I almost kept this one to myself — but a mix is how I say the things I don't say out loud 🌸 Put it on for the late nights when you'd rather feel something than explain it.`
 - **Support note — every video, every time, as two separate lines.** Right after the
-  blurb: `metadata.SUBSCRIBE_NOTE` ("Subscribe if you enjoyed the vibe!") then a blank
+  blurb: `metadata.SUBSCRIBE_NOTE` ("Subscribe if you enjoyed!") then a blank
   line then `metadata.SUPPORT_NOTE` ("Support the channel: https://ko-fi.com/subwavetracks",
   URL in `metadata.KOFI_URL`) — **two separate paragraphs, not one combined sentence**
   (the user explicitly corrected an earlier single-line version 2026-06-18: "this is how
@@ -109,6 +133,36 @@ uploading (no upload automation exists yet — this only produces the text).
   AI-music channels don't disclose either. See the `channel-brand-identity` memory. The
   separate YouTube Studio upload toggle of the same name still exists as a manual option if
   ever wanted, but isn't used by default and this script can't reach it either way.
+
+## Pinned comment (Phase 5 T3)
+
+Alongside the title/description/tags, draft a **`pinned_comment:` block** — one short line in her
+voice + a question that invites replies (comments are an engagement signal), e.g. asking which track
+to extend next volume. Same voice rules as the description blurb (understated, not performative,
+plain-sense). Example: `Which track should I stretch into a full one next volume? 🌸`. The user pastes
+this as the pinned comment after publish — the API has no endpoint for pinning a comment, so this is
+report-back text, not something `metadata.py`/`youtube_upload.py` writes to a file automatically.
+
+## Playlists for this upload (Phase 5 T2)
+
+Map the mix's genre + character to the `--playlists` value passed to `youtube_upload.py`: her series
+playlist (`<Girl>'s <Genre> Mixes`), a matching use-case playlist if the rendered title's `usecase`
+fits one (`Music for Late Night Focus` / `Night Drive Mixes` / `Study & Deep Work Mixes`), and the
+bare-genre playlist (`Liquid Drum & Bass Mixes` / `City Pop Mixes` / `Melodic Techno Mixes`). See the
+`youtube-upload` skill's Playlists section for the find-or-create mechanics + the one-time OAuth
+re-consent this needs.
+
+## Japanese localization (citypop uploads, T5)
+
+Citypop mixes may ship a JP-localized title + description alongside the English metadata.
+`metadata.py` itself stays English-only (`snippet.defaultLanguage: "en"`); the driving agent
+writes a small extra file with the JP text at metadata time (agent-does-text rule — a natural JP
+title/description, not a machine translation), then passes it to `youtube_upload.py
+--localize-ja-file <path>`, which adds `localizations.ja` to the upload request. File format:
+first line = JP title, a blank line, then the JP description body (can include a JP tracklist).
+Example JP title style: `シティポップ ミックス — 夏の夜のドライブ | Miraのミックス Vol N` (natural
+JP phrasing, not a literal word-for-word translation of the EN title). See the `youtube-upload`
+skill for the flag + the `--dry-run` verification path (prints the request body JSON, no upload).
 
 ## Run it
 

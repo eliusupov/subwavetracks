@@ -109,3 +109,66 @@ objective-grader flow above):
   SEQUENTIALLY cross-venv (16 GB). House −14 LUFS / −1 dBTP.
 - A subagent can't prompt the user → the MAIN thread asks startup Qs + plays candidates; the agent does
   the autonomous middle.
+
+## 2026-07-03 UPDATE — this system got a big layer on top (see [[studio-master-shape-match-plan]])
+The grader/loop/ears above still stand, but the state-of-the-art moved. Corrections + additions:
+- **Shape-MATCH, not just gates:** `master_grade.py --score` = continuous **soft 0-100 objective + `worst`**;
+  the `auto-master` agent now OPTIMIZES it (best version) instead of stopping at first PASS. **`master_try.py`
+  (full render + real perceptual grade) is the SINGLE evaluator** — the warm-session live-tuner was built then
+  REMOVED 2026-07-03 (no quality edge at full song, ctrl.json daemon hung). Tilt-match fixes the muffle (`--brilliance` bell + `--lowpass`).
+- **Loudness is NO LONGER fixed −14:** release/Bandcamp = **−11**, loudness NOT hard-capped — a **crest
+  guardian** finds each song's "good loud". Density toolkit now WIRED (was undriven): `--comp` (Ozone
+  Dynamics multiband), `--tape` (Vintage Tape), `--clip` (soft-clip), `--widen` (Imager), **`--unlimiter`
+  (NOW installed + wired — the old "not installed" note is stale)**, `--narrow-high` (width focus).
+- **Techno reference = 360 Progressive Collection masters** (`techno_ref_stats.json`); air/exciter caps raised 6→10.
+- Reference-curve MATCH is done via our averaged curve (the old "Match EQ dropped" is moot — we match the curve directly).
+- **PQ & CE DROPPED from the master grader (2026-07-03, user call).** Both are Audiobox *generation* traits, INERT to
+  mastering — PROVEN: on static PQ went 8.18→8.17 across the whole master; an iron loudness head-to-head scoring
+  every recipe with vs without the PQ lane returned the **IDENTICAL winner** (PQ is ~constant across recipes → it
+  can't steer; the **crest brake** does). So the master no longer GATES or SCORES PQ/CE (the historical `PERCEPT PQ≥7.8
+  / CE≥7.0` gate + the `perc/pq`/`perc/ce` score lanes are GONE). They're still measured + printed as **diagnostics**.
+  The lone perceptual driver at the master is **mosqito sharpness** (`perc/sharp`, the harshness lane mastering steers).
+  The per-genre PQ floor stays where it belongs — the **generation** gate (`quality_gate.py`), on the RAW take. The
+  master's job = "sounds like a real commercial master" (curve-match + crest + sharpness + guardrails), not PQ. Reason
+  it matters: a take that BARELY cleared the gen floor (raw 7.95) reads ~0.05–0.07 lower as a loud master — re-gating the
+  master at the gen floor would FALSE-REJECT it for the price of loudness. `master_grade.py`, `auto-master.md` synced.
+- Full detail: `Mastering/STUDIO_MASTER_PLAN.md`; remaining work: `docs/improver/MASTERING_TODO.md`.
+
+## 2026-07-08 UPDATE — auto-master-upgrade Phases 2-4 shipped (`docs/improver/auto-master-upgrade/`)
+Closed the two TODO gaps from the 2026-07-03 update above (1c curve-aware grader, 1d baseline start)
+and made loudness sweeping actually work:
+- **`--sweep-lufs` is now drive-coupled (Phase 2)** — the old sweep was a NO-OP past the first rung:
+  `ozone_tune.render_file`'s finalize gain clamps to `ceiling − TP`, and since the Maximizer already
+  parks TP at the ceiling, raising `--lufs` alone couldn't move the render (confirmed: requesting −10
+  vs −14 both measured −14.8). Now each rung bumps `--maxdrive` (≤2 corrections to land within ~0.7 dB)
+  before scoring — proven on the techno bench: the sweep found a real knee at −11 (score 89.9) that the
+  naive −14 floor (86.0) never reached.
+- **`master_grade.py` is curve-aware (Phase 3.1, closes 1c)** — `SHAPE/tilt` hard gate + `shape_open`/
+  `shape_top`/`xtop` soft-score lanes score deviation from `*_ref_curve.npy` directly (not just region
+  averages), catching the muffle+fizz tilt the old averaged gates hid.
+- **`auto_master_loop.py --ref`/`--no-baseline` (Phase 3.2, closes 1d)** — starts from
+  `master_measure.derive_baseline()` (the measured tilt-match) instead of a flat `START` dict; techno
+  reached PASS in 1 iter instead of 2 with no other change.
+- **Multi-window sharpness (Phase 3.5)** — `perceptual.py` now measures sharpness on ≤3 windows
+  (start/middle/end) instead of one middle 45s excerpt, `sharp_p95` = max across windows — catches
+  intro/outro harshness spikes the old single-window gate was blind to (a real, previously-hidden
+  behavior change, flagged not silently shipped — `SHARP_MAX` itself was NOT moved).
+- **Width/mono gates wired (Phase 3.4)** — `STEREO/width`→`widen`/`narrow_high`, `MONO/bass`→
+  `mono_below`, both fire/ramp/clamp in `adjust()` (previously flags existed in `ozone_tune.py` but
+  nothing in the loop drove them).
+- **`auto_master_loop.py --optimize` (Phase 4) is now the per-track DEFAULT** — see the `auto-master`
+  agent's T5. ONE call scripts the whole ladder that used to be a hand-driven grind (density ×
+  drive-coupled sweep × targeted refinement, budget + deadlock guard) — +4.5 to +8.6 score points over
+  the old plain −14 loop on the two benches, structurally eliminates the documented grind/orphan agent
+  failure modes. Full numbers: `docs/improver/auto-master-upgrade/BENCH_LOG.md` +
+  `BENCH_LOG_phase2/3/4.md`.
+- **CLEAN PASS (user decision 2026-07-08: "make the song sound the best it can, and clean, regardless
+  of generation"):** `--optimize` now ends with a bounded de-harsh stage (`--clean-budget`, default 6)
+  — while the winner fails `PERCEPT/sharp` or any `CLEAN/*` gate, targeted spectral nudges (new
+  `PERCEPT/sharp` branch in `_nudge`: dyneq-hi → lowpass ladder floor 14500 → brilliance/air down;
+  NEVER density/maxdrive) on a copy of the recipe; a CLEAN candidate outranks a higher-scoring dirty
+  one (density-ladder selection keys on `(clean_ok, score)`); last resort = the winner one rung
+  quieter; if nothing gets clean, the LOWEST-SHARP render ships as BEST-EFFORT with a note.
+  "Regenerate" is now ADVICE attached to the verdict, never an early surrender — the agent no longer
+  stops at "generation floor, don't master it". grade.json `optimize.clean_pass` = `{tried,
+  achieved_clean, final_sharp}`.

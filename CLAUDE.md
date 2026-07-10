@@ -18,7 +18,7 @@ Hardware: **RTX 4080 SUPER 16 GB**. No paid APIs.
 **Detailed references** (CLAUDE.md is the lean map — depth lives in these):
 - Autonomous end-to-end runbook (genre→girl→gen→fork→master→video→shorts→review), genre-agnostic + per-genre addons → **`docs/FULL_PROCESS.md`**, **`docs/genres/<genre>.md`**
 - Engine params, sound profiles, image-gen → **`docs/ENGINE_NOTES.md`**
-- Pre-video + per-song mastering → **`docs/MASTERING_PLAYBOOK.md`**, **`Mastering/README.md`**
+- Pre-video + per-song mastering → **`docs/MASTERING_PLAYBOOK.md`**, **`Mastering/README.md`**; STUDIO-QUALITY/release system (shape-match to commercial curve, density chain for clean loud, soft-score optimizer + warm live-tuning session) → **`Mastering/STUDIO_MASTER_PLAN.md`**, **`docs/improver/MASTERING_TODO.md`**
 - Character animation → **`animation-scout`** (motion plan + prompt) + **`animation-validator`** (QC verdict) + **`animation-fixer`** (salvage/re-roll → keeper) agents, **`docs/ANIMATION.md`**
 - Motion realism / humanizing a clip (the craft: easing, weight, moving holds, gravity) → **`docs/ANIMATION_PRINCIPLES.md`**
 - Dance Shorts → **`docs/SHORTS_ANIMATION_PLAYBOOK.md`**, **`docs/SHORTS_CAMERA_SCENARIOS.md`**
@@ -60,9 +60,13 @@ metadata, animation, naming) for *both*.
 Other venvs: `.venv-matchering` (per-song Ozone/RX mastering), `.venv-demucs` (stem rebalance).
 
 - **CRITICAL — never cross-install:** `.venv` torch 2.7.1+cu126; `.venv-ace15` torch 2.7.1+cu128.
-- **NEVER use C: for project I/O** — all caches pinned to D:/E: NVMe, enforced via
-  `src/music_channel/cache_env.py` (import BEFORE any torch/transformers) + inline guard atop
-  `src/music_channel/clap_util.py`. **Import order is load-bearing.**
+- **NEVER use C: for project I/O — EVERYTHING lives on D: (incl. temp/scratch)** — all caches pinned to D:/E: NVMe,
+  enforced via `src/music_channel/cache_env.py` (import BEFORE any torch/transformers) + inline guard atop
+  `src/music_channel/clap_util.py`. **Import order is load-bearing.** This includes **temporary/working files**:
+  `TEMP`/`TMP`/`TMPDIR` are set to `D:\ai-music\tmp` in `.claude/settings.json` (so subprocess/tempfile scratch is on
+  D:), agents write intermediates to a **D: `$OUT`** dir (never the C: task scratchpad — see `auto-master.md`), and
+  the driving agent's own throwaway scripts/data go under `D:\ai-music\tmp`, NOT `C:\...\AppData\Local\Temp` (user
+  2026-07-03: "everything in this project uses DISC D for everything").
 - Model caches: SA3 → `D:\ai-music\hf-cache`; ACE 1.5 → `D:\ai-music\ACE-Step-1.5\checkpoints`.
 - Workspace data lives on D:, junctioned into the repo: `output/` → `D:\ai-music\yt-workspace\*`.
   Don't `rm` and recreate as real dirs on C:.
@@ -204,13 +208,25 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   + AAC 320k). NOT `video.py` (plain still, experiments only). **Every video folder MUST have a
   `BUILD_LOG.md`** (tracks, animation clips, command, output file, YouTube IDs, issues) — it's how
   we re-render without confusion.
-- **Full mix videos are STATIC** — no zoom, no EQ, no overlays. Effects are Shorts-only.
-- **YouTube uploads default to `--privacy private`.** `youtube_upload.py` (OAuth2,
-  `client_secret.json`/`token.json` gitignored). Skills: **`youtube-upload`**, **`youtube-metadata`**.
+- **Full mix videos are STATIC** — no zoom, no EQ, no overlays, EXCEPT the standard **brand intro**:
+  a semi-transparent, beat-synced `SUB WAVE TRACKS` wordmark over the first ~12 s (fades in, dances to
+  the beat, fades out), built by `src/music_channel/brand_intro.py` (default style **`chroma_glitch`**,
+  user pick 2026-07-07), applied LAST after the 4K encode — **mix videos only, NEVER Shorts**. Prebuilt
+  alpha overlays at both resolutions: `assets/branding/intro/chroma_glitch_{1080p,4k}.mov`. All other
+  effects remain Shorts-only. See the `compose-video` skill step 6 + [[brand-intro-overlay]].
+- **YouTube uploads default to `--privacy private`.** `youtube_upload.py` (OAuth2 full `youtube`
+  scope, `client_secret.json`/`token.json` gitignored). **Synthetic-media disclosure defaults ON**
+  (2026-07-08: YouTube's policy lists AI-generated music as requiring disclosure; `--no-synthetic-media`
+  to opt out). `--playlists "<n1>,<n2>"` auto-adds the upload to (find-or-create) playlists; citypop
+  gets JP localized metadata via `--localize-ja-file` (agent writes the JP text). Skills:
+  **`youtube-upload`**, **`youtube-metadata`**.
 - **Metadata** (`metadata.py`): title + tracklist/timestamps + hashtags + tags; intro blurb inferred
-  from the finished mix's song titles. `--character <name>` prepends her (genre-neutral) hashtags;
-  `--genre <name>` forces the genre source when filenames lack a resolvable `[profile_seed]` (curated/
-  renamed tracklists). Tags are genre-aware (DnB SEO phrases only for DnB).
+  from the finished mix's song titles (genre name woven into its first 2 lines, still her voice).
+  **Titles are keyword-first** (user 2026-07-08): `<Genre> Mix — <usecase> | <Girl>'s Mix Vol <N>`,
+  use-case sampled from each genre's `usecase_pool` (seasonal-aware; brand-first fallback for profiles
+  without one). `--character <name>` prepends her (genre-neutral) hashtags; `--genre <name>` forces the
+  genre source when filenames lack a resolvable `[profile_seed]` (curated/renamed tracklists). Tags are
+  genre-aware + use-case phrases. Full plan/results: `docs/improver/PLAN_2026-07_MUSIC_VARIETY_YT_GROWTH/`.
 - **Housekeeping:** delete intermediate/cache files at every stage (frames, segment clips,
   window-tracks, logs) — the 4K/video stages generate GBs; keep only deliverables.
 

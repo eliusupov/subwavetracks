@@ -31,7 +31,7 @@ Real-ESRGAN upscale pass:
 - **sdxl** -- DreamShaper XL base + official SDXL refiner two-stage "ensemble of expert
   denoisers" pipeline. Faster, smaller download, ungated. Good general-purpose photorealistic
   / cinematic style.
-- **wai** -- WAI-NSFW-Illustrious-SDXL (`stablediffusionapi/wai-nsfw-illustrious-sdxl`).
+- **wai** -- WAI-Illustrious-SDXL v17 (`frankjoshua/waiIllustriousSDXL_v170`).
   Tuned for the "sexy" style; best for auto_cover.py's cover-art QC loop.
 
 It's a single-stage SDXL fine-tune (no refiner -- the generic SDXL refiner
@@ -73,7 +73,7 @@ MODEL_FLUX = "black-forest-labs/FLUX.1-dev"
 MODEL_SDXL = "Lykon/dreamshaper-xl-1-0"
 REFINER_SDXL = "stabilityai/stable-diffusion-xl-refiner-1.0"
 # Anime SDXL fine-tune -- NF4-quantized UNet, no refiner, same pipeline
-MODEL_WAI = "stablediffusionapi/wai-nsfw-illustrious-sdxl"    # WAI NSFW -- strong "sexy" style
+MODEL_WAI = "frankjoshua/waiIllustriousSDXL_v170"    # WAI Illustrious v17 -- strong "sexy" style
 # flux-anime: FLUX.1-dev + two LoRAs stacked via PEFT adapter API
 LORA_ANIME = "alfredplpl/flux.1-dev-modern-anime-lora"
 LORA_ANIME_FILE = "modern-anime-lora_diffusers.safetensors"
@@ -891,10 +891,12 @@ def main() -> None:
             print(f"[art] note: --character {args.character} has a LoRA recipe but --engine "
                   f"{args.engine} can't use it; appending her text tags only "
                   f"(use --engine wai to render her identity)")
-        # Always append her personality tags too (single source of truth in her sheet).
+        # Always prepend her personality tags too (single source of truth in her sheet) --
+        # PREPENDED, not appended: CLIP truncates the TAIL at the 77-token cap, so her identity
+        # scaffold must survive first; a long scene prompt should lose its own tail, never her ID.
         tags = characters.image_tags(args.character, persona)
         if tags:
-            args.prompt = [f"{p}, {tags}" for p in args.prompt]
+            args.prompt = [f"{tags}, {p}" for p in args.prompt]
         # Her standing negative defaults (persona-aware) ride ahead of the engine defaults so they
         # survive the 77-token CLIP cap (the forced SFW/safety block is prepended later, in _run_anime).
         char_neg = characters.image_negatives(args.character, persona)

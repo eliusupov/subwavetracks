@@ -45,13 +45,16 @@ False` → every upload auto-declares **"Not made for kids"** (no manual Studio 
 back-fill an existing video via API (needs `videos.update` = broader scope than `youtube.upload`);
 set those in Studio. See [[cover-idle-composite]].
 
-**Altered/synthetic-content disclosure (2026-06-24):** `videos.insert` body now also sets
-`status.containsSyntheticMedia` (the API field for YouTube's AI/altered-content disclosure, added by
-the API 2024-10-30). **Default = `False`** on every upload — our content (clearly-animated anime art
-+ AI-PRODUCED music, no realistic depiction of real people) falls under YouTube's **animation /
-clearly-unrealistic + production-tool EXEMPTIONS** (the disclosure is only required for *realistic*
-synthetic media that could mislead). This is policy-correct, NOT a false "non-AI" claim. `--synthetic-media`
-flips it `True` for the rare realistic case (photoreal AI humans, an AI voice imitating a real person).
+**Altered/synthetic-content disclosure (2026-06-24, flipped 2026-07-08 — Phase 6 T1):** `videos.insert`
+body sets `status.containsSyntheticMedia` (the API field for YouTube's AI/altered-content disclosure,
+added by the API 2024-10-30). **Default = `True`** on every upload — re-verified against YouTube's
+official GenAI disclosure help page (support.google.com/youtube/answer/14328491), whose own examples
+table lists **"AI generated music" as requiring disclosure as a standalone item**, independent of the
+realistic-video examples (e.g. a real tennis match). Our anime cover art is unrealistic and exempt on
+its own, but the AI-produced music on every track is not, so the upload as a whole discloses. The
+original 2026-06-24 reasoning (animation/production-tool exemption covers everything) was **wrong**
+and is superseded — do not revert to it. `--no-synthetic-media` flips it `False` only for an upload
+with zero AI-generated audio (doesn't happen on this channel today).
 Same back-fill limit as COPPA: existing videos need `videos.update` (broader scope than `youtube.upload`)
 → set in Studio for already-uploaded ones; this only auto-applies to NEW uploads.
 

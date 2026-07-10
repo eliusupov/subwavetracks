@@ -20,7 +20,7 @@ the mistakes.
 ## The stages
 
 ```
-0 RESEARCH → 1 intake/spec → 2 profile(+forks) → 3 dataset → 4 annotate → 5 preprocess → 6 train → 7 wire → 8 validate
+0 RESEARCH → 1 intake/spec → 2 profile(+forks) → 3 dataset → 4 annotate → 5 preprocess → 6 train → 7 wire → 8 validate → 9 master-refs
 ```
 
 Heavy audio/tensors live on **D:** (NEVER C: — see the parent CLAUDE.md). Each stage's
@@ -248,6 +248,36 @@ generation call. Generate a genre with `--profile <genre>` (and its forks) only.
 4. **Chroma-check vs the training tracks** to confirm the LoRA generalizes (learned the
    *style*) and did NOT memorize/regurgitate a source melody — the copyright risk with a
    single-mix dataset. Keep anything public-bound private until this passes.
+
+### 9. Mastering reference envelope — the auto-master TARGET for this genre
+
+The **auto-master** agent grades every track against the genre's **commercial-master envelope**
+(`Mastering/scripts/<genre>_ref_stats.json` + `<genre>_ref_curve.npy` — loudness/true-peak, tonal
+balance, per-band harshness, dynamics, width, punch). A brand-new genre has NONE, so the grader
+falls back to DnB's envelope — the wrong loudness/tone/dynamics target. **Build the genre's own so
+the auto-master agent can actually master it on-genre.**
+
+1. **SOURCE QUALITY reference masters — the sweep is only as good as the material.** Gather **10–20
+   professionally-mastered, INDIVIDUAL commercial tracks** of the genre (like the 20 pro DnB masters).
+   **NOT the sliced LoRA mix** — DJ crossfades + beatmatched level-riding poison the loudness/dynamics
+   stats. Put them in a folder on **D:**. Include **at least one LOSSLESS rip**: the 8–14 kHz AIR band
+   is lossless-anchored (lossy codecs brickwall ~16–20 kHz, above the band), so a lossless anchor keeps
+   the air target honest — see the note in `master_grade.py`.
+2. **SWEEP them into the envelope — one call writes BOTH files:**
+   ```bash
+   MPY=D:/ai-music/.venv-matchering/Scripts/python.exe
+   $MPY Mastering/scripts/build_reference.py "D:\ai-music\<genre>-refs" --out <genre>_ref_stats.json
+   # -> Mastering/scripts/<genre>_ref_stats.json  AND  <genre>_ref_curve.npy (curve name tracks --out)
+   ```
+   `build_reference.py` measures every track and aggregates the corpus min/mean/max per lane — that
+   statistical envelope IS the grader's PASS/FAIL band (`--subset heavy` / `--filter` to curate).
+3. The auto-master agent resolves this genre → passes `--stats <genre>_ref_stats.json` to
+   `auto_master_loop.py`/`master_grade.py` automatically. **No envelope = it can't grade the genre
+   correctly** (it'll warn + fall back to DnB).
+
+Independent of the LoRA (this is COMMERCIAL masters, not training audio) → can run in parallel with
+stages 3–8. If the genre is instrumental, the auto-master agent runs with `--instrumental` (skips the
+demucs vocal probe).
 
 ### Cover art (per-genre, girl/subject + genre aesthetic)
 

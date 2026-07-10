@@ -99,8 +99,53 @@ def pick_window(mono, sr: int, window_sec: float, lead_frac: float = 0.45):
     return start, start + window_sec
 
 
+def pick_windows(mono, sr: int, window_sec: float, n: int = 1, lead_frac: float = 0.45):
+    """Up to `n` energy-DISTINCT windows per track (list of (start,end) seconds).
+
+    n=1 is exactly pick_window (the drop). n>=2 adds the QUIETEST sustained section
+    (intro/breakdown/vocal verse), then a MID-energy one — so a style dataset sees the
+    atmospheric + vocal parts of a song, not only its loudest drop. Energy-based selection
+    self-separates loud vs quiet, so windows rarely overlap; a >=30s center gap is required
+    for a pick to count as a distinct section (else it's dropped -> fewer windows on short/
+    uniform tracks). Short files (<= window) return one whole-file window.
+    """
+    import numpy as np
+    import librosa
+    dur = len(mono) / sr
+    peak = pick_window(mono, sr, window_sec, lead_frac)      # window 1 = the drop
+    if n <= 1 or dur <= window_sec:
+        return [peak]
+    hop = 512
+    rms = librosa.feature.rms(y=mono, hop_length=hop)[0]
+    k = max(1, int((sr / hop) * 12))
+    env = np.convolve(rms, np.ones(k) / k, mode="same")
+    fps = sr / hop
+    W = int(window_sec * fps)
+    if len(env) <= W:
+        return [peak]
+    stride = max(1, int(fps))                                # ~1s candidate grid
+    starts = list(range(0, len(env) - W + 1, stride))
+    score = np.array([env[s:s + W].mean() for s in starts])
+    order = [int(starts[int(np.argmin(score))])]            # quietest section
+    if n >= 3:
+        med = float(np.median(score))
+        order.append(int(starts[int(np.argmin(np.abs(score - med)))]))
+    chosen = [int(peak[0] * fps)]                            # peak start (frames)
+    min_gap = int(fps * 30)                                  # >=30s apart = distinct section
+    out = [peak]
+    for cand in order:
+        if len(out) >= n:
+            break
+        if all(abs(cand - c) >= min_gap for c in chosen):
+            chosen.append(cand)
+            s = min(max(0, cand), len(env) - W)
+            out.append((s * hop / sr, (s + W) * hop / sr))
+    return out
+
+
 def build_local(audio_dirs: list[str], out_dir: str, window_sec: float,
-                min_sec: float = 0.0, max_sec: float = float("inf")):
+                min_sec: float = 0.0, max_sec: float = float("inf"),
+                windows_per_song: int = 1):
     """Local-folder mode: one energy-centered window per song (no URL/chapters/manual cues).
 
     Drop N full songs in one or more folders -> N training WAVs, fully automatic. Used
@@ -132,13 +177,15 @@ def build_local(audio_dirs: list[str], out_dir: str, window_sec: float,
             continue
         y, sr = librosa.load(str(f), sr=None, mono=False)   # native sr, keep stereo
         mono = y if y.ndim == 1 else y.mean(axis=0)
-        start, end = pick_window(mono, sr, window_sec)
-        clip = y[..., int(start * sr):int(end * sr)]
-        data = clip.T if clip.ndim == 2 else clip            # soundfile wants (n, ch)
-        out_path = out / f"{n:02d}_{_slug(f.stem, n)}.wav"
-        sf.write(str(out_path), data, sr)
-        written.append(out_path.name)
-        print(f"  {out_path.name:48s} {start:6.0f}-{end:6.0f}s  <- {f.name}")
+        wins = pick_windows(mono, sr, window_sec, windows_per_song)
+        for wi, (start, end) in enumerate(wins):
+            clip = y[..., int(start * sr):int(end * sr)]
+            data = clip.T if clip.ndim == 2 else clip        # soundfile wants (n, ch)
+            tag = "" if len(wins) == 1 else f"_{wi}"          # _0 drop, _1 quiet, ...
+            out_path = out / f"{n:02d}{tag}_{_slug(f.stem, n)}.wav"
+            sf.write(str(out_path), data, sr)
+            written.append(out_path.name)
+            print(f"  {out_path.name:50s} {start:6.0f}-{end:6.0f}s  <- {f.name}")
     print(f"\n[build] wrote {len(written)} windows ({len(skipped)} skipped) -> {out}")
     return written
 
@@ -217,11 +264,15 @@ if __name__ == "__main__":
                     help="--audio-dir mode: skip songs shorter than this (fragments/interludes)")
     ap.add_argument("--max-sec", type=float, default=float("inf"),
                     help="--audio-dir mode: skip songs longer than this (continuous DJ megamixes)")
+    ap.add_argument("--windows-per-song", type=int, default=1,
+                    help="--audio-dir mode: energy-distinct windows per song (1=drop only; "
+                    "2=drop+quiet section; 3=+mid). >1 gives a varied loud/quiet/vocal dataset")
     args = ap.parse_args()
     if args.audio_dir:                              # local-files path: no spec required
         if not args.out:
             sys.exit("[build] --audio-dir requires --out (the workspace dataset dir)")
-        build_local(args.audio_dir, args.out, args.window_sec, args.min_sec, args.max_sec)
+        build_local(args.audio_dir, args.out, args.window_sec, args.min_sec, args.max_sec,
+                    args.windows_per_song)
         sys.exit(0)
     if not args.spec:
         sys.exit("[build] need --spec (URL mode) or --audio-dir + --out (local mode)")

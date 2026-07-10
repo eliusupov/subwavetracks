@@ -26,6 +26,7 @@ Title/description/tags are parsed from metadata.py's <video>.youtube.md sidecar
 (default path, override with --metadata). Prints the uploaded video ID + Studio link.
 """
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -39,7 +40,12 @@ from googleapiclient.http import MediaFileUpload
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT_SECRET_FILE = ROOT / "client_secret.json"
 TOKEN_FILE = ROOT / "token.json"
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+# Phase 5 T2: broadened from youtube.upload-only to full "youtube" scope so playlist writes
+# (playlists.insert / playlistItems.insert) work -- upload still works, this scope is a superset.
+# NOTE: an existing token.json minted under the old upload-only scope must be deleted and
+# re-consented (see the youtube-upload skill / PHASE_5 T2) -- this constant alone doesn't
+# retroactively broaden an already-cached token.
+SCOPES = ["https://www.googleapis.com/auth/youtube"]
 
 
 def get_credentials() -> Credentials:
@@ -96,25 +102,69 @@ def _prepare_thumbnail(src: Path) -> Path:
     return out
 
 
-def upload(video_path: Path, title: str, description: str, tags: list[str],
-           privacy: str, category_id: str, thumbnail: Path | None = None,
-           synthetic_media: bool = False) -> str:
-    youtube = build("youtube", "v3", credentials=get_credentials())
+def parse_localization(path: Path) -> dict:
+    """Parse a --localize-ja-file: first line = JP title, blank line, then the JP description body
+    (T5 -- driving agent writes natural JP text at metadata time, not a machine translation)."""
+    text = path.read_text(encoding="utf-8").strip()
+    title, _, desc = text.partition("\n\n")
+    return {"title": title.strip(), "description": desc.strip()}
+
+
+def build_body(title: str, description: str, tags: list[str], privacy: str, category_id: str,
+               synthetic_media: bool = True, localizations: dict | None = None) -> dict:
     body = {
         "snippet": {"title": title, "description": description, "tags": tags,
-                    "categoryId": category_id},
+                    "categoryId": category_id, "defaultLanguage": "en"},
         # selfDeclaredMadeForKids=False auto-declares "Not made for kids" (COPPA audience), so
         # every upload skips the manual Studio audience step. Music mixes are general-audience.
-        # containsSyntheticMedia=False = the "altered/synthetic content" disclosure, set OFF: our
-        # content is clearly-animated anime art + AI-PRODUCED music, which falls under YouTube's
-        # animation/unrealistic + production-tool EXEMPTIONS (the disclosure is only required for
-        # REALISTIC synthetic media that could mislead). Pass --synthetic-media to flip it True for
-        # the rare realistic case (photoreal AI humans, an AI voice imitating a real person).
+        # containsSyntheticMedia=True (default, RE-VERIFIED 2026-07-08 via YouTube's official GenAI
+        # disclosure help page, support.google.com/youtube/answer/14328491): the disclosure scope is
+        # NOT just "realistic photoreal video" -- the page's own examples table lists "AI generated
+        # music" as a standalone item REQUIRING disclosure, separate from the realistic-video
+        # examples (a real tennis match, etc). Our anime cover art is unrealistic and exempt on its
+        # own, but the AI-PRODUCED MUSIC on every track is not -- so the upload as a whole discloses.
+        # The old reasoning (animation + production-tool exemption covers everything) was WRONG per
+        # current policy and is superseded. Pass --no-synthetic-media only if a future upload has
+        # zero AI-generated audio (e.g. a fully licensed/human track), which doesn't happen today.
         "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False,
                     "containsSyntheticMedia": synthetic_media},
     }
+    if localizations:   # T5: citypop JP localization -- {"ja": {"title": ..., "description": ...}}
+        body["localizations"] = {"ja": localizations}
+    return body
+
+
+def find_or_create_playlist(youtube, name: str, description: str = "") -> str:
+    """Find-or-create a playlist by exact title among the authorized user's own playlists
+    (Phase 5 T2). Playlists are created PUBLIC with a keyword-bearing description."""
+    request = youtube.playlists().list(part="snippet", mine=True, maxResults=50)
+    while request is not None:
+        response = request.execute()
+        for item in response.get("items", []):
+            if item["snippet"]["title"] == name:
+                return item["id"]
+        request = youtube.playlists().list_next(request, response)
+    body = {"snippet": {"title": name, "description": description or f"{name} — SUB WAVE TRACKS"},
+            "status": {"privacyStatus": "public"}}
+    created = youtube.playlists().insert(part="snippet,status", body=body).execute()
+    return created["id"]
+
+
+def add_video_to_playlist(youtube, playlist_id: str, video_id: str) -> None:
+    body = {"snippet": {"playlistId": playlist_id,
+                         "resourceId": {"kind": "youtube#video", "videoId": video_id}}}
+    youtube.playlistItems().insert(part="snippet", body=body).execute()
+
+
+def upload(video_path: Path, title: str, description: str, tags: list[str],
+           privacy: str, category_id: str, thumbnail: Path | None = None,
+           synthetic_media: bool = True, localizations: dict | None = None,
+           playlists: list[str] | None = None) -> str:
+    youtube = build("youtube", "v3", credentials=get_credentials())
+    body = build_body(title, description, tags, privacy, category_id, synthetic_media, localizations)
+    part = "snippet,status" + (",localizations" if localizations else "")
     media = MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True)
-    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+    request = youtube.videos().insert(part=part, body=body, media_body=media)
     response = None
     while response is None:
         status, response = request.next_chunk()
@@ -135,6 +185,16 @@ def upload(video_path: Path, title: str, description: str, tags: list[str],
             print(f"[youtube_upload] set custom thumbnail -> {thumb.name}")
         except Exception as e:  # noqa: BLE001 -- surface but don't fail the upload
             print(f"[youtube_upload] thumbnail upload failed ({e}); set it manually in Studio")
+
+    # Auto-add to playlists (Phase 5 T2) -- session-time surface (repeat-viewer signal). Best-effort
+    # per playlist: one failure (e.g. stale upload-only token scope) must not lose the upload.
+    for name in playlists or []:
+        try:
+            playlist_id = find_or_create_playlist(youtube, name)
+            add_video_to_playlist(youtube, playlist_id, video_id)
+            print(f"[youtube_upload] added to playlist '{name}'")
+        except Exception as e:  # noqa: BLE001
+            print(f"[youtube_upload] playlist '{name}' failed ({e}); add it manually in Studio")
     return video_id
 
 
@@ -146,10 +206,25 @@ def main() -> None:
     ap.add_argument("--category-id", default="10", help="YouTube category ID, 10 = Music")
     ap.add_argument("--thumbnail", help="custom thumbnail image (e.g. the framed cover PNG); the "
                                         "reliable way to control the thumbnail vs YouTube's auto-pick")
-    ap.add_argument("--synthetic-media", action="store_true",
-                    help="set the altered/synthetic-content disclosure ON (containsSyntheticMedia=True). "
-                         "Default OFF: our anime art + AI-produced music is exempt (animation/unrealistic "
-                         "+ production-tool). Flip this on only for REALISTIC synthetic media.")
+    ap.add_argument("--no-synthetic-media", dest="synthetic_media", action="store_false",
+                    help="set the altered/synthetic-content disclosure OFF (containsSyntheticMedia=False). "
+                         "Default ON (re-verified 2026-07-08 against YouTube's official GenAI disclosure "
+                         "page: 'AI generated music' is listed as requiring disclosure regardless of how "
+                         "unrealistic the visuals are). Only pass this for an upload with zero AI-generated "
+                         "audio, which doesn't happen on this channel today.")
+    ap.set_defaults(synthetic_media=True)
+    ap.add_argument("--localize-ja-file", dest="localize_ja_file", default=None,
+                    help="citypop JP localization (T5): a file whose first line is the JP title, "
+                         "then a blank line, then the JP description body (agent-written, natural "
+                         "JP -- not a machine translation). Adds localizations.ja to the request.")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="build and print the request body JSON, then exit -- no auth, no API call, "
+                         "no network. The cheap test hook for this script's request-building logic.")
+    ap.add_argument("--playlists", default=None,
+                    help="comma-separated playlist names to find-or-create and add this upload to "
+                         "(Phase 5 T2, e.g. \"Mira's Liquid DnB Mixes,Night Drive Mixes\"). Needs the "
+                         "full 'youtube' OAuth scope -- an old upload-only token.json fails these "
+                         "best-effort (the upload itself still succeeds); see the youtube-upload skill.")
     args = ap.parse_args()
 
     video_path = Path(args.video)
@@ -158,9 +233,19 @@ def main() -> None:
         sys.exit(f"[youtube_upload] {md_path} not found -- run metadata.py first")
 
     title, description, tags = parse_metadata(md_path)
+    localizations = parse_localization(Path(args.localize_ja_file)) if args.localize_ja_file else None
+
+    if args.dry_run:
+        body = build_body(title, description, tags, args.privacy, args.category_id,
+                          synthetic_media=args.synthetic_media, localizations=localizations)
+        print(json.dumps(body, ensure_ascii=False, indent=2))
+        return
+
     thumb = Path(args.thumbnail) if args.thumbnail else None
+    playlists = [p.strip() for p in args.playlists.split(",") if p.strip()] if args.playlists else None
     video_id = upload(video_path, title, description, tags, args.privacy, args.category_id, thumb,
-                      synthetic_media=args.synthetic_media)
+                      synthetic_media=args.synthetic_media, localizations=localizations,
+                      playlists=playlists)
     print(f"Uploaded video id {video_id} (privacy={args.privacy})")
     print(f"Studio link: https://studio.youtube.com/video/{video_id}/edit")
 

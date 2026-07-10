@@ -84,6 +84,11 @@ crammed, un-singable vocal that fights the beat.
   pulse *over* the fast breaks. The drums skitter; the melody glides.
 - **Few syllables, long vowels.** Short lines, lots of held open vowels, lots of **space**. A line
   can be 3–5 words and breathe across a whole bar.
+- **Few LINES per section — cap verses/choruses at ~5 short lines (user 2026-07-04).** The vocal is a
+  sparse ACCENT, not a full topline: most of the track is instrumental. Write FEWER lines than feels
+  natural — a **verse of 4–5** short lines, a **hook of 3–4**, is plenty. **Do NOT stack 6–7-line
+  verses** — that reads too dense/wordy for liquid (the voice ends up wall-to-wall instead of floating
+  over the roll). Duration is counted from the lyric, so fewer lines also keeps the track from bloating.
 - **Leave gaps for the beat.** The drum roll and the bassline *are* part of the song. Silence in the
   vocal is not absence — it's where the track speaks. Write *into* the gaps, not over them.
 - **Onset-aware:** the busier the drums in a section, the *fewer* words the voice should add (don't
@@ -138,6 +143,16 @@ refrain form). All stay instrumental-led with sparse, half-time vocals.
 
 > Don't treat a form as rigid either — a moving hold, an extra instrumental bar, a chorus that lands a
 > beat early is what makes it feel human. Pick the form, then let the track bend it slightly.
+
+**Energy descriptors (optional, SOMETIMES — `LYRIC_CRAFT.md` §10).** MODERN liquid is anthemic, so a
+build→drop track can label its big beats and ACE lifts them (proven by ear 2026-07-03). DnB palette:
+- the pre-hook `[Instrumental]` build → `[Build]`, then `[Drop - high energy]` or `[Drop - explosive]`;
+- the peak hook → `[Chorus - high energy]` / `[Chorus - euphoric]`;
+- the mid break before the final lift → `[Breakdown - euphoric]`.
+
+Use it on the **anthemic forms** (build-and-lift / hook-first / double-lift) whose brief is a real
+build→drop, and only a couple of the batch — **not** the intimate refrain-roller or linear/no-repeat
+forms (those stay plain). One or two labels per track, never every section.
 
 ---
 

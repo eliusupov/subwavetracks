@@ -10,10 +10,17 @@ combination mechanics.**
 Read this whenever you SELECT clothing for a character render — cover pool, Shorts hero, animation.
 
 ## 1. Dress the occasion (scene ↔ outfit coherence)
-Match the outfit to the scene, from her sheet's per-occasion `### Wardrobe` entries. At-home =
-her at-home look (tank + shorts), NOT a going-out slip dress; a beach/social scene = the dress; the
-decks / a night out = the going-out look. A cocktail dress in her kitchen reads wrong. This is the
-first gate — get it right before styling.
+Match the outfit to the scene. At-home = an at-home look (tank + shorts), NOT a going-out slip
+dress; a beach/social scene = a dress; the decks / a night out = a going-out look. A cocktail dress
+in her kitchen reads wrong. This is the first gate — get it right before styling.
+
+Her sheet's per-occasion `### Wardrobe` entries are the **default starting point, not a hard
+floor** — reach for them first, but don't feel locked to the exact listed garment every time. To
+keep the wardrobe pool varied across volumes, it's fine to WebSearch real-world outfit ideas for the
+occasion and pull in a garment that isn't literally written on her sheet, as long as it still
+**somewhat fits her** (same rough silhouette/formality/vibe + her documented palette, nothing her
+sheet explicitly rules out via `image_negatives` or absolute bans). The occasion match (this
+section) still governs — a new garment still has to make sense for the scene.
 
 ## 2. The 3-color rule (60 / 30 / 10)
 Keep an outfit to **at most 3 colors**, in roles:

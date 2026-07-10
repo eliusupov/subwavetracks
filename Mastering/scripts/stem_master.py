@@ -16,6 +16,10 @@ PIPELINE
   5. glue: one ozone_tune.py 2-buss pass (Maximizer + loudnorm -14 LUFS / -1 dBTP)
   6. grade vs the commercial envelope (master_grade.grade)
   (the stem-aware routing LOOP -- nudge the stem that owns each failing gate -- is step 6+, added on top)
+  7. SWEEP (default, 2026-07-08 user decision): once the loop converges, sweep ONLY the cheap final
+     glue stage over ascending loudness rungs (reuses master_try._sweep, Phase 2's drive-coupled
+     sweep) -- the expensive per-stem renders above do NOT re-run per rung. `--no-sweep` restores
+     the old fixed -14 landing.
 
 Runs in .venv-matchering (pedalboard); shells to .venv-ace15 (extract) and reuses master_grade
 (which shells to .venv / .venv-demucs). NOT the batch pre-video gate -- this is the per-song
@@ -24,13 +28,16 @@ studio path; extraction is slow (~9 min for the full set) but CACHED so iteratio
 USAGE
   MPY=D:/ai-music/.venv-matchering/Scripts/python.exe
   $MPY stem_master.py SOURCE.wav --out MASTER.wav [--stems-dir DIR] [--target-lufs -14] [--no-extract]
+  $MPY stem_master.py SOURCE.wav --out MASTER.wav --no-sweep   # old fixed -14 landing, no sweep
 """
-import os, sys, json, argparse, subprocess
+import os, sys, json, shutil, argparse, subprocess
 import numpy as np, soundfile as sf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import master_grade as mg
+import master_try   # sweep default (2026-07-08): reuses master_try._sweep, the Phase 2 drive-coupled
+                     # loudness sweep, on the final buss stage -- not reimplemented
 
 TUNE = os.path.join(HERE, "ozone_tune.py")
 ACE_EXTRACT = os.path.normpath(os.path.join(HERE, "..", "..", "src", "music_channel", "ace15_extract.py"))
@@ -39,6 +46,10 @@ SELF_PY = sys.executable     # .venv-matchering (runs ozone_tune.py)
 
 ALL_TRACKS = ["woodwinds", "brass", "fx", "synth", "strings", "percussion",
               "keyboard", "guitar", "bass", "drums", "backing_vocals", "vocals"]
+# ACE separation on electronic material leaves the beat/synth body in the residual anyway
+# (reassembly is lossless for ANY subset) -- so most of the 12 extractions buy nothing on
+# DnB/techno. Reduced default for those genres; other/unknown genres keep the full set.
+REDUCED_TRACKS = ["vocals", "backing_vocals", "drums", "bass", "synth"]
 DROP_DB = -40.0              # a stem contributing < this (rel. source RMS) is silent/irrelevant -> drop
 VOCAL_STEMS = ("vocals", "backing_vocals")
 
@@ -49,15 +60,27 @@ CLI = [("hpf", "--hpf"), ("bass", "--bass"), ("bassfreq", "--bassfreq"),
        ("umid", "--umid"), ("umidfreq", "--umidfreq"), ("umidq", "--umidq"),
        ("pres", "--pres"), ("presfreq", "--presfreq"), ("presq", "--presq"),
        ("sib", "--sib"), ("sibfreq", "--sibfreq"), ("sibq", "--sibq"),
-       ("air", "--air"), ("stab", "--stab"), ("tame", "--tame"), ("shaper", "--shaper"),
+       ("air", "--air"), ("brilliance", "--brilliance"), ("lowpass", "--lowpass"),
+       ("stab", "--stab"), ("tame", "--tame"), ("shaper", "--shaper"),
        ("shaper_mode", "--shaper-mode"), ("dyneq_hi", "--dyneq-hi"), ("dyneq_pres", "--dyneq-pres"),
        ("impact", "--impact"), ("exciter", "--exciter"), ("lowendfocus", "--lowendfocus"),
-       ("mono_below", "--mono-below")]
+       ("mono_below", "--mono-below"), ("narrow_high", "--narrow-high")]
 BUSS_EXTRA = [("maxdrive", "--maxdrive"), ("ceiling", "--ceiling"), ("transient", "--transient")]
 CLAMP = {"bass": (-6, 3), "mud": (-9, 0), "mid": (-6, 6), "umid": (-6, 2), "pres": (-6, 4),
-         "sib": (-9, 0), "air": (-3, 6), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),
+         "sib": (-9, 0), "air": (-3, 10), "maxdrive": (0.5, 3), "ceiling": (-2.0, -0.9),  # air/exciter 6->10: see auto_master_loop.py
          "dyneq_pres": (0, 6), "dyneq_hi": (0, 4), "tame": (0, 1), "impact": (0, 6),
-         "exciter": (0, 6), "lowendfocus": (0, 12), "mono_below": (0, 200)}
+         "exciter": (0, 10), "lowendfocus": (0, 12), "mono_below": (0, 200), "brilliance": (-2, 10)}
+SWEEP_RUNGS = [-14, -12, -11, -10, -9]     # same rungs as auto_master_loop.py's --optimize ladder
+
+
+def _bflags_to_str(fl):
+    """buss flags dict -> ozone_tune CLI string (same key set render_args() emits for a buss render,
+    minus --lufs -- master_try._sweep appends lufs/maxdrive itself per rung)."""
+    parts = []
+    for k, flag in CLI + BUSS_EXTRA:
+        if k in fl:
+            parts += [flag, str(fl[k])]
+    return " ".join(parts)
 
 
 def clamp(fl):
@@ -71,7 +94,7 @@ def transparent():
     return {"hpf": 0, "bass": 0, "bassfreq": 90, "mud": 0, "mudfreq": 250, "mudq": 1.0,
             "mid": 0, "midfreq": 900, "midq": 0.8, "umid": 0, "umidfreq": 2000, "umidq": 1.0,
             "pres": 0, "presfreq": 3500, "presq": 0.9, "sib": 0, "sibfreq": 6500, "sibq": 2.0,
-            "air": 0, "stab": 0, "tame": 0, "shaper": 0, "shaper_mode": "Medium",
+            "air": 0, "brilliance": 0, "lowpass": 0, "stab": 0, "tame": 0, "shaper": 0, "shaper_mode": "Medium",
             "dyneq_hi": 0, "dyneq_pres": 0, "impact": 0, "exciter": 0, "lowendfocus": 0, "mono_below": 0}
 
 
@@ -90,12 +113,16 @@ def buss_flags():
     """2-buss GLUE: just the limiter + loudnorm (stems are already clean, so no heavy shaper here).
     The loop may add --air/--exciter to the buss for a dull top."""
     f = transparent()
-    f.update({"maxdrive": 1.5, "ceiling": -1.0, "transient": 0})
+    # steep low-pass on the glue: real masters roll off hard >16k; AI runs it flat/hot (measured).
+    # Spares the audible 14-16k air below the corner. See the tilt work in master_measure.py.
+    # narrow_high: AI masters run the top too wide/diffuse vs commercial (measured highs side/mid
+    # -0.7 vs -5.2); focus it toward the commercial center. Applied on the buss (post-chain in ozone_tune).
+    f.update({"maxdrive": 1.5, "ceiling": -1.0, "transient": 0, "lowpass": 14500, "narrow_high": 6})
     return f
 
 
-def render(flags, src, out, *, stem, lufs=None):
-    """One ozone_tune.py render. stem=True -> no Maximizer/loudnorm (native level for summing)."""
+def render_args(flags, src, out, *, stem, lufs=None):
+    """Build the ozone_tune.py CLI for one render (shared by serial + parallel paths)."""
     args = [SELF_PY, TUNE, src, out]
     for k, fl in CLI:
         if k in flags:
@@ -107,22 +134,40 @@ def render(flags, src, out, *, stem, lufs=None):
             if k in flags:
                 args += [fl, flags[k]]
         args += ["--lufs", lufs]
-    subprocess.run([str(a) for a in args], check=True, capture_output=True)
+    return [str(a) for a in args]
+
+
+def render(flags, src, out, *, stem, lufs=None):
+    """One ozone_tune.py render. stem=True -> no Maximizer/loudnorm (native level for summing)."""
+    subprocess.run(render_args(flags, src, out, stem=stem, lufs=lufs), check=True, capture_output=True)
+
+
+def _stem_pool_size(njobs):
+    """Parallel-render pool size: STEM_JOBS env overrides; else max(2, cpu_count//2), capped to njobs."""
+    default = max(2, (os.cpu_count() or 2) // 2)
+    n = int(os.environ.get("STEM_JOBS", default))
+    return max(1, min(njobs, n))
 
 
 def ensure_stems(src, stems_dir, tracks, allow_extract=True):
     """Return {track: path} for every present stem; extract any missing (one base-model load)."""
     os.makedirs(stems_dir, exist_ok=True)
     stem = os.path.splitext(os.path.basename(src))[0]
-    paths = {t: os.path.join(stems_dir, f"{stem}__{t}.wav") for t in tracks}
-    missing = [t for t, p in paths.items() if not os.path.exists(p)]
+    def find(t):                              # extractor writes .flac; older paths may be .wav
+        for ext in (".flac", ".wav"):
+            p = os.path.join(stems_dir, f"{stem}__{t}{ext}")
+            if os.path.exists(p): return p
+        return None
+    paths = {t: find(t) for t in tracks}
+    missing = [t for t, p in paths.items() if p is None]
     if missing:
         if not allow_extract:
             print(f"missing stems {missing} and --no-extract set"); sys.exit(1)
         print(f"extracting {len(missing)} stem(s) via ACE base (cached): {missing}")
         subprocess.run([VENV_ACE, ACE_EXTRACT, src, "--tracks", *missing, "--out-dir", stems_dir],
                        check=True)
-    return {t: p for t, p in paths.items() if os.path.exists(p)}
+        paths = {t: find(t) for t in tracks}  # re-scan after extraction
+    return {t: p for t, p in paths.items() if p}
 
 
 def _read(path, n=None):
@@ -183,16 +228,36 @@ def fit_stems(src, stem_paths):
 def build_master(raw_paths, gains, flags, bflags, seat_db, out, lufs, work, cache):
     """Render each stem+residual (CACHED on its flags) at native level, reassemble with the vocal
     seat, glue the 2-buss -> out. `cache` maps name -> last-rendered flags, so an unchanged stem is
-    not re-processed -> loop iterations only re-render the one stem that changed."""
+    not re-processed -> loop iterations only re-render the one stem that changed.
+
+    Changed stems render CONCURRENTLY (subprocess.Popen pool, size via _stem_pool_size /
+    STEM_JOBS env) -- they're independent ozone_tune.py processes with no shared state. A
+    nonzero returncode fails LOUD (a silently missing stem would corrupt the reassembly sum);
+    the cache is only updated for stems that rendered successfully."""
     os.makedirs(work, exist_ok=True)
     seat = 10 ** (seat_db / 20.0)
-    arrs = {}
+    procps = {}
+    jobs = []  # (name, key, args, procp)
     for name, rawp in raw_paths.items():
         fl = flags[name]; key = tuple(sorted(fl.items()))
         procp = os.path.join(work, f"{name}_proc.wav")
+        procps[name] = procp
         if cache.get(name) != key or not os.path.exists(procp):
-            render(fl, rawp, procp, stem=True); cache[name] = key
-        arrs[name] = _read(procp)[0]
+            jobs.append((name, key, render_args(fl, rawp, procp, stem=True), procp))
+    if jobs:
+        pool = _stem_pool_size(len(jobs))
+        for i in range(0, len(jobs), pool):
+            batch = jobs[i:i + pool]
+            running = [(name, key, subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
+                       for name, key, args, _procp in batch]
+            for name, key, proc in running:
+                _out, err = proc.communicate()
+                if proc.returncode != 0:
+                    raise RuntimeError(
+                        f"stem render FAILED for '{name}' (rc={proc.returncode}): "
+                        f"{err.decode(errors='replace')[-2000:]}")
+                cache[name] = key  # only after a successful render
+    arrs = {name: _read(procps[name])[0] for name in raw_paths}
     n = min(len(a) for a in arrs.values())
     master = np.zeros((n, 2), dtype=np.float32)
     for name, arr in arrs.items():
@@ -254,13 +319,15 @@ def stem_adjust(res, stats, parts, sr, flags, bflags, seat_db, tried):
             nm = "vocals" if "vocals" in parts else owner(parts, sr, 3000, 5000)
             flags[nm]["pres"] += -1.5 if v > hi else 1.5; changed.append(f"{nm}:pres")
         elif g == "BALANCE/air":
+            # SURGICAL openness: brighten the stem that OWNS the 6-12k air (cymbals/hats/synth), not the
+            # whole buss — no vocal sibilance or hiss dragged up. A bell (brilliance), not a broad shelf,
+            # so the >15k fizz isn't raised (the buss low-pass handles the ultrasonic).
             s = stats["regions"]["air"]; v = res["regions"]["air"]
+            nm = owner(parts, sr, 6000, 12000, exclude=VOCAL_STEMS)
             if v > s["max"] + mg.BAL_MARGIN:
-                bflags["air"] -= 1.0; changed.append("buss:air down")
-            elif bflags["air"] >= CLAMP["air"][1]:
-                bflags["exciter"] += 2; changed.append("buss:exciter+ (air maxed)")
+                flags[nm]["brilliance"] -= 1.5; changed.append(f"{nm}:brilliance-")
             else:
-                bflags["air"] += 2.0; changed.append("buss:air up")
+                flags[nm]["brilliance"] += 2.0; changed.append(f"{nm}:brilliance+ (openness)")
         elif g == "BALANCE/vocal":
             vr = res["metrics"]["vocal"]; s = stats["vocal_ratio"]
             if vr is not None:
@@ -310,19 +377,35 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source"); ap.add_argument("--out", required=True)
     ap.add_argument("--stems-dir", default=None)
-    ap.add_argument("--tracks", nargs="+", default=ALL_TRACKS)
+    ap.add_argument("--tracks", nargs="+", default=None,
+                     help="explicit stem set (always wins); default resolves from --stats slug")
     ap.add_argument("--target-lufs", type=float, default=-14.0)
     ap.add_argument("--max-iter", type=int, default=10)
     ap.add_argument("--no-extract", action="store_true")
     ap.add_argument("--stats", default="dnb_ref_stats.json")
     ap.add_argument("--perceptual", action="store_true")
+    ap.add_argument("--no-sweep", action="store_true",
+                     help="skip the final-buss loudness sweep; land at the fixed --target-lufs "
+                          "(pre-2026-07-08 behavior)")
     a = ap.parse_args()
 
-    # envelope (auto-pick pendulum lossless stats; fill cross-genre keys) -- mirrors auto_master_loop
+    # genre-aware default stem set: explicit --tracks always wins; else resolve from the
+    # --stats slug (dnb*/techno* -> reduced electronic set; citypop*/unknown -> ALL_TRACKS).
+    if a.tracks is not None:
+        print(f"stems: explicit --tracks ({len(a.tracks)}): {a.tracks}")
+    else:
+        slug = os.path.splitext(os.path.basename(a.stats))[0].lower()
+        if slug.startswith("dnb") or slug.startswith("techno"):
+            a.tracks = REDUCED_TRACKS
+            print(f"stems: reduced electronic set ({len(a.tracks)}) -- stats slug '{slug}' is "
+                  f"electronic, beat/synth body survives in residual: {a.tracks}")
+        else:
+            a.tracks = ALL_TRACKS
+            print(f"stems: full set ({len(a.tracks)}) -- stats slug '{slug}' not recognized "
+                  f"electronic: {a.tracks}")
+
+    # envelope (fill cross-genre keys) -- mirrors auto_master_loop
     stats_name = a.stats
-    if stats_name == "dnb_ref_stats.json" and "pendulum" in os.path.basename(a.source).lower():
-        if os.path.exists(os.path.join(HERE, "dnb_ref_stats_pendulum.json")):
-            stats_name = "dnb_ref_stats_pendulum.json"
     stats = mg.load_stats(stats_name)
     if not stats:
         print("ERROR: no envelope stats (run build_reference.py)"); sys.exit(1)
@@ -373,11 +456,36 @@ def main():
         if changed and all(("skip" in c or "generation floor" in c or "unwired" in c) for c in changed):
             print("        only unfixable gates remain; stopping."); break
 
+    # SWEEP (default, user decision 2026-07-08): tone is fixed at the stem level above -- now sweep
+    # ONLY the cheap final glue stage over ascending loudness rungs. `presum.wav` (this iteration's
+    # reassembled pre-glue mix, still on disk from the last build_master call) is the sweep SOURCE;
+    # the expensive stem renders do NOT re-run per rung. Grade the winner at its OWN knee LUFS
+    # (Phase 4's convention -- grading a hotter winner vs the -14 floor fails LEVELS by construction).
+    knee, sweep_block = a.target_lufs, None
+    if not a.no_sweep:
+        presum = os.path.join(work, "presum.wav")
+        base_str = _bflags_to_str(bflags) + f" --lufs {a.target_lufs}"
+        results = master_try._sweep(presum, os.path.join(work, "sweep"), base_str, SWEEP_RUNGS,
+                                     stats, a.target_lufs, mg.LOUD_AIM,
+                                     a.out + ".sweep_search.log", early_stop=True)
+        for r in results:
+            print(json.dumps(r))
+        best = max(results, key=lambda c: c["score"])
+        knee = best["lufs_rung"]
+        print(json.dumps({"best": {"lufs_rung": knee, "score": best["score"]}, "knee": knee, "n": len(results)}))
+        shutil.copyfile(best["out"], a.out)
+        for r in results:                      # sweep candidates are D: work-dir scratch, not deliverables
+            try: os.remove(r["out"])
+            except OSError: pass
+        sweep_block = {"rungs": [{"lufs_rung": r["lufs_rung"], "score": r["score"],
+                                   "clamped": r.get("clamped", False)} for r in results],
+                        "knee": knee, "best_score": best["score"]}
+
     # finalize: confirm perceptual on the winner
     pq = ce = sharp = None
     if a.perceptual:
         pq, ce, sharp = mg.perceptual(a.out)
-    final = mg.grade(a.out, stats, a.target_lufs, pq, ce, sharp, vr=vr_seated, vr_instr=vr_instr)
+    final = mg.grade(a.out, stats, knee, pq, ce, sharp, vr=vr_seated, vr_instr=vr_instr)
     print(f"\n=== STEM MASTER: {os.path.basename(a.out)} ===")
     for n, ok, detail in final["gates"]:
         print(f"  [{'PASS' if ok else 'FAIL'}] {n:<16} {detail}")
@@ -387,7 +495,8 @@ def main():
     json.dump({"pass": final["pass"], "failed": final["failed"], "metrics": final["metrics"],
                "stems": list(kept), "seat_db": seat_db,
                "stem_flags": {n: d for n, d in nonbase.items() if d},
-               "buss_flags": {k: v for k, v in bflags.items() if buss_flags().get(k) != v}},
+               "buss_flags": {k: v for k, v in bflags.items() if buss_flags().get(k) != v},
+               "sweep": sweep_block},
               open(a.out + ".grade.json", "w"), indent=2)
 
 

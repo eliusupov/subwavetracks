@@ -22,3 +22,6 @@ __pycache__/
 
 # stray debug log
 sidestep.log
+
+# Large prebuilt brand-intro overlays (regenerable via brand_intro.py)
+assets/branding/intro/*.mov

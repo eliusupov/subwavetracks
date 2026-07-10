@@ -59,6 +59,7 @@ import time
 from pathlib import Path
 
 from dotenv import load_dotenv
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -206,7 +207,7 @@ def animate(image_path: str, out_path: str, prompt: str, seed: int | None, loop:
     guidance = GUIDANCE if cfg is None else cfg
     image = load_image(image_path)
     w, h = _fit_dims(*image.size, max_side=max_side)
-    image = image.resize((w, h))
+    image = image.resize((w, h), Image.LANCZOS)  # Lanczos: anti-aliased downscale kills the busy-bg shimmer/crawl a bicubic resize bakes in
     print(f"[animate_cover] input -> {w}x{h}, frames={frames}, steps={steps}, "
           f"cfg={guidance}, loop={loop}", flush=True)
 
@@ -384,7 +385,7 @@ def animate_14b(image_path: str, out_path: str, prompt: str, seed: int | None, l
     guidance = 1.0 if lightning else 3.5  # shared by both experts (guidance_scale + guidance_scale_2)
     image = load_image(image_path)
     w, h = _fit_dims(*image.size, max_side=max_side)
-    image = image.resize((w, h))
+    image = image.resize((w, h), Image.LANCZOS)  # Lanczos: anti-aliased downscale kills the busy-bg shimmer/crawl a bicubic resize bakes in
     quant = "nf4" if nf4 else ("int8" if int8 else "bf16")
     print(f"[animate_14b] input -> {w}x{h}, frames={frames}, steps={steps}, "
           f"{'LIGHTNING 4-step' if lightning else f'base cfg={guidance}'}, quant={quant}, loop={loop}",
@@ -487,7 +488,7 @@ def animate_21(image_path: str, out_path: str, prompt: str, seed: int | None, lo
     guidance = GUIDANCE_21 if cfg is None else cfg
     image = load_image(image_path)
     w, h = _fit_dims(*image.size, max_side=max_side)
-    image = image.resize((w, h))
+    image = image.resize((w, h), Image.LANCZOS)  # Lanczos: anti-aliased downscale kills the busy-bg shimmer/crawl a bicubic resize bakes in
     do_loop = loop or pingpong
     print(f"[animate_21] input -> {w}x{h}, frames={frames}, steps={steps}, "
           f"cfg={guidance}, loop={'pingpong' if do_loop else 'no'}", flush=True)
@@ -621,7 +622,7 @@ def dispatch(image: str, out: str, prompt: str, seed: int | None, loop: bool,
     raw_log_path = LOG_DIR / f"{task_name}.raw.log"
     wrapper_path = LOG_DIR / f"{task_name}.cmd"
     wrapper_path.write_text(
-        f'@echo off\r\n"{PYTHON}" "{SELF}" --params-file "{params_path}" > "{raw_log_path}" 2>&1\r\n',
+        f'@echo off\r\nset PYTHONUTF8=1\r\n"{PYTHON}" "{SELF}" --params-file "{params_path}" > "{raw_log_path}" 2>&1\r\n',
         encoding="utf-8")
     tr = f'"{wrapper_path}"'
     subprocess.run(["schtasks", "/create", "/tn", task_name, "/tr", tr,

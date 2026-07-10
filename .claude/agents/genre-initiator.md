@@ -2,7 +2,7 @@
 name: genre-initiator
 description: Add a NEW genre to the channel end-to-end — research it (sound, SONG STRUCTURE, VOCALS, real track LENGTH, visual), author the profile AND train its own LoRA, orchestrating every sub-skill it needs (craft-music-prompt, structure-creator-for-genre, research-vocal-profile, write-lyrics, train-music-lora, craft-image-prompt). Use when the user wants to introduce a non-DnB genre (e.g. "add a vaporwave genre", "make a lofi profile and train a LoRA for it"). Follows the new-genre skill + genre-initiator/NEW_GENRE_PLAYBOOK.md. NOT for tweaking an existing profile's prompt (that's the craft-music-prompt skill).
 tools: Read, Write, Edit, Glob, Grep, Bash, Skill, TaskCreate, TaskUpdate, AskUserQuestion
-model: inherit
+model: sonnet
 ---
 
 # Genre Initiator
@@ -69,8 +69,16 @@ it and calls the sub-skills below. Track stages with TaskCreate.
    Cut/annotate knobs are genre-dependent — follow that skill's decision tables. Stream % + ETA.
 8. **Wire + validate.** Verify `lora_for`; generate `--profile <genre>` takes (ace15 under
    **`.venv-ace15`**); sweep the LoRA scale (0.30–0.40); quality-gate; chroma-check for originality.
-9. **Cover → `craft-image-prompt` skill.** Expand the spec's `cover_prompt`.
-10. **Document.** Update the parent `CLAUDE.md` + the `genre-initiator` memory once verified
+9. **Mastering reference envelope → `build_reference.py`.** The **auto-master** agent grades against a
+   genre's COMMERCIAL-master envelope; a new genre has none → it falls back to DnB's (wrong target).
+   **Source QUALITY material and sweep it:** 10–20 professionally-mastered *individual* commercial
+   tracks of the genre (NOT the sliced LoRA mix — DJ crossfades/level-riding poison the stats; include
+   ≥1 LOSSLESS rip for the air-band anchor) into a D: folder, then
+   `$MPY Mastering/scripts/build_reference.py "D:\...\<genre>-refs" --out <genre>_ref_stats.json`
+   (`.venv-matchering`) → writes `<genre>_ref_stats.json` **and** `<genre>_ref_curve.npy`. Independent
+   of the LoRA — can run in parallel with stages 3–8. See NEW_GENRE_PLAYBOOK.md §9.
+10. **Cover → `craft-image-prompt` skill.** Expand the spec's `cover_prompt`.
+11. **Document.** Update the parent `CLAUDE.md` + the `genre-initiator` memory once verified
    (channel rule: updating context files after verified work is mandatory, not a follow-up).
 
 ## Done means
@@ -82,4 +90,7 @@ it and calls the sub-skills below. Track stages with TaskCreate.
   sings — a real popular `vocal.voice` (from `research-vocal-profile`) + `lyrics/genres/<genre>.md` +
   `vocal.lyric_style` (from `write-lyrics`).
 - Validation takes sound on-genre, pass the quality sanity gate, and chroma-check as original.
+- The genre's **mastering envelope exists** — `Mastering/scripts/<genre>_ref_stats.json` +
+  `<genre>_ref_curve.npy`, swept (`build_reference.py`) from QUALITY commercial masters, so the
+  auto-master agent grades this genre on-genre instead of falling back to DnB's envelope.
 - The spec, cover prompt, and docs/memory are written.

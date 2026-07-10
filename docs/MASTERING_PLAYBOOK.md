@@ -4,6 +4,46 @@
 > Validated by ear + measurement and approved 2026-06-23. Tool: `src/music_channel/master_tracklist.py`.
 > Skill: `master-tracklist`. This supersedes the old "HPF → limiter → loudnorm" one-liner.
 
+> ### ⭐ 2026-07-03 — the STUDIO-QUALITY system now sits ON TOP of this playbook
+> This doc is the **foundation** (de-resonance, the tone block, measure-don't-trust — all still true).
+> The current **studio-quality / release** mastering added a whole layer on top — full detail in
+> **`Mastering/STUDIO_MASTER_PLAN.md`** + the `auto-master` agent's OPTIMIZE LOOP. In one breath:
+> - **Shape-match, not band-averages** — masters match the tonal CURVE of real commercial masters per
+>   genre (`<genre>_ref_curve.npy`, techno = 360 tracks). Fixed the "muffle" = a TILT problem (dark 6–10k
+>   openness + fizzy >14k), via `ozone_tune.py --brilliance` (openness bell) + `--lowpass` (steep ultrasonic roll).
+> - **Full density toolkit** (opt-in) in `ozone_tune.py`: `--comp` (multiband glue), `--tape` (saturation),
+>   `--clip` (soft-clip), `--widen` (Imager), `--unlimiter`, `--narrow-high`. This is what hits **studio
+>   loudness (−11 for Bandcamp/release) LOUD *and* punchy** (crest ~11), instead of a crushed peak-limit.
+> - **Soft-target optimizer** — `master_grade.py --score` (0–100 + `worst`; loudness NOT hard-capped, a
+>   **crest guardian** finds each song's "good loud"; loudness aims HOT so it PUSHES — the agent SWEEPS `--lufs`
+>   and keeps the top score). **`master_try.py` (full render + real perceptual grade) is the single evaluator**
+>   (warm-session live-tuner removed 2026-07-03). The agent OPTIMIZES the score, not stop-at-first-PASS.
+> - Per-song release path = raw take → curve-match tone (stems) → density → optimize → lossless FLAC/MP3.
+>   **Loudness: OPTIMIZE to each song's clean KNEE — push as loud as the crest/detail guardian allows, per
+>   song (some land −14, some −11), NOT a fixed target. This is the DEFAULT. The failure mode is OVER-limiting
+>   PAST the knee (crushes crest + flattens the build/drop contrast), not loudness itself — and the push must
+>   be UNIFORM, never section-selective (that section-selective ride was B1's pumping). Platforms normalize
+>   playback to ~−14, so the extra loudness mostly helps downloads/fullness — never at the cost of detail.**
+> - **Macro-dynamics (LRA) come from the ARRANGEMENT + not over-limiting — NOT from mastering.** A downward-
+>   expansion stage (B1 / `dynamics_expand`) was tried and **REMOVED 2026-07-03**: keyed on the energy
+>   percentile it flattened musical BUILDS it mistook for low sections → the level pumped up/down (broke 9/16
+>   techno masters). Get LRA from dynamic takes (the `structure:` build→drop arc; SELECT higher-LRA raw takes)
+>   + a sane −14 loudness. A genuinely flat take is a REGENERATION problem. See the mastering-b1-removed memory.
+>
+> ### 2026-07-08 — auto-master-upgrade (speed + quality), see `docs/improver/auto-master-upgrade/`
+> - `master_grade.py` is now **curve-aware** (`SHAPE/tilt` gate vs `<genre>_ref_curve.npy`), and the loop
+>   **starts from the measured tilt baseline** instead of flat.
+> - `auto_master_loop.py --optimize` is now the **per-track default** (density × drive-coupled
+>   `--sweep-lufs` × targeted refinement, one call, budget-capped) — the old hand-driven sweep is
+>   retired; `--sweep-lufs` itself was fixed to actually couple drive to loudness (the old form was a no-op).
+> - Stem path got faster (parallel per-stem renders, genre-aware reduced stem set, batch extraction) and
+>   now **sweeps loudness by default** on the final buss (`--no-sweep` opts out), graded at its own knee
+>   instead of stopping at −14. **It is the DEFAULT for VOCAL tracks (2026-07-10)** — the caller passes
+>   vocal/instr per track; instrumentals stay on the 2-buss `--optimize` loop (stems opt-in there for
+>   "studio quality"). See the `auto-master` agent T2 + `FULL_PROCESS.md` Stage 3.
+> - `--optimize` ends with a **clean pass** (`--clean-budget` 6): cleanliness outranks score — it
+>   de-harshes the winner (spectral tools only) and ships the cleanest render it can reach.
+
 ---
 
 ## The core problem with AI audio

@@ -77,7 +77,7 @@ the under-file default. The current genres:
 | Genre (ask as) | File | Lyric flavor |
 |---|---|---|
 | **DnB** (liquid) — *default* | `liquid_dnb.md` | female soulful liquid; longing/bittersweet; half-time. **Two registers** (`liquid_dnb.md` §2.5), and the active default is now **MODERN** (user 2026-06-30, set via the profile's `vocal.lyric_style`): the **lift** — anthemic/euphoric/crowd-singalong @174. **Classic** (the ache, intimate/restrained @165–170, = code `DEFAULT_LYRIC_STYLE`) is **parked** pending its own LoRA. **Default to modern**; only write classic if explicitly asked. |
-| **City Pop + Mallsoft** | `citypop.md` | **inverts** the under-file: a chopped, slowed, reverb-soaked *found phrase* looped into a feeling — not a coherent song. Mallsoft strain = mostly instrumental/diegetic. |
+| **City Pop + Mallsoft** | `citypop.md` | **inverts** the under-file: a chopped, slowed, reverb-soaked *found phrase* looped into a feeling — not a coherent song. Mallsoft strain = mostly instrumental/diegetic. **Bilingual EN/JP** (`citypop.md` §6.6, PHASE 3 T2): ~1 in 3 vocal takes drop 1-2 short Japanese found-phrases into the loop, written in real kana/kanji (never romaji — ACE expects native script). Default stays English; roll it, don't force it every song. |
 | **Pendulum** (`liquid_dnb_male_pendulum`) | `pendulum.md` | defiant **male** belted anthems, vocal-forward; inner-war/rebellion; shout-back hook. |
 | **Progressive Techno** | `progressive_techno.md` | ethereal **hypnotic mantra** — one short repeated phrase; surrender/motion/time-dissolving; cold-tinged. *Instrumental by default* (only on `ALLOW_VOCALS=1`). |
 

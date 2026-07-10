@@ -249,3 +249,9 @@ class TestSystemPrompts:
     def test_blurb_system_contains_style(self):
         result = lyrics_llm._blurb_system("liquid drum and bass")
         assert "liquid drum and bass" in result
+
+    def test_blurb_system_asks_for_genre_in_first_two_lines(self):
+        # Phase 4 T3: the genre name must be woven into the first two lines, in her voice.
+        result = lyrics_llm._blurb_system("liquid drum and bass")
+        assert "FIRST TWO SENTENCES" in result
+        assert "liquid drum and bass" in result.lower()

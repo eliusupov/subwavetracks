@@ -50,6 +50,7 @@ wirings, chosen by whether the profile sets `ace_style`:
 | `display_name` | — | genre anchor (legacy path only) |
 | `vocal.voice` | ignored | appended (legacy path) / carried by `music_prompt` (single-prompt) |
 | `vocal.keyscale_pool` | — | sampled per run → the pinned key (single-prompt variety) |
+| `prompt_add_pool` | one sampled per run (generic `*_pool`) | one sampled per run, appended (single-prompt only, 2026-07-08) |
 | `negative_prompt` | used by SA3 | not part of the caption |
 
 
@@ -60,7 +61,10 @@ Consequences you must respect:
   directly — it IS the caption. Keep it curated and on-genre (do NOT pull in random
   SA3 `lead_pool` instruments like sax/grand piano/strings — those pull ACE off-genre).
   Per-track variety comes from the agent-written lyrics + sampled `vocal.keyscale_pool`
-  + bpm + effects, NOT from rewriting the caption per run.
+  + bpm + effects + (2026-07-08) an optional `prompt_add_pool` — a small set of short
+  LoRA-achievable flavour add-ons, one sampled per take and appended to `music_prompt`
+  (mirrors `ace_style_pool` on the legacy path; see `liquid_dnb.yaml`). Absent = no
+  change to the caption. Word choice must avoid re-using `music_prompt`'s own vocabulary.
 - **(Legacy `ace_style` profiles only):** editing `music_prompt` does nothing for ACE;
   the levers are `display_name`, `ace_style`(`_pool`), `vocal.voice`, `bass_pool`.
 - A fork inherits everything; it states only its **delta**. `prompt_add` is appended to

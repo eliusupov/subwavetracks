@@ -352,6 +352,18 @@ upscale, was the bottleneck. Run it with no args to do the 3 Mira finals (order 
 `python upscale_4k.py IN.mp4 OUT.mp4` for one clip. Masters land at `output/mira_vol1/shorts/
 mira_short_NN_4k.mp4`.
 
+- **⭐ CLIP-FIRST — feed it the UNIQUE SOURCE CLIPS, never the composed/extended runtime** (user
+  2026-07-04). Upscale each ~65-frame keeper clip individually, RIFE each to 60 fps, THEN compose the
+  Short from the already-4K clips (stretch/cut/tile + mux music, no re-upscale). Two reasons it must be
+  clips, not the finished timeline: (1) a 16 s/960-frame timeline re-runs ESRGAN over frames that are
+  mostly repeats/stretches of a handful of sources — wasteful; (2) **the in-process `cv2.VideoCapture`
+  decode reads HEVC unreliably and silently TRUNCATES a long timeline mid-stream** (observed stopping at
+  ~456/960 frames, no error — you ship a partial 4K). A ~65-frame native clip decodes fully and never
+  truncates. If you ever must upscale something HEVC-encoded, transcode it to H.264 8-bit first
+  (`ffmpeg -c:v libx264 -pix_fmt yuv420p -crf 12`) and **verify the output frame count** (`ffprobe
+  -count_frames`) before shipping. Holds for a single looped clip AND a multi-clip cut — see the
+  `compose-video` skill §B.
+
 - **Encode with NVENC (`hevc_nvenc`), not software libx265 — this is load-bearing.** libx265 can't
   encode 4K as fast as the upscaler produces frames, so ffmpeg **buffers the raw 4K frames in SYSTEM
   RAM** (ffmpeg RSS hit ~9 GB) — *that* was the spill (**system memory, not VRAM**; an early

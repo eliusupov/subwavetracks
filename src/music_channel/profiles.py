@@ -167,6 +167,11 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
     `style_override` (legacy path only): the flavour pre-picked by `pick_ace_style`, used instead of
     sampling `ace_style_pool` here — so the caller can pair the flavour with its key (`ace_keyscale_for`)
     and its singer (`voice_override` from `ace_voice_for`).
+
+    `prompt_add_pool` (single-prompt path only, optional): a small set of short, LoRA-achievable
+    flavour add-ons — one sampled per take and appended, so takes in a batch don't share the
+    IDENTICAL caption (mirrors the legacy path's `ace_style_pool` anti-sameness lever). Absent →
+    caption is unchanged from before this field existed.
     """
     ace_style = genre.get("ace_style")
     if not ace_style:
@@ -185,6 +190,9 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
             voice = voice_override or (rng.choice(pool) if pool else None)
             if voice:
                 parts.append(voice)
+        pool = genre.get("prompt_add_pool")
+        if pool:
+            parts.append(rng.choice(pool))
         parts += pick_effects(genre, rng)
         return ", ".join(parts)
 

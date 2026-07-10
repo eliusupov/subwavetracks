@@ -5,7 +5,7 @@ that STRADDLES the turnaround so the camera is moving exactly when the cloth fli
 Keeps the frequency/likelihood logic. Outputs _mask copies (keeps _loop/_ca/_mytake)."""
 import cv2, numpy as np, subprocess, math, random, sys
 
-WORK=r"C:/Users/elius/AppData/Local/Temp/claude/C--Users-elius-Documents-projects-youtube-music-channel/aae205f3-bb71-4723-9294-8796bd764043/scratchpad/s23build"
+WORK=r"D:/ai-music/tmp/s23build"   # D:, never C: (project keeps all I/O off C: — was a stale old-session C: scratchpad path)
 OUTDIR=r"C:/Users/elius/Documents/projects/youtube-music-channel/output/mira_vol1/shorts"
 SHORTS={
  "mira_short_01_mask":{"src":"mira_short_01_mytake","seed":3,"seq":

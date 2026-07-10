@@ -1,11 +1,21 @@
 # liquid_dnb_v3 — modern liquid/melodic DnB style LoRA, trained on the real Liquicity
-# Records catalog (366 energy-picked 220s segments from 371 FLAC tracks; 4 album-mix
-# megamixes + 1 fragment excluded). Successor to liquid_dnb_v2 (which was trained on
-# single-mix slices); v2 stays the default/rollback until v3 validates.
-# Dataset staged by build_dataset.py --audio-dir (peak-centered 220s build->drop->breakdown
-# windows, WAV) into <workspace>/dataset:
-#   PYB genre-initiator/tuner/build_dataset.py --audio-dir "D:\Downloads\Liquicity Records [FLAC]" \
-#       --out "D:\ai-music\liquicity-tuner-workspace\dataset" --window-sec 220 --min-sec 90 --max-sec 1200
+# Records catalog. Source = 388 unique DnB tracks from the Liquicity COMP001-024 + Reflections
+# compilations (426 FLACs: -5 continuous album-mix megamixes, -33 duplicate copies re-collected
+# on best-of/Reflections comps). Whole catalog is DnB (Liquicity is a DnB label), so no genre
+# filter needed beyond dropping the megamixes. Each track contributes TWO energy-distinct 150s
+# windows (the drop + the quietest section); vocal songs ALSO get a window centered on their
+# sung section (vocal_windows.py, full-song Whisper NO vad_filter — Silero VAD drops melodic
+# singing). Final = ~500 clips subsampled (subsample.py) keeping ALL vocals: 198 vocal + 313
+# instrumental (135 drop / 135 quiet / 43 single) = 511. Successor to liquid_dnb_v2 (single-mix
+# slices); v2 stays default/rollback until v3 validates.
+# Build steps — each launched DETACHED via cmd `start`, NOT run_in_background (that breaks in a
+# remote-control session); Whisper needs the GPU FREE or it OOM-crashes:
+#   1) PYB stage_dnb.py                                       # 426 -> 388 hardlinks in src_dnb\
+#   2) PYB build_dataset.py --audio-dir ...\src_dnb --out ...\dataset --window-sec 150 \
+#          --min-sec 90 --max-sec 1200 --windows-per-song 2   # 682 drop/quiet windows
+#   3) PYB vocal_windows.py                                   # + per-vocal-song vocal window
+#   4) PYB subsample.py                                       # trim to ~500, keep all vocals
+# Then: annotate.py (NO vad) -> preprocess -> train (TRAIN_CMD.txt). src_dnb is regenerable (1).
 
 genre: liquid_dnb_v3
 display_name: "modern liquid drum and bass, rolling breakbeats, deep sub bass, lush atmospheric pads and melodic vocal hooks, clean Liquicity-style production"
@@ -14,11 +24,12 @@ workspace: D:\ai-music\liquicity-tuner-workspace
 # Caption stem prepended to every clip (annotate.py appends vocal/instr + bpm + key).
 base_style: "modern liquid and melodic drum and bass, rolling 174 bpm breakbeats, warm rolling sub bass, lush atmospheric pads, bright melodic leads, clean polished Liquicity-style production"
 
-# DnB ~172-176 BPM; librosa half-times it -> double anything under 120.
-bpm_floor: 120
-
-# Liquicity is heavily vocal but plenty of clips are instrumental (intros, breakdowns,
-# the back half of a song). Leave instrumental_only unset + no vocal_tracks list ->
-# Whisper auto-detects per clip (>=vocal_min_chars transcribed text = a vocal track).
+# FAST annotate path (this dataset is uniform ~174 DnB + has vocal-marked windows):
+#   fixed_bpm skips librosa; vocal_window_marker='v' means the _v_ windows (built centered on
+#   detected vocals) are the vocal clips — Whisper transcribes ONLY those for lyrics, and every
+#   _0/_1/single energy window is tagged instrumental with no Whisper (Whisper stalls on
+#   instrumental drops). Cuts Whisper from 511 clips to the ~198 vocal ones, no stalls.
+fixed_bpm: 174
+vocal_window_marker: v
 language: en
 vocal_min_chars: 25

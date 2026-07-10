@@ -88,6 +88,18 @@ lever 5). All stay `[Instrumental]`-dominant — this only applies on `ALLOW_VOC
 > The point isn't a new skeleton each time — it's *when* the glow appears and how it comes apart. Pick
 > one, and let the reverb decide exactly where it lands.
 
+**Energy descriptors (optional, RARE — `LYRIC_CRAFT.md` §10).** Techno's power is a SUSTAINED, driving
+burn — high energy delivered as relentless DRIVE, not an EDM burst. So the palette leans **driving /
+hypnotic / euphoric**, and **`high energy` is allowed** on the peak (user 2026-07-03: techno peaks *are*
+high-energy) — but **never `explosive`** (that's the cheesy-EDM *burst* the genre bans, §5; techno's
+energy sustains, it doesn't detonate). Techno palette:
+- the long build → `[Build - hypnotic]` / `[Build - driving]`;
+- the peak where the groove locks in → `[Drop - driving]` / `[Drop - high energy]` / `[Drop - hypnotic]`;
+- the stripped release where the pads open → `[Breakdown - euphoric]`.
+
+Applies only on `ALLOW_VOCALS=1` runs, and even then sparingly — the voice is a submerged mantra, so
+label the INSTRUMENTAL beats, not the `[Chorus]` mantra. Most techno takes are plain and instrumental.
+
 ---
 
 ## 5. Banned clichés (hard rules for this channel)

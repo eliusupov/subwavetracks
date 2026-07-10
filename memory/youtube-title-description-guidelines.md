@@ -24,16 +24,34 @@ she's sharing this mix, or opens with a small in-character aside. Judge it fresh
 `lyrics_llm._blurb_system` (the LLM path) and this memory/the `youtube-metadata` skill were updated
 2026-07-02 to say this explicitly.
 
-**Title format = girl-fronted branding: `<Girl>'s Mix | <Genre(s)> | Vol <N>`** (user, 2026-06-29).
-The girl's name leads (she is the brand), then the genre(s), then the volume. Example for Mira's City
-Pop + Mallsoft Vol 1: **`Mira's Mix | City Pop/Mall Soft | Vol 1`** (genres joined with `/`). NOT the
-old `{{theme}} | City Pop Mix | Vol {{volume}}` theme-led template.
+**Third correction, same day (2026-07-02): "varied" opener still must make LITERAL, PLAIN sense.**
+Nadia Vol 1's first redo shipped `"Took me long enough to actually finish a room the way I hear it
+in my head"` — moody-sounding but not concretely meaningful (what room? finish how?). A varied
+opener is still a real person saying a real, ordinary thing (the mix, finishing it, posting it, how
+long it took) — not an abstraction standing in for those. Fixed to `"Vol 1's out, finally — took
+longer than I meant it to."` Don't let "avoid the fixed template" turn into "reach for a vague
+metaphor" — that's the opposite failure mode, equally bad.
+
+**Title format = KEYWORD-FIRST (user, 2026-07-08 — supersedes the 2026-06-29 brand-first format
+below): `<Genre> Mix — <use-case phrase> | <Girl>'s Mix Vol <N>`.** Search intent/use-case now
+LEADS, girl brand kept after (small channels are found via Search + Suggested, driven by use-case
+keywords — study/night drive/work — not brand terms). Example: `Liquid Drum & Bass Mix — late night
+focus | Mira's Mix Vol 5`. Implementation: `render_title` (`src/music_channel/metadata.py`) samples
+one `usecase_pool` entry per profile (`config/genres/*.yaml`, e.g. liquid_dnb = `late night focus`,
+`study & deep work`, `night drive`, `running energy`, `rainy night chill`); apply the **seasonal
+rule** — prefer/adapt the pool entry matching the real-world season/time-of-day (mirrors
+[[seasonal-alignment]] for covers) rather than a pure random pick. A profile with no `usecase_pool`
+falls back to the OLD girl-fronted format (`<Girl>'s Mix | <Genre(s)> | Vol <N>`, e.g. `Mira's Mix |
+City Pop/Mall Soft | Vol 1`, genres joined with `/`) — this is now only the fallback for an
+un-migrated genre, not the default. Keep the rendered title ≤~70 chars where possible (search-result
+truncation) — prefer short use-case phrases over long ones.
 
 **Description must follow `_blurb_system` (src/music_channel/lyrics_llm.py) — keep it TIGHT** (user
 flagged an over-long, over-poetic blurb 2026-06-29). The rules, verbatim from the system prompt:
 - **Two or three SHORT sentences**, lean shorter, no filler.
-- Opens with a **quiet self-introduction** — "It's Mira." / "It's Mira — Vol 1 is finally out." — NOT
-  a sign-off; she shows up calmly, no "Hey!"/exclamation/enthusiasm.
+- Opens the way *this specific girl* would actually talk — varied per mix, NOT a fixed "It's <Girl>."
+  template every time (see the two corrections above). Must read as plain, literal sense, not a vague
+  mood-metaphor. She shows up calmly either way, no "Hey!"/exclamation/enthusiasm.
 - One short **why-she-shared-THIS-mix** clause, personal + in-character (not generic "I made this for
   you"), with **exactly one emoji** (fits her per [[character-lora-pipeline]] emoji rules) at the END
   of that middle beat — never at the very end.

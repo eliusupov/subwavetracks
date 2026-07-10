@@ -80,6 +80,44 @@ sign-grammar inversion.
 
 > It's a tape someone half-remembers — let the chop and the warp differ each time; that's the variation.
 
+**Texture descriptors (optional, SOMETIMES — `LYRIC_CRAFT.md` §10).** Energy/"drop" labels do NOT fit
+here — there is no build→drop, no anthem. But the descriptor mechanism still serves the genre's OWN
+aesthetic: label the **decay/haze**, not energy. City-pop palette:
+- a `[Chorus]` loop pass → `[Chorus - chopped]` / `[Chorus - warped]` / `[Chorus - buried]`;
+- a degrading later pass (form 4) → `[Chorus - tape-warped]` / `[Chorus - barely-there]`;
+- the fade → `[Outro - dissolving]`; a mallsoft far-off line → `[Chorus - distant]`.
+
+Use it to cue the tape warping further each pass (the degrading-loop form). **Never** an energy word
+(high energy / explosive / euphoric) — that breaks the hazy spell.
+
+## 6.6 Bilingual EN/JP found-phrases (PHASE 3 T2, 2026-07-08)
+
+Real city pop is Japanese (Mariya Takeuchi, Tatsuro Yamashita, Anri) — ours has been English-only.
+This adds a bilingual variant to the SAME chopped, looped found-phrase register above (§3), not a
+new lyric mode: some hook lines are short Japanese phrases dropped into the loop exactly like any
+other found phrase, chopped/stuttered/half-buried the same way.
+
+- **Script: kana/kanji, NOT romaji.** ACE's lyric input expects the target language written
+  natively — its own musicians' guide says to "write your lyrics in that language" and that you "can
+  even mix languages within a single song" (`D:\ai-music\ACE-Step-1.5\docs\en\ace_step_musicians_guide.md`
+  lines 528-539); no romanization/phonemizer step exists anywhere in the ACE-Step-1.5 codebase (checked
+  `docs/`, `.claude/skills/acestep*` — no `romaji`/`pypinyin`/`MeCab`/`g2p` reference). Romaji would be
+  read as English-alphabet text by the multilingual tokenizer, not sung as Japanese phonemes. Write the
+  hook in actual kana/kanji.
+- **Dosage: 1-2 short JP phrases max per song**, loop-like exactly like an EN found-phrase (§3) — never
+  a full JP verse, never mixed word-by-word inside one English sentence. Plain everyday meaning only
+  (the same paraphrase-test exemption city pop already has from `LYRIC_CRAFT.md` — a found phrase, not
+  a crafted line).
+- **Illustrative examples only — NEVER reuse verbatim**, invent your own each time in the same register:
+  - 忘れられない (*wasurerarenai*) — "I can't forget [it/you]"
+  - 夜のドライブ (*yoru no doraibu*) — "night drive"
+  - 夏の恋 (*natsu no koi*) — "summer love"
+  - もう一度 (*mou ichido*) — "once more"
+- **Default remains EN.** JP is a per-take sampled variant, roughly **1 in 3 vocal takes** — the
+  writing agent's call, not every song. When rolled, drop ONE of the above-style phrases into an
+  otherwise-English loop (structure pool forms in §6.5 still apply — e.g. form 3's "two found-phrases
+  trading" fits naturally: one EN phrase, one JP phrase, alternating).
+
 ## 7. Example shape (a loop, not a song)
 
 ```

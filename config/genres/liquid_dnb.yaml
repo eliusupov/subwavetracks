@@ -26,15 +26,28 @@ music_prompt: "modern melodic liquid drum and bass in the bright euphoric Liquic
 
 # negative_prompt is centralized in profiles.NEGATIVE_PROMPT (one place, quality tags only).
 
-# Locked to the canonical liquid-DnB tempo, 174 BPM (user 2026-06-24). The pendulum fork
+# Canonical liquid-DnB tempo, 174 BPM, now with groove-level tempo VARIATION (T3, 2026-07-08:
+# dataset.json's bpm column is invalid — the liquicity_v3 spec used fixed_bpm=174 for every clip,
+# so it can't measure BPM spread; this is felt-groove variation around the researched canonical
+# tempo, not a measured pool). `pick_bpm` prefers `bpm_pool` over `bpm_range` (profiles.py:237).
+# 174 stays 3x weighted (dominant/center); range kept as documented intent. The pendulum fork
 # overrides this to its LoRA's 136-184 range.
-bpm_range: [174, 174]
+bpm_pool: [172, 174, 174, 174, 175, 176]
+bpm_range: [172, 176]
 
 vocal:
   # `keyscale_pool` (sampled per track) gives the volume key variety on the single-prompt path;
-  # `keyscale` is the fallback when a caller has no rng. Modern liquid sits in bright-ish minors.
-  # Format = ACE canonical "<Note> minor" (acestep/constants.py VALID_KEYSCALES).
-  keyscale_pool: ["E minor", "F minor", "G minor"]
+  # `keyscale` is the fallback when a caller has no rng. Format = ACE canonical "<Note> minor"/
+  # "<Note> major" (acestep/constants.py VALID_KEYSCALES).
+  # T1 (2026-07-08): dataset.json's own keyscale column came back EMPTY for all 511 liquid_dnb_v3
+  # clips (annotate.py's fast/fixed_bpm path skipped key detection too, not just BPM) — fell back
+  # to librosa Krumhansl-Schmuckler key detection directly on the dataset WAVs (171-clip stride-3
+  # sample): F minor(16) > E minor(13) = C minor(13) > G major(10) > G minor(9) = C# minor(9) =
+  # A minor(9) > D# major(9) > C major(8) > ... E/F/G minor kept dominant (measured top-3 among
+  # minors); added the next two measured minors (C minor, A minor) + the relative majors of the
+  # two most-measured minors (G major = rel. of E minor; D# major = rel. of C minor) for the
+  # euphoric-festival lane the genre research called for.
+  keyscale_pool: ["E minor", "E minor", "F minor", "F minor", "G minor", "G minor", "C minor", "A minor", "G major", "D# major"]
   keyscale: "F minor"
   # voice = the singer character. `music_prompt` above is now production-only; the singer is
   # appended at caption time. `voice_pool` (sampled per VOCAL take by build_caption) gives the
@@ -60,10 +73,12 @@ vocal:
   lyric_style: "Modern festival liquid drum and bass: the same intimate love/longing world, but pointed UP and OUT — anthemic, euphoric, hopeful and cathartic (euphoria with a tear in it). The female vocal is a clear, soaring topline; build a fuller, plainer HOOK made to be sung back by a crowd — open, vowel-forward, the emotional release landing on the drop. Still ONE real, relatable moment, plain and true, a little vulnerable under the uplift — lifted, never whispered. Keep it coherent and grounded in one concrete detail."
 
 # Per-genre style LoRA (ace15.py loads the FIRST profile's adapter; forks inherit this).
-# MODERN DnB (user 2026-06-30): DnB LoRA v2 @ scale 0.5, lm_temperature 0.3, lm_cfg_scale 3.0.
+# MODERN DnB (user 2026-06-30): DnB LoRA @ scale 0.5, lm_temperature 0.3, lm_cfg_scale 3.0.
+# v3 wired as default (user 2026-07-05): epoch_20 (loss 0.7275, best + pre-overfit sweet spot),
+# trained on 511 clips from Liquicity COMP001-024 + Reflections (198 vocal / 313 instr).
 lora:
-  path: 'D:\ai-music\lora\liquid_dnb_v2\final'   # v2 (800ep); v1 = D:\ai-music\lora\liquid_dnb\final
-  scale: 0.5     # user 2026-07-01: all non-citypop profiles standardized to 0.5
+  path: 'D:\ai-music\lora\liquid_dnb_v3\final'   # v3=epoch_20; ROLLBACK v2=…\liquid_dnb_v2\final, v1=…\liquid_dnb\final
+  scale: 0.5     # user 2026-07-01: all non-citypop profiles standardized to 0.5 (re-tune by ear for v3)
 lm_temperature: 0.4     # user 2026-07-01: 0.5→0.4 (−0.1, tighter/in-key note choice on turbo); read by ace15.main()
 lm_cfg_scale: 2.6       # the EFFECTIVE turbo CFG (5Hz-LM CFG), read by ace15.main() (user 2026-07-01: 2.5→2.6, +0.1 tighter caption/key adherence)
 
@@ -79,29 +94,49 @@ vocal_length_range_sec: [180, 270]      # 3:00-4:30 — a verse/chorus vocal son
 # auto-appended. Length rides the duration PARAM (ACE stretches the arc); only a long track
 # (> long_track_sec, 6:00 — above the base 5:00 max, so base stays single-breakdown) earns one extra
 # Breakdown→Build→Drop (cap 2).
-# [Intro] REMOVED from every archetype (2026-07-03): measured a rendered take against its own arc
-# (kick-drum-band energy analysis) and ACE didn't render a distinct quiet intro even when [Intro] was
-# the FIRST tag — full kick was present from 0:00. The tag wasn't earning its keep (ACE has no
-# duration/bar-count tag to force a real 30s intro either — checked the docs, structure tags mark
-# WHAT a section is, not how long it runs). Every archetype now cold-opens instead, same "no dead
-# air" move techno uses: the energetic archetypes open on [Build], the atmospheric one opens directly
-# on [Breakdown] since that IS its defining texture already. FOUR archetypes, sampled per run:
-# 0 = Classic Rise: the plain rise-drop-reset-drop arc.
-# 1 = Roller: Bridge resets before drop 2.
-# 2 = Atmospheric: opens on the breakdown texture, a second breakdown movement mid-track (fits the atmospheric fork).
-# 3 = Roller, fullest: Bridge + a second breakdown, winds down into it instead of ending hard on a drop.
+# [Intro] on 2 of 4 (2026-07-03): earlier we stripped every intro after measuring a rendered take
+# (kick-drum-band energy) where ACE ignored a leading [Intro] and hit full kick from 0:00 — and ACE
+# has no duration/bar-count tag to force a real intro length (docs: tags mark WHAT a section is, not
+# how long). User wants 2 back for the melodic pad-intro appeal, kept only where it fits: Classic Rise
+# (0) and Atmospheric (2) open with [Intro]; the two Rollers (1, 3) stay COLD-OPEN by design (they're
+# mid-mix rollers continuing a vibe, not set-openers). FOUR archetypes, sampled per run:
+# 0 = Classic Rise: [Intro] then the plain rise-drop-reset-drop arc.
+# 1 = Roller: cold-open, Bridge resets before drop 2.
+# 2 = Atmospheric: [Intro] into the breakdown texture, a second breakdown movement mid-track (fits the atmospheric fork).
+# 3 = Roller, fullest: cold-open, Bridge + a second breakdown, winds down into it instead of ending hard on a drop.
 # SECTION MODIFIERS (2026-07-03, ACE docs bless them on instrumental sections, one per tag): applied
 # to give the 4 archetypes DISTINCT character for cross-track variety — Classic Rise (0) stays RAW so
 # ACE interprets it freely; the other 3 each own one flavour. Liquid is smooth+emotional, NEVER
 # aggressive, so [explosive]/[aggressive] DON'T fit — the "power" archetype uses [high energy] (drives
-# hard, still genre-appropriate). 1 = uplift ([Drop - euphoric]), 2 = atmospheric ([Breakdown - dreamy]),
-# 3 = POWER ([Drop - high energy]). [Build]/[Bridge]/[Outro] always plain.
+# hard, still genre-appropriate). 1 = uplift ([Drop - euphoric]/[Drop - soaring]), 2 = atmospheric
+# ([Breakdown - intimate]/[Breakdown - dreamy]), 3 = POWER ([Drop - high energy]/[Breakdown - weightless]).
+# [Build]/[Bridge]/[Outro] always plain.
+# PHASE 3 T1 (2026-07-08, edmprod.com "How To Make Liquid Drum & Bass" + dogsonacid DNB Structure
+# thread — both confirm the same smooth/emotional/atmospheric lane, no new arrangement shape beyond
+# what archetypes 1/3 already cover as a double-drop roller): widened the modifier palette with
+# `soaring`/`intimate`/`weightless` (still smooth-emotional, never aggressive/explosive) and varied
+# which occurrence of a repeated tag carries which word, for CROSS-TAKE distinctness — no new
+# archetype added (nothing researched named a genuinely distinct 5th shape).
+# long_extra_pool (PHASE 3 T1 smoke-check fix, 2026-07-08): index-paired to sections_pool (like
+# progressive_techno's), added because the smoke check (dur > long_track_sec) exposed that
+# archetypes 2 and 3 already sit at the cap of 2 breakdowns BASELINE — the old unset long_extra_pool
+# fell through to the default one-more-Breakdown fallback in profiles.instrumental_structure, which
+# would push them to 3 and violate the hard "cap 2 ever" rule. Unreachable today (length_range_sec
+# max 300 < long_track_sec 360, so base liquid_dnb never actually goes long) but now correct/safe if
+# a future fork inherits this sections_pool with a wider range. 0/1 (1 breakdown baseline) still earn
+# one extra Breakdown→Build→Drop; 2/3 (2 breakdowns baseline) earn only an extra Build→Drop peak, no
+# 3rd breakdown.
 structure:
   sections_pool:
-    - ["[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]
-    - ["[Build]", "[Drop - euphoric]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop - euphoric]"]
-    - ["[Breakdown - dreamy]", "[Build]", "[Drop]", "[Breakdown - dreamy]", "[Build]", "[Drop]"]
-    - ["[Build]", "[Drop - high energy]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop - high energy]", "[Breakdown]"]
+    - ["[Intro]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]
+    - ["[Build]", "[Drop - euphoric]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop - soaring]"]
+    - ["[Intro]", "[Breakdown - intimate]", "[Build]", "[Drop]", "[Breakdown - dreamy]", "[Build]", "[Drop]"]
+    - ["[Build]", "[Drop - high energy]", "[Breakdown]", "[Bridge]", "[Build]", "[Drop - high energy]", "[Breakdown - weightless]"]
+  long_extra_pool:
+    - ["[Breakdown]", "[Build]", "[Drop]"]
+    - ["[Breakdown]", "[Build]", "[Drop - soaring]"]
+    - ["[Build]", "[Drop]"]
+    - ["[Build]", "[Drop - high energy]"]
   long_track_sec: 360
 
 # Module D — background art (SDXL), liquid vibe
@@ -109,5 +144,25 @@ visual_prompt: "serene dreamy nighttime landscape, soft neon reflections on calm
 visual_negative_prompt: "text, watermark, people, blurry, low quality, harsh"
 
 # Module D — metadata
-title_template: "Mira Mix | Liquid Drum & Bass | Vol {{ volume }}"
+# Keyword-first title (user decision 2026-07-08, supersedes the old girl-first format): search
+# use-case LEADS, brand kept after. render_title (metadata.py) samples one usecase_pool entry per
+# run. Seasonal rule: the writing agent may prefer/adapt the pool entry matching the real-world
+# season/weather (mirrors the seasonal-alignment memory for covers) -- e.g. lean "rainy night
+# chill" in wet months, "night drive" in summer -- rather than a pure random pick.
+title_template: "{{ display_name }} Mix — {{ usecase }} | {{ character }}'s Mix Vol {{ volume }}"
+usecase_pool: ["late night focus", "study & deep work", "night drive", "running energy", "rainy night chill"]
 hashtags: ["liquiddnb", "drumandbass", "dnb", "liquidfunk", "melodicdnb", "atmosphericmusic", "chilldnb", "nightdrive"]
+
+# prompt_add_pool (2026-07-08, PHASE 2 T2 — caption anti-sameness for the single-prompt path):
+# build_caption appends ONE sampled entry so same-profile takes stop sharing an identical
+# caption (mirrors ace_style_pool's role on the legacy path). Rules: only sounds the v3 LoRA
+# actually renders (piano/plucks/pads/vocal-chops/sub/breaks — no new lead instruments), 5-12
+# words, no mixing-console language, no BPM/key words (params own those), no vocal claims
+# (the singer line owns that). Wording deliberately avoids re-using music_prompt's own
+# vocabulary above (bright/piano/rolling/warm/soaring/pads/drop/etc.) so this reads as a
+# distinct accent, not a restatement.
+prompt_add_pool:
+  - "keys motif takes the spotlight, delicate and yearning"
+  - "airy chord stabs and feathery sample chops threaded throughout"
+  - "brooding undercurrent groove, nocturnal and restrained"
+  - "glassy arpeggio motif, glimmering and weightless"

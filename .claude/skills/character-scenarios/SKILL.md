@@ -66,9 +66,14 @@ at dusk · café with coffee · rooftop at sunset. Express her: `gentle smile / 
 dreamy`, `soft natural lighting / golden hour / warm`, settled `relaxed / leaning / looking at viewer`
 poses.
 
-**Dress each scenario per `docs/WARDROBE_GUIDELINES.md`** — the outfit must fit the occasion (her
-sheet's per-occasion `### Wardrobe`), stay ≤3 coherent colors, pair fitted with loose, and name every
-garment + color + footwear. Her sheet sets the palette; that doc sets the combination rules.
+**Dress each scenario per `docs/WARDROBE_GUIDELINES.md`** — the outfit must fit the occasion, stay
+≤3 coherent colors, pair fitted with loose, and name every garment + color + footwear. Her sheet's
+per-occasion `### Wardrobe` is the default starting point, not a hard floor — to keep outfits varied
+across volumes, WebSearch for real-world outfit ideas for the occasion (e.g. "cozy at-home outfit
+ideas", "rooftop night outfit ideas") and pull in a garment that isn't literally on her table as long
+as it still **somewhat fits her** (same rough silhouette/formality/vibe + her palette, nothing her
+sheet explicitly rules out). Her sheet sets the palette/vibe; `WARDROBE_GUIDELINES.md` sets the
+combination rules (color count, proportion, fit).
 
 **If the pose is back-facing or three-quarter-from-behind (or a reflection will show her back),
 check her sheet for a back-view-only body tag and add it for THAT scenario only** — e.g. Nadia's

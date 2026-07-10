@@ -18,7 +18,12 @@ girl's `characters/<name>.md` sheet and the chosen theme/scenario supply the spe
    - **Identity**: unmistakably the girl per her sheet (hair, face, build, bust). A wrong/younger/
      off-model face fails. (Mira: black bob + bangs, green eyes, slim-soft, `medium+large` bust.)
    - **Technical**: no bad hands/limbs/anatomy, no melted/duplicated faces, in-frame (not cropped at
-     the eyes), not blown-out / washed / high-key, no text/watermark/border artifacts. **If a mirror,
+     the eyes), not blown-out / washed / high-key, no text/watermark/border artifacts. **Every visible
+     hand: crop/zoom it and COUNT FINGERS explicitly (5 per hand, no fusion, no missing, no extra) —
+     this is a hard gate, not a glance-and-move-on check.** A thumbnail-scale read misses fusion around
+     a held prop (confirmed 2026-07-05: a record-shop pick passed at a glance but the hand gripping the
+     vinyl record had fused/extra fingers on zoom). Any hand holding or touching an object gets a zoom
+     crop before it's approved, every time. **If a mirror,
      window, glass, or any reflective surface is in frame, its reflection must match her ACTUAL pose**
      — diffusion models generate reflections independently of the subject, so a mirror showing a
      different pose/angle than her real body is a coherence fail, gate it out (missed 2026-07-02 on a

@@ -62,7 +62,8 @@ def track_number(stem: str) -> int | None:
 
 def build_caption(spec: dict, bpm: int, key: str, instrumental: bool) -> str:
     voc = ", instrumental" if instrumental else ", emotive sung vocals"
-    return f"{spec['base_style']}{voc}, around {bpm} bpm, {keyscale_str(key)}"
+    tail = f", around {bpm} bpm" + (f", {keyscale_str(key)}" if key else "")  # key optional
+    return f"{spec['base_style']}{voc}{tail}"
 
 
 def main():
@@ -82,6 +83,13 @@ def main():
     # far more reliable than auto-detect on heavily-processed (slowed/chopped) vocals.
     vocal_tracks = spec.get("vocal_tracks")
     vocal_set = {int(n) for n in vocal_tracks} if vocal_tracks else None
+    # FAST PATH for uniform-tempo genres (avoids Whisper STALLING on instrumental drops):
+    #   fixed_bpm          -> skip librosa beat/key detection, use this bpm, drop key.
+    #   vocal_window_marker -> a clip is VOCAL iff its 2nd '_'-token equals this (the build
+    #     window-type tag, e.g. 'v'); Whisper transcribes ONLY those for lyrics, everything
+    #     else is tagged [Instrumental] with NO Whisper. Cuts Whisper to the vocal clips only.
+    fixed_bpm = spec.get("fixed_bpm")
+    vocal_marker = spec.get("vocal_window_marker")
 
     wavs = sorted([*dataset.glob("*.wav"), *dataset.glob("*.flac")])  # FLAC-everywhere
     if not wavs:
@@ -108,37 +116,52 @@ def main():
         if model is None:
             sys.exit("[annotate] could not load whisper on cuda or cpu")
 
+    # Whisper is fast + stall-free ONLY when we bound it: no fallback ladder (temperature=0)
+    # and no previous-text conditioning (both make it loop on instrumental music).
+    def transcribe(w):
+        segs, info = model.transcribe(str(w), beam_size=5, temperature=0,
+                                      condition_on_previous_text=False)
+        text = " ".join(s.text.strip() for s in segs).strip()
+        return text, (getattr(info, "language", None) or spec.get("language", "en"))
+
+    import soundfile as sf
     samples = []
     for w in wavs:
-        y, sr = feat.load(str(w))
-        f = feat.features(y, sr)
-        bpm = int(round(f["bpm"]))
-        if bpm_floor and bpm < bpm_floor:   # half-time fix (DnB); off for slow genres
-            bpm *= 2
-        key = f["key"]
+        if fixed_bpm:                       # uniform-tempo genre: skip librosa entirely
+            bpm, key, dur = int(fixed_bpm), "", sf.info(str(w)).duration
+        else:
+            y, sr = feat.load(str(w))
+            f = feat.features(y, sr)
+            bpm = int(round(f["bpm"]))
+            if bpm_floor and bpm < bpm_floor:   # half-time fix (DnB); off for slow genres
+                bpm *= 2
+            key, dur = f["key"], f["duration_sec"]
         lang = spec.get("language", "en")
 
-        if vocal_set is not None:
-            # explicit list is authoritative; transcribe the named tracks for lyrics
-            if track_number(w.stem) in vocal_set:
-                segs, info = model.transcribe(str(w), beam_size=5)
-                text = " ".join(s.text.strip() for s in segs).strip()
+        if vocal_marker is not None:
+            # vocal iff the window-type token says so -> Whisper only the vocal clips
+            parts = w.stem.split("_")
+            if len(parts) > 1 and parts[1] == vocal_marker:
+                text, lang = transcribe(w)
                 instrumental, lyrics = False, (text or "[Instrumental]")
-                lang = (getattr(info, "language", None) or lang)
+            else:
+                instrumental, lyrics = True, "[Instrumental]"    # energy window, no Whisper
+        elif vocal_set is not None:
+            if track_number(w.stem) in vocal_set:                # explicit list authoritative
+                text, lang = transcribe(w)
+                instrumental, lyrics = False, (text or "[Instrumental]")
             else:
                 instrumental, lyrics = True, "[Instrumental]"
         elif forced_instrumental(w.stem, spec):
             instrumental, lyrics = True, "[Instrumental]"
-        else:
-            segs, info = model.transcribe(str(w), beam_size=5)
-            text = " ".join(s.text.strip() for s in segs).strip()
-            if len(text) >= vocal_min_chars:    # auto: real lyrics -> vocal track
+        else:                                                    # auto: transcribe, len-gate
+            text, lang = transcribe(w)
+            if len(text) >= vocal_min_chars:
                 instrumental, lyrics = False, text
-                lang = (getattr(info, "language", None) or lang)
             else:
                 instrumental, lyrics = True, "[Instrumental]"
         print(f"  {w.name:44s} {bpm} bpm  {keyscale_str(key):10s} "
-              f"{'INSTR' if instrumental else 'VOCAL'}  lyrics={len(lyrics)} chars")
+              f"{'INSTR' if instrumental else 'VOCAL'}  lyrics={len(lyrics)} chars", flush=True)
 
         samples.append({
             "filename": w.name,
@@ -151,7 +174,7 @@ def main():
             "timesignature": "4",
             "language": lang,
             "is_instrumental": instrumental,
-            "duration": f["duration_sec"],
+            "duration": dur,
         })
 
     out = dataset / "dataset.json"
