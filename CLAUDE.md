@@ -2,6 +2,7 @@
 
 ## Behavioral Guidelines
 
+- **Response style:** when reporting information to me, be extremely concise and sacrifice grammar for the sake of concision.
 - **Think first:** state assumptions, surface tradeoffs, ask when unclear.
 - **Simplicity:** minimum code, no speculative features, no unasked-for abstractions.
 - **Surgical:** touch only what the task requires; remove only orphans YOUR changes create.
