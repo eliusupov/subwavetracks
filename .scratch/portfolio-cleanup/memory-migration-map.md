@@ -66,7 +66,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 17 | autonomous-quality-gate | fold-to-doc | `docs/ENGINE_NOTES.md` — fold the **narrative only** (why PQ won: PMI inverted on the user's ear, PAM ranked the best take last, FAD uncorrelated; techno vocals dropped because the LoRA is instrumental-trained). **Drop the pq_floor numbers** — ⚠ see C2 | generate-tracks, CLAUDE.md, FULL_PROCESS |
 | 18 | avoid-handheld-cup-prop | already-covered-delete | covered: `.claude/agents/scenario-scout.md:97` "Avoid a held cup/mug/glass as the focal prop…" (ported verbatim) | — |
 | 19 | background-run-monitoring | fold-to-doc | `CLAUDE.md` § Environment (**gap** — no monitoring/progress-bar rule exists anywhere; keep the `[████░░░░] 53%` format + the denoise-vs-decode-tail distinction) | FULL_PROCESS, SHORTS_PROCESS |
-| 20 | brand-intro-overlay | fold-to-skill | `.claude/skills/compose-video/SKILL.md:148-164` (mechanics covered; add the **opacity-floor regression guard** — beat must not gate base opacity, floor 0.70 — and the rejected-styles list) | compose-video, CLAUDE.md, FULL_PROCESS |
+| 20 | brand-intro-overlay | fold-to-skill ✅ DONE (06) | `.claude/skills/compose-video/SKILL.md:148-164` (mechanics covered; add the **opacity-floor regression guard** — beat must not gate base opacity, floor 0.70 — and the rejected-styles list) | compose-video, CLAUDE.md, FULL_PROCESS |
 | 21 | channel-brand-identity | fold-to-doc | `docs/BRAND.md` (new — name/handle lock, Ko-fi URL, SUBSCRIBE/SUPPORT note text). **Strip the "AI disclaimer removed" section** — ⚠ see C3 | — |
 | 22 | character-lora-pipeline | fold-to-character | `characters/CHARACTER_PLAYBOOK.md` (gotchas already at :15-21; add the bra-size-is-a-non-knob finding — 30 samples indistinguishable). **Do NOT fold its `1.0` scale — Mira is 1.5** (user 2026-07-30, C4 resolved) | compose-video, youtube-metadata |
 | 23 | citypop-volume-flow-locked | already-covered-delete | covered: `docs/genres/citypop.md:8-9` "LoRA scale 0.3, lm_temperature 0.4; per-profile lengths…" (verbatim) | — |
@@ -78,7 +78,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 29 | cover-folder-refactor-deferred | already-covered-delete | covered: `cover/README.md:38-47` "Planned (user-approved, deferred): physically move the cover-specific scripts into cover/scripts/" | — |
 | 30 | cover-idle-composite | fold-to-doc | `cover/docs/IDLE_ANIMATION.md` (add window geometry 160,160 / 2496×1840, blink-rate math 7/min, wink>gaze>blink priority, thumbnail-doesn't-use-frame-0) | video-compositor, compose-video, cover/docs/IDLE_ANIMATION.md |
 | 31 | cover-image-selection-loop | fold-to-doc | `cover/docs/COVER_STILL_FLOW.md` (green-leak negative list + anti-green wardrobe colors + render-1080-hidiffusion→downscale-720 rationale) — ⚠ see C5 | character-scenarios, compose-video, FULL_PROCESS |
-| 32 | dont-cover-the-cover-girl | fold-to-skill | `.claude/skills/create-cover-art/SKILL.md` (one line: never overlay text/scrim on her picture; `_win98_flair` glow draws on the expanded box **outside** the art) | compose-video, FULL_PROCESS |
+| 32 | dont-cover-the-cover-girl | fold-to-skill ✅ DONE (06) | `.claude/skills/create-cover-art/SKILL.md` (one line: never overlay text/scrim on her picture; `_win98_flair` glow draws on the expanded box **outside** the art) | compose-video, FULL_PROCESS |
 | 33 | duration-from-structure | fold-to-doc | `docs/ENGINE_NOTES.md` § Duration — the constants CLAUDE.md omits: `_SEC_PER_LINE`=7 s, `_SEC_PER_BREAK`=18 s, `long_track_sec` (techno/base-DnB 360, Pendulum 330), and the **shallow-yaml-merge gotcha** (a fork must restate the whole `sections:` block) | CLAUDE.md, FULL_PROCESS |
 | 34 | feedback_no_duplicate_scripts | already-covered-delete | covered: `CLAUDE.md` § Simplicity/Surgical + ponytail rung 2 ("Already in this codebase? … reuse it") | — |
 | 35 | follow-full-process-1to1 | fold-to-doc | `docs/FULL_PROCESS.md:4` (rule is BINDING there already; append the Nadia Vol 1 regression list as the *why*: master_tracklist instead of auto-master, hand-ordered mix, skipped Kickoff, free-handed scenarios) | — |
@@ -99,9 +99,9 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 50 | mastering-genre-aware | already-covered-delete | covered: `.claude/agents/auto-master.md:26` "T1 — Resolve genre + reference… (else `detect_genre.py`)" and :360-368 (ref_stats files + n counts) | FULL_PROCESS |
 | 51 | mastering-removed-from-pipeline | fold-to-doc | `docs/MASTERING_PLAYBOOK.md` (residual only: `master.py --light` LIGHT_PRE_CHAIN/LRA=20, and the quality-gate true-peak caveat). Title reads obsolete but the file correctly narrates two eras — **not** a contradiction with CLAUDE.md's mandatory pre-video master | — |
 | 52 | mastering-speed-optimizations | fold-to-doc | `docs/MASTERING_PLAYBOOK.md` perf appendix (daemon 6 s vs 30 s / 1.8 GB vs 10.5 GB, STEM_JOBS 309→209 s, the **loudnorm +2.8 dBTP overshoot root cause**, bit-identical proofs) — agent doc has the *what*, not the *why* | auto-master, FULL_PROCESS |
-| 53 | multi-source-volume-workflow | fold-to-skill | `.claude/skills/full-flow/SKILL.md` (multi-source subsection: `remix --input xN` → combined report → `--reuse-report`; `--cover-strength` halves length + is copyright-unsafe; the alphabetical-sort and UTF-8-stdout bugfixes). **Not documented anywhere today** | — |
+| 53 | multi-source-volume-workflow | fold-to-skill ✅ DONE (06) | `.claude/skills/full-flow/SKILL.md` (multi-source subsection: `remix --input xN` → combined report → `--reuse-report`; `--cover-strength` halves length + is copyright-unsafe; the alphabetical-sort and UTF-8-stdout bugfixes). **Not documented anywhere today** | — |
 | 54 | music-distribution-identity | fold-to-doc | `docs/DISTRIBUTION.md` (new) — **load-bearing legal/royalty strings** (artist name, songwriter legal name spelling, ACUM PRO, rights line) + the DistroKid lyrics workflow and the vocal-detect miscount finding. Nowhere in the repo today | FULL_PROCESS |
-| 55 | music-lora-genre-aware-cut | fold-to-skill | `.claude/skills/train-music-lora/SKILL.md` (verify the peak≈45 % window + the never-energy-max-SUM root cause are present; add if not) | — |
+| 55 | music-lora-genre-aware-cut | fold-to-skill ✅ DONE (06) | `.claude/skills/train-music-lora/SKILL.md` — **verified already present, no edit needed**: peak≈45 % window at :23-25/:30, never-energy-max-SUM + the worse-cutter root cause at :16-18/:34-35, `--min-sec`/`--max-sec` megamix rationale at :75-76 | — |
 | 56 | music-output-is-flac | already-covered-delete | covered: `CLAUDE.md:99` "Audio is FLAC… readers still accept legacy `.wav`"; the per-file codec logic is self-documenting in `master_tracklist.py:116-117` | — |
 | 57 | never-delete-rendered-clips | fold-to-agent | `.claude/agents/animation-fixer.md:74-76` (rule already there; add a one-line **recurrence** footnote — violated twice, 2026-06 and 2026-07-05, losing diner/bench/cover_idle takes; Wan is seedless so losses are unreproducible) | animation-fixer, animation-validator, video-compositor, compose-video, SHORTS_PROCESS |
 | 58 | never-use-c-drive-nvme-only | fold-to-doc | `docs/PROCESS_GAPS.md` (rule is CLAUDE.md:64; fold the three recurrence root causes — ACE `ProgressMixin._get_project_root()` writing relative to `cwd`, `PIP_CACHE_DIR` documented but never `setx`-persisted, the `quality.py` import-order bug — plus the `du -sh` + `reg query` verification method) | FULL_PROCESS, SHORTS_PROCESS |
@@ -111,7 +111,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 62 | pick-short-music | already-covered-delete | covered: `.claude/skills/pick-short-music/SKILL.md:3` (ad-worthy track + beat-aligned hook + teaser framing, verbatim) | compose-video, youtube-metadata, PROCESS_GAPS, SHORTS_PROCESS |
 | 63 | progressive-techno-genre-staged | fold-to-doc | `genre-initiator/NEW_GENRE_PLAYBOOK.md` — the **`bpm_floor` = 75 not 120** lesson (the octave-doubling bug on 118–124 BPM tracks) + `build_dataset.py --window-sec` local-files mode. `config/genres/progressive_techno.yaml` keeps only the final scale | — |
 | 64 | realism-pass-on-every-animation | already-covered-delete | covered: `.claude/skills/compose-video/SKILL.md:37,42` "ALWAYS run the realism pass — then keep whichever is better (standing rule, user 2026-06-29)… the gate is 'more realistic wins'" | FULL_PROCESS, SHORTS_PROCESS |
-| 65 | remix-inspiration-mode | fold-to-skill | `.claude/skills/remix-songs/SKILL.md:19-24` (rough thresholds covered; add the measured curve — cover-noise 0.05→chroma 0.50, cliff 0.10→0.85, 0.20→0.88, 0.5→0.94 — and inspiration-mode's own 0.564 / PQ 7.93 / CE 7.18) | — |
+| 65 | remix-inspiration-mode | fold-to-skill ✅ DONE (06) | `.claude/skills/remix-songs/SKILL.md:19-24` (rough thresholds covered; add the measured curve — cover-noise 0.05→chroma 0.50, cliff 0.10→0.85, 0.20→0.88, 0.5→0.94 — and inspiration-mode's own 0.564 / PQ 7.93 / CE 7.18) | — |
 | 66 | remote-session-reaps-bg-jobs | fold-to-doc | `docs/ENGINE_NOTES.md` § Running long jobs — merge with #67 into ONE section with an explicit session-type branch. Keep the detached-launch recipe (ps1 launcher, `Start-Process -WindowStyle Hidden`, separate stdout/stderr redirects, PID file, full-path `powershell.exe`) — ⚠ see C7 | — |
 | 67 | run-generation-in-session-background | fold-to-doc | `docs/ENGINE_NOTES.md` § Running long jobs (same merged section) — the **schtasks `/tr` ~261-char truncation** that silently drops the `--params-file` tail, and the hang heuristic (util 80–100 % = healthy; ~0 % util with VRAM pinned = real hang) — ⚠ see C7 | FULL_PROCESS, SHORTS_PROCESS |
 | 68 | retro-cover-art-frame | fold-to-doc | `docs/ENGINE_NOTES.md:268-269` (current state covered; fold the design-iteration *why*: panel-label legibility fix, flex-start tracklist bug, baseline-alignment fix, `RENDER_SCALE=2` rationale, `palette_from_image`). **Drop the Vol 1 "resume here" section** — completed | — |
@@ -127,7 +127,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 78 | update-context-files-after-verified-work | fold-to-doc | `CLAUDE.md` § Behavioral Guidelines (**gap** — grep finds no such rule in CLAUDE.md; keep it distinct from #14: this one is mandatory-after-verified-work, #14 is the closing two-question checkpoint) | FULL_PROCESS, SHORTS_PROCESS |
 | 79 | validate-llm-unload-after-lyrics | obsolete-delete | premise dead: `CLAUDE.md:75` "Text is written by the agent… no local text LLM" — there is no lyric-LLM→ACE VRAM handoff left to validate | — |
 | 80 | vaporwave-lyrics-are-choppy | already-covered-delete | covered: `lyrics/genres/citypop.md:30-76` "How to write the chop" — looped phrase, chop & stutter, wordless vowel loops, Eccojams blueprint; more detailed than the memory (and correctly named, vaporwave having folded into citypop) | — |
-| 81 | video-always-h265 | fold-to-skill | `.claude/skills/compile-video/SKILL.md` (CLAUDE.md:208 says "4K H.265" but not the exact flags `libx265 -tag:v hvc1 -pix_fmt yuv420p10le` / `hevc_nvenc` for Shorts, the mandatory `ffprobe codec_name=hevc` pre-ship check, or the libx264-for-throwaway-intermediates exception) | compose-video, FULL_PROCESS, SHORTS_PROCESS |
+| 81 | video-always-h265 | fold-to-skill ✅ DONE (06) | `.claude/skills/compile-video/SKILL.md` (CLAUDE.md:208 says "4K H.265" but not the exact flags `libx265 -tag:v hvc1 -pix_fmt yuv420p10le` / `hevc_nvenc` for Shorts, the mandatory `ffprobe codec_name=hevc` pre-ship check, or the libx264-for-throwaway-intermediates exception) | compose-video, FULL_PROCESS, SHORTS_PROCESS |
 | 82 | video-stage-art-and-compile | obsolete-delete | 2026-06-17 build log for the `art.py` + `video.py` pair that `.claude/skills/compile-video/SKILL.md:12` explicitly forbids ("Always use `build_idle_video.py`, never `video.py`"); its surviving facts live in #40 | — |
 | 83 | video-static-only | already-covered-delete | covered: `CLAUDE.md:212` "Full mix videos are STATIC — no zoom, no EQ, no overlays, EXCEPT the standard brand intro" (verbatim, incl. the exception) | video-compositor, compose-video, FULL_PROCESS |
 | 84 | vocal-track-names-from-lyrics | fold-to-code | `src/music_channel/name_tracks.py` docstring near `_resolve_names` — the `=== TITLES ===` marker convention, **why four candidates** (name_registry collision avoidance), the `.lyrictitle` sidecar, and the fixed `{k:(v or FALLBACK_LYRICS)}` clobber bug. Nothing of this is in the code or the skill today | pick-short-music, FULL_PROCESS |
@@ -210,6 +210,23 @@ per-character negatives off the cap instead of adding safety; a test now pins th
 the memory itself have been corrected. Ticket 15 still owes `nadia.md` a check.
 
 ---
+
+## Ticket 06 execution note (2026-07-31)
+
+All 6 `fold-to-skill` rows are applied. Ticket 06 also cleared **every** `[[ref]]` under
+`.claude/skills/` (its 2nd success criterion), which overlaps ticket 15's repoint work for skills
+only — agents, `docs/`, `characters/`, `cover/` and `CLAUDE.md` still hold their wikilinks. Refs were
+repointed to the map's destination **file path** (not a wikilink), and where a memory was already
+`obsolete-delete`d the claim was rewritten as prose. Resolutions landed as recommended: C2 (the
+generate-tracks skill's stale `pq_floor 7.85` replaced with "read `quality_gate.py`, it's
+authoritative"), C6 (QWOPUS references in `write-lyrics` / `youtube-metadata` rewritten as
+agent-writes-text), C8 (compose-video now states the corrected `NEGATIVE_SFW = "nsfw, child, loli"`
++ pass extra terms via `--negative`), and the reversed no-re-rolls policy replaced the dangling
+`[[autonomous-rerender-on-qc-fail]]` in `inspect-video` / `salvage-clip`.
+
+`.claude/skills/author-context/SKILL.md` still has a `## Memories` section teaching how to author
+memory entries; its `[[name]]` line was replaced with a link-by-file-path rule, but the section as a
+whole is ticket 11's to remove when `memory/` dies.
 
 ## Notes for the fold tickets
 

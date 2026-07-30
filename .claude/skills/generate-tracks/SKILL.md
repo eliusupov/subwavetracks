@@ -24,9 +24,10 @@ tags every row `kind` (instr/vocal) so the vocal candidates are findable.
 
 ## Autonomous quality-gate mode (`--target N`) — keep only the GOOD takes, no human
 
-Instead of the pick-by-ear pool, `--target N` runs an **autonomous good/bad loop** (user 2026-07-01,
-[[autonomous-quality-gate]]): generate RAW takes → gate each with `quality_gate.py` (per-genre Audiobox
-**PQ floor** — techno **7.85**) → regenerate until **N passers per profile** or `--max-rounds`.
+Instead of the pick-by-ear pool, `--target N` runs an **autonomous good/bad loop** (user 2026-07-01):
+generate RAW takes → gate each with `quality_gate.py` (per-genre Audiobox **PQ floor** — read the
+floors from `src/music_channel/quality_gate.py`, which is authoritative; don't trust a number quoted
+in prose) → regenerate until **N passers per profile** or `--max-rounds`.
 **PROFILE-SERIAL** (finish one profile, then the next); **`--batch B`** = B distinct songs per cycle on
 ONE ACE load (seedless → real different songs, not copies).
 

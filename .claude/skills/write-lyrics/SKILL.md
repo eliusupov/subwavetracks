@@ -1,6 +1,6 @@
 ---
 name: write-lyrics
-description: Write track-fitting vocal lyrics derived from each track's actual sound (BPM, key/mode, brightness, energy, structure), NOT a profile's mood/theme list. Use to write/improve lyrics for a vocal mix or tune the lyric guideline prompt; the DRIVING AGENT writes them (QWOPUS never loads when a flow runs through a session — agent-does-text rule); this is the craft + analyze→brief→prompt→review procedure. NOT the music prompt (craft-music-prompt) or naming/metadata (youtube-metadata).
+description: Write track-fitting vocal lyrics derived from each track's actual sound (BPM, key/mode, brightness, energy, structure), NOT a profile's mood/theme list. Use to write/improve lyrics for a vocal mix or tune the lyric guideline prompt; the DRIVING AGENT writes them (agent-does-text rule — there is no local text LLM); this is the craft + analyze→brief→prompt→review procedure. NOT the music prompt (craft-music-prompt) or naming/metadata (youtube-metadata).
 disable-model-invocation: false
 ---
 
@@ -19,7 +19,7 @@ before writing — they are the source of truth:
 Lyrics are written **after** the track exists and are derived **from the track itself**. We replaced
 the old `moods`/`themes` random sampling: the song's key, brightness, energy and structure decide the
 feel, imagery and phrasing. Two tracks in the same profile get different lyrics because their *audio*
-differs. The writer is the **driving agent** (QWOPUS never loads when an agent drives — [[agent-does-text-when-driving]]; the local-LLM path exists only for fully detached runs with no agent in the loop); this skill makes sure the writer is briefed and reviewed.
+differs. The writer is the **driving agent** — all project text (lyrics, track names, the YouTube blurb) is written by the agent and fed to the scripts (`ace15.py --lyrics-file`, `metadata.py --blurb-file`); there is no local text LLM (`CLAUDE.md`, `docs/FULL_PROCESS.md`). This skill makes sure the writer is briefed and reviewed.
 
 ## Procedure
 

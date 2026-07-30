@@ -25,7 +25,7 @@ Full mix videos are **static** except the girl's idle (`CLAUDE.md`).
 author a 74-minute randomized schedule — that's wasteful and hard to QC. Compose a single short loop
 from all the keepers, prove it's clean, then loop that one segment to fill the mix length.
 
-**1. Build the master idle loop** ([[cover-idle-composite]] — motion set is NOT fixed; read what the
+**1. Build the master idle loop** (`cover/docs/IDLE_ANIMATION.md` — motion set is NOT fixed; read what the
 keepers do; the cover should be **alive but near-static**):
 - **Frame 1 = the cover photo** — the loop opens on the static cover still (`COVER.png`), then eases
   into motion, so the video starts on the clean hero.
@@ -150,12 +150,22 @@ beat-synced `SUB WAVE TRACKS` wordmark over the FIRST ~12 s of the finished vide
 to the track's beat, then fades out (the rest of the runtime is untouched). **Default behavior: the
 wordmark is STEADILY visible the whole ~12 s (fade-in ~0.8 s → hold → single clean fade-out ~2.2 s at
 the end); the beat only ADDS sparkle (glitch/glow/split) on top, it must never gate base visibility.**
-If a render looks like it fades/flickers mid-intro, the steady-presence floor regressed — see [[brand-intro-overlay]]. This is the **one overlay
+**Regression guard (locked 2026-07-07 after a fix):** base opacity ~0.70 held steady, a constant dark
+shadow for contrast over bright cover areas, and a minimum RGB-split/glow floor — **all independent of
+the beat**. The original bug was visibility riding the beat envelope, so a quiet bar (~3 s in) washed the
+cream text out over a bright background and it read as "faded then came back." If a render looks like it
+fades/flickers mid-intro, that floor regressed. Sting spec: 10–12 s, fade-in ~0.8 s, fade-out ~2.2 s,
+rendered at the video's native res + fps. This is the **one overlay
 allowed** on an otherwise-static mix video (`CLAUDE.md`) — Shorts never get it. **Default
-style = `chroma_glitch`** (RGB-split + beat slice-glitch + scanlines; user pick 2026-07-07). The
+style = `chroma_glitch`** (RGB-split + beat slice-glitch + scanlines; user pick 2026-07-07); rejected
+alternatives — don't re-propose them — were `chroma_bloom`, `chroma_shake`, and the earlier
+`clean`/`neon`/`outline`/`underline` set (the user rejected neon outright). The
 resolution-matched alpha overlays are prebuilt brand assets — `assets/branding/intro/chroma_glitch_1080p.mov`
 and `chroma_glitch_4k.mov` (ProRes 4444, alpha); regenerate for a new track/res with
-`brand_intro.py --styles chroma_glitch --no-preview --res WxH` (the glitch is beat-synced to the audio
+`brand_intro.py --styles chroma_glitch --no-preview --res WxH` (**run it in `.venv-baker`** — it needs
+librosa for the onset/beat envelope; `--no-preview` = production run, emitting ONLY the ProRes-4444 alpha
+`.mov`, without it you also get `<style>_preview.mp4` = the overlay burned over the cover + audio for
+review; the glitch is beat-synced to the audio
 you pass, so re-render per video for true beat-lock — the prebuilt movs are keyed to *lost myself* and
 fine as a generic fallback). Apply it **LAST, after the 4K encode (step 5)** — same "effects come last"
 rule as 4c. Short video → overlay in one pass; long mix → overlay+re-encode only the ~15 s head, then
@@ -166,7 +176,7 @@ ffmpeg -y -i final_4k.mp4 -i assets/branding/intro/chroma_glitch_4k.mov \
   -filter_complex "[0:v][1:v]overlay=0:0:eof_action=pass[v]" -map "[v]" -map 0:a \
   -c:v libx265 -tag:v hvc1 -preset medium -pix_fmt yuv420p10le -c:a copy final_4k_branded.mp4
 ```
-See [[brand-intro-overlay]].
+First shipped on the *lost myself* single (Nadia, `liquid_dnb_male_pendulum`) — `output/singles/lost myself/`.
 
 ---
 
@@ -179,17 +189,21 @@ See [[brand-intro-overlay]].
 - **Scenarios are CHARACTER-driven, NOT the video's genre/theme** — a Short scenario only has to fit
   the girl (her hobbies / everyday life / just-at-home, from her `characters/<name>.md` pastimes),
   independent of the volume's genre and cover. The mix's music just plays over her being herself.
-- **Hero pool = 4 candidates per scenario** ([[cover-image-selection-loop]] — `--count 4`, seedless),
+- **Hero pool = 4 candidates per scenario** (`cover/docs/COVER_STILL_FLOW.md` — `--count 4`, seedless),
   then pick the best of the 4 to animate; re-roll a fresh 4 only if none fit.
 - **Render heroes ONLY at 1080 vertical + HiDiffusion, then downscale to 720 vertical for Wan**
-  ([[image-gen-1080-hidiffusion]]) — `gen_image.py --engine wai --character <name> --render-res
+  — `gen_image.py --engine wai --character <name> --render-res
   1080x1920 --hidiffusion --count 4`; the chosen hero is downscaled to **720×1280** (Lanczos) as the
   `animate_cover.py --image` input (Wan's 9:16 spec). No low-res draft pool.
 - **ALWAYS name every clothing color** — the LoRA defaults clothes to GREEN; an unnamed (or
-  weakly-named) garment renders green ([[character-lora-pipeline]]).
-- **Match the CURRENT season** ([[seasonal-alignment]]) — check today's date, theme the scene +
+  weakly-named) garment renders green (`characters/CHARACTER_PLAYBOOK.md`).
+- **Match the CURRENT season** (`docs/FULL_PROCESS.md`) — check today's date, theme the scene +
   wardrobe + light to it (summer = bright/airy/light clothes/greenery; no snow/turtlenecks in summer);
-  put the season IN the prompt or WAI drifts off-season. SFW always ([[wai-sfw-negative]]).
+  put the season IN the prompt or WAI drifts off-season. **SFW always:** WAI is NSFW-trained and will
+  render explicit output from a tame prompt. `art.py` force-applies only the short
+  `NEGATIVE_SFW = "nsfw, child, loli"` (kept short on purpose — it's front-loaded and the TAIL is
+  trimmed at the 77-token CLIP cap, so a long list would push the per-character negatives off instead
+  of adding safety), so pass any further nudity/exposure terms per-render via `--negative`.
 - **Music FIRST — it drives the comp** (`.claude/skills/pick-short-music/SKILL.md`): before building, run the
   **`pick-short-music`** skill on the mix's **mastered tracklist** → the ad-worthy track + its
   beat-aligned hook segment (a Short is a teaser for the mix). Compose the Short **TO** that segment —
@@ -218,27 +232,29 @@ See [[brand-intro-overlay]].
     mid-stream with no error**). Upscaling small native clips sidesteps all of it. Only upscale one
     genuinely continuous single render (no decomposable repeated clips) as a whole — rare.
   - Detail → `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md`.
-- Budget: **3 Shorts = 2h total** of clip render ([[render-time-budget]]).
+- Budget: **3 Shorts = 2h total** of clip render.
 
 ---
 
 ## Both: finish
-- **Always H.265, 60 fps** ([[video-always-h265]]) — every shipped video encodes HEVC (mix → `libx265
+- **Always H.265, 60 fps** (`.claude/skills/compile-video/SKILL.md`) — every shipped video encodes HEVC (mix → `libx265
   -tag:v hvc1`; Shorts 4K → `hevc_nvenc`) **at 60 fps** (YouTube's max; mix loop normalized via
   `interpolate.py`/RIFE, Shorts already 60). `libx264` only for throwaway native intermediates, never
   the delivered file. `ffprobe` the output (`codec_name=hevc`, `r_frame_rate=60/1`) before presenting.
 - **Layered effects = clean by default, opt-in on request** (`CLAUDE.md`) —
   the deliverable defaults to the **clean composite** (no CRT/scanlines/vignette/grain/overlay baked
-  unprompted; don't garnish the brand — [[dont-cover-the-cover-girl]]). But effects are **available when
+  unprompted; **never draw anything on top of the girl's picture** — no title text, no VOL badge, no
+  gradient scrim, no vignette over her art; see `.claude/skills/create-cover-art/SKILL.md`). But effects are **available when
   the user asks**: apply them at **step 4c** (the final overlay on the 4K loop), never refuse. The flow's
   job is to say *where* a requested effect goes, not to ban it.
 - **`BUILD_LOG.md`** in the video/ (or shorts/) folder — tracks/durations, clips used + schedule roles,
   exact commands, output file, CRT params, issues. Mandatory; it's how we re-render.
 - **Housekeeping:** delete the idle track + loose scratch frames/PNGs only. **NEVER delete a
   rendered clip** (source keepers, RIFE'd 60fps versions, or 4K-upscaled .mp4s) — they cost
-  real GPU time to regenerate ([[never-delete-rendered-clips]]); keep the final mp4 + BUILD_LOG
+  real GPU time to regenerate and Wan is seedless, so a lost take is unreproducible
+  (`.claude/agents/animation-fixer.md`); keep the final mp4 + BUILD_LOG
   + `.youtube.md` + every source/intermediate clip.
 - **Do NOT upload** — present for review (`docs/FULL_PROCESS.md`).
 
-Deep reference: [[cover-idle-composite]] (choreography + scanlines-last), `compile-video` (mix audio/encode
+Deep reference: `cover/docs/IDLE_ANIMATION.md` (choreography + scanlines-last), `compile-video` (mix audio/encode
 mechanics + path traps), `animate-dance-short` (Short editor), `docs/ANIMATION.md`.

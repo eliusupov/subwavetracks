@@ -28,7 +28,7 @@ Reuse the two tools that already exist — **don't reinvent**:
      hook/build, not a flat pad),
    - a key/BPM near the mix's **median** (it represents the whole), and
    - **a vocal track if the mix has them** — a sung hook is the strongest ad (vocal tracks are named
-     after their hook, [[vocal-track-names-from-lyrics]]). Pick distinct tracks for multiple Shorts.
+     after their hook — see `src/music_channel/name_tracks.py`). Pick distinct tracks for multiple Shorts.
 2. **Which segment (the HOOK).** `clip_to_short.best_section(track, dur)` returns the start of the
    hottest `dur`-long window (the chorus/drop). **Snap that start to a downbeat** (librosa
    `beat_track` → every 4th beat) so the segment — and the video's loop seam — land on the beat.
@@ -86,7 +86,8 @@ Give the **video-compositor** the `MUSIC_PICK.md`. It composes the Short **to th
 
 ## Notes
 - **Analyze the MASTERED tracklist**, not raw takes — the Short must sound like the mix it ads.
-- Seedless everywhere ([[always-seedless-generation]]); the pick is deterministic from the audio, not RNG.
+- Seedless everywhere — never pin `--seed` on a production music/image/animation run
+  (`docs/FULL_PROCESS.md`); the pick is deterministic from the audio, not RNG.
 - For a quick "just add music" pass on an already-finished silent Short, you may mux the picked
   segment straight onto it (`-shortest`) without recomposing — but the proper flow composes to the
   music first (length + beat-aligned seam), since **music affects the composition**.

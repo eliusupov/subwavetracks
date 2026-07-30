@@ -60,6 +60,35 @@ pick-your-own-volume path is two steps:
 > (The old HPF->limiter->loudnorm ffmpeg one-liner is SUPERSEDED - too weak for the ACE/SA3
 > resonance defect; never use it.)
 
+## Multi-source volume — one DIFFERENT inspiration song per track
+
+`run_full_flow.py` takes only ONE `--url` and makes N variations of ONE style. To build a volume where
+each track is inspired by a **different** source song ("first 14 songs of a mix, one new track each"),
+drive the stages directly:
+
+1. **Generate** — `src/music_channel/remix.py --input <wav> … (repeat) --tracks K` (one batch per
+   source, K takes each). Always launch with `PYTHONUTF8=1`; supply your own per-source `--input` wavs
+   and segment them yourself if needed.
+2. **Select + order** — `src/music_channel/build_combined_report.py --out <x.md> --src <wav> …`
+   (**sources in the order given = the final order**). It picks each source's best take (highest
+   `rank_score`) and writes ONE combined reuse-report whose `rank_score` is rewritten descending by
+   position, so `run_full_flow`'s `(passed, rank_score)` sort preserves that order.
+3. **Assemble** — `run_full_flow.py --reuse-report <x.md> --tracks N --volume V --foreground
+   --privacy private` (N = number of sources, so every winner is kept). Skips generation; runs
+   name → cover → frame → video → metadata → private upload.
+
+Verified 2026-06-19 on the first 14 slices of a liquid-DnB mix: 28/28 takes passed the gate per run
+(PQ ~7.6–8.3).
+
+**`--cover-strength` halves track length and is copyright-unsafe.** Cover-mode tracks ran ~80 s vs
+~160 s for pure inspiration — passing a 90 s source slice as a cover reference constrains ACE's output
+length toward the reference, so expect a tighter volume. Cover mode also measures ~0.85 chroma-similarity
+to the source (see the `remix-songs` skill) = **keep it private**.
+
+Two bugs this flow exposed, both fixed: `run_full_flow` now preserves the chosen track order (it was
+rebuilding it via `sorted(glob)` = alphabetical-by-AI-title), and `remix.py` reconfigures stdout to
+UTF-8 (a non-cp1252 character ACE printed crashed the whole run under a redirected cp1252 stdout).
+
 ## Pick-your-own COVER + ANIMATIONS, non-blocking (user direction 2026-06-22)
 
 The user hand-picks the **cover image** AND the **cover animations** themselves — same as picking
@@ -82,7 +111,7 @@ Status: the modular **parts exist as skills** (`character-scenarios`, `create-co
 `upscale-frames`, plus `loopify.py`, `cover_art.py --tagline`, `youtube_upload.py --thumbnail`). The
 `run_full_flow.py` wiring to emit these pools + run non-blocking is the **next integration step** —
 until then, drive the parts via their skills and assemble manually (the prepare/assemble tracklist
-flow already works this way). See `cover-idle-composite` + `full-flow-orchestrator` memories.
+flow already works this way). See `cover/docs/IDLE_ANIMATION.md`.
 
 ## Run it
 
@@ -140,5 +169,4 @@ cloud session is never killed by LM Studio model eviction.
 - **Use `--foreground` always** — detached dispatch silently fails when `lms ps` returns `[]`
   (no local LM model at dispatch time, which is normal when Claude Code uses the cloud API).
   Foreground runs succeeded for Vol 0 (id `RaJzxfreNXY`) and Vol 1 (in progress 2026-06-18).
-- See the `full-flow-orchestrator` memory for design/status, and `retro-cover-art-frame` for the
-  adaptive-palette detail.
+- Adaptive-palette detail → `docs/ENGINE_NOTES.md` (retro cover frame).

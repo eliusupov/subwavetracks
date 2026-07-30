@@ -79,7 +79,7 @@ reaches for them (it defaults to `--cover-style plain`, or `crt` for the CRT pas
 - `thumb` — flashy + a global saturation/contrast/brightness punch for YouTube-thumbnail pop.
 - `auto` — pick the **fits-the-image preset** automatically (the two the user keeps): **fixed** = `classic`+`clean` for bright/soft art, **thumb** = `bios`+`thumb` for dark or very vivid art. Heuristic = mean luma (<138 → thumb) or mean saturation (≥0.42 → thumb); else fixed. `--flair auto` overrides `--win98-theme`. This is what the pipeline uses (`run_full_flow.py --cover-style win98`).
 
-**Hard rule:** nothing is ever drawn ON TOP of the girl's picture — no title/badge/scrim/vignette over her art (user, 2026-06-28; see the `dont-cover-the-cover-girl` memory). The frame glow sits outside the picture box; eye-catch comes from chrome glows + color punch, never from covering her.
+**Hard rule — never cover the cover girl.** Nothing is ever drawn ON TOP of her picture, on any cover or thumbnail: no title text, no VOL badge, no gradient scrim, no vignette over her art (user, 2026-06-28, on the win98 `thumb` flair). **She IS the brand** — obscuring her defeats the whole strategy. Eye-catch comes from the surrounding chrome (glows, frame, color punch), never from covering her. So the `thumb` flair is color-punch-only (no overlays), and `_win98_flair` draws the picture glow on an **expanded box outside the art**. Relocate or drop a big-title/badge thumbnail element rather than overlaying her.
 
 The win98 frame normally takes a pre-rendered character still via `--art` (e.g. a girl rendered with `gen_image.py --character`); `--art-prompt` works too but appends no genre style (the chrome is genre-neutral). Uses Tahoma (ships with Windows) + VT323.
 

@@ -15,7 +15,7 @@ the pool and stops for their pick.
 
 - **4 candidates per scenario** (user 2026-06-29, reduced from ~10-scenarios-×-1): render `--count 4`
   per scenario, pick the best of the 4; re-roll a fresh 4 only if none fit. Cheaper/faster than a big
-  pool; applies to BOTH cover-hero and Shorts-hero scenarios. See [[cover-image-selection-loop]].
+  pool; applies to BOTH cover-hero and Shorts-hero scenarios. See `cover/docs/COVER_STILL_FLOW.md`.
 - **The user picks the cover image** from the pool (same as picking songs in the flow) — surface the
   candidates and **stop for their choice**. Don't auto-pick.
 - **Non-blocking**: if they haven't picked yet, continue other pipeline work and ask for the pick.

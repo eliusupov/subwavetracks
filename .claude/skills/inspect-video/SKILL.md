@@ -70,7 +70,7 @@ that's *supposed* to move, over every frame (no window pre-excluded):
   has to *visibly move* at some point. Don't rank a take with no isolated move-only spike as the
   keeper, even if its overall `full` number looks higher than a real keeper's — check the strip, the
   number alone lies here. (If the region genuinely can't read at this shot scale, that's a framing
-  limit → change the motion, see [[autonomous-rerender-on-qc-fail]].)
+  limit → change the motion.)
 - **On the ask → PASS-range.** An isolated `move` spike (static stays low at the same frames), shaped
   like the requested beat, staying subtle (no peak blow-up) — **wherever in the clip it lands**,
   including frame 1–3 if the prompt front-loaded the action.
@@ -80,7 +80,7 @@ that's *supposed* to move, over every frame (no window pre-excluded):
   (e.g. a blink caught mid-close at frame 64/65) breaks the loop seam — the clip cuts back to an
   open-eyed frame 0 mid-blink. Check where the spike falls relative to the seam, not just whether it
   exists; a late-landing beat may be salvageable by trimming the tail back before the seam
-  ([[salvage-clip]]), otherwise it's a FAIL for loop use even though the beat itself was genuine.
+  (the `salvage-clip` skill), otherwise it's a FAIL for loop use even though the beat itself was genuine.
 
 **SHIMMER / CRAWL — the `static` probe → FAIL.** Wan often leaves backgrounds/static areas *boiling*
 (high-frequency texture crawl) even when the subject is fine. The ask says the background holds still, so
@@ -106,7 +106,7 @@ hair, wardrobe, props intact, no morph), **distortion** (no melting/warping/extr
 ## Verdict (return this)
 - **PASS** — does the beat, in-character, no distortion, acceptable loop. Name the keeper.
 - **SALVAGEABLE** — right beat but a *localized* defect (warp/wiggle in a trimmable span, or the clean
-  parts are spread across takes). **Give the exact frame window(s)** so [[salvage-clip]] can trim/stitch.
+  parts are spread across takes). **Give the exact frame window(s)** so the `salvage-clip` skill can trim/stitch.
 - **REPURPOSE** — the clip FAILS its stated ask but cleanly performs a DIFFERENT useful beat
   (user rule 2026-07-02): e.g. a "blink" take that never blinks but keeps the whole image gently
   alive, undistorted, in-character → it's a keeper for the **idle/alive role**, not waste. Before
@@ -118,11 +118,13 @@ hair, wardrobe, props intact, no morph), **distortion** (no melting/warping/extr
   hard as too-much) AND nothing repurposable, wrong beat, distortion through the body, a genuine beat
   that lands on the loop seam with no salvageable trim, OR **shimmer/crawl** in the static regions. Say
   WHY (framing limit → change the motion; frozen or shimmer → re-roll with more definite motion /
-  stronger anti-shimmer negative; bad seed → re-roll). Re-render decisions follow
-  [[render-time-budget]] + [[autonomous-rerender-on-qc-fail]].
+  stronger anti-shimmer negative; bad seed → re-roll). **Standing policy since 2026-07-02: no
+  re-rolls** — a FAIL with no salvage or repurpose path is simply dropped and reported
+  (`.claude/agents/animation-fixer.md`).
 
 When `--count` takes are given, score them all and rank; the best may still be only SALVAGEABLE.
-Detail on motion limits + region behavior → `animation-scout` / `animation-validator` agents / [[i2v-animation-prompting]].
+Detail on motion limits + region behavior → `animation-scout` / `animation-validator` agents,
+`docs/ANIMATION.md`, `docs/ANIMATION_PRINCIPLES.md`.
 
 ## Realism pass (standing rule, user 2026-06-29)
 **Every time you look at / analyze an animation, also judge it against the motion principles**

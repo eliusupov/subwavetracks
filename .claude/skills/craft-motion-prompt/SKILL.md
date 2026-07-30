@@ -76,7 +76,7 @@ as ~0°. **Wan 2.2 TI2V-5B systematically under-drives small-amplitude beats.** 
 - **When the Stage-5 rule asks for "3 slow + 1 medium," the 3 "slow" ones still need carriers** — do
   NOT make them pure facial micro-beats, or you ship 1 mover + 3 frozen (exactly what happened here:
   6 of 8 motions froze). "Slow" = unhurried speed of a *real, visible* movement, not a tiny one.
-- Ceiling still holds ([[i2v-animation-prompting]]): subtle-to-moderate, no aggressive/distorting
+- Ceiling still holds (`.claude/agents/animation-scout.md`): subtle-to-moderate, no aggressive/distorting
   amplitude. Aim for the **visible middle** — above the frozen floor, below the distortion ceiling.
 
 ## Method — build the prompt in this order

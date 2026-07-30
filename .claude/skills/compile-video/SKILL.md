@@ -15,6 +15,19 @@ Combines **mastered tracks + animated cover** into the final 4K H.265 MP4 for Yo
 - `build_idle_video.py` — animated idle cover (Wan wind + blinks + wink composited into the cover frame's art window). This is the channel's format.
 - `video.py` — plain still image background. Only for one-off experiments or volumes that deliberately have no animation.
 
+## H.265 always — every deliverable
+
+**Every shipped video is encoded H.265/HEVC, never H.264** (standing rule, user 2026-06-29). YouTube
+tiers audio/video quality by codec + resolution and H.265 is the project standard for the 4K masters,
+so a stray libx264 final ships below spec.
+
+- Mix video: `libx265 -tag:v hvc1 -pix_fmt yuv420p10le`.
+- Shorts 4K finish: `hevc_nvenc` (`shorts/upscale_4k.py` — already HEVC).
+- `libx264` is acceptable ONLY for throwaway native intermediates (the loop QC pass, `clip_to_short`
+  edit steps) that get re-encoded to HEVC before delivery — never for the file that ships.
+- **Pre-ship check, mandatory:** `ffprobe` the output and confirm `codec_name` is `hevc` before
+  presenting or uploading anything.
+
 ## Inputs required before running
 
 1. **Mastered tracks** in `output/<session>/tracklist/mastered/*.wav` (NN-prefixed, sorted order)

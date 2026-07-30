@@ -69,8 +69,10 @@ above):
      though this is just the image prompt — e.g. "a loose strand of hair drifting past her
      cheek" tells the still-generator to leave room for it, and tells whoever writes the
      later motion prompt exactly what's already primed to animate.
+   - **Subtle ≠ timid** — the still still has to be a catchy cover; aim for an uncluttered
+     composition with one clear focal motion, not a bland one.
    - Full detail + the "why" → `docs/ENGINE_NOTES.md` → *Compose for animatability*;
-     [[compose-heroes-subtle-animatable]]; the rubric's composition axis in
+     the rubric's composition axis in
      `cover/IMAGE_SELECTION_RUBRIC.md` penalizes exactly the cluttered/tangled failure mode
      described above.
 7. **Medium/style** — plain `art.py` stills only (see above for why `cover_art.py` is

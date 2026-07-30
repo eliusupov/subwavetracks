@@ -7,8 +7,8 @@ disable-model-invocation: false
 # Salvage a clip by trimming / stitching (no GPU)
 
 A clip that does the right beat but has a *localized* defect is usually rescuable in ffmpeg —
-cheaper than a re-roll and it doesn't spend the render budget ([[render-time-budget]]). Use the
-frame windows that [[inspect-video]] reported. Always **re-cut from the ORIGINAL take**, never from a
+cheaper than a re-roll and it doesn't spend the render budget. Use the
+frame windows that the `inspect-video` skill reported. Always **re-cut from the ORIGINAL take**, never from a
 prior cut (avoids a 2nd-generation re-encode). One-shot beats (blink/wink/foot point) **needn't loop**,
 so trimming a seam is free; a continuously-looping idle DOES need first≈last, so prefer pingpong or a
 crossfade there.
@@ -57,6 +57,7 @@ ffmpeg -y -f concat -safe 0 -i "$SCR/list.txt" -c copy "$A/stitched.mp4" -loglev
   frames after.
 
 ## After salvage
-Re-run [[inspect-video]] on the result to confirm PASS, then it's a keeper for the idle video / Short.
+Re-run the `inspect-video` skill on the result to confirm PASS, then it's a keeper for the idle video / Short.
 Delete the scratch frames + intermediate spans (housekeeping). If salvage can't produce a clean clip,
-fall back to a budget-bounded re-render ([[autonomous-rerender-on-qc-fail]]).
+the take is **dropped and reported** — standing policy since 2026-07-02 is no re-rolls
+(`.claude/agents/animation-fixer.md`).

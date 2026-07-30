@@ -42,8 +42,9 @@ So: spend words in the "big" freely; ration them in the "small." Trim the small,
   when this memory is relevant. Body = the fact; for feedback/project add **Why:** / **How to apply:**.
 - **`MEMORY.md`** = the grouped entry-point index: one tight line per memory under an area heading
   (`- [Title](file.md) — short hook`). Add the pointer line when you add a file.
-- Link related memories with `[[name]]`. Don't delete a wikilink-hub memory without repairing
-  inbound links. Convert relative dates to absolute. **Don't save what the repo/git/CLAUDE.md
+- Cross-reference by **file path** (`docs/X.md`, `.claude/skills/y/SKILL.md`), not wikilinks — a
+  path survives a file being folded or moved into a doc; a wikilink silently dangles.
+  Convert relative dates to absolute. **Don't save what the repo/git/CLAUDE.md
   already records** — save the non-obvious. Update the existing file over making a duplicate; delete
   memories proven wrong.
 

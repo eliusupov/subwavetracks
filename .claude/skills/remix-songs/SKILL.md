@@ -17,15 +17,24 @@ audio or words. Two modes, one generator (ACE-Step 1.5 text2music):
 
 ## ⚠️ Why inspiration, not a literal cover (copyright — this matters for the channel)
 
-We tested ACE's audio-to-audio `cover` task and it CANNOT be made takedown-safe:
-- `cover-noise ≤ 0.05` → ignores the source's melody anyway (≈ a different song)
-- `cover-noise ≥ 0.10` → **reproduces the source composition** (chroma ~0.85–0.97 vs a
-  0.54 "different-song" floor) = a derivative work
-- no usable middle, AND any cover embeds the **source audio that YouTube Content ID
-  fingerprints** — so covering a copyrighted track is a takedown/strike risk regardless.
+We tested ACE's audio-to-audio `cover` task and it CANNOT be made takedown-safe. Measured
+chroma-similarity to the source (per-frame chroma-cosine; **0.54 = the different-song floor**,
+~1.0 = identical) is a **cliff**, not a dial:
 
-So for anything not owned/licensed, **use inspiration mode** (original composition + new
-lyrics ≈ the 0.54 floor → transformative). The raw `cover` task still lives in `ace15.py`
+| `cover-noise` | chroma-sim vs source | reading |
+|---|---|---|
+| 0.05 | 0.50 | ignores the source's melody anyway (≈ a different song) |
+| 0.10 | **0.85** | reproduces the source composition = derivative work |
+| 0.20 | 0.88 | " |
+| 0.5 | 0.94 | " |
+
+`audio_cover_strength` barely moves it (0.15 / 0.3 / 0.5 all ≈ 0.88), so there is **no usable
+middle** — and any cover embeds the **source audio that YouTube Content ID fingerprints**, so
+covering a copyrighted track is a takedown/strike risk regardless.
+
+So for anything not owned/licensed, **use inspiration mode**: measured **0.564** vs source
+(transformative, right at the different-song floor) at PQ 7.93 / CE 7.18 — passed the quality
+gate, with vocals. The raw `cover` task still lives in `ace15.py`
 (`--cover`) for material the user owns or has licensed — never default to it for copyrighted
 YouTube sources.
 
@@ -43,6 +52,8 @@ $PY src/music_channel/remix.py --profile liquid_dnb --tracks 4
 ```
 
 - `--url` / `--input` / `--profile` are all repeatable; each gets its own batch.
+- Launch with **`PYTHONUTF8=1`** when stdout is redirected (a log file) — ACE prints non-cp1252
+  characters that otherwise crash the run.
 - `--tracks N` — tracks per input/profile (default 3). Per-seed pool sampling + fresh
   lyrics make each track in a batch different.
 - `--fallback-profile` — used if an input can't be downloaded/analyzed (default `liquid_dnb`),

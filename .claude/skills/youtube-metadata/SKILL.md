@@ -33,7 +33,8 @@ uploading (no upload automation exists yet — this only produces the text).
   in `metadata.py`) so an un-migrated genre never crashes on `{{ usecase }}`. A soft length warning
   prints if the rendered title exceeds ~70 chars (search-result truncation) — prefer short
   use-case phrases. **Seasonal rule**: when writing metadata, the agent may prefer/adapt the pool
-  entry matching the real-world season/time-of-day (mirrors [[seasonal-alignment]] for covers)
+  entry matching the real-world season/time-of-day (check today's date — the same seasonal rule the
+  covers follow, `docs/FULL_PROCESS.md`)
   instead of leaving it to a pure random pick.
 - **Tracklist + timestamps** — imports `video.py`'s own private helpers
   (`_duration`, `_ffprobe`, `_fmt`, `_title`, `CROSSFADE_SEC`) instead of
@@ -219,7 +220,7 @@ Writes `<out>.youtube.md` (same stem as the mp4, `.youtube.md` suffix) with `# T
 
 A Short is an **ad/teaser for the mix**, not a standalone release, so `metadata.py` does NOT apply
 (no tracklist, no `Vol N` title, no LLM blurb). The **agent writes the Short's `.youtube.md` directly**
-([[agent-does-text-when-driving]]) to the rules below, then `youtube_upload.py` reads it (same
+(all project text is agent-written — `CLAUDE.md`) to the rules below, then `youtube_upload.py` reads it (same
 `# Title` / `# Description` / `# Tags` sidecar format, same `<video>.youtube.md` stem). See
 See the canonical format above; the Short-specific shape:
 
@@ -229,7 +230,7 @@ See the canonical format above; the Short-specific shape:
   here 😊` / `come stay in with me 🌸` (both were Mira's **DnB Vol 1** lines — illustrative only).
   **Write a FRESH, UNIQUE title for every Short — never reuse a prior volume's or another Short's line**
   (user, 2026-06-30). A livelier girl gets a livelier line. Match the emoji + tone to the character
-  ([[character-lora-pipeline]]). **Do NOT** use her name or the mix's `<Girl>'s Mix | … | Vol N` format
+  (her sheet, `characters/<name>.md`). **Do NOT** use her name or the mix's `<Girl>'s Mix | … | Vol N` format
   (mix-only). Short, ≤1 emoji, never performative.
 - **Description — first-person diary→invite, warmer than the tight mix blurb. Four blocks:**
   1. **A scene from the clip** — what she's doing, casual + in-character, ending with turning the camera
