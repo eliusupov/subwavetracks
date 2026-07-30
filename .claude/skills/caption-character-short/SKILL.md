@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 A Short fronted by a girl is a brand touchpoint — **the caption has to sound like HER**, tie to
 where she physically is in the clip, and point people to her mix. The whole channel differentiator
-is the girls (see CLAUDE.md "Brand focus"); a caption written in generic creator-voice breaks that.
+is the girls (see CLAUDE.md's brand paragraph); a caption written in generic creator-voice breaks that.
 
 ## The core rule: derive the caption from her character sheet, not from promo habit
 

@@ -7,6 +7,14 @@ the lean map + hard rules; the parameter rationale lives here. (Mastering → `d
 
 ---
 
+## Generation output — naming + seed policy
+
+`run_full_generation.py` scores each take then renames the surviving raw file straight to
+`_master.flac` — a **passthrough rename, not a mastering pass** (real mastering is the later
+`master_tracklist.py` step, mandatory before video). `name_tracks.py` runs after. `--seed N` is for
+controlled A/B only — **production runs are seedless** (`--target N` regenerates each round on a
+fresh seed so passers are genuinely distinct songs, not near-duplicates).
+
 ## ACE-Step 1.5 (vocals) — `ace15.py`, `.venv-ace15`
 
 XL turbo (4B `acestep-v15-xl-turbo`), **8 steps** (`main()` default; the module `STEPS=20` is only
@@ -250,6 +258,11 @@ ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` bl
   deleted after naming.
 
 ### Active profiles
+`baked_*` profiles (remix's per-song inspiration profiles, written to `output/remix/profiles/`) are
+**excluded from the default generation set** — `run_full_generation.py`/`generate-tracks` only glob
+`config/genres/*.yaml`, so a `baked_*` profile is invisible until promoted (copied) into that dir.
+Run one explicitly via `remix.py` / `--profile baked_<name>` instead.
+
 - `liquid_dnb` — north-star 174 BPM, atmospheric/soulful/melodic. Two-step breakbeats, Rhodes,
   synth arps, funky guitar licks, chopped vocal samples, soulful female vocal. Single-prompt.
 - `liquid_dnb_atmospheric` — cinematic fork. Jazz piano anchor, breakbeats submerged in reverb,
