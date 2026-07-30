@@ -169,7 +169,9 @@ class TestBuildCaption:
         monkeypatch.delenv("ALLOW_VOCALS", raising=False)
         g = profiles.load_genre("test_base")
         caption = profiles.build_caption(g, random.Random(0))
-        assert "instrumental, no vocals" in caption
+        # user 2026-07-01: "instrumental, no vocals" text dropped (fought the DiT, trash music);
+        # instrumental/=param + [Instrumental] lyrics token carry it instead.
+        assert "instrumental, no vocals" not in caption
         assert "warm female vocal" not in caption
 
     def test_vocal_caption_with_allow_vocals(self, genre_dir, monkeypatch):
@@ -196,7 +198,8 @@ class TestBuildCaption:
         caption = profiles.build_caption(g, random.Random(0))
         assert "test legacy" in caption.lower()
         assert "soulful and atmospheric" in caption
-        assert "instrumental, no vocals" in caption
+        # user 2026-07-01: "instrumental, no vocals" text dropped (fought the DiT, trash music).
+        assert "instrumental, no vocals" not in caption
 
     def test_legacy_vocal_caption_appends_voice(self, genre_dir, monkeypatch):
         # Legacy path appends the profile `voice` for vocal takes (single-prompt does not).

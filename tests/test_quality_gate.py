@@ -31,14 +31,14 @@ class TestDecide:
         assert passers == [] and not relaxed
 
     def test_techno_floor_calibrated(self):
-        assert gate_params("progressive_techno")["pq_floor"] == 7.85   # calibrated by ear 2026-07-01
+        assert gate_params("progressive_techno")["pq_floor"] == 7.95   # user 2026-07-02: 7.85->7.95
         assert gate_params("some_unknown_genre")["pq_floor"] == gate_params(None)["pq_floor"]
 
     def test_dnb_floors(self):
-        # Ear-calibrated per profile: liquid_dnb tightened to 7.90; atmospheric to 7.80 (renders softer).
-        assert gate_params("liquid_dnb")["pq_floor"] == 7.90
-        assert gate_params("liquid_dnb_male_pendulum")["pq_floor"] == 7.85
-        assert gate_params("liquid_dnb_atmospheric")["pq_floor"] == 7.80
+        # Ear-calibrated per profile: user 2026-07-02 tightened instr floors to 7.95 across the board.
+        assert gate_params("liquid_dnb")["pq_floor"] == 7.95
+        assert gate_params("liquid_dnb_male_pendulum")["pq_floor"] == 7.95
+        assert gate_params("liquid_dnb_atmospheric")["pq_floor"] == 7.95
 
     def test_citypop_floor(self):
         # City pop scores clean/high on PQ; floor seeded well above DnB. Mallsoft calibrated by ear at 7.95.
@@ -46,8 +46,8 @@ class TestDecide:
         assert gate_params("citypop_mallsoft")["pq_floor"] == 7.95
 
     def test_vocal_floor_overrides_when_singing(self):
-        # DnB sung takes cluster higher on PQ → separate vocal floor 8.08 (by ear); instr stays 7.90.
-        assert gate_params("liquid_dnb")["pq_floor"] == 7.90
+        # DnB sung takes cluster higher on PQ → separate vocal floor 8.08 (by ear); instr stays 7.95.
+        assert gate_params("liquid_dnb")["pq_floor"] == 7.95
         assert gate_params("liquid_dnb", vocal=True)["pq_floor"] == 8.08
         # a genre with no vocal floor set falls back to its instrumental floor even when vocal=True
         assert gate_params("citypop", vocal=True)["pq_floor"] == 8.15

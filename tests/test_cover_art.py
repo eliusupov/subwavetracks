@@ -219,8 +219,8 @@ class TestBrandConstants:
 
 class TestVaporwaveRegistry:
     def test_both_styles_registered(self):
-        assert set(ca.STYLE_PROMPTS) == {"boxart", "vaporwave"}
-        assert set(ca.STYLE_COMPOSERS) == {"boxart", "vaporwave"}
+        assert set(ca.STYLE_PROMPTS) == {"boxart", "vaporwave", "win98"}
+        assert set(ca.STYLE_COMPOSERS) == {"boxart", "vaporwave", "win98", "plain"}
 
     def test_composers_point_at_right_functions(self):
         assert ca.STYLE_COMPOSERS["boxart"] is ca.compose_frame
