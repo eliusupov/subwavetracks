@@ -18,8 +18,8 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "Mastering" / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
-import master_score          # noqa: E402  (numpy/soundfile only)
-import auto_master           # noqa: E402  (imports master_score; no torch/pedalboard)
+import auto_master  # noqa: E402  (imports master_score; no torch/pedalboard)
+import master_score  # noqa: E402  (numpy/soundfile only)
 
 SR = 48000
 

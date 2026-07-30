@@ -16,11 +16,15 @@ stitched by ffmpeg. All scratch lives on D: (project rule: never C:).
 ponytail: one script, 3 styles behind --style; add a 4th style when a review asks for it.
 """
 from __future__ import annotations
-import argparse, math, shutil, subprocess, sys
+
+import argparse
+import math
+import shutil
+import subprocess
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = ROOT / "assets" / "fonts"

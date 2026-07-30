@@ -16,7 +16,7 @@ cache-env import order is unaffected. The block is fenced as ```yaml purely so t
 nicely; we only read top-level `key: value` lines (values are single-line strings).
 """
 import re
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 CHARACTERS_DIR = Path(__file__).resolve().parents[2] / "characters"
@@ -40,7 +40,7 @@ def _parse(text: str) -> dict:
     return {}
 
 
-@lru_cache(maxsize=None)
+@cache
 def profile(name: str) -> dict:
     """Parsed character-profile block from `characters/<name>.md`. Raises KeyError if the
     sheet or its profile block is missing."""

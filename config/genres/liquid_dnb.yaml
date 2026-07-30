@@ -24,6 +24,25 @@ display_name: "Liquid Drum & Bass"
 # solo leads (sax, strings, grand piano) stay omitted — they pulled ACE off-genre.
 music_prompt: "modern melodic liquid drum and bass in the bright euphoric Liquicity festival style, anthemic uplifting and emotional, crisp punchy two-step rolling breakbeats with tight hi-hats and snappy snares, deep weighty driving sub-bass with clean low-end punch, big soaring euphoric synth lead melodies layered with bright piano and warm plucks, lush shimmering reverb-washed pads and wide spacious atmosphere, chopped vocal textures woven through, building tension into a massive climactic uplifting drop, polished modern hi-fi production"
 
+# music_prompt_pool (user 2026-07-24) — the anti-generic caption lever. The single music_prompt
+# above was ALL production adjectives (bright/punchy/polished) with ZERO musical IDEAS, so ACE
+# played the safest average melody every take (the caption drives ~70% of ACE's output —
+# ACE-Step docs/community). build_caption samples ONE whole entry per take (music_prompt stays the
+# SA3 + no-rng fallback). Each entry = ONE dominant, internally-coherent aesthetic (research: never
+# mix clashing aesthetics IN a caption — vary ACROSS takes) that names a NAMED reference + a concrete
+# instrument palette (C: texture range) + an emotion (D: mood range) + a specific MELODIC GESTURE
+# (A: melody — rising arpeggio / looping refrain / call-and-response / descending motif). All stay
+# inside what the v3 smooth-Liquicity LoRA can render (piano/Rhodes/plucks/bells/pads/sub/breaks/
+# vocal-chops/arps/strings-pad) — NO aggression/neuro (that's a separate future profile + LoRA). No
+# BPM/key words (params own those); the sung singer is appended separately on vocal takes.
+music_prompt_pool:
+  - "modern euphoric liquid drum and bass in the anthemic Liquicity festival style, a bright rising bell-synth arpeggio climbing over gospel-tinged piano chords, punchy rolling two-step breaks and clean weighty sub, lush shimmering pads swelling into a soaring cathartic drop, chopped vocal stabs threaded through, polished hi-fi festival production"
+  - "deep rolling liquid drum and bass in the smooth Netsky style, a warm hypnotic Rhodes chord motif looping over a fat round rolling sub and tight snappy breaks, subtle jazzy keys and soft filtered pads, a repeating soulful refrain locking into a hypnotic groove, warm analog-tinged production"
+  - "emotive melancholic liquid drum and bass in the Fred V and Grafix vein, a tender minor-key piano refrain leading over gentle two-step breaks and a soft mournful sub, delicate glassy plucks answering the piano in call-and-response, warm reverb-washed pads, bittersweet intimate and heartfelt, refined production"
+  - "bright organic liquid drum and bass in the sunlit Etherwood style, a plucked nylon-guitar and marimba motif dancing over crisp light breaks and a warm bouncing sub, soft woodwind-like synth pads and delicate bell accents, airy uplifting daytime mood, natural acoustic-tinged textures, clean production"
+  - "cinematic atmospheric liquid drum and bass, a slow-blooming evolving synth lead unfolding over vast swelling string-pads and half-submerged reverbed breaks, a graceful ascending motif drifting across a wide deep stereo field, soft sub moving in long arcs, contemplative expansive and lush, high-fidelity soundscape"
+  - "driving punchy liquid drum and bass in the Wilkinson festival style, a big bright saw-stab lead hook over hard-hitting energetic breaks and a powerful driving sub, an insistent catchy call-and-response riff building tension into a huge main-stage drop, bright plucks and wide pads, loud polished festival production"
+
 # negative_prompt is centralized in profiles.NEGATIVE_PROMPT (one place, quality tags only).
 
 # Canonical liquid-DnB tempo, 174 BPM, now with groove-level tempo VARIATION (T3, 2026-07-08:
@@ -78,8 +97,8 @@ vocal:
 # trained on 511 clips from Liquicity COMP001-024 + Reflections (198 vocal / 313 instr).
 lora:
   path: 'D:\ai-music\lora\liquid_dnb_v3\final'   # v3=epoch_20; ROLLBACK v2=…\liquid_dnb_v2\final, v1=…\liquid_dnb\final
-  scale: 0.5     # user 2026-07-01: all non-citypop profiles standardized to 0.5 (re-tune by ear for v3)
-lm_temperature: 0.4     # user 2026-07-01: 0.5→0.4 (−0.1, tighter/in-key note choice on turbo); read by ace15.main()
+  scale: 1.0     # user 2026-07-24: 0.5→1.0 (full v3 Liquicity character — the "lacks power" fix; 0.5 ran the trained sound at half strength). LISTEN-CHECK pending before lock.
+lm_temperature: 0.8     # user 2026-07-24: 0.4→0.8 (more melodic/harmonic variety vs the safe/generic low-temp mean). LISTEN-CHECK pending; may destabilize on turbo (temp is LoRA-conditional) — revert toward 0.6 if incoherent.
 lm_cfg_scale: 2.6       # the EFFECTIVE turbo CFG (5Hz-LM CFG), read by ace15.main() (user 2026-07-01: 2.5→2.6, +0.1 tighter caption/key adherence)
 
 # Streaming/release length (user 2026-07-01, restored from the pre-cap measured ranges). Chosic
@@ -153,16 +172,7 @@ title_template: "{{ display_name }} Mix — {{ usecase }} | {{ character }}'s Mi
 usecase_pool: ["late night focus", "study & deep work", "night drive", "running energy", "rainy night chill"]
 hashtags: ["liquiddnb", "drumandbass", "dnb", "liquidfunk", "melodicdnb", "atmosphericmusic", "chilldnb", "nightdrive"]
 
-# prompt_add_pool (2026-07-08, PHASE 2 T2 — caption anti-sameness for the single-prompt path):
-# build_caption appends ONE sampled entry so same-profile takes stop sharing an identical
-# caption (mirrors ace_style_pool's role on the legacy path). Rules: only sounds the v3 LoRA
-# actually renders (piano/plucks/pads/vocal-chops/sub/breaks — no new lead instruments), 5-12
-# words, no mixing-console language, no BPM/key words (params own those), no vocal claims
-# (the singer line owns that). Wording deliberately avoids re-using music_prompt's own
-# vocabulary above (bright/piano/rolling/warm/soaring/pads/drop/etc.) so this reads as a
-# distinct accent, not a restatement.
-prompt_add_pool:
-  - "keys motif takes the spotlight, delicate and yearning"
-  - "airy chord stabs and feathery sample chops threaded throughout"
-  - "brooding undercurrent groove, nocturnal and restrained"
-  - "glassy arpeggio motif, glimmering and weightless"
+# prompt_add_pool REMOVED (user 2026-07-24): superseded by music_prompt_pool above. A short
+# accent appended onto ONE fixed caption couldn't change the melody, and now risks CLASHING with
+# the pool entry's own aesthetic (research: don't mix clashing aesthetics in a caption). Each pool
+# entry is already a complete, coherent caption — variety comes from sampling the WHOLE caption.

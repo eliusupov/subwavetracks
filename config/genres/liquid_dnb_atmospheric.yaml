@@ -22,11 +22,14 @@ music_prompt: "atmospheric liquid drum and bass, deeply cinematic and spacious, 
 
 hashtags: ["atmosphericdnb", "liquiddnb", "drumandbass", "ambientdnb", "chilldnb", "cinematicmusic"]
 
-# prompt_add_pool (2026-07-08, PHASE 2 T2 — caption anti-sameness for the single-prompt path,
-# this fork's own cinematic/spacious register). Same rules as the base profile's pool: only
-# LoRA-achievable sounds, 5-12 words, no console/BPM/key/vocal-claim language, vocabulary kept
-# distinct from this fork's own music_prompt above.
-prompt_add_pool:
-  - "distant keys glimpsed through drifting mist"
-  - "gradual swelling wash, unhurried and dreamlike"
-  - "faint far-off keys echo, drifting into silence"
+# music_prompt_pool (user 2026-07-24) — MUST be set here: this fork sets `base: liquid_dnb`, and
+# load_genre merges pools from the parent, so without its OWN pool this profile would inherit the
+# base's EUPHORIC/festival captions and stop being atmospheric. Its own 3 cinematic variants keep
+# the Bukem/spacious identity while still giving cross-take variety (different focal element each:
+# piano-led / pad-led / vocal-texture-led). Same rules as base's pool (named/coherent aesthetic,
+# concrete instruments + emotion + a melodic gesture, LoRA-achievable, no BPM/key/console words).
+# Replaces the old prompt_add_pool (a short accent on a fixed caption couldn't vary the arrangement).
+music_prompt_pool:
+  - "atmospheric liquid drum and bass in the LTJ Bukem tradition, a lone reflective piano refrain leading over breakbeats half-submerged in long soft reverb tails, a refined sub moving in slow smooth arcs, slow-bloom ambient pads opening into vast space, delicate lead notes dissolving into the room, airy cool and introspective, sparse and intentional, high fidelity"
+  - "cinematic atmospheric liquid drum and bass, vast slow-blooming string and ambient pads swelling across a wide deep stereo field, gentle reverbed two-step breaks drifting underneath, an unhurried evolving synth motif rising and dissolving, minimal refined sub, expansive contemplative and dreamlike, warm organic tonality, high fidelity"
+  - "atmospheric liquid drum and bass, soulful chopped female vocal pads floating as texture over soft half-buried breaks and a subtle deep sub, lush extended piano chord voicings glimmering beneath, breathy far-off vocal echoes drifting through mist, deeply spacious cool and introspective, sparse arrangement, refined high fidelity"

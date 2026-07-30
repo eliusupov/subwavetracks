@@ -19,7 +19,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]   # src/music_channel/ -> repo root
 sys.path.insert(0, str(REPO / "src"))
 from music_channel import lyrics_llm
-from music_channel.name_tracks import vibe_for, style_for, sanitize
+from music_channel.name_tracks import sanitize, style_for, vibe_for
 
 TL = REPO / "output/mira_vol1/tracklist"
 
@@ -49,7 +49,7 @@ names = lyrics_llm.generate_names(
 lyrics_llm.unload_model()
 
 rows = []
-for (nn, profile, seed, f), raw in zip(items, names):
+for (nn, profile, seed, f), raw in zip(items, names, strict=False):
     title = sanitize(raw or profile)
     prefix = f"{nn} " if nn else ""
     new = f.with_name(f"{prefix}{title} [{profile}_{seed}].wav")

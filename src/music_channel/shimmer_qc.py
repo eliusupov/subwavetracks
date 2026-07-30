@@ -1,5 +1,13 @@
-import sys, subprocess, tempfile, os, glob, numpy as np
+import glob
+import os
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
 from PIL import Image
+
+
 def frames(path,n=16):
     d=tempfile.mkdtemp()
     subprocess.run(["ffmpeg","-y","-i",path,"-vf","scale=320:568","-frames:v",str(n),os.path.join(d,"f%03d.png")],

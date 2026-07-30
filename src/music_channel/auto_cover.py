@@ -46,10 +46,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel.lyrics_llm import BASE_URL, QWOPUS, load_model, unload_model  # noqa: E402
-
 import urllib.error  # noqa: E402
 import urllib.request  # noqa: E402
+
+from music_channel.lyrics_llm import BASE_URL, QWOPUS, load_model, unload_model  # noqa: E402
 
 LMS = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 PYTHON = r"D:\ai-music\.venv\Scripts\python.exe"
@@ -330,7 +330,7 @@ def dispatch(prompt: str | None, out_dir: Path, seed: int | None,
     print(f"[auto_cover] engine: {engine}")
     print(f"[auto_cover] prompt: {'(LLM will write it)' if not prompt else prompt}")
     if images_only:
-        print(f"[auto_cover] mode:   images_only (prompt + SDXL images only, no QC/upscale)")
+        print("[auto_cover] mode:   images_only (prompt + SDXL images only, no QC/upscale)")
     if params["restore_models"]:
         print(f"[auto_cover] {', '.join(params['restore_models'])} will unload shortly "
               "(restored when the pipeline finishes)")
@@ -444,7 +444,7 @@ def build_cover(out_dir: Path, prompt: str | None, seed: int | None, emit,
 
     # STAGES 2+3 -- base engine x10 + vision QC, retry up to MAX_SDXL_ROUNDS if nothing passes floor
     MAX_SDXL_ROUNDS = 3
-    winner: "Path | None" = None
+    winner: Path | None = None
     winner_verdict: dict = {"score": 0, "anatomy_ok": False, "car_ok": False, "pose_ok": False}
     for round_num in range(1, MAX_SDXL_ROUNDS + 1):
         emit(f"=== stage 2: {engine} x10 round {round_num}/{MAX_SDXL_ROUNDS} (no upscale, cover 1216x896) ===")

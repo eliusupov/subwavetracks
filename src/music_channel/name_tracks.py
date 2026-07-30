@@ -18,8 +18,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel import name_registry
-from music_channel import session
+from music_channel import name_registry, session
 
 ROOT = Path(__file__).resolve().parents[2]
 GENRES = ROOT / "config" / "genres"
@@ -84,7 +83,7 @@ def _resolve_names(
     instrumentals and exhausted-candidate slots get a deterministic `_fallback_name`."""
     accepted: list[str] = []
     in_batch: set[str] = set()
-    for cands, (profile, seed, _path) in zip(candidates, tracks):
+    for cands, (profile, seed, _path) in zip(candidates, tracks, strict=False):
         chosen = next(
             (s for c in cands
              if (s := sanitize(c)) and s not in used_names and s not in in_batch),
@@ -145,7 +144,7 @@ def main(out_dir: Path, baked_only: bool = False) -> None:
     resolved = _resolve_names(tracks, used_names, candidates)
 
     rows = []
-    for (profile, seed, path), name in zip(tracks, resolved):
+    for (profile, seed, path), name in zip(tracks, resolved, strict=False):
         new = path.with_name(f"{prefix}{name}{path.suffix}")  # keep src fmt (flac new / wav legacy)
         if new != path:
             path.rename(new)

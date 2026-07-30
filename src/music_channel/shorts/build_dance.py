@@ -1,6 +1,8 @@
 """Build camera-free dance seqs + audio for my-take 1/2/3 (continuous, fits the handheld camera).
 Then cam_opencv.py applies the winning keyframed handheld camera. 720x1280 review res."""
-import subprocess, os
+import os
+import subprocess
+
 PROJ=r"C:/Users/elius/Documents/projects/youtube-music-channel"
 RAW=f"{PROJ}/output/mira_shorts_pool/fast_wan/test/raw_originals"; TL=f"{PROJ}/output/mira_vol1/tracklist_best"
 WORK=r"D:/ai-music/tmp/s23build"   # D:, never C: (project keeps all I/O off C: — was a stale old-session C: scratchpad path)
@@ -20,14 +22,15 @@ def move(src,out,peak,mid,be,bm,antic,hit,t1,t2):
         f"[we][wm][t1][t2]concat=n=4:v=1:a=0[o]")
     run(["ffmpeg","-y","-i",src,"-filter_complex",fc,"-map","[o]","-r","60","-c:v","libx264","-crf","18","-pix_fmt","yuv420p",out])
 def best_section(track,length,window=5.0):
-    import librosa,numpy as np
+    import librosa
+    import numpy as np
     y,sr=librosa.load(track,sr=22050,mono=True); win=int(sr*window)
     on=librosa.onset.onset_strength(y=y,sr=sr,hop_length=512); ts,rms,fl=[],[],[]
     for s in range(0,max(1,len(y)-win),win):
         seg=on[int(s/512):int((s+win)/512)]
         ts.append(s/sr); rms.append(float(np.sqrt(np.mean(y[s:s+win]**2)))); fl.append(float(np.mean(seg)) if len(seg) else 0)
     mr,mf=max(rms) or 1,max(fl) or 1; tl=len(y)/sr
-    sc=[(t,0.5*r/mr+0.5*f/mf) for t,r,f in zip(ts,rms,fl) if t+length<=tl]
+    sc=[(t,0.5*r/mr+0.5*f/mf) for t,r,f in zip(ts,rms,fl, strict=False) if t+length<=tl]
     return max(sc,key=lambda x:x[1])[0] if sc else 0.0
 def build_seq(cfg):
     name=cfg["name"]; base=f"{WORK}/{name}"; srcs={}
@@ -44,11 +47,11 @@ def build_seq(cfg):
     run(["ffmpeg","-y","-ss",str(start),"-t",str(L),"-i",cfg["track"],f"{base}_au.wav"])
     print(f"{name}: seq {L:.1f}s, audio@{start:.0f}s | {' '.join(cfg['seq'])}")
 
-N =lambda c,p,m:(c,p,m,1.30,1.75,0.06,0.10,5,8)
-Lz=lambda c,p,m:(c,p,m,1.11,1.50,0.10,0.13,5,8)
-Dp=lambda c,p,m:(c,p,m,1.30,1.75,0.07,0.27,5,8)
-Sm =lambda c,p,m:(c,p,m,1.5,1.4,0.05,0.05,3.0,3.0)   # smooth/slow/gentle, NO sharp thrust
-Smp=lambda c,p,m:(c,p,m,1.5,1.4,0.06,0.16,3.0,3.0)   # smooth with a gentle brief hold
+def N(c,p,m): return (c,p,m,1.30,1.75,0.06,0.10,5,8)
+def Lz(c,p,m): return (c,p,m,1.11,1.50,0.10,0.13,5,8)
+def Dp(c,p,m): return (c,p,m,1.30,1.75,0.07,0.27,5,8)
+def Sm(c,p,m): return (c,p,m,1.5,1.4,0.05,0.05,3.0,3.0)   # smooth/slow/gentle, NO sharp thrust
+def Smp(c,p,m): return (c,p,m,1.5,1.4,0.06,0.16,3.0,3.0)   # smooth with a gentle brief hold
 
 S1={ "name":"mira_short_01_mytake","dir":"short 1","stem":"selfie8_07",
   "track":f"{TL}/10 current [liquid_dnb_male_chester_1701046067].wav","interp":{0:"blend",2:"mci"},

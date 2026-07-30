@@ -66,8 +66,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # Load .env (HF_TOKEN) BEFORE importing the model lib -- FLUX.1-dev is gated.
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-from music_channel import cache_env  # noqa: E402, F401  pins HF cache to NVMe (import before model libs)
-from music_channel import characters  # noqa: E402  personality tags pulled from characters/<name>.md
+from music_channel import (
+    cache_env,  # noqa: E402, F401  pins HF cache to NVMe (import before model libs)
+    characters,  # noqa: E402  personality tags pulled from characters/<name>.md
+)
 
 MODEL_FLUX = "black-forest-labs/FLUX.1-dev"
 MODEL_SDXL = "Lykon/dreamshaper-xl-1-0"
@@ -131,11 +133,12 @@ NEGATIVE_TEXT = "text, watermark, logo, signature"
 NEGATIVE_CORE = "blurry, lowres, jpeg artifacts, deformed, ugly, oversaturated, frame, border"
 NEGATIVE = f"{NEGATIVE_TEXT}, {NEGATIVE_CORE}"
 NEGATIVE_SDXL = f"{NEGATIVE_CORE}, {SDXL_NEGATIVE_EXTRA}"
-# Forced on EVERY wai/character render: the non-negotiable age-SAFETY default for ALL profiles
-# (user 2026-06-29) -- `child, loli`. `nsfw` is NOT forced here (the user passes it per-render via
-# --negative when wanted; SFW/dataset renders do). Minimal so per-character + quality negatives fit
-# under CLIP's 77-token cap; closed-clothing positives carry the rest.
-NEGATIVE_SFW = "child, loli"
+# Forced on EVERY wai/character render: the non-negotiable SAFETY default for ALL profiles.
+# `child, loli` (age, user 2026-06-29) + `nsfw` (user 2026-07-30) -- WAI is NSFW-trained and renders
+# explicit output from tame prompts, and every still we ship is brand/YouTube-facing, so it is forced
+# here rather than left to each caller's --negative. _fit_negative puts these FIRST and drops tail
+# terms, so they survive CLIP's 77-token cap; closed-clothing positives carry the rest.
+NEGATIVE_SFW = "nsfw, child, loli"
 
 
 def _load_upscaler(device: str = "cuda", model: str | None = None):
@@ -260,7 +263,8 @@ def _flux_components():
     the text2img and img2img pipelines so each fits resident on the GPU with no offload."""
     import torch
     from diffusers import BitsAndBytesConfig, FluxTransformer2DModel
-    from transformers import BitsAndBytesConfig as TFBitsAndBytesConfig, T5EncoderModel
+    from transformers import BitsAndBytesConfig as TFBitsAndBytesConfig
+    from transformers import T5EncoderModel
 
     nf4_kwargs = dict(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16)
     transformer = FluxTransformer2DModel.from_pretrained(
@@ -656,7 +660,7 @@ def _build_jobs(prompts, outs, seeds, count):
     into _0/_1/... numbered out paths. Returns [(prompt, out_str, seed), ...]."""
     seeds = seeds or [None] * len(prompts)
     jobs = []
-    for prompt, out, seed in zip(prompts, outs, seeds):
+    for prompt, out, seed in zip(prompts, outs, seeds, strict=False):
         if count == 1:
             jobs.append((prompt, out, seed if seed is not None else random.randint(0, 2**31 - 1)))
         else:
@@ -685,7 +689,7 @@ def _upscale_only_batch(inputs: list[Path], outs: list[Path],
             imgs = [Image.open(p).convert("RGB") for p in chunk_in]
             ups = (_apply_upscale_group(upscaler, imgs) if batch > 1
                    else [_apply_upscale(upscaler, imgs[0])])
-            for out, image in zip(chunk_out, ups):
+            for out, image in zip(chunk_out, ups, strict=False):
                 if out_res:
                     image = image.resize(out_res, Image.LANCZOS)
                 out.parent.mkdir(parents=True, exist_ok=True)
@@ -983,7 +987,7 @@ def main() -> None:
     from PIL import Image
     upscaler = _load_upscaler()
     try:
-        for prompt, out_str, seed in jobs:
+        for _prompt, out_str, _seed in jobs:
             out = Path(out_str)  # the raw PNG written in phase 1 (dir already exists)
             up = _apply_upscale(upscaler, Image.open(out))
             if out_res:

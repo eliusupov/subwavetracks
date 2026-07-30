@@ -10,10 +10,14 @@ frames in ffmpeg's RSS (that was the spill: system memory, NOT VRAM).
 
 Default: upscales the 3 Mira finals in the order 3, 1, 2.
 Or: python upscale_4k.py IN.mp4 OUT.mp4   |   python upscale_4k.py 1 2  (only those shorts)."""
-import sys, os, subprocess
+import os
+import subprocess
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/music_channel
-import art                       # sets the cache env + gives _load_upscaler / _apply_upscale[_group]
-import cv2, numpy as np
+import art  # sets the cache env + gives _load_upscaler / _apply_upscale[_group]
+import cv2
+import numpy as np
 from PIL import Image
 
 PROJ=r"C:/Users/elius/Documents/projects/youtube-music-channel"

@@ -44,13 +44,24 @@ CHECKPOINT_DIR = os.path.join(ACE_ROOT, "checkpoints")
 sys.path.insert(0, ACE_ROOT)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
-from music_channel import session
+from music_channel import (
+    cache_env,  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
+    session,
+)
+
 # Reuse the turbo engine's lyric pre-compute + helpers verbatim (no turbo-global coupling).
-from music_channel.ace15 import FALLBACK_LYRICS, _dcw_kwargs, _select_lyrics, write_lyrics
+from music_channel.ace15 import _dcw_kwargs, _select_lyrics, write_lyrics
 from music_channel.profiles import (
-    ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, is_instrumental, load_genre,
-    pick_ace_style, pick_bpm, pick_duration, vocal_keyscale,
+    ace_bpm_for,
+    ace_keyscale_for,
+    ace_voice_for,
+    build_caption,
+    is_instrumental,
+    load_genre,
+    pick_ace_style,
+    pick_bpm,
+    pick_duration,
+    vocal_keyscale,
 )
 
 LM_MODEL = "acestep-5Hz-lm-1.7B"      # text/lyric-aware 5Hz LM (same as turbo)

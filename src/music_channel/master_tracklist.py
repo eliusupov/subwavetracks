@@ -43,8 +43,15 @@ USAGE
   $PY ... --no-tone                      # de-resonance + leveling only (the "clean" variant)
   $PY ... --lufs -14                     # project-standard loudness instead of -12
 """
-import argparse, glob, json, os, re, subprocess, sys
-import numpy as np, soundfile as sf
+import argparse
+import glob
+import json
+import os
+import re
+import subprocess
+
+import numpy as np
+import soundfile as sf
 
 # B1 macro-dynamics (dynamics_expand) REMOVED 2026-07-03 — it pumped 9/16 techno masters (flattened
 # builds it mistook for low sections). Dynamics come from the arrangement + not over-limiting, not a

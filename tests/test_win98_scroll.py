@@ -2,6 +2,7 @@
 the visible window must keep now_playing in view and never overscroll. Run: python tests/test_win98_scroll.py"""
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from music_channel.cover_art import _scroll_window
 
@@ -34,7 +35,9 @@ print("OK: win98 scroll window keeps now_playing visible + clamps at both ends")
 
 # both cover frames expose the now_playing selection (win98 V=12 + vaporwave V=14), sharing _scroll_window
 import inspect
-from music_channel.cover_art import compose_frame_win98, compose_frame_vaporwave
+
+from music_channel.cover_art import compose_frame_vaporwave, compose_frame_win98
+
 for fn in (compose_frame_win98, compose_frame_vaporwave):
     assert "now_playing" in inspect.signature(fn).parameters, f"{fn.__name__} missing now_playing"
 for npi in range(30):                            # vaporwave's 14-row window keeps the playing row visible

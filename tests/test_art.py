@@ -124,3 +124,35 @@ class TestEngines:
         assert hasattr(art, "ENGINES")
         assert "flux" in art.ENGINES
         assert "sdxl" in art.ENGINES
+
+
+# ---------------------------------------------------------------------------
+# Forced SFW negative
+# ---------------------------------------------------------------------------
+
+class _FakeTokenizer:
+    """~1 token per comma-separated term, so the cap bites at a predictable point."""
+    model_max_length = art.CLIP_LIMIT
+
+    def __call__(self, text, **kw):
+        return {"input_ids": [0] * (text.count(",") + 1)}
+
+
+class _FakePipe:
+    tokenizer = _FakeTokenizer()
+
+
+class TestNegativeSFW:
+    def test_forced_terms(self):
+        # WAI is an NSFW-trained checkpoint; every brand still is YouTube-facing.
+        assert "nsfw" in art.NEGATIVE_SFW
+        assert "child" in art.NEGATIVE_SFW and "loli" in art.NEGATIVE_SFW
+
+    def test_survives_the_token_cap(self):
+        """_fit_negative drops TAIL terms — safety is front-loaded, so an over-long
+        per-character negative must never push `nsfw` out."""
+        overflow = ", ".join(f"term{i}" for i in range(200))
+        fitted = art._fit_negative(_FakePipe(), f"{art.NEGATIVE_SFW}, {overflow}")
+        assert fitted.startswith(art.NEGATIVE_SFW)
+        assert "nsfw" in fitted
+        assert "term199" not in fitted   # tail actually got trimmed

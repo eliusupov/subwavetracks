@@ -5,7 +5,6 @@ Tests focus on file-discovery and sanitization logic — no LLM calls.
 import sys
 from pathlib import Path
 
-import pytest
 import yaml
 
 SRC = Path(__file__).resolve().parents[1] / "src"
@@ -13,7 +12,6 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from music_channel import name_tracks
-
 
 # ---------------------------------------------------------------------------
 # sanitize

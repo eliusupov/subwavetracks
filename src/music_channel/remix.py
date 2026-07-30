@@ -34,12 +34,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
-import soundfile as sf
-
 import clap_util
 import download
 import features as feat
+import numpy as np
+import soundfile as sf
 
 # Engine interpreters (formerly profile_baker/engine_specs.py).
 PY_SA3 = r"D:\ai-music\.venv\Scripts\python.exe"
@@ -111,7 +110,7 @@ def _run(cmd: list[str]) -> subprocess.CompletedProcess:
 
 
 def _wrote(stdout: str) -> list[Path]:
-    return [Path(m.group(1).strip()) for m in (_WROTE.search(l) for l in stdout.splitlines()) if m]
+    return [Path(m.group(1).strip()) for m in (_WROTE.search(ln) for ln in stdout.splitlines()) if m]
 
 
 # ---------------------------------------------------------------------------

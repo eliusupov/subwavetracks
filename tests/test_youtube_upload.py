@@ -5,14 +5,11 @@ Pure text parsing of metadata.py's .youtube.md sidecar — no Google API, no net
 import sys
 from pathlib import Path
 
-import pytest
-
 SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from music_channel import youtube_upload
-
 
 SAMPLE_MD = """# Title
 

@@ -5,9 +5,6 @@ All tests are pure Python — no ffprobe execution, no LLM calls, no audio files
 import random
 import sys
 from pathlib import Path
-from unittest.mock import patch
-
-import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
@@ -15,7 +12,6 @@ if str(SRC) not in sys.path:
 
 from music_channel.metadata import (
     DEFAULT_TITLE_TEMPLATE,
-    OLD_BRAND_FIRST_TEMPLATE,
     _dedup,
     _hashtags_for,
     _profile_of,
@@ -25,7 +21,6 @@ from music_channel.metadata import (
     collect_track_meta,
     render_title,
 )
-
 
 # ---------------------------------------------------------------------------
 # _dedup

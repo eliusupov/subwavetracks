@@ -5,14 +5,11 @@ No subprocess, no engine, no GPU — only the parsing + report functions.
 import sys
 from pathlib import Path
 
-import pytest
-
 SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from music_channel import run_full_generation as rfg
-
 
 # ---------------------------------------------------------------------------
 # _wrote_paths  — extract "Wrote <path>.wav" lines from engine stdout

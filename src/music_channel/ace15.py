@@ -42,12 +42,23 @@ CHECKPOINT_DIR = os.path.join(ACE_ROOT, "checkpoints")
 sys.path.insert(0, ACE_ROOT)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
-from music_channel import session
+from music_channel import (
+    cache_env,  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
+    session,
+)
 from music_channel.profiles import (
-    ace_bpm_for, ace_keyscale_for, ace_voice_for, build_caption, duration_for, instrumental_structure,
+    ace_bpm_for,
+    ace_keyscale_for,
+    ace_voice_for,
+    build_caption,
+    duration_for,
+    instrumental_structure,
     is_instrumental,
-    load_genre, lora_for, pick_ace_style, pick_bpm, vocal_keyscale,
+    load_genre,
+    lora_for,
+    pick_ace_style,
+    pick_bpm,
+    vocal_keyscale,
 )
 
 # Turbo is the PROVEN-WORKING render (~34s/track, comprehensible music). Switching to 2B SFT

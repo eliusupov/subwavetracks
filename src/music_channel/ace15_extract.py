@@ -44,7 +44,9 @@ if os.path.isdir(_FF):
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from music_channel import cache_env  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
+from music_channel import (
+    cache_env,  # noqa: F401  pins HF/torch/acestep caches to NVMe (import before model libs)
+)
 from music_channel.ace15_base import init_models_base
 
 # ACE's supported separable tracks (acestep.constants.TRACK_NAMES).
@@ -113,7 +115,7 @@ def main() -> None:
         if not s.exists():
             ap.error(f"source not found: {s}")
 
-    print(f"[ace15_extract] loading XL base model (extract is base/SFT-only)...", flush=True)
+    print("[ace15_extract] loading XL base model (extract is base/SFT-only)...", flush=True)
     t0 = time.time()
     dit, llm = init_models_base()
     print(f"[ace15_extract] model ready in {time.time() - t0:.0f}s | sources={len(srcs)} "

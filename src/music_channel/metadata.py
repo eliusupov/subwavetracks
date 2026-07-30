@@ -122,7 +122,7 @@ def render_title(primary: dict, moods: list[str], themes: list[str], rng: random
 def build_tracklist(track_meta: list[dict], durs: list[float], xfade: float) -> tuple[list[str], str]:
     """Per-track start timestamps, crossfade-adjusted exactly like video.py."""
     lines, t = [], 0.0
-    for i, (tm, d) in enumerate(zip(track_meta, durs)):
+    for i, (tm, d) in enumerate(zip(track_meta, durs, strict=False)):
         lines.append(f"{_fmt(t)} {tm['title']}")
         t += d - (xfade if i < len(durs) - 1 else 0.0)
     return lines, _fmt(t)
@@ -199,7 +199,6 @@ def main() -> None:
     # The intro blurb is inferred from the FINISHED mix's vibe — its actual songs (their
     # lyric-derived titles) — not the profile's mood/theme lists (user, 2026-06-24). The song
     # titles already come from each track's own lyrics (name_tracks), so they carry the mix's feel.
-    track_titles = [tm["title"] for tm in track_meta]
     blurb = None
     if args.blurb_file:
         blurb = Path(args.blurb_file).read_text(encoding="utf-8").strip()

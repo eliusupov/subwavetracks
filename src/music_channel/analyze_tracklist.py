@@ -2,11 +2,12 @@
 
 Usage: python analyze_tracklist.py <folder>
 """
-import sys
-import os
 import glob
-import numpy as np
+import os
+import sys
+
 import librosa
+import numpy as np
 
 # src/music_channel/ -> repo root (script moved into the package 2026-07-02)
 _REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

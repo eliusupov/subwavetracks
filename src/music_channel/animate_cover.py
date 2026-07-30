@@ -65,9 +65,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-from music_channel import cache_env  # noqa: E402, F401  pins HF cache to NVMe (import before model libs)
-
 import os  # noqa: E402
+
+from music_channel import (
+    cache_env,  # noqa: E402, F401  pins HF cache to NVMe (import before model libs)
+)
+
 # Reduce allocator fragmentation so the GPU-resident transformer + tiled VAE fit 16 GB at 720p
 # without a fragmentation-induced OOM (the margin is ~1 GB).
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")

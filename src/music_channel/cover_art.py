@@ -31,11 +31,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel import cache_env  # noqa: F401  pins HF cache to NVMe (import before model libs)
-from music_channel import art
-from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageFilter
+from music_channel import (
+    art,
+    cache_env,  # noqa: F401  pins HF cache to NVMe (import before model libs)
+)
+from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 FONT_DISPLAY = ASSETS / "Audiowide-Regular.ttf"   # big rotated title (boxart) / chrome numerals (vaporwave)
@@ -104,19 +106,19 @@ def _luma(rgb: tuple) -> float:
 
 def _darken_for_white_text(rgb: tuple, max_luma: float = 120.0) -> tuple:
     """Scale a color toward black until white text reads on it (accents used as panel fills)."""
-    l = _luma(rgb)
-    if l <= max_luma:
+    luma = _luma(rgb)
+    if luma <= max_luma:
         return rgb
-    f = max_luma / l
+    f = max_luma / luma
     return tuple(int(c * f) for c in rgb)
 
 
 def _brighten(rgb: tuple, min_luma: float = 160.0) -> tuple:
     """Blend a color toward white until it's bright enough to read against dark ink (hazard stripe)."""
-    l = _luma(rgb)
-    if l >= min_luma:
+    luma = _luma(rgb)
+    if luma >= min_luma:
         return rgb
-    f = (min_luma - l) / (255 - l) if l < 255 else 0.0
+    f = (min_luma - luma) / (255 - luma) if luma < 255 else 0.0
     return tuple(int(c + (255 - c) * f) for c in rgb)
 
 
@@ -1140,7 +1142,7 @@ def compose_frame_win98(art_path: Path, volume: int, title: str, tracks: list[Pa
     panels = [f"Vol. {volume:02d}", f"{len(tracks)} tracks", tagline, "@subwavetracks"]
     widths = [380, 380, 1500, 9999]
     px = st[0]
-    for i, (txt, pw) in enumerate(zip(panels, widths)):
+    for i, (txt, pw) in enumerate(zip(panels, widths, strict=False)):
         px1 = min(st[2], px + pw) if i < len(panels) - 1 else st[2]
         seg = (px, st[1], px1, st[3])
         _bevel(d, seg, False, th["hi"], th["lt"], th["sh"], th["dk"], t=3)

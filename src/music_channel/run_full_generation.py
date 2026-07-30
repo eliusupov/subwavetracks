@@ -255,8 +255,12 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
             seed = None if base_seed is None else base_seed + take
             print(f"  [{engine}] {kind} batch of {n} (takes {take + 1}-{take + n}/{takes}, "
                   f"lora {scale or 'profile'}) — {len(profiles)} profile(s)")
+            # score_min=0 → ace15 skips its INTERNAL PMI best-of-N. This keep-all pick-by-ear path
+            # gates on NOTHING (the human picks by ear), so without this every take silently ran a
+            # ~max_attempts× best-of-N against ACE's PMI metric — dead/inverted for this pipeline
+            # (CLAUDE.md), so it never passed, wasted 6× compute, and kept only its "best" reject.
             raws = generate(engine, profiles, sub, seed, vocal=(engine == "ace15" and is_vocal),
-                            lora_scale=scale, lyrics_file=lyrics_file, count=n)
+                            lora_scale=scale, lyrics_file=lyrics_file, count=n, score_min=0)
             for i, raw in enumerate(raws):
                 prof = _profile_of(raw, profiles)
                 mastered = _master(raw)

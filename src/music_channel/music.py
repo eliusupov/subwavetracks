@@ -4,7 +4,6 @@ Stable Audio 3 generates full multi-minute tracks in one pass (8 steps),
 which removes the need to stitch short clips together.
 """
 import random
-import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -18,7 +17,6 @@ try:  # pin HF/torch caches to NVMe before torch loads (see cache_env.py)
 except ImportError:
     import cache_env  # noqa: F401
 
-import torch
 import torchaudio
 from stable_audio_3 import StableAudioModel
 

@@ -8,14 +8,11 @@ import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from music_channel import lyrics_llm
-
 
 # ---------------------------------------------------------------------------
 # _clean

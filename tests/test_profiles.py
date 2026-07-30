@@ -2,14 +2,11 @@
 
 All tests are pure Python / YAML — no GPU, no model loading.
 """
-import os
 import random
 
 import pytest
-import yaml
 
 import music_channel.profiles as profiles
-
 
 # ---------------------------------------------------------------------------
 # load_genre

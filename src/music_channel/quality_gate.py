@@ -20,12 +20,12 @@ CLI:
     python quality_gate.py <folder-or-file> [--genre techno] [--keep-frac 0.35] [--json]
 """
 from __future__ import annotations
+
 import argparse
 import glob
 import json
 import math
 import os
-from pathlib import Path
 
 import numpy as np
 import soundfile as sf

@@ -63,7 +63,7 @@ def build_settle(frames, overshoot_idxs=(8, 4, 2), heights=(0.15, 0.06, 0.02), h
     amplitude, mimicking momentum carrying just past the stop then settling (not a dead stop)."""
     rest = frames[0].astype(np.float32)
     out = []
-    for idx, hgt in zip(overshoot_idxs, heights):
+    for idx, hgt in zip(overshoot_idxs, heights, strict=False):
         over = frames[min(idx, len(frames) - 1)].astype(np.float32)
         for k in range(hold_each):
             w = hgt * 0.5 * (1 - np.cos(2 * np.pi * k / hold_each))  # eased bump, not a snap
@@ -116,7 +116,6 @@ def main():
 
 def _selftest():
     """No frameworks needed -- a runnable check that the arc-length remap + settle behave."""
-    import tempfile, os
     frames = []
     for i in range(60):
         img = np.zeros((100, 100, 3), np.uint8)

@@ -6,14 +6,11 @@ No subprocess dispatch, no GPU, no browser.
 import sys
 from pathlib import Path
 
-import pytest
-
 SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from music_channel import run_full_flow as rff
-
 
 # ---------------------------------------------------------------------------
 # pick_title  — deterministic theme word from the meta profile

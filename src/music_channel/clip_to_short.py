@@ -43,7 +43,6 @@ automatic best-section pick (`--audio-start auto`). Everything runs on CPU.
 from __future__ import annotations
 
 import argparse
-import math
 import shutil
 import subprocess
 import sys
@@ -182,7 +181,7 @@ def bm_for_density(pct: int) -> float:
         return pts[0][1]
     if pct >= pts[-1][0]:
         return pts[-1][1]
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:], strict=False):
         if x0 <= pct <= x1:
             return y0 + (y1 - y0) * (pct - x0) / (x1 - x0)
     return DENSITY_BM[30]
@@ -280,7 +279,7 @@ def best_section(track: Path, duration: float, window: float = 5.0) -> float:
         flux.append(float(np.mean(seg)) if len(seg) else 0.0)
     mr, mf = max(rms) or 1.0, max(flux) or 1.0
     track_len = len(y) / sr
-    scores = [(t, 0.5 * r / mr + 0.5 * f / mf) for t, r, f in zip(times, rms, flux)
+    scores = [(t, 0.5 * r / mr + 0.5 * f / mf) for t, r, f in zip(times, rms, flux, strict=False)
               if t + duration <= track_len]
     if not scores:
         return 0.0

@@ -91,10 +91,10 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
 
     if upscale_inputs:
         jobs = [{"input": str(Path(i).resolve()), "out": str(Path(o).resolve())}
-                 for i, o in zip(upscale_inputs, outs)]
+                 for i, o in zip(upscale_inputs, outs, strict=False)]
     else:
         jobs = [{"prompt": p, "out": str(Path(o).resolve()), "seed": s}
-                 for p, o, s in zip(prompts, outs, seeds)]
+                 for p, o, s in zip(prompts, outs, seeds, strict=False)]
     params = {"jobs": jobs, "task_name": task_name, "log": str(log_path), "engine": engine,
               "allow_text": allow_text, "no_upscale": no_upscale,
               "init_image": str(Path(init_image).resolve()) if init_image else None,
@@ -135,7 +135,7 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
     if models:
         print(f"[gen_image] {', '.join(models)} will unload in ~1s -- this Claude session loses its model now")
     else:
-        print(f"[gen_image] no LLM currently loaded -- nothing to unload")
+        print("[gen_image] no LLM currently loaded -- nothing to unload")
     print(f"[gen_image] log: {log_path}")
     print(f"[gen_image] raw crash log (if the task fails to launch): {raw_log_path}")
     for job in jobs:
@@ -344,7 +344,7 @@ def main() -> None:
         # per-job DONE logging reflect the real files; art.py then sees plain 1:1 pairs.
         base_seeds = args.seed if args.seed else [None] * len(args.prompt)
         prompts, outs, seeds = [], [], []
-        for prompt, out, seed in zip(args.prompt, args.out, base_seeds):
+        for prompt, out, seed in zip(args.prompt, args.out, base_seeds, strict=False):
             if args.count == 1:
                 prompts.append(prompt); outs.append(out); seeds.append(seed)
             else:

@@ -13,7 +13,10 @@ Region presets are fractions of the frame (motion is best scored in the moving p
 a global mean can't tell a blink from breathing). Pass --region x0,y0,x1,y1 for a custom box.
 Thresholds are tuned to the 320px-wide grayscale diff scale below; tune if your clips differ.
 """
-import argparse, json, subprocess, sys
+import argparse
+import json
+import subprocess
+
 import numpy as np
 
 REGIONS = {  # x0,y0,x1,y1 as fractions
@@ -132,8 +135,8 @@ def selftest():
     assert rob["constant_speed"], "constant speed should be flagged"
     assert not smo["constant_speed"], "eased motion should NOT be flagged constant-speed"
     assert rob["robotic_score"] > smo["robotic_score"], (rob, smo)
-    print("selftest OK: constant=%d (%s)  eased=%d (%s)" %
-          (rob["robotic_score"], rob["verdict"], smo["robotic_score"], smo["verdict"]))
+    print("selftest OK: constant={} ({})  eased={} ({})".format(
+          rob["robotic_score"], rob["verdict"], smo["robotic_score"], smo["verdict"]))
 
 
 if __name__ == "__main__":

@@ -108,7 +108,9 @@ def build_prompt(genre: dict, rng: random.Random) -> str:
         parts.append(f"{rng.randint(int(bpm_range[0]), int(bpm_range[1]))} bpm")
     for key, val in genre.items():
         # effects_pool is sampled separately (only *sometimes*), see pick_effects.
-        if key == "effects_pool":
+        # music_prompt_pool is a full-caption pool for the ACE build_caption path, NOT an
+        # additive fragment — never append it onto SA3's build_prompt caption.
+        if key in ("effects_pool", "music_prompt_pool"):
             continue
         if key.endswith("_pool") and isinstance(val, list) and val:
             parts.append(rng.choice(val))
@@ -175,7 +177,14 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
     """
     ace_style = genre.get("ace_style")
     if not ace_style:
-        parts = [genre["music_prompt"]]
+        # music_prompt_pool (optional): sample the WHOLE caption from a pool of full,
+        # internally-coherent captions, so tracks stop sharing ONE fixed melodic/textural
+        # DNA (the caption drives ~70% of ACE's output; prompt_add_pool only tweaks a short
+        # accent on top of a fixed caption, which can't change the melody). Each entry is one
+        # dominant aesthetic (research: don't mix clashing aesthetics in one caption — vary
+        # them ACROSS takes). Absent -> falls back to the single music_prompt (unchanged).
+        cap_pool = genre.get("music_prompt_pool")
+        parts = [rng.choice(cap_pool) if cap_pool else genre["music_prompt"]]
         # NO "instrumental, no vocals" text (user 2026-07-01: it produced trash music). The
         # `instrumental=` param + the `[Instrumental]` lyrics token are the real drivers — the
         # caption text was redundant reinforcement that fought the DiT. Vocal takes still append

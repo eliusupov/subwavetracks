@@ -24,6 +24,7 @@ A = S / "animation"
 # Optional CLI: --songs <dir> (audio source, default tracklist/) and --out <path>. Lets the build
 # read mastered copies (e.g. tracklist_eq/) without touching the protected originals in tracklist/.
 import argparse
+
 _ap = argparse.ArgumentParser()
 _ap.add_argument("--songs", default="tracklist")
 _ap.add_argument("--out", default="video/SubWaveTracks_Vol1.mp4")

@@ -31,6 +31,7 @@ for _v in ("TMP", "TEMP", "TMPDIR"):
     if os.environ.get(_v, "C:").upper().startswith("C:"):
         os.environ[_v] = _TMP
 import tempfile  # noqa: E402  re-resolve tempfile's cached default to the NVMe dir
+
 tempfile.tempdir = _TMP
 
 
@@ -49,7 +50,9 @@ def _acquire_gpu_lock(timeout_sec: int, poll_sec: int) -> None:
     global _GPU_LOCK_FH
     if _GPU_LOCK_FH is not None:
         return  # this process already owns it (idempotent across stage boundaries)
-    import atexit, tempfile, time
+    import atexit
+    import tempfile
+    import time
     path = os.environ.get("AI_MUSIC_GPU_LOCK") or os.path.join(tempfile.gettempdir(), "ai_music_gpu.lock")
     try:
         fh = open(path, "a+")
@@ -89,7 +92,9 @@ def ensure_gpu_free(min_free_gb: float = 12.0, poll_sec: int = 15, timeout_sec: 
     on a timeout it proceeds anyway rather than deadlocking the overnight run. No-op if nvidia-smi is
     missing or unreadable (can't measure -> don't block the pipeline).
     """
-    import shutil, subprocess, time
+    import shutil
+    import subprocess
+    import time
     _acquire_gpu_lock(timeout_sec, poll_sec)  # serialize FIRST, before measuring free VRAM
     if not shutil.which("nvidia-smi"):
         return

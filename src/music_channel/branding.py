@@ -18,11 +18,19 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel.cover_art import (  # noqa: E402
-    CARD, CYAN, FONT_DISPLAY, FONT_HEAVY, FONT_MONO, INK, RED, _fit_size, _font,
-)
-
 from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: E402
+
+from music_channel.cover_art import (  # noqa: E402
+    CARD,
+    CYAN,
+    FONT_DISPLAY,
+    FONT_HEAVY,
+    FONT_MONO,
+    INK,
+    RED,
+    _fit_size,
+    _font,
+)
 
 AVATAR_SIZE = 1024
 BANNER_W, BANNER_H = 2560, 1440

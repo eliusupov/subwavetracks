@@ -223,7 +223,7 @@ def compile_video(image: Path, tracks: list[Path], out: Path,
     # Tracklist sidecar for the YouTube description.
     md = out.with_suffix(".tracklist.md")
     lines = [f"# {out.stem}", "", "## Tracklist", ""]
-    for start, trk in zip(starts, tracks):
+    for start, trk in zip(starts, tracks, strict=False):
         lines.append(f"{_fmt(start)} {_title(trk)}")
     lines += ["", f"_Total: {_fmt(total)}_"]
     md.write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -335,8 +335,8 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
     emit(f"  scores:              {cand_dir / 'qc_report.md'}")
     emit(f"  cover:               {candidate}")
     emit(f"  >> COPY the tracks you want into:  {tracklist}")
-    emit(f"  >> (optional) prefix filenames '01 ', '02 ', ... to set a custom running order")
-    emit(f"  >> then run:")
+    emit("  >> (optional) prefix filenames '01 ', '02 ', ... to set a custom running order")
+    emit("  >> then run:")
     emit(f'     {PYTHON} src/music_channel/run_full_flow.py --mode assemble '
          f'--session "{out_dir}" --volume {volume} --privacy {params["privacy"]}')
     return out_dir

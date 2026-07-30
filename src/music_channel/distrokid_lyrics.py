@@ -25,9 +25,7 @@ Usage:
 Then run release_meta.py; it reads vocal_detect.json for accurate instrumental flags.
 """
 import argparse
-import glob
 import json
-import os
 import re
 import subprocess
 import sys
@@ -93,7 +91,8 @@ def separate_vocals(files: list[Path], out_dir: Path) -> Path:
 
 
 def stem_p95_db(stem: Path) -> float:
-    import numpy as np, soundfile as sf
+    import numpy as np
+    import soundfile as sf
     y, sr = sf.read(str(stem))
     if y.ndim > 1:
         y = y.mean(axis=1)

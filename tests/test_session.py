@@ -3,18 +3,13 @@
 Pure filesystem tests — no GPU, no model loading.
 """
 import sys
-import time
-from datetime import datetime
 from pathlib import Path
-
-import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 import music_channel.session as session_mod
-
 
 # ---------------------------------------------------------------------------
 # latest_session_dir

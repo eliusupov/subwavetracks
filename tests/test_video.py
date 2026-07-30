@@ -5,23 +5,20 @@ All tests are pure Python — no ffmpeg execution, no actual audio/video files.
 import sys
 from pathlib import Path
 
-import pytest
-
 SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from music_channel.video import (
+    CODEC_ARGS,
     CROSSFADE_SEC,
     DEFAULT_CODEC,
     DEFAULT_RES,
     RES_MAP,
-    CODEC_ARGS,
     _afilter,
     _fmt,
     _title,
 )
-
 
 # ---------------------------------------------------------------------------
 # _fmt  — timestamp formatter

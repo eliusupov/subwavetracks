@@ -3,7 +3,13 @@ flips forward then back). Detect that per move (snap score = reversal velocity a
 the same likelihood budget onto the snappy turnarounds, and on a selected move run a push-in->pull-out
 that STRADDLES the turnaround so the camera is moving exactly when the cloth flips -> masks it.
 Keeps the frequency/likelihood logic. Outputs _mask copies (keeps _loop/_ca/_mytake)."""
-import cv2, numpy as np, subprocess, math, random, sys
+import math
+import random
+import subprocess
+import sys
+
+import cv2
+import numpy as np
 
 WORK=r"D:/ai-music/tmp/s23build"   # D:, never C: (project keeps all I/O off C: — was a stale old-session C: scratchpad path)
 OUTDIR=r"C:/Users/elius/Documents/projects/youtube-music-channel/output/mira_vol1/shorts"
@@ -82,8 +88,8 @@ def process(name,cfg):
     def cam(i):
         for s0,pk,e0,tg in exc:
             if s0<=i<e0:
-                if i<pk: u=smooth((i-s0)/max(1,pk-s0)); return tuple(a+(b-a)*u for a,b in zip(FULL,tg))
-                u=smooth((i-pk)/max(1,e0-pk));          return tuple(a+(b-a)*u for a,b in zip(tg,FULL))
+                if i<pk: u=smooth((i-s0)/max(1,pk-s0)); return tuple(a+(b-a)*u for a,b in zip(FULL,tg, strict=False))
+                u=smooth((i-pk)/max(1,e0-pk));          return tuple(a+(b-a)*u for a,b in zip(tg,FULL, strict=False))
         return FULL
     seqv=f"{WORK}/{src}_seq.mp4"; au=f"{WORK}/{src}_au.wav"; out=f"{OUTDIR}/{name}.mp4"
     cap=cv2.VideoCapture(seqv); W,H=864,1280; CW=720; x0=(W-CW)//2
