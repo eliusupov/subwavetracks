@@ -30,7 +30,6 @@ Entry point to project memory. CLAUDE.md is the pipeline map; these are the reca
 - [Vocal track names from lyrics](vocal-track-names-from-lyrics.md) — titles inferred from own lyrics; 4 candidates/call
 - [Remix / inspiration mode](remix-inspiration-mode.md) — inspiration (analyze then original), NEVER cover (copyright-unsafe)
 - [Multi-source volume workflow](multi-source-volume-workflow.md) — remix --input xN, combined report, then --reuse-report
-- [LM Studio models](lmstudio-models-and-baker-llm.md) — QWOPUS text default (load FRAGILE — verify); gemma fallback; naming mostly one word
 - [LM Studio GPU management](lmstudio-gpu-management.md) — gen_image.py unloads whatever LLM is loaded before art.py, reloads after
 
 ## Genres & LoRAs

@@ -20,8 +20,9 @@ fold-to-code 2 · fold-to-agent 2 · fold-to-character 1 = **90**.
 > **EXECUTED (user call, out of ticket-05 order):** the 28 `already-covered-delete` rows and 3 of the
 > 4 `obsolete-delete` rows (36, 79, 82) are **deleted**. Every `[[id]]` that pointed at them was
 > repointed to the destination named in its row; self-references were rewritten as prose; the
-> `memory/MEMORY.md` index was pruned. `memory/` is now 58 entries + index.
-> Remaining: the 59 `fold-*` rows — these hold tuned values, root causes and citations that die if
+> `memory/MEMORY.md` index was pruned. Row 47 followed once the user confirmed QWOPUS is dead
+> (C6), so **32 entries are gone and `memory/` is now 58 entries + index**.
+> Remaining: the 58 `fold-*` rows — these hold tuned values, root causes and citations that die if
 > deleted before folding. They are tickets 06–11.
 
 ---
@@ -61,13 +62,13 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 13 | ask-before-long-autonomous-detours | fold-to-doc | `CLAUDE.md` § Behavioral Guidelines — merge with #15 into one bullet ("ask before a rebuild / 1 hr+ GPU run") | — |
 | 14 | ask-document-or-automate-on-done | fold-to-doc | `CLAUDE.md` § Behavioral Guidelines (**gap** — this rule is nowhere in CLAUDE.md today) | — |
 | 15 | ask-for-clarification-on-specs | fold-to-doc | `CLAUDE.md` § Behavioral Guidelines (merge with #13; CLAUDE.md:6 has the generic "ask when unclear", not the sweep/bounds/stop-condition checklist) | — |
-| 16 | auto-cover-qc-pipeline | fold-to-doc | `docs/ENGINE_NOTES.md` (image-gen section) — ⚠ conditional: `src/music_channel/auto_cover.py` **still exists and still imports QWOPUS**, but the brand-focus mandate (girl LoRA covers) has superseded the generic girl+JDM-car flow. If ticket 18 deletes `auto_cover.py`, downgrade this row to `obsolete-delete`. | — |
+| 16 | auto-cover-qc-pipeline | fold-to-doc | `docs/ENGINE_NOTES.md` (image-gen section) — ⚠ conditional: `src/music_channel/auto_cover.py` **still exists and still imports QWOPUS**, but the brand-focus mandate (girl LoRA covers) has superseded the generic girl+JDM-car flow. **HOLD — see C6:** QWOPUS is confirmed dead, but `run_full_flow.py:68` still imports `build_cover` and calls it at :280/:321, so ticket 18 must settle whether that stage is unused or broken before this history is discarded. | — |
 | 17 | autonomous-quality-gate | fold-to-doc | `docs/ENGINE_NOTES.md` — fold the **narrative only** (why PQ won: PMI inverted on the user's ear, PAM ranked the best take last, FAD uncorrelated; techno vocals dropped because the LoRA is instrumental-trained). **Drop the pq_floor numbers** — ⚠ see C2 | generate-tracks, CLAUDE.md, FULL_PROCESS |
 | 18 | avoid-handheld-cup-prop | already-covered-delete | covered: `.claude/agents/scenario-scout.md:97` "Avoid a held cup/mug/glass as the focal prop…" (ported verbatim) | — |
 | 19 | background-run-monitoring | fold-to-doc | `CLAUDE.md` § Environment (**gap** — no monitoring/progress-bar rule exists anywhere; keep the `[████░░░░] 53%` format + the denoise-vs-decode-tail distinction) | FULL_PROCESS, SHORTS_PROCESS |
 | 20 | brand-intro-overlay | fold-to-skill | `.claude/skills/compose-video/SKILL.md:148-164` (mechanics covered; add the **opacity-floor regression guard** — beat must not gate base opacity, floor 0.70 — and the rejected-styles list) | compose-video, CLAUDE.md, FULL_PROCESS |
 | 21 | channel-brand-identity | fold-to-doc | `docs/BRAND.md` (new — name/handle lock, Ko-fi URL, SUBSCRIBE/SUPPORT note text). **Strip the "AI disclaimer removed" section** — ⚠ see C3 | — |
-| 22 | character-lora-pipeline | fold-to-character | `characters/CHARACTER_PLAYBOOK.md` (gotchas already at :15-21; add the bra-size-is-a-non-knob finding — 30 samples indistinguishable). **Drop the scale history** — ⚠ see C4 | compose-video, youtube-metadata |
+| 22 | character-lora-pipeline | fold-to-character | `characters/CHARACTER_PLAYBOOK.md` (gotchas already at :15-21; add the bra-size-is-a-non-knob finding — 30 samples indistinguishable). **Do NOT fold its `1.0` scale — Mira is 1.5** (user 2026-07-30, C4 resolved) | compose-video, youtube-metadata |
 | 23 | citypop-volume-flow-locked | already-covered-delete | covered: `docs/genres/citypop.md:8-9` "LoRA scale 0.3, lm_temperature 0.4; per-profile lengths…" (verbatim) | — |
 | 24 | clean-intermediate-cache | already-covered-delete | covered: `CLAUDE.md` § Housekeeping + `.claude/skills/create-cover-animation/SKILL.md:75-82` (same 2.8 GB→378 MB incident already quoted there) | FULL_PROCESS, SHORTS_PROCESS |
 | 25 | clip-to-short-dance-pipeline | fold-to-doc | `docs/SHORTS_ANIMATION_PLAYBOOK.md` (interpolate-order covered at :114-133; add the **NVENC-pipe-not-PNG-roundtrip RAM-spill root cause** + `BATCH=2` mandatory + density-30 ≈ BM 1.75) | — |
@@ -91,8 +92,8 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 43 | keep-all-passing-takes | already-covered-delete | covered: `.claude/agents/animation-validator.md:71,73` "Every PASS take is a keeper — ALL of them get handed forward… does NOT mean picking the single best and discarding the rest" (the ticket listed this as a fold anchor; the rule **and** rationale already migrated) | animation-validator |
 | 44 | layered-effects-opt-in-applied-last | already-covered-delete | covered: `CLAUDE.md:152-155` "Layered effects are opt-in, not banned… apply it at the documented stage (compose-video step 4c…)" | compose-video, pick-short-music, CLAUDE.md, FULL_PROCESS, SHORTS_PROCESS |
 | 45 | liquid-dnb-lora | fold-to-doc | `docs/ENGINE_NOTES.md` § LoRA history (v1→v2→v3 epoch/loss ladder, dataset provenance, temp 0.4 / cfg 2.6 ear-tuning chain — the yaml keeps only current values) | — |
-| 46 | lmstudio-gpu-management | fold-to-doc | `docs/ENGINE_NOTES.md` § image-gen gotchas — `gen_image.py` is **live**; keep the 5 debugged bugs (job-object/schtasks escape hatch, UTF-8 decode crash, hardcoded-model-id staleness, 300 s/1800 s timeout, co-residence freeze at ~15.7 GB) | — |
-| 47 | lmstudio-models-and-baker-llm | fold-to-doc | `docs/ENGINE_NOTES.md` § LLM chain (model ids + VRAM, gpt-oss-20b tried-and-reverted, GUI-vs-CLI MoE-offload fragility) — ⚠ see C6 | — |
+| 46 | lmstudio-gpu-management | fold-to-doc | `docs/ENGINE_NOTES.md` § image-gen gotchas — **HOLD, see C6:** with QWOPUS dead the unload/reload dance may be moot, but `gen_image.py` is still the mandated image dispatch; keep the 5 debugged bugs (job-object/schtasks escape hatch, UTF-8 decode crash, hardcoded-model-id staleness, 300 s/1800 s timeout, co-residence freeze at ~15.7 GB) | — |
+| 47 | lmstudio-models-and-baker-llm | obsolete-delete | **DELETED 2026-07-30.** A catalog of LM Studio model IDs + the 3-tier qwopus/fallback/gemma chain, for a chain the user confirmed is dead (C6). | — |
 | 48 | lyrics-diversity | already-covered-delete | covered: `lyrics/LYRIC_CRAFT.md:262-316` §14 — same 5 levers, same citations (Verbalized Sampling arXiv 2510.01171), referenced by the write-lyrics skill | FULL_PROCESS |
 | 49 | mastering-b1-removed | fold-to-doc | `docs/MASTERING_PLAYBOOK.md:28` (conclusion covered; add the evidence — `nadia_vol1_techno`, 9/16 tracks pumped, the "13 signal" 0:36–1:00 build pinned flat at −12 — so B1 isn't re-proposed) | — |
 | 50 | mastering-genre-aware | already-covered-delete | covered: `.claude/agents/auto-master.md:26` "T1 — Resolve genre + reference… (else `detect_genre.py`)" and :360-368 (ref_stats files + n counts) | FULL_PROCESS |
@@ -152,6 +153,8 @@ Memory says techno 7.85 / liquid_dnb 7.90; the code says **7.95 for both** (upda
 2026-07-02", one round newer). `CLAUDE.md:108-110` carries the same stale 7.85.
 *Recommended:* code is authoritative. Fold only the narrative, drop every number from the memory,
 **and fix CLAUDE.md** — a stale floor in an always-loaded file will get acted on.
+**RESOLVED 2026-07-30:** CLAUDE.md now says "most genres 7.95, citypop 8.15 — the CODE is
+authoritative, not this line", so it can't drift stale again.
 
 **C3 — `channel-brand-identity` vs `CLAUDE.md:219-220`.** The memory records "AI-content disclaimer
 removed everywhere" (YouTube policy targets deepfakes, not stylised AI music); CLAUDE.md now says
@@ -161,9 +164,9 @@ when folding; keep the name/handle/Ko-fi facts.
 
 **C4 — `character-lora-pipeline` vs `characters/mira.md:214`.** Memory: default LoRA scale lowered to
 1.0 (2026-06-28). Sheet: 1.5 (2026-06-29). CLAUDE.md's brand section says Mira renders at 1.0.
-*Recommended:* **the character sheet is the single source of truth per CLAUDE.md's own rule** — but
-CLAUDE.md and the sheet disagree with each other, so this needs a one-line user confirmation of the
-current Mira scale before ticket 09 writes anything. Do not fold the memory's number.
+*Recommended:* **the character sheet is the single source of truth per CLAUDE.md's own rule.**
+**RESOLVED — user 2026-07-30: Mira renders at 1.5.** `characters/mira.md:36` was already correct;
+CLAUDE.md:41 has been corrected from 1.0 to 1.5. Row 22 must NOT fold the memory's 1.0.
 
 **C5 — `cover-image-selection-loop` vs `docs/ENGINE_NOTES.md:224-226`.** Pool size: memory says 4
 per scenario (2026-06-29, an explicit reduction); ENGINE_NOTES still shows `--count 10`.
@@ -172,10 +175,18 @@ per scenario (2026-06-29, an explicit reduction); ENGINE_NOTES still shows `--co
 **C6 — `lmstudio-models-and-baker-llm` vs `CLAUDE.md:75`.** CLAUDE.md states flatly "no local text
 LLM", but `src/music_channel/auto_cover.py:49` and `name_tracklist.py:21,43-49` **still import and
 call QWOPUS** for the naming pass and vision-judging.
-*Recommended:* CLAUDE.md's claim is true only for lyrics/titles/blurb authoring. Narrow that line to
-"the agent writes all *text copy*; the naming and vision-judge passes still use the local LM Studio
-chain" — or confirm those two scripts are dead and let ticket 18 delete them, which then makes both
-this row and row 46 `obsolete-delete`.
+**RESOLVED — user 2026-07-30: QWOPUS is dead.** CLAUDE.md's line stands as written; the *code* is
+what's stale. Consequences, in order of confidence:
+- Row 47 (`lmstudio-models-and-baker-llm`) is now **`obsolete-delete`** — a catalog of model IDs for
+  a chain that no longer runs. **Deleted.**
+- Rows 16 and 46 are **NOT** safe to delete yet, despite the decision: `run_full_flow.py:68` still
+  imports `auto_cover.build_cover` and CALLS it at :280 and :321, so that cover stage is live code
+  that depends on a dead model. Either `run_full_flow.py`'s COVER stage is itself unused (the brand
+  flow renders covers via `gen_image.py --character`), or it is **broken at runtime**. Ticket 18 must
+  resolve that call graph before either memory goes — they hold the debugging history for the code
+  it will be deciding about.
+- `metadata.py` is already clean (`--blurb-file`, "No local LLM" at :11); `name_tracklist.py` and
+  `lyrics_llm.py` are the other two dead-chain consumers.
 
 **C7 — `run-generation-in-session-background` vs `remote-session-reaps-bg-jobs`.** One says default
 to an in-session background job; the other says in the Remote-Control session those get reaped
@@ -193,6 +204,10 @@ worst kind of stale (someone trusts it and ships an unsafe brand still). Fold th
 warning, and ticket 15 must fix the five referencing files — `characters/mira.md`,
 `characters/nadia.md`, `compose-video`, `FULL_PROCESS.md`, `SHORTS_PROCESS.md` — rather than just
 repointing their links.
+**RESOLVED — user 2026-07-30: `nsfw` restored.** `NEGATIVE_SFW = "nsfw, child, loli"` (short by
+design — `_fit_negative` front-loads it and trims the TAIL, so a long list would push the
+per-character negatives off the cap instead of adding safety; a test now pins this). `mira.md` and
+the memory itself have been corrected. Ticket 15 still owes `nadia.md` a check.
 
 ---
 

@@ -38,7 +38,7 @@ metadata, animation, naming) for *both*.
 - Each girl lives in `characters/<name>.md` — single source of truth for `image_tags`, `dj_voice`,
   `name`, `hashtags`, **and her locked render recipe** (LoRA path/scale, CFG, steps/sampler,
   trigger, UNet-only load). **READ her sheet BEFORE rendering, animating, or writing copy** — her
-  recipe is per-character and load-bearing (Mira = `bwtgirl` LoRA UNet-only @ 1.0, CFG 7, 50 steps
+  recipe is per-character and load-bearing (Mira = `bwtgirl` LoRA UNet-only @ 1.5, CFG 7, 50 steps
   DPM++ Karras).
 - Render a girl on-recipe with **`gen_image.py --engine wai --character <name>`** (reads her sheet,
   loads HER LoRA UNet-only at her scale + CFG/steps). ⚠️ Bare `art.py --engine wai` *without*
@@ -107,8 +107,9 @@ profiles) are excluded until promoted to `config/genres/`. Direct engines: `musi
   `--max-attempts N` for best-of-N. **"Off"/harsh output is a GENERATION problem — regenerate, don't master.**
 - **Autonomous quality gate — the good/bad selector** (`quality_gate.py`, `run_full_generation.py
   --target N`): **Audiobox PQ is the ONE metric that matches the user's ear** (validated on techno; PMI/
-  CE/CLAP/PAM/FAD all failed, PMI even inverted). `quality_gate.py` = per-genre **`pq_floor`** (techno
-  **7.85**, calibrated by ear; default 7.5) + artifact veto + best-of-N leeway. `--target N` runs the
+  CE/CLAP/PAM/FAD all failed, PMI even inverted). `quality_gate.py` = per-genre **`pq_floor`**
+  (most genres **7.95**, citypop 8.15, by ear; default 7.5 — the CODE is authoritative, not this
+  line) + artifact veto + best-of-N leeway. `--target N` runs the
   **autonomous loop** (`run_engine_gated`, no human): PROFILE-SERIAL, regenerates until N pass/profile,
   **unlimited by default** (runs until N pass or you stop it; `--max-rounds M` is an optional cap). Two
   shapes: **instrumental/count** (`--batch B` distinct songs/cycle, count passers to N) and
