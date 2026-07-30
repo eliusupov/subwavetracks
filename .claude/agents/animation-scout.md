@@ -274,6 +274,10 @@ validator executes the render + concat.)
   there is no re-roll after this**, so lean toward `--count 2` more readily than before on anything
   short of rock-solid. Never recommend `--count 5+` for a Shorts-hero motion brief — that number
   belongs to the OLD single-motion/pick-the-best-seed model this replaced.
+- **Measured settings findings (don't re-litigate):** quantization does NOT change render speed at
+  720p — **Q8 is best quality, Q4 is no faster**, so always Q8_0. **TeaCache is a no-op at ≤20 steps**
+  (skip it; when it does trigger it tames motion ~30 %). **CFG 6 is the sweet spot** — 7–10 over-stills
+  the clip, ~5 helps only when fighting background shimmer. FastWan distill renders worse than base.
 
 ---
 

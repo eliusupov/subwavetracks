@@ -131,7 +131,8 @@ should be treated as a fallback, not the default, for a multi-track mastering re
   the daemon is down). With the daemon up, GPU stays at ONE model (~1.8 GB) regardless of agent count — so
   the batch of 8 runs without N Audiobox copies fighting for VRAM and without the repeated ~30 s loads; the
   daemon serializes the GPU work behind one lock. Kill the daemon when the batch finishes. Without it, 8 is
-  the VRAM-safe ceiling anyway. See [[mastering-speed-optimizations]].
+  the VRAM-safe ceiling anyway. Perf detail (daemon 6 s vs 30 s load, 1.8 GB vs 10.5 GB, STEM_JOBS
+  309→209 s, the loudnorm +2.8 dBTP overshoot) → `docs/MASTERING_PLAYBOOK.md`.
 
 ## Environment
 ```bash

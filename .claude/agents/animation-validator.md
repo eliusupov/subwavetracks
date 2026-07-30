@@ -95,7 +95,8 @@ Write `<pool>/VERDICT.md` and report:
   diagnosis) — this is the **hand-off to `animation-fixer`**; if there's no clean PASS, say so
   explicitly and let the fixer act on your diagnosis.
 - Do **not** delete the pool — the fixer still needs the takes to salvage/repurpose from, and no
-  take gets deleted even after a keeper is finalized ([[never-delete-rendered-clips]]).
+  take gets deleted even after a keeper is finalized (rendered clips are seedless and cost real GPU
+  time — see `.claude/agents/animation-fixer.md` § Housekeeping).
 
 ## Rules
 - **Judge, don't fix** — you never dispatch a render or cut a clip. A SALVAGEABLE/FAIL is a hand-off

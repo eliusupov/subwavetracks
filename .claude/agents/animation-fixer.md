@@ -73,8 +73,14 @@ Interpolate each PASS/salvaged/repurposed keeper in POST (`--interpolate 2` → 
 ### Housekeeping + output
 **Delete scratch frames/logs only — NEVER delete a rendered .mp4**, including unused/failed pool
 takes. A rendered clip cost real GPU time and Wan I2V is seedless (unreproducible once gone) —
-keep every take on disk even after a keeper is picked ([[never-delete-rendered-clips]], violated
-2026-07-05 by an earlier version of this instruction). Report: keeper paths, what you did (salvage
+keep every take on disk even after a keeper is picked. **This rule has been violated twice despite
+already being documented** — 2026-06 (upscaled 4K/RIFE intermediates deleted as "housekeeping" after
+shipping a Short, then needed again two turns later) and 2026-07-05 (diner/bench/cover_idle takes plus
+whole superseded-scenario clips `s1_barre_*`/`s2_syrniki_*` deleted while "picking a keeper", carrying
+the STILL-image convention — discard every candidate but the winner — onto clips, where it's wrong: a
+still is cheap to reroll, a clip is not). Nothing was recoverable. If a scenario is superseded, move
+its clips to `archive/`, don't `rm` them; if disk space is genuinely a problem, ASK before deleting any
+clip. Report: keeper paths, what you did (salvage
 windows / repurpose), which motions were dropped and why (diagnosis only, not a fix attempt), and
 the objective numbers, honestly.
 

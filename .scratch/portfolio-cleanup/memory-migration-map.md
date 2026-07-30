@@ -85,7 +85,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 36 | full-flow-orchestrator | obsolete-delete | describes the **superseded** detached Task-Scheduler snapshot/unmount design; `.claude/skills/full-flow/SKILL.md:118-139` documents the current `--foreground` path and *why* the old one silently failed | — |
 | 37 | genre-initiator | fold-to-doc | `genre-initiator/NEW_GENRE_PLAYBOOK.md` (trainer-CLI gotchas: `--output-dir` required on preprocess-only, wrong-venv, preprocess skips existing tensors; keep the vaporwave validation numbers as a worked example; note `run_full_generation` still has no `--genre` filter) | — |
 | 38 | gpu-job-serialization | fold-to-doc | `docs/ENGINE_NOTES.md` § GPU serialization (mutex path `tempfile.gettempdir()/ai_music_gpu.lock` + `AI_MUSIC_GPU_LOCK`; the **`wmic` returns empty intermittently → use `psutil.process_iter`** fix; batch-a-pool-as-one-call design; the 3-concurrent-`art.py` OOM incident) | FULL_PROCESS, SHORTS_PROCESS |
-| 39 | i2v-animation-prompting | fold-to-agent | `.claude/agents/animation-scout.md` — **residual only** (Q8-best/Q4-no-faster quant finding, TeaCache no-op at ≤20 steps, CFG 6 sweet spot). Carrier-motion, amplitude-floor and shimmer rules are already there near word-for-word (:102-117, :193-212) | craft-motion-prompt, inspect-video, SHORTS_PROCESS |
+| 39 | i2v-animation-prompting | fold-to-agent ✅ DONE (07) | `.claude/agents/animation-scout.md` — **residual only** (Q8-best/Q4-no-faster quant finding, TeaCache no-op at ≤20 steps, CFG 6 sweet spot). Carrier-motion, amplitude-floor and shimmer rules are already there near word-for-word (:102-117, :193-212) | craft-motion-prompt, inspect-video, SHORTS_PROCESS |
 | 40 | image-gen-model-upgrade | fold-to-doc | `docs/ENGINE_NOTES.md` § image-gen "Lessons" (fp8+offload root cause = layerwise_casting × cpu_offload shuttling, not steps/CFG; the two-phase generator/upscaler co-residence design and the silent 15.7 GB freeze; the torch/torchvision pin incident + fix command) | — |
 | 41 | image-qc-check-character-features | already-covered-delete | covered: `.claude/agents/image-validator.md:34` "identity-hair-color, identity-hair-style, identity-eyes, identity-build/bust" as hard gates | character-scenarios, characters/nadia.md, FULL_PROCESS, SHORTS_PROCESS |
 | 42 | instrumental-only-and-effects | fold-to-doc | `docs/ENGINE_NOTES.md` — current state is in CLAUDE.md; fold **one paragraph** of the reversal chain (0.35→0.403→unified→per-profile; effects on/off same-day) so it isn't re-litigated | — |
@@ -103,7 +103,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 54 | music-distribution-identity | fold-to-doc | `docs/DISTRIBUTION.md` (new) — **load-bearing legal/royalty strings** (artist name, songwriter legal name spelling, ACUM PRO, rights line) + the DistroKid lyrics workflow and the vocal-detect miscount finding. Nowhere in the repo today | FULL_PROCESS |
 | 55 | music-lora-genre-aware-cut | fold-to-skill ✅ DONE (06) | `.claude/skills/train-music-lora/SKILL.md` — **verified already present, no edit needed**: peak≈45 % window at :23-25/:30, never-energy-max-SUM + the worse-cutter root cause at :16-18/:34-35, `--min-sec`/`--max-sec` megamix rationale at :75-76 | — |
 | 56 | music-output-is-flac | already-covered-delete | covered: `CLAUDE.md:99` "Audio is FLAC… readers still accept legacy `.wav`"; the per-file codec logic is self-documenting in `master_tracklist.py:116-117` | — |
-| 57 | never-delete-rendered-clips | fold-to-agent | `.claude/agents/animation-fixer.md:74-76` (rule already there; add a one-line **recurrence** footnote — violated twice, 2026-06 and 2026-07-05, losing diner/bench/cover_idle takes; Wan is seedless so losses are unreproducible) | animation-fixer, animation-validator, video-compositor, compose-video, SHORTS_PROCESS |
+| 57 | never-delete-rendered-clips | fold-to-agent ✅ DONE (07) | `.claude/agents/animation-fixer.md:74-76` (rule already there; add a one-line **recurrence** footnote — violated twice, 2026-06 and 2026-07-05, losing diner/bench/cover_idle takes; Wan is seedless so losses are unreproducible) | animation-fixer, animation-validator, video-compositor, compose-video, SHORTS_PROCESS |
 | 58 | never-use-c-drive-nvme-only | fold-to-doc | `docs/PROCESS_GAPS.md` (rule is CLAUDE.md:64; fold the three recurrence root causes — ACE `ProgressMixin._get_project_root()` writing relative to `cwd`, `PIP_CACHE_DIR` documented but never `setx`-persisted, the `quality.py` import-order bug — plus the `du -sh` + `reg query` verification method) | FULL_PROCESS, SHORTS_PROCESS |
 | 59 | no-upload-until-user-reviews | already-covered-delete | covered: `docs/FULL_PROCESS.md:86` (the sign-off gate) + `.claude/skills/full-flow/SKILL.md:133` "review before anything goes public" + `CLAUDE.md:218` private-by-default. **10 refs — highest-traffic id; ticket 15 must repoint all of them** | animation-fixer, animation-validator, image-validator, video-compositor, compose-video, FULL_PROCESS, SHORTS_PROCESS |
 | 60 | objective-master-grader-loop | fold-to-doc | `Mastering/STUDIO_MASTER_PLAN.md` appendix — the **calibrated envelope numbers** (bass +14.4 dB, bite ≤3.3, LRA 4.9–18.5, Pendulum stats) and the PQ/CE-inertness proof that got them dropped from the grader 2026-07-03 | — |
@@ -227,6 +227,21 @@ agent-writes-text), C8 (compose-video now states the corrected `NEGATIVE_SFW = "
 `.claude/skills/author-context/SKILL.md` still has a `## Memories` section teaching how to author
 memory entries; its `[[name]]` line was replaced with a link-by-file-path rule, but the section as a
 whole is ticket 11's to remove when `memory/` dies.
+
+## Ticket 07 execution note (2026-07-31)
+
+Both `fold-to-agent` rows applied (39 → `animation-scout.md` settings section; 57 → `animation-fixer.md`
+§ Housekeeping, now carrying both violation incidents + the archive-don't-rm / ask-before-delete
+handling). `.claude/agents/` is wikilink-free apart from `auto-master.md:204`, which is a JSON literal
+(`"worst":[[lane,pts_lost],…]`), not a reference — left alone.
+
+Other agent refs were repointed to file paths rather than folded (their content belongs to later
+tickets): `never-delete-rendered-clips` in `animation-validator.md` / `video-compositor.md` → prose +
+pointer at `animation-fixer.md` § Housekeeping; `cover-idle-composite` → `cover/docs/IDLE_ANIMATION.md`
+(row 30's destination, fold still owed by ticket 14); `mastering-speed-optimizations` →
+`docs/MASTERING_PLAYBOOK.md` with the headline numbers inlined (row 52's fold still owed).
+`image-validator.md` cites no `[[refs]]` today despite the ticket listing it — its rows (27, 41) were
+already-covered-delete and were cleared in the earlier delete pass.
 
 ## Notes for the fold tickets
 

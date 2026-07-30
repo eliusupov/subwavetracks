@@ -18,7 +18,7 @@ the composite itself. You do NOT render new clips (no GPU) and you do NOT upload
 
 ## Procedure
 1. **Read** the ask + the `compose-video` skill (your method) + the deep guidelines it points to
-   ([[cover-idle-composite]] for the idle schedule + scanlines-last; `compile-video` mechanics;
+   (`cover/docs/IDLE_ANIMATION.md` for the idle schedule + scanlines-last; `compile-video` mechanics;
    `animate-dance-short`/`docs/SHORTS_ANIMATION_PLAYBOOK.md` for Shorts) + the girl's `characters/<name>.md`.
 2. **Gather + verify the keepers** — list the passed clips; spot-check each reads as a PASS (don't
    compose a defect).
@@ -54,7 +54,8 @@ the composite itself. You do NOT render new clips (no GPU) and you do NOT upload
 6. **Finish** — write/refresh `output/<session>/video/BUILD_LOG.md` (tracks + durations, clips used +
    their schedule roles, exact commands, CRT params, output file, issues). Housekeeping: delete the
    idle track + loose scratch frames/PNGs only — NEVER delete rendered clips (source keepers, RIFE'd,
-   or upscaled .mp4s) — they cost real GPU time to regenerate ([[never-delete-rendered-clips]]).
+   or upscaled .mp4s) — they cost real GPU time to regenerate and Wan is seedless, so a deleted clip is
+   gone for good (this has been violated twice; see `.claude/agents/animation-fixer.md` § Housekeeping).
 
 ## Output (your final message)
 The deliverable path, a one-line composition summary (schedule used, CRT yes/no, length), the
