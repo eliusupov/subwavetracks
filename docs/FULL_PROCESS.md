@@ -343,12 +343,10 @@ not cosmetic.
   each `tracklist/` file to `NN <Title> [profile_seed].flac` (the `NN ` DJ-order prefix is preserved),
   and write a `track_names.md` summary next to the folder.
 - **`name_tracks.py`** does load+name+**save** correctly for a `candidates/` layout (the non-`--no-name`
-  path). **⚠️ `name_tracklist.py` (the hand-built-`tracklist/` variant) is STALE:** it names via the
-  **local LLM** (wrong when an agent drives), is **hardcoded to `output/mira_vol1/tracklist`**, writes
-  **`.wav`**, and **does NOT call `name_registry.save_names`** — so in this agent-driven flow the agent
-  names the files itself and **calls `save_names` explicitly**; don't rely on `name_tracklist.py` to
-  persist. (Fix-it flag: repair `name_tracklist.py` to save to the registry + take a `--tracklist` path
-  + emit `.flac`.)
+  path). There is **no script for the hand-built `tracklist/` layout** — the old `name_tracklist.py`
+  variant was deleted 2026-07-31 (it named via the dead local LLM, was hardcoded to
+  `output/mira_vol1/tracklist`, wrote `.wav`, and never called `name_registry.save_names`). In this
+  agent-driven flow **the agent names the `tracklist/` files itself and calls `save_names` explicitly.**
 
 **Guides:** `src/music_channel/name_tracks.py` (title conventions) / `name_registry.py` (the registry API).
 

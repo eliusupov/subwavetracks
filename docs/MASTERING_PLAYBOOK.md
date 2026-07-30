@@ -35,7 +35,8 @@
 >   pumped** (13 signal worst: 143 one-second windows moved >2.5 dB vs old) + 4 borderline; the −11 density stage
 >   on top made everything else uniformly loud so B1's holes stood out as conspicuous drops. It keys on the energy
 >   percentile alone → **can't tell a musical BUILD from a genuinely low section**, i.e. it games one number (LRA)
->   by carving holes. `Mastering/scripts/dynamics_expand.py` is left on disk unwired; it should basically never run.
+>   by carving holes. `Mastering/scripts/dynamics_expand.py` was deleted 2026-07-31 (dead since the B1 removal — git history
+>   has it). Do not resurrect it under any name.
 >
 > ### 2026-07-08 — auto-master-upgrade (speed + quality), see `docs/improver/auto-master-upgrade/`
 > - `master_grade.py` is now **curve-aware** (`SHAPE/tilt` gate vs `<genre>_ref_curve.npy`), and the loop

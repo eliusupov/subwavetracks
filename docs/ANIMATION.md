@@ -400,7 +400,7 @@ One generation caps at ~5 s, so a longer final = **stitched segments**:
 | Config | Model | Steps | Status / setup |
 | ------ | ----- | ----- | -------------- |
 | **5B base** | have it | 50 | ✅ **THE PRODUCTION ENGINE** (user verdict 2026-06-20); quality bar. Next: run the 4-motion test here. |
-| **5B Turbo** | `quanhaol/Wan2.2-TI2V-5B-Turbo` — 4-step Self-Forcing distill of *our* 5B | **4** | ⛔ **RETIRED — too low-quality for this project (user, 2026-06-20).** Wired (`--turbo`, `convert_wan_turbo.py` → `D:\ai-music\wan-turbo\transformer`, FSDP `_fsdp_wrapped_module.` infix stripped) and *fast*, but quality is so-so/bad on real motion — the earlier "4-step ≈ 50-step" was wrong on quality. **Keep only for throwaway fast drafts; 8-bit is its best quant.** Not for anything shipped. |
+| **5B Turbo** | `quanhaol/Wan2.2-TI2V-5B-Turbo` — 4-step Self-Forcing distill of *our* 5B | **4** | ⛔ **RETIRED — too low-quality for this project (user, 2026-06-20); UNWIRED, code deleted 2026-07-31.** It was once wired (a `--turbo` flag + a `convert_wan_turbo.py` converter → `D:\ai-music\wan-turbo\transformer`) and *fast*, but quality is so-so/bad on real motion — the earlier "4-step ≈ 50-step" was wrong on quality. Both the flag and the converter are gone; git history has them. Not for anything shipped. |
 | **14B base** | `Wan-AI/Wan2.2-I2V-A14B-Diffusers` (dual high/low-noise expert, 2× ~14B) | ~40–50 + CFG | ✅ **WIRED** (`--arch 14b`, `animate_14b()`). On disk (118 GB). NF4 each + CPU offload. **But motion-limited on 16 GB — see "14B reality" below.** |
 | **14B Turbo** | 14B base + `lightx2v/Wan2.2-Lightning` `A14B-4steps-lora-rank64-Seko-V1` (high+low LoRAs, on disk, 2.3 GB) | **4** | ✅ **WIRED** (`--arch 14b --lightning`, LoRA applied per expert via `load_lora_adapter`). Fast but **near-static** (distill kills motion, same as 5B turbo). |
 
@@ -483,7 +483,6 @@ spill won't threaten a RAM freeze the way the 14B's two experts do.
 --max-side N      long-side render res (default 1280 = 720p; lower = faster/softer)
 --frames N        4n+1 (49/81/121…); default 81
 --steps N         denoise steps (default 50 = quality bar; turbo uses 4 — do NOT raise to 8, artifacts)
---turbo           4-step Self-Forcing distill (D:\ai-music\wan-turbo); the fast path
 --nf4             4-bit quant (~3 GB) → 121 frames resident; most loss
 --int8            8-bit quant (~5 GB) → ~121 frames resident; higher fidelity than nf4 (sweet spot for 5 s)
 --resident        force unquantized bf16 onto GPU (best quality, only ~49-61 frames) — pair with --chain

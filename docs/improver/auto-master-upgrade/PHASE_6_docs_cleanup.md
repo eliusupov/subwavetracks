@@ -12,7 +12,8 @@ Run only after Phases 1–5 are verified. Docs-only + guarded deletions.
   imports/shells it first (grep `master_score` repo-wide; `auto_master.py` may — if so, LEAVE it
   and note why, since `auto_master.py` is the documented heavy-escalation path). Delete only if
   orphaned.
-- `dynamics_expand.py` **STAYS** (documented unwired standalone; memory: mastering-b1-removed).
+- `dynamics_expand.py` — was kept as a documented unwired standalone, then **deleted 2026-07-31** as
+  dead code (nothing imports or shells it; the agent instructions forbid running it). In git history.
 - `Mastering/work/techno_21d0e3da/`: keep `src.wav` + the graded master (it's the bench pair);
   delete nothing else without checking the bench protocol uses it.
 

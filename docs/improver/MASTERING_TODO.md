@@ -50,7 +50,7 @@ just the **remaining work**, ranked by value. **2026-07-08: 1c/1d (below) + eval
 > **This whole section is superseded.** B1 (`dynamics_expand`) was wired default, then found to PUMP the
 > level: keyed on the energy percentile it can't tell a musical BUILD from a low section, so it flattened
 > builds → broke **9 of 16** techno masters (the "LRA 2.7 → 4.9" it reported was hit by carving holes). It
-> was **removed from both master paths**; `dynamics_expand.py` is now an unwired standalone. LRA is NOT
+> was **removed from both master paths**; `dynamics_expand.py` itself was deleted 2026-07-31 (in git history). LRA is NOT
 > fixable in post — get it from the ARRANGEMENT (dynamic takes / the `structure:` arc) + not over-limiting
 > (master −14, not a −11 loud-war). A flat take = regenerate. See the **mastering-b1-removed** memory. The
 > prototyping notes below are kept only as the record of what was tried.
