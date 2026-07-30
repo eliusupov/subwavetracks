@@ -102,7 +102,7 @@ candidate whose mirror reflection didn't match her pose). See the mirror-reflect
    for the pool** (upscale only the picked one). Batch all scenarios in ONE model-load via repeated
    `--prompt`/`--out` pairs. **`--out` MUST end in an extension** (`.png`) or PIL fails at save.
 3. **QC each candidate against her locked features** (hair/eyes/braid/build) — a hard identity gate
-   BEFORE scoring the scene ([[image-qc-check-character-features]]). Surface the pool and **stop for the
+   BEFORE scoring the scene (`.claude/agents/image-validator.md`). Surface the pool and **stop for the
    user's pick**.
 4. On their pick: upscale it (`art.py --input`), then it feeds `create-cover-art` (frame) and
    `create-cover-animation` (the alive cover).

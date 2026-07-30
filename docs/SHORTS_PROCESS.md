@@ -26,7 +26,7 @@ Same as FULL_PROCESS: write the full task list (concrete tasks + sub-tasks, each
 reference governs it) and track it with `TaskCreate`/`TaskUpdate` — a plan checked against the docs
 BEFORE any GPU time. Before rendering ANY hero image the sub-task must name her sheet's exact tag
 vocabulary (verbatim, no paraphrase), the wardrobe entry matching the scene, the **~44-token scene
-budget** ([[wai-clip-token-budget]]), and the standing gates (identity, mirror-coherence, back-view tag).
+budget** (`docs/ENGINE_NOTES.md`), and the standing gates (identity, mirror-coherence, back-view tag).
 
 **REQUIRED kickoff tasks:** (1) a **`scenario-scout` task** — the Shorts visuals ALWAYS begin by
 dispatching `scenario-scout` to invent the **3 Shorts hero briefs** together (mutually distinct by
@@ -36,7 +36,7 @@ construction), mandatory, never free-handed inline. (2) the **`image-validator`*
 ## Human input (the ONLY one — a review, NOT a mid-flow stop)
 **Final review.** The flow runs to "Shorts built" with everything prepared (music picked, heroes
 rendered + QC'd, clips animated + validated, Shorts composed, captions written), then stops; you review
-and nothing uploads until you sign off ([[no-upload-until-user-reviews]]). The driver **never idle-waits**
+and nothing uploads until you sign off (`docs/FULL_PROCESS.md`). The driver **never idle-waits**
 — it keeps every stage moving to completion so the Shorts are done and waiting at review time.
 
 > **NO go-ahead prompt before generation — launch autonomously (ENFORCED).**
@@ -61,12 +61,12 @@ hook — one DISTINCT track per Short, **never repeat a track across the 3** (`p
 three separate picks). A silent Short isn't final; the music is picked before the hero so the comp is
 beat-aligned to it.
 
-**Guides:** `pick-short-music` skill + [[pick-short-music]] (never random music).
+**Guides:** `pick-short-music` skill + `.claude/skills/pick-short-music/SKILL.md` (never random music).
 
 ## Stage 2 — Shorts hero images *(needs the girl, not the tracklist)*
 Fresh vertical **1080×1920** gens — scenario = *her life* (hobbies/work OR just an ordinary moment
 around the house / out and about, whatever fits her habitats), **NOT the genre**
-([[shorts-images-separate-from-cover]]). Same scene↔outfit coherence rule as the cover (her `### Wardrobe`
+(`.claude/skills/character-scenarios/SKILL.md`). Same scene↔outfit coherence rule as the cover (her `### Wardrobe`
 occasion tags), and every cover-pool rule applies (rubric, identity gate, animatability, SFW negative,
 token budget, season — see FULL_PROCESS Stage 2 Lane A for the full list; they hold verbatim here).
 
@@ -98,9 +98,9 @@ token budget, season — see FULL_PROCESS Stage 2 Lane A for the full list; they
 
 **Guides:** `scenario-scout` agent · `craft-image-prompt` + `character-scenarios` skills · render →
 `generate-image` skill (`gen_image.py`) · **`image-validator` agent (MANDATORY)** +
-`cover/IMAGE_SELECTION_RUBRIC.md` · identity gate → [[image-qc-check-character-features]] · animatability
+`cover/IMAGE_SELECTION_RUBRIC.md` · identity gate → `.claude/agents/image-validator.md` · animatability
 → [[compose-heroes-subtle-animatable]] · SFW → [[wai-sfw-negative]] · token budget →
-[[wai-clip-token-budget]] · season → [[seasonal-alignment]] · `docs/SHORTS_CAMERA_SCENARIOS.md`.
+`docs/ENGINE_NOTES.md` · season → [[seasonal-alignment]] · `docs/SHORTS_CAMERA_SCENARIOS.md`.
 
 ## Stage 3 — Animate each hero *(NO re-rolls — 2026-07-02 policy)*
 **Goal: up to 4 keepers per hero — 3 slow + 1 medium motion, RENDER ALL 4 ONCE, VALIDATE ONCE, NO
@@ -136,8 +136,8 @@ policy (more shots on goal up front). Order per hero:
 **Guides:** `animation-scout` + `animation-validator` + `animation-fixer` agents (plan 4 → QC-verdict
 once → salvage/repurpose, NO re-roll → keep all passers) · `docs/ANIMATION.md` ·
 `docs/SHORTS_ANIMATION_PLAYBOOK.md` · I2V prompt rules → [[i2v-animation-prompting]] · QC loop/budget →
-[[animation-qc-loop]] · realism → [[realism-pass-on-every-animation]] · 60fps + robotic-motion QC →
-[[sixty-fps-and-motion-qc-tools]].
+[[animation-qc-loop]] · realism → `.claude/skills/compose-video/SKILL.md` · 60fps + robotic-motion QC →
+`.claude/skills/compose-video/SKILL.md`.
 
 ## Stage 4 — Compose each Short
 Hand ALL kept keepers to the **`video-compositor`** agent, which cuts between them across the Short's
@@ -153,17 +153,17 @@ a multi-clip cut — see `compose-video` §B. Finish via `shorts/upscale_4k.py` 
 **Guides:** `compose-video` skill §B (never upscale a pre-extended timeline) · **`video-compositor`
 agent** · edit ONE clip into a full dance Short (`clip_to_short.py`, no re-render) → `animate-dance-short`
 skill · output QC → `inspect-video` skill / `animation-validator` agent · [[video-always-h265]] ·
-effects opt-in, applied LAST → [[layered-effects-opt-in-applied-last]].
+effects opt-in, applied LAST → `CLAUDE.md`.
 
 ## Stage 5 — Caption, metadata, then gated upload
 Caption in HER voice via `caption-character-short` — **FIRST-PERSON, a quiet self-intro invite** (Shorts
 = first-person invite), her hashtags. **Stop for review.** After sign-off: upload
 `--privacy private` (default). Set the **"Related video"** link to the mix in Studio — the API can't set
-it ([[shorts-related-video-link]]).
+it (`.claude/skills/youtube-upload/SKILL.md`).
 
 **Guides:** `caption-character-short` skill + the Shorts section of
-[[youtube-title-description-guidelines]] · `youtube-upload` skill · [[shorts-related-video-link]] ·
-[[no-upload-until-user-reviews]].
+`.claude/skills/youtube-metadata/SKILL.md` · `youtube-upload` skill · `.claude/skills/youtube-upload/SKILL.md` ·
+`docs/FULL_PROCESS.md`.
 
 ## Cross-cutting rules (apply at EVERY stage — not optional, not from memory)
 Identical to FULL_PROCESS:
@@ -175,8 +175,8 @@ Identical to FULL_PROCESS:
 - **Seedless everywhere** → [[always-seedless-generation]]. **Agent writes all text**
   (captions/metadata/prompts/vision-QC), QWOPUS never loads → [[agent-does-text-when-driving]].
 - **Cleanup:** delete every stage's intermediates as soon as its deliverable exists →
-  [[clean-intermediate-cache]]. **Never write on C:** → [[never-use-c-drive-nvme-only]].
+  `CLAUDE.md § Housekeeping`. **Never write on C:** → [[never-use-c-drive-nvme-only]].
 - **Never delete rendered clips** — not even a losing/superseded take → [[never-delete-rendered-clips]].
-- **Nothing uploads before the user reviews** → [[no-upload-until-user-reviews]].
+- **Nothing uploads before the user reviews** → `docs/FULL_PROCESS.md`.
 - **After any verified change mid-run, sync the docs it touches in the same turn** →
   [[update-context-files-after-verified-work]].

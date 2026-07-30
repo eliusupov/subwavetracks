@@ -34,7 +34,7 @@ GPU time is spent, so a documented rule (token budget, scene↔outfit coherence,
 back-view tag, identity vocabulary, etc.) is applied on the FIRST render, not discovered after a bad
 batch. Concretely, before rendering ANY character image, the sub-task must name: her sheet's exact tag
 vocabulary to pull from verbatim (no paraphrase), the wardrobe entry matching the scene, the
-**~44-token scene budget** ([[wai-clip-token-budget]]), and the standing gates (identity, mirror-
+**~44-token scene budget** (`docs/ENGINE_NOTES.md`), and the standing gates (identity, mirror-
 coherence, back-view tag). Skipping this step is how a "cozy knitting" scenario shipped bright-orange
 hair and a doubled fishtail braid instead of Nadia's auburn single russian braid (2026-07-02) — the
 prompt was written free-hand against a rough idea instead of against her sheet + the token-budget rule.
@@ -83,7 +83,7 @@ is a BUG in how it was run: re-check what can proceed without the input and push
    you" as if stopped.
 2. **Final review** — flow stops at "video built" with **everything else already prepared** (mastered
    tracklist, mix video, Shorts, metadata all done); you review the finished video and nothing uploads
-   until you sign off ([[no-upload-until-user-reviews]]).
+   until you sign off.
 
 Everything before, between, and after these two gates is autonomous. Seedless on every run ([[always-seedless-generation]]).
 The agent writes lyrics/names/metadata/cover-prompt when driving — QWOPUS never loads
@@ -137,7 +137,7 @@ See [[autonomous-quality-gate]] + [[duration-from-structure]].
 · per-genre gen spec → `docs/genres/<genre>.md` · structure authoring → `structure-creator-for-genre`
 · **lyrics are ALWAYS written through the `write-lyrics` skill — never free-written**; the skill's
 procedure drives `lyrics/LYRIC_CRAFT.md` + `lyrics/genres/<genre>.md` (genre file OVERRIDES the
-universal craft) + `lyrics/GUIDELINE_PROMPT.md` + diversity/avoid-list → [[lyrics-diversity]]
+universal craft) + `lyrics/GUIDELINE_PROMPT.md` + diversity/avoid-list → `lyrics/LYRIC_CRAFT.md §14`
 · vocal duration sizing → [[duration-from-structure]] · run discipline (check GPU
 first, background + live progress) → [[gpu-job-serialization]] + [[run-generation-in-session-background]]
 + [[background-run-monitoring]].
@@ -161,7 +161,7 @@ On generation done the flow splits:
     hobbies/**work** — but that's not the whole menu: **ordinary moments (making coffee, walking
     somewhere, texting on the couch, just existing in her space) are equally valid**, not every
     scenario needs a named hobby or job (the same "her life, not the video's genre" rule as the Shorts
-    heroes, [[shorts-images-separate-from-cover]]). *Guide:* her sheet's `### Habitats` / `### Pastimes` /
+    heroes, `.claude/skills/character-scenarios/SKILL.md`). *Guide:* her sheet's `### Habitats` / `### Pastimes` /
     `### Work` + `characters/CHARACTER_PLAYBOOK.md` — plus just picturing her in an everyday moment
     consistent with her habitats even when it's not on those lists.
   - **MANDATORY, and the FIRST Lane-A step: dispatch the `scenario-scout` agent to invent the 1 cover +
@@ -205,7 +205,7 @@ On generation done the flow splits:
     her scale/CFG/steps + appends her identity scaffold), 1920×1080, `--hidiffusion` above 720,
     `--no-upscale` for the pool (upscale only the pick). Batch ALL scenarios (× 4 candidates each) in
     ONE model load via repeated `--prompt`/`--out` pairs. **QC every candidate against her locked features** (hair/eyes/braid/build)
-    as a hard identity gate BEFORE scoring the scene ([[image-qc-check-character-features]]).
+    as a hard identity gate BEFORE scoring the scene (`.claude/agents/image-validator.md`).
   - **ALWAYS judge the pool with the `image-validator` agent — never pick a candidate by eyeballing
     it yourself.** Gates identity/image-integrity/overall-quality first (the three that matter most —
     the integrity gate is a region-by-region artifact scan, explicitly including hands/fingers AND any
@@ -220,7 +220,7 @@ On generation done the flow splits:
     "non-blocking" means don't wait idle for it, not "skip it."
   - **After the pick:** upscale the chosen one, compose full-frame via `cover_art.py --style plain` (4K),
     **clean** — no frame/overlay/text, she IS the brand ([[dont-cover-the-cover-girl]]) — then feed it to
-    the idle animation. **Delete the unused pool renders** (user rule, [[clean-intermediate-cache]]).
+    the idle animation. **Delete the unused pool renders** (user rule, `CLAUDE.md § Housekeeping`).
   - **`--out` MUST include a file extension** (`…/nadia_cover.png`). `art.py` saves via PIL, which
     infers the format from the extension — a bare stem (`…/nadia_cover`) renders all 50 steps then dies
     at save with `ValueError: unknown file extension` (whole batch wasted). Always end `--out` in `.png`.
@@ -229,10 +229,10 @@ On generation done the flow splits:
   skill (`gen_image.py`) · compose the pick full-frame → `create-cover-art` skill (`cover_art.py --style
   plain`) · judging → **`image-validator` agent** +
   `cover/IMAGE_SELECTION_RUBRIC.md` + the loop/logging → `cover/docs/COVER_STILL_FLOW.md` +
-  [[cover-image-selection-loop]] · identity gate → [[image-qc-check-character-features]] ·
+  [[cover-image-selection-loop]] · identity gate → `.claude/agents/image-validator.md` ·
   animatability (uncluttered bg, one prop, still catchy) →
   [[compose-heroes-subtle-animatable]] · YouTube-safe → [[wai-sfw-negative]] · token budget →
-  [[wai-clip-token-budget]] · season → [[seasonal-alignment]].
+  `docs/ENGINE_NOTES.md` · season → [[seasonal-alignment]].
   - **Don't repeat `art.py`'s quality prefix in `--prompt`.** `art.py` already prepends `masterpiece,
     best quality, very aesthetic, absurdres` to every wai render, and appends the character's identity
     scaffold (`nvgirl, auburn hair, single braid, teal eyes`) AFTER your prompt. CLIP truncates at 77
@@ -267,7 +267,7 @@ On generation done the flow splits:
   [[animation-qc-loop]] (verdicts incl. **REPURPOSE** — `inspect-video` + `salvage-clip` §0: a clean
   off-ask take is banked for the role it DOES perform, never discarded)
   · realism touch-up + A/B every keeper →
-  [[realism-pass-on-every-animation]] · 60 fps + robotic-motion QC tools → [[sixty-fps-and-motion-qc-tools]].
+  `.claude/skills/compose-video/SKILL.md` · 60 fps + robotic-motion QC tools → `.claude/skills/compose-video/SKILL.md`.
 - **Shorts heroes** — fresh vertical 1080×1920 gens (her life, NOT the genre). **The Shorts hero
   render + animation spec now lives in `docs/SHORTS_PROCESS.md` (Stage 2)** — one source of truth,
   don't duplicate it here. In this full-volume flow the **`scenario-scout` agent invents all 4 briefs
@@ -376,7 +376,7 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
 - **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, no grader envelope).
 
 **Guides:** `auto-master` agent + `master-tracklist` skill · `docs/MASTERING_PLAYBOOK.md` · `Mastering/README.md`
-· `Mastering/STUDIO_MASTER_PLAN.md` · genre-aware grading → [[mastering-genre-aware]] · [[studio-master-shape-match-plan]].
+· `Mastering/STUDIO_MASTER_PLAN.md` · genre-aware grading → `.claude/agents/auto-master.md` · [[studio-master-shape-match-plan]].
 
 ## Stage 4 — Compose the mix video
 **Hard-gated on Stage 3 finishing — do NOT start until every track in `tracklist/` carries its
@@ -415,10 +415,10 @@ or re-render per track for true beat-lock. Mechanics = `compose-video` skill **s
 the composition rules the `video-compositor` agent runs** (idle schedule, realism touch-up + A/B per
 beat, stretch-to-fill/no crop, 60 fps via `interpolate.py`, clean-by-default) · **`upscale-frames`
 skill — MANDATORY for the loop's 4K upscale (Real-ESRGAN x4); never substitute a plain ffmpeg lanczos
-resize for the deliverable** · [[video-static-only]]
-· [[video-always-h265]] · effects only on request, applied LAST after 4K → [[layered-effects-opt-in-applied-last]]
-· realism → [[realism-pass-on-every-animation]] · delete `_idle_work/` + frame caches after →
-[[clean-intermediate-cache]].
+resize for the deliverable** · `CLAUDE.md`
+· [[video-always-h265]] · effects only on request, applied LAST after 4K → `CLAUDE.md`
+· realism → `.claude/skills/compose-video/SKILL.md` · delete `_idle_work/` + frame caches after →
+`CLAUDE.md § Housekeeping`.
 
 ## Stage 5 — Shorts *(its own runbook)*
 **The Shorts flow is split out into `docs/SHORTS_PROCESS.md`** — a standalone runbook with the same
@@ -444,7 +444,7 @@ out."), NOT third-person copy describing her/the mix from outside, and the genre
 naturally into the first two lines (`lyrics_llm._blurb_system`, T3) so the description also carries
 search intent — never a bolted-on SEO sentence. **This has been gotten wrong more than once**
 (recurred on Nadia Vol 1, 2026-07-02, despite being documented since 2026-06-22) — before finalizing
-ANY description, explicitly re-check [[youtube-title-description-guidelines]] / the `youtube-metadata`
+ANY description, explicitly re-check `.claude/skills/youtube-metadata/SKILL.md` / the `youtube-metadata`
 skill's blurb-voice rules rather than assuming the convention is remembered.
 
 **Citypop uploads may add Japanese localized metadata**: `youtube_upload.py --localize-ja-file
@@ -498,7 +498,7 @@ requirements are: first timestamp `0:00`, ≥3 chapters, each ≥10s apart, asce
 3+ tracks qualifies automatically; nothing to fix. On the first published video after this phase,
 manually confirm chapter segments render on the progress bar (one-time spot check, not per-volume).
 
-**Guides:** `youtube-metadata` + `youtube-upload` skills · [[youtube-title-description-guidelines]]
+**Guides:** `youtube-metadata` + `youtube-upload` skills · `.claude/skills/youtube-metadata/SKILL.md`
 · [[youtube-upload-pipeline]].
 
 ### Compliance (Phase 6 T1) — channel-hygiene checklist under YouTube's inauthentic-content policy
@@ -583,9 +583,9 @@ distribution (flat fee, no downside); late-added stores just miss launch-day mom
 - **Seedless everywhere** → [[always-seedless-generation]]. **Agent writes all text** (lyrics/names/
   metadata/cover prompts/vision-QC), QWOPUS never loads → [[agent-does-text-when-driving]].
 - **Cleanup:** delete every stage's intermediates (frames, segment clips, window tracks, logs, unused
-  pool renders) as soon as its deliverable exists → [[clean-intermediate-cache]]. **Never write on C:**
+  pool renders) as soon as its deliverable exists → `CLAUDE.md § Housekeeping`. **Never write on C:**
   → [[never-use-c-drive-nvme-only]].
-- **Nothing uploads before the user reviews the finished video** → [[no-upload-until-user-reviews]].
+- **Nothing uploads before the user reviews the finished video**.
 - **After any verified change mid-run, sync the docs it touches in the same turn** →
   [[update-context-files-after-verified-work]].
 

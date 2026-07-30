@@ -261,7 +261,7 @@ _Prompt tags:_ `small silver hoop earrings, thin silver necklace` / `silver stud
   a ballet/dance studio, her kitchen, a quiet home setting. Moody, low-key, soft light over
   bright/harsh/neon-club scenes — **NOT the DJ booth / neon-lit streets** (2026-07-02: that combo
   rendered generic/off-identity — her LoRA drifts toward a different, unrelated character in
-  strong club-neon context, see [[image-qc-check-character-features]]).
+  strong club-neon context, see `.claude/agents/image-validator.md`).
 
 ### How her personality comes through in photos
 

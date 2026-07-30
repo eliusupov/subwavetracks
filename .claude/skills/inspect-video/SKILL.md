@@ -129,4 +129,4 @@ Detail on motion limits + region behavior → `animation-scout` / `animation-val
 environment interaction? If so, it wants a **realism touch-up** — the no-re-render retime in
 `compose-video` §A.1 (ease the speed, gravity the drops, bounce/settle off surfaces, kill robotic
 holds). **Then A/B the touched-up clip vs the original and recommend the more realistic one** — if the
-touch-up doesn't beat the original, **say so and keep the original** ([[animation-principles-reference]]).
+touch-up doesn't beat the original, **say so and keep the original** (`docs/ANIMATION_PRINCIPLES.md`).

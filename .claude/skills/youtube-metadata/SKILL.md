@@ -220,7 +220,7 @@ A Short is an **ad/teaser for the mix**, not a standalone release, so `metadata.
 (no tracklist, no `Vol N` title, no LLM blurb). The **agent writes the Short's `.youtube.md` directly**
 ([[agent-does-text-when-driving]]) to the rules below, then `youtube_upload.py` reads it (same
 `# Title` / `# Description` / `# Tags` sidecar format, same `<video>.youtube.md` stem). See
-[[youtube-title-description-guidelines]] for the canonical format; the Short-specific shape:
+See the canonical format above; the Short-specific shape:
 
 - **Title — FIRST-PERSON feeling/invite, NO girl-name, fit to HER personality** (user, 2026-06-30). A
   short, warm *feeling* in her own voice — a "wish you were here" beat — NOT an activity description and
@@ -248,10 +248,10 @@ A Short is an **ad/teaser for the mix**, not a standalone release, so `metadata.
   `#shorts` (e.g. `#mira #mirasmix #citypop #シティポップ #shorts`).
 - **`# Tags` box** — girl + genre + `shorts` + a few SEO genre phrases (`city pop, citypop, city pop mix,
   シティポップ, mira, aesthetic, shorts`). Genre-aware like the mix (no DnB phrases on a City Pop Short).
-- **The music the Short rides is picked by [[pick-short-music]]** — the teaser hook should match the
+- **The music the Short rides is picked by `.claude/skills/pick-short-music/SKILL.md`** — the teaser hook should match the
   segment's vibe (a summer-tape segment → a summer-leaning title/emoji).
 - **After upload: link the Short → the full mix** via Studio's "Related video" — manual, the Data API
-  can't set it ([[shorts-related-video-link]]).
+  can't set it (`.claude/skills/youtube-upload/SKILL.md`).
 
 ## Reporting back to the user
 

@@ -18,7 +18,7 @@ skill is the decision layer + the full-frame mix-video assembly.
 ---
 
 ## A. THE MIX VIDEO — full-frame idle cover
-Full mix videos are **static** except the girl's idle ([[video-static-only]]).
+Full mix videos are **static** except the girl's idle (`CLAUDE.md`).
 
 **The method: build ONE master idle loop, QC it once, then repeat it for the whole runtime.** Don't
 author a 74-minute randomized schedule — that's wasteful and hard to QC. Compose a single short loop
@@ -28,7 +28,7 @@ from all the keepers, prove it's clean, then loop that one segment to fill the m
 keepers do; the cover should be **alive but near-static**):
 - **Frame 1 = the cover photo** — the loop opens on the static cover still (`COVER.png`), then eases
   into motion, so the video starts on the clean hero.
-- Concat the keepers into one seamless segment: base idle (boomerang-looped, [[cover-animation-wan]]/
+- Concat the keepers into one seamless segment: base idle (boomerang-looped, `docs/ANIMATION.md`/
   `loopify.py`, no end-snap) with the one-shot beats (blink, foot/leg beat) sequenced in. **Make the
   loop seamless** (first frame ≈ last → it repeats with no pop): pingpong/boomerang or a short
   crossfade at the seam.
@@ -85,7 +85,7 @@ the single master loop at the keepers' own resolution (720p), QC it (4a) → **i
 → loop the 4K segment to length + mux audio (5). Upscaling is the expensive pass — do it once on the
 short loop, only after it passes QC, never on the full-length video.
 **Default = the clean composite** (no CRT/scanlines/vignette/overlay); layered effects are **opt-in**
-and applied at 4c — see [[layered-effects-opt-in-applied-last]].
+and applied at 4c — see `CLAUDE.md`.
 
 **4a. QC THE MASTER LOOP — before looping or upscaling** (cheap to fix here, expensive after). Run
 `inspect-video` on the single native loop vs the ask: motion present + reads, **no seam pop** at the
@@ -135,7 +135,7 @@ ov=Image.new("RGBA",(3840,2160),(0,0,0,0)); _scanlines(ov, gap=10, alpha=69, wid
 ffmpeg -i loop_4k.mp4 -i scan4k.png -filter_complex overlay=0:0 \
   -c:v libx265 -tag:v hvc1 -preset medium -pix_fmt yuv420p10le -r 60 -an loop_4k_fx.mp4
 ```
-Skip this step entirely for a clean deliverable. See [[layered-effects-opt-in-applied-last]].
+Skip this step entirely for a clean deliverable. See `CLAUDE.md`.
 
 **5. Loop the finished 4K loop to length + audio** — repeat the clean 4K loop to the mix length and mux
 the audio in ONE pass: `-stream_loop -1` the loop with **`-c:v copy`** (already H.265 60 fps — no 74-min
@@ -150,7 +150,7 @@ to the track's beat, then fades out (the rest of the runtime is untouched). **De
 wordmark is STEADILY visible the whole ~12 s (fade-in ~0.8 s → hold → single clean fade-out ~2.2 s at
 the end); the beat only ADDS sparkle (glitch/glow/split) on top, it must never gate base visibility.**
 If a render looks like it fades/flickers mid-intro, the steady-presence floor regressed — see [[brand-intro-overlay]]. This is the **one overlay
-allowed** on an otherwise-static mix video ([[video-static-only]]) — Shorts never get it. **Default
+allowed** on an otherwise-static mix video (`CLAUDE.md`) — Shorts never get it. **Default
 style = `chroma_glitch`** (RGB-split + beat slice-glitch + scanlines; user pick 2026-07-07). The
 resolution-matched alpha overlays are prebuilt brand assets — `assets/branding/intro/chroma_glitch_1080p.mov`
 and `chroma_glitch_4k.mov` (ProRes 4444, alpha); regenerate for a new track/res with
@@ -174,7 +174,7 @@ See [[brand-intro-overlay]].
 `clip_to_short.py`** (`.venv`, edit-not-re-render) — do NOT re-implement the editor here.
 - **Decide:** which keeper hero, the motion treatment (dance for DnB; gentle/ambient for City Pop —
   writing/sway/look-up/CRT-flicker, NOT wind-up/thrust), which music section, and density. Heroes are
-  **fresh vertical gens** (1080×1920), separate from the cover pool ([[shorts-images-separate-from-cover]]).
+  **fresh vertical gens** (1080×1920), separate from the cover pool (`.claude/skills/character-scenarios/SKILL.md`).
 - **Scenarios are CHARACTER-driven, NOT the video's genre/theme** — a Short scenario only has to fit
   the girl (her hobbies / everyday life / just-at-home, from her `characters/<name>.md` pastimes),
   independent of the volume's genre and cover. The mix's music just plays over her being herself.
@@ -189,7 +189,7 @@ See [[brand-intro-overlay]].
 - **Match the CURRENT season** ([[seasonal-alignment]]) — check today's date, theme the scene +
   wardrobe + light to it (summer = bright/airy/light clothes/greenery; no snow/turtlenecks in summer);
   put the season IN the prompt or WAI drifts off-season. SFW always ([[wai-sfw-negative]]).
-- **Music FIRST — it drives the comp** ([[pick-short-music]]): before building, run the
+- **Music FIRST — it drives the comp** (`.claude/skills/pick-short-music/SKILL.md`): before building, run the
   **`pick-short-music`** skill on the mix's **mastered tracklist** → the ad-worthy track + its
   beat-aligned hook segment (a Short is a teaser for the mix). Compose the Short **TO** that segment —
   **length = `dur_s`**, **loop seam on a downbeat**, vibe-matched — then mux it. A silent Short is NOT
@@ -226,7 +226,7 @@ See [[brand-intro-overlay]].
   -tag:v hvc1`; Shorts 4K → `hevc_nvenc`) **at 60 fps** (YouTube's max; mix loop normalized via
   `interpolate.py`/RIFE, Shorts already 60). `libx264` only for throwaway native intermediates, never
   the delivered file. `ffprobe` the output (`codec_name=hevc`, `r_frame_rate=60/1`) before presenting.
-- **Layered effects = clean by default, opt-in on request** ([[layered-effects-opt-in-applied-last]]) —
+- **Layered effects = clean by default, opt-in on request** (`CLAUDE.md`) —
   the deliverable defaults to the **clean composite** (no CRT/scanlines/vignette/grain/overlay baked
   unprompted; don't garnish the brand — [[dont-cover-the-cover-girl]]). But effects are **available when
   the user asks**: apply them at **step 4c** (the final overlay on the 4K loop), never refuse. The flow's
@@ -237,7 +237,7 @@ See [[brand-intro-overlay]].
   rendered clip** (source keepers, RIFE'd 60fps versions, or 4K-upscaled .mp4s) — they cost
   real GPU time to regenerate ([[never-delete-rendered-clips]]); keep the final mp4 + BUILD_LOG
   + `.youtube.md` + every source/intermediate clip.
-- **Do NOT upload** — present for review ([[no-upload-until-user-reviews]]).
+- **Do NOT upload** — present for review (`docs/FULL_PROCESS.md`).
 
 Deep reference: [[cover-idle-composite]] (choreography + scanlines-last), `compile-video` (mix audio/encode
 mechanics + path traps), `animate-dance-short` (Short editor), `docs/ANIMATION.md`.

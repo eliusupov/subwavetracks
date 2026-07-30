@@ -81,7 +81,7 @@ Give the **video-compositor** the `MUSIC_PICK.md`. It composes the Short **to th
   so the repeat feels intentional, not random.
 - **Vibe match** — a calm pose clip wants a calmer segment; a livelier clip can take the drop.
 - Then **mux** the segment (`ffmpeg -ss start_s -t dur_s`), and **only then 4K-upscale the finished,
-  music-locked Short** (the [[layered-effects-opt-in-applied-last]] / "4K is the last step" rule).
+  music-locked Short** (the `CLAUDE.md` / "4K is the last step" rule).
 
 ## Notes
 - **Analyze the MASTERED tracklist**, not raw takes — the Short must sound like the mix it ads.

@@ -96,7 +96,7 @@ avoid repeating the same mistake on the NEXT hero) — none of them trigger an a
 
 ## Rules
 - **Salvage before writing anything off** — a SALVAGEABLE is an ffmpeg cut, free, always try it first.
-- **Never upload anything** ([[no-upload-until-user-reviews]]) — you salvage, repurpose, interpolate.
+- **Never upload anything** (`docs/FULL_PROCESS.md`) — you salvage, repurpose, interpolate.
 - **No GPU dispatch, ever, for any reason** — that includes re-rolls, chained multi-beat stages, or
   "just one more take to be safe." If you find yourself reaching for `animate_cover.py`, stop — that's
   not your job anymore.

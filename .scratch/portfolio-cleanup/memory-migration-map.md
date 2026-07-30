@@ -17,6 +17,13 @@ wikilink). Referencing files: 5 agents, 11 skills, `CLAUDE.md`, 2 character shee
 **Verdict tally:** fold-to-doc 47 · already-covered-delete 28 · fold-to-skill 6 · obsolete-delete 4 ·
 fold-to-code 2 · fold-to-agent 2 · fold-to-character 1 = **90**.
 
+> **EXECUTED (user call, out of ticket-05 order):** the 28 `already-covered-delete` rows and 3 of the
+> 4 `obsolete-delete` rows (36, 79, 82) are **deleted**. Every `[[id]]` that pointed at them was
+> repointed to the destination named in its row; self-references were rewritten as prose; the
+> `memory/MEMORY.md` index was pruned. `memory/` is now 58 entries + index.
+> Remaining: the 59 `fold-*` rows — these hold tuned values, root causes and citations that die if
+> deleted before folding. They are tickets 06–11.
+
 ---
 
 ## Dangling `[[refs]]` — no such memory file exists

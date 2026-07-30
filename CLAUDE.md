@@ -152,7 +152,6 @@ Always dispatch through `gen_image.py`. **Detail → `docs/ENGINE_NOTES.md`.**
   unprompted** — no CRT/scanlines/vignette/grain/overlay/text baked by default. **Layered effects are
   opt-in, not banned:** when the user asks for one, apply it at the documented stage (compose-video
   step 4c = final overlay on the 4K loop; covers via `--cover-style crt` / framed `cover_art.py`).
-  See [[layered-effects-opt-in-applied-last]].
 - **Framed styles still exist for manual use** (`cover_art.py --style boxart|vaporwave|win98`), the flow
   just no longer reaches for them. `win98` = retro-OS media-player window (`--flair auto` picks
   classic+clean vs bios+thumb). See **`create-cover-art`** skill + **`cover/`**.

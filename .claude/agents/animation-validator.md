@@ -19,7 +19,7 @@ for a re-roll (there isn't one anymore, see below). QC of a single clip is owned
 **Scope note (2026-07-02 policy — no re-rolls; 2026-07-05 — no discarding passers):** "keepers" are
 per motion-batch, not per hero still, and are **not limited to one per batch** — if `--count 2` or
 `--count 3` produced multiple takes and more than one passes, **ALL of them are keepers**, handed
-forward together ([[keep-all-passing-takes]]: "picking a keeper" never means picking the single best
+forward together ("picking a keeper" never means picking the single best
 PASS and discarding the rest that also passed — that's the same mistake as deleting a clip, just
 dressed up as a selection step). A hero gets **4 DISTINCT motions animated** (3 slow + 1 medium,
 mirroring the cover idle-loop's "2-3 small motions" pattern scaled up) — you may be called once per
@@ -59,7 +59,7 @@ playback**. Gate each take (a hard fail = don't score it):
   hand, then count fingers explicitly (5 incl. thumb, no fusion/extra/missing)** — a full-frame or
   normal-playback read misses finger fusion (confirmed 2026-07-05 on a still that read clean at full
   scale but failed on zoom). Check this at the motion peak AND on first/mid/last frames, not just one
-  glance mid-playback. See [[count-fingers-hard-gate]].
+  glance mid-playback. See `cover/IMAGE_SELECTION_RUBRIC.md`.
 - **Anime style** — clean 2D/cel-shaded, no realism bleed.
 - **Background shimmer / boil.** A detailed static background must NOT crawl/shimmer/flicker during
   motion (worst on busy backdrops). If it boils, that's a FAIL — note the cause (init wasn't
@@ -69,7 +69,7 @@ playback**. Gate each take (a hard fail = don't score it):
 ### 2. Verdict each take
 Give every take ONE verdict, with the evidence the fixer needs to act:
 - **PASS** — clears every gate. **Every PASS take is a keeper — ALL of them get handed forward to
-  compositing, not just one "best" take** ([[keep-all-passing-takes]], 2026-07-05: "picking a
+  compositing, not just one "best" take** (2026-07-05: "picking a
   keeper" does NOT mean picking the single best and discarding the rest — the compositor uses every
   passing take of a motion together in the Short). Rank them (objective score + playback feel — the
   score only catches frozen/broken; you judge feel) so the fixer/compositor knows which reads
@@ -108,4 +108,4 @@ Write `<pool>/VERDICT.md` and report:
   avoid losing the slot (there's no re-roll to fall back on either way, so an honest FAIL costs
   nothing extra).
 - Stay in-character to her sheet's exact documented vocabulary — never invent a trait/expression.
-- **Never upload anything** ([[no-upload-until-user-reviews]]) — you only judge.
+- **Never upload anything** (`docs/FULL_PROCESS.md`) — you only judge.

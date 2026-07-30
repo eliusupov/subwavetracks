@@ -53,7 +53,7 @@ flow that wasn't yet codified for the gentle (non-dance) Shorts path.
   drives length / downbeat-aligned loop seam / vibe. A silent Short isn't final. Reuses
   `analyze_tracklist.py` + `clip_to_short.best_section()` (no new script).
 - **Codified:** `.claude/skills/pick-short-music/SKILL.md`, wired into `compose-video` + `video-compositor`
-  + CLAUDE.md; memory [[pick-short-music]]. ⚠️ Vol 1 was *quick-muxed* onto the already-4K loops (seam not
+  + CLAUDE.md. ⚠️ Vol 1 was *quick-muxed* onto the already-4K loops (seam not
   beat-aligned); the proper compose-to-music-first flow is now the rule.
 
 ### 6. Short titles/descriptions were freelanced — no Shorts metadata guideline existed
@@ -61,7 +61,7 @@ flow that wasn't yet codified for the gentle (non-dance) Shorts path.
 - **Root cause:** the `youtube-metadata` skill + title/description guideline only covered the **mix**.
 - **Fix:** extended `youtube-metadata` with a **Shorts teaser section**; the agent hand-writes the Short
   `.youtube.md` to it ([[agent-does-text-when-driving]]).
-- **Codified:** `.claude/skills/youtube-metadata/SKILL.md`, memory [[youtube-title-description-guidelines]].
+- **Codified:** `.claude/skills/youtube-metadata/SKILL.md`.
 
 ### 7. Short metadata VOICE was wrong (twice)
 - **Symptom:** first draft = mix-style third-person branding (`Mira — … #Shorts`) and a too-tight
@@ -71,11 +71,11 @@ flow that wasn't yet codified for the gentle (non-dance) Shorts path.
   personality (a "feeling," not an activity), description = scene→invite→`▶ mix-link`→hashtags, and
   **fresh/unique per Short — never reuse a prior volume's line**.
 - **Codified:** `.claude/skills/youtube-metadata/SKILL.md` (Shorts section), memory
-  [[youtube-title-description-guidelines]].
+  `.claude/skills/youtube-metadata/SKILL.md`.
 
 ### Still open / manual
 - **Related-video link** (Short → parent mix `-CN6_mzZZUE`) is **manual in Studio** — Data API can't set
-  it ([[shorts-related-video-link]]).
+  it (`.claude/skills/youtube-upload/SKILL.md`).
 - **Live description edits** — `youtube_upload.py` is upload-scope; it can't edit an already-uploaded
   Short's title/description. To change live copy: re-upload, or edit in Studio.
 - **`FULL_PROCESS.md`** — un-parked 2026-06-30: now `docs/FULL_PROCESS.md` (genre-agnostic autonomous

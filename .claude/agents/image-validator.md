@@ -84,7 +84,7 @@ only valid on a genuinely back-facing pose, never the default). Read the rubric.
     knuckles, a thumb on the wrong side, and correct connection to the wrist/palm (no floating or
     cropped-mid-finger digits). A hand gripping an object (book, bottle, needles, mug) is a common
     failure zone — verify the fingers actually wrap the object plausibly, not clipping through it or
-    fused to it. See [[count-fingers-hard-gate]].
+    fused to it. See `cover/IMAGE_SELECTION_RUBRIC.md`.
   - **Limbs/torso** — no extra/missing/fused limbs, no impossible joint bends, proportions consistent
     with her documented build.
   - **Clothing logic** — straps that don't connect to anything, fabric that clips through skin or
@@ -187,5 +187,5 @@ upscale-drafts) — keep only the winner (and its upscale once one is made).
   scene that doesn't actually perform the asked action is still a reject, same as a wrong face.
 - Stay in-character to her sheet's exact documented tag vocabulary — never paraphrase or invent a
   personality trait/expression she doesn't carry.
-- **Never upload anything** ([[no-upload-until-user-reviews]]) — you only judge, reroll, and pick.
+- **Never upload anything** (`docs/FULL_PROCESS.md`) — you only judge, reroll, and pick.
 - Always confirm the GPU is free before dispatching any reroll (never overlap two GPU jobs).

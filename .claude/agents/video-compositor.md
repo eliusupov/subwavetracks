@@ -67,8 +67,8 @@ with the defect — don't claim a false PASS.
   upscale **once** to 4K (step 4b). NEVER 4K-upscale intermediates, candidate takes, or a composite that
   hasn't passed final QC — the 4K upscale is the most expensive GPU step, so spending it on anything but
   the locked deliverable is wasted work.
-- **Never upload** ([[no-upload-until-user-reviews]]) — you build + validate, then present for review.
+- **Never upload** (`docs/FULL_PROCESS.md`) — you build + validate, then present for review.
 - **Ship 60 fps** — YouTube serves up to 60; every deliverable targets 60 fps (mix loop normalized via
   `interpolate.py`/RIFE before upscale; Shorts already 60 in `clip_to_short.py`). Never exceed 60.
-- Mix videos are **static** except the girl's idle ([[video-static-only]]) — no zoom/EQ/overlay effects.
+- Mix videos are **static** except the girl's idle (`CLAUDE.md`) — no zoom/EQ/overlay effects.
 - Stay in-character to the girl's sheet; compose only PASS keepers.
