@@ -65,8 +65,8 @@ Run order: 1 → 2 → 3 → 4 → 5 → 6. Phase 4 depends on 1–3. Phase 5 is
 5. **All intermediates on D:** (`D:\ai-music\tmp\...` or a `_work` dir next to the deliverable
    under `output/`); NEVER `C:\...\AppData` or the task scratchpad. Clean intermediates on finish.
 6. **Foreground loops** — never detach a master loop and wait on a monitor.
-7. **Extend existing scripts with flags — never create a parallel script** (memory:
-   feedback_no_duplicate_scripts). The one new file allowed in this plan is a test/bench helper.
+7. **Extend existing scripts with flags — never create a parallel script** (the standing rule, now in
+   `CLAUDE.md` § Hard rules). The one new file allowed in this plan is a test/bench helper.
 8. **Venvs:** `MPY=D:/ai-music/.venv-matchering/Scripts/python.exe` runs everything under
    `Mastering/scripts/`; `.venv` = perceptual/Audiobox; `.venv-demucs` = demucs; `.venv-ace15`
    = extraction. Never cross-install.

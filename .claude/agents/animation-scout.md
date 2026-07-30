@@ -106,8 +106,9 @@ torso-driven beat, not a hand/eye/hair beat. When planning the 4 briefs:
   while every whole-body/prop beat moved (2.5–3.9). Wan 2.2 5B systematically under-drives small beats;
   verb strength alone does NOT fix it (steps 30 vs 50 made no difference). So the 3 "slow" beats are
   **scaled-down carrier motions with NET DISPLACEMENT, not micro-beats**: a slow shoulder/upper-body
-  turn that settles to a new angle (measured most reliable, 3.0–4.6), a hand traveling to a prop (mug
-  lift→sip→lower), an arm settling to the hip, a lean — each slower/smaller than the medium slot but
+  turn that settles to a new angle (measured most reliable, 3.0–4.6), a hand traveling to a prop
+  (⚠️ **never a GRIPPED cup/mug/glass** — see the prop rule below; use a resting forearm, a page turn, a
+  loosely-flat phone), an arm settling to the hip, a lean — each slower/smaller than the medium slot but
   still a real, visible carrier. ⚠️ **AVOID head-only beats** (tilt, chin-dip, AND a turn-and-back
   glance): all froze in testing (0.2–0.6) — a returning head move nets ~zero displacement and Wan
   averages it out. A head beat only survives one-way (turn and HOLD, `--no-loop`) riding on a torso turn. Micro-beats (blink, breath,

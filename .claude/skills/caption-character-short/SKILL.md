@@ -141,9 +141,10 @@ PYTHONUNBUFFERED=1 $PY src/music_channel/youtube_upload.py \
   **`#Shorts` in the title did NOT force it** (tried 2026-06-24, no effect) and just clutters the
   title — don't add it; rely on the file meeting the criteria. If a qualifying video still won't
   classify after processing, the remaining lever is re-encoding H.265→**H.264** (last resort).
-- **Editing a caption after upload = re-upload.** Our OAuth scope is `youtube.upload` only — it
-  can't `videos.update`. To change a published caption, edit the sidecar and re-run the upload (new
-  video id), then delete the old id in Studio (the scope can't delete it either). Or edit manually
+- **Editing a caption after upload = re-upload.** Our OAuth scope is the full `youtube` scope, but
+  `youtube_upload.py` implements upload only — no `videos.update`/`delete` code path. To change a
+  published caption, edit the sidecar and re-run the upload (new video id), then delete the old id in
+  Studio. Or edit manually
   in Studio.
 
 ## Put a TAPPABLE link on the Short → the mix (required, manual in Studio)

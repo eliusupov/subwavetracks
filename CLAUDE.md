@@ -42,7 +42,8 @@ Also `.venv-matchering` (per-song Ozone/RX mastering), `.venv-demucs` (stem reba
 ## Pipeline map
 
 Scripts live in `src/music_channel/`, venv is `.venv` unless noted. **Use the skill** as the entry
-point where one exists — it owns the detail.
+point where one exists — it owns the detail. The table below is the common path; **`.claude/README.md`
+is the full index** of all 30 skills, 8 agents and 2 hooks and how work routes between them.
 
 | Stage | Script | Skill / agent |
 |---|---|---|
@@ -90,8 +91,15 @@ Depth: engines/profiles/duration/quality → `docs/ENGINE_NOTES.md` · mastering
   STATIC** — no zoom/EQ/overlays; the ONE exception is the `SUB WAVE TRACKS` brand intro over the
   first ~12 s (mix videos only, NEVER Shorts). **The cover is the full girl image, clean by default**
   — layered effects opt-in, never baked unprompted. **Every video folder MUST have a `BUILD_LOG.md`.**
-- **Song length is PER-GENRE**, from measured reference tracks: ranges in `config/genres/*.yaml`,
-  enforced by `ace15.py --bound-length`; vocal length COUNTED from the agent's lyrics; a genre's
-  `structure:` block drives the instrumental arc. → `docs/ENGINE_NOTES.md` § Duration
+- **Song length is PER-GENRE**, from measured reference tracks. **The live ranges are in
+  `config/genres/*.yaml`** (`length_range_sec` / `vocal_length_range_sec`) — that YAML is the only
+  source, don't copy the numbers into docs. Enforced by `ace15.py --bound-length`; vocal length is
+  COUNTED from the agent's lyrics; a genre's `structure:` block drives the instrumental arc.
+  → `docs/ENGINE_NOTES.md` § Duration for the constants and the arc rules.
 - **Housekeeping:** delete intermediates at every stage (frames, segment clips, window-tracks, unused
-  pool renders, logs) — the 4K/video stages make GBs; keep only deliverables.
+  pool renders, logs) — the 4K/video stages make GBs; keep only deliverables. **Clear only what THIS
+  run created** — never sweep pre-existing files from another session without checking.
+- **No duplicate scripts.** Before writing ANY new script or skill, check whether `ace15.py`,
+  `run_full_generation.py`, `run_full_flow.py` or an existing skill already covers it, or would with a
+  small flag. **Prefer a flag on the existing script over a parallel one** (user has corrected this
+  twice; `generate_all.py` was the mistake — the right move was `ace15.py --count N`).

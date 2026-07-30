@@ -32,24 +32,27 @@ import soundfile as sf
 
 from . import quality  # Audiobox PQ/CE/CU/PC (same venv)
 
-# Per-genre gate params. `pq_floor` is the taste threshold; techno's 7.90 is SEEDED from the 2 labels
-# (good takes at PQ 8.00/8.20, nearest reject 7.93) — refine as more good/bad examples accrue. Unknown
-# genres fall back to DEFAULT (7.50 ≈ real pro-track PQ mean from quality.py's validation notes).
+# Per-genre gate params. `pq_floor` is the taste threshold. It was SEEDED for techno from 2 labels
+# (good takes at PQ 8.00/8.20, nearest reject 7.93) and has been re-calibrated by ear since — the
+# GENRE_GATES table below is the live truth, the dated comments are the audit trail of how it moved.
+# Unknown genres fall back to DEFAULT (7.50 ≈ real pro-track PQ mean from quality.py's validation notes).
 DEFAULT = {"pq_floor": 7.50, "keep_frac": 0.35, "min_keep": 2,
            "hard_floor": 6.5,                    # below this = broken, never passes (validated in quality.py)
            "max_clip_pct": 1.0, "max_silence_pct": 20.0, "max_dc": 0.02}
 # Calibrated by ear across 2 runs (user 2026-07-01): floor sits in the natural gap of the labelled
 # data — keepers ≥7.89 (incl. a "nice" melodic take at 7.89 that 7.90 wrongly rejected), the
-# lukewarm/"not my taste" rejects ≤7.74. 7.85 splits that gap. Higher-scoring PASSes the user found
+# lukewarm/"not my taste" rejects ≤7.74; 7.85 split that gap, then the user raised it to 7.95
+# (2026-07-02) — see the per-entry notes below. Higher-scoring PASSes the user found
 # "not my style" are a TASTE/structure axis PQ can't see (a separate lever), not a floor problem.
 GENRE_GATES = {
     "progressive_techno":         {"pq_floor": 7.95},   # user 2026-07-02: 7.85→7.95
     "progressive_techno_melodic": {"pq_floor": 7.95},   # user 2026-07-02: 7.85→7.95
-    # DnB — SEEDED at techno's 7.85 (user 2026-07-01: "start with same gate 7.85"); refine per profile
-    # by ear. Move DOWN only for a take the user calls GOOD that this rejects.
+    # DnB — originally SEEDED at techno's 7.85 (user 2026-07-01: "start with same gate 7.85"), now 7.95
+    # alongside techno. Refine per profile by ear; move DOWN only for a take the user calls GOOD that
+    # this rejects.
     # `pq_floor_vocal` = a SEPARATE, higher floor for SUNG takes: DnB vocals cluster ~8.0–8.2 on PQ
     # (calibrated by ear over a 10-take distinct-lyric run, user 2026-07-01 — the top 5 were 8.08+),
-    # so the instrumental 7.90 is too low for vocals. gate_params(..., vocal=True) picks this.
+    # so the instrumental floor is too low for vocals. gate_params(..., vocal=True) picks this.
     "liquid_dnb":                 {"pq_floor": 7.95, "pq_floor_vocal": 8.08},   # user 2026-07-02: instr 7.90→7.95; vocal unchanged (already above)
     "liquid_dnb_atmospheric":     {"pq_floor": 7.95},   # user 2026-07-02: 7.80→7.95
     "liquid_dnb_male_pendulum":   {"pq_floor": 7.95},   # user 2026-07-02: 7.85→7.95

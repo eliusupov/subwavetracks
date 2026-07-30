@@ -154,7 +154,8 @@ ONE call, don't reload per item.
 per-genre PQ gate (`run_full_generation.py --target N`, `quality_gate.py` — Audiobox **PQ** floor +
 artifact veto, the ONE metric that matched the user's ear; PMI/CE/CLAP/PAM/FAD all failed) so the
 human track-pick (gate 1) chooses from vetted takes instead of the raw pool. Floors are
-**ear-calibrated per genre** (techno 7.85, liquid_dnb 7.95, citypop 8.15, mallsoft 7.95) and
+**ear-calibrated per genre** (techno 7.95, liquid_dnb 7.95, citypop 8.15, mallsoft 7.95 — `quality_gate.py`
+`GENRE_GATES` is authoritative, these numbers move) and
 **kind-aware** — SUNG takes cluster higher, so a genre can carry a separate `pq_floor_vocal`
 (liquid_dnb vocal **8.08**; techno is instrumental — vocal deferred until a vocal-techno LoRA, its
 current LoRA is instrumental-trained). Move a floor DOWN only for a take the user calls good that it
@@ -285,8 +286,10 @@ On generation done the flow splits:
   downscale the still to the 720 bucket → animate → upscale the clip back to 4K via `upscale-frames`);
   **`animation-validator`** QCs the pool (`inspect-video`) → per-take verdict incl. **repurpose** (a take
   that misses its ask but is clean/alive → keeper for another role, e.g. a no-blink "blink" = an idle
-  clip) → **`animation-fixer`** acts on it: salvage (`salvage-clip`) → re-render autonomously until a
-  keeper, 3 takes per motion, all capped by the wall-clock budget
+  clip) → **`animation-fixer`** acts on it: salvage (`salvage-clip`) → repurpose → interpolate the
+  keepers to 60 fps. **NO RE-ROLLS** (user policy 2026-07-02): the fixer never dispatches the GPU, so a
+  FAIL with no salvage/repurpose path is dropped and reported and its slot stays empty. Buy the shots on
+  goal UP FRONT — 3 takes per motion in the FIRST batch, capped by the wall-clock budget
   (`docs/ANIMATION.md`). (The `create-cover-animation`
   skill's "user picks the clips" rule is the HAND-DRIVEN path — in this autonomous flow the QC loop
   picks the keepers; gates 1 and 2 are the only human touchpoints.)
@@ -304,7 +307,7 @@ On generation done the flow splits:
     Use `craft-motion-prompt` to turn a motion idea into the prompt when in doubt.
   *Guides (BINDING for the prompt):* `animation-scout` agent · `craft-motion-prompt` skill ·
   `docs/ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md` · choreography → `cover/docs/IDLE_ANIMATION.md`
-  · QC-verdict → `animation-validator` agent; salvage/re-render + budget → `animation-fixer` agent /
+  · QC-verdict → `animation-validator` agent; salvage/repurpose + budget (no re-rolls) → `animation-fixer` agent /
   `docs/ANIMATION.md` (verdicts incl. **REPURPOSE** — `.claude/skills/inspect-video/SKILL.md` +
   `.claude/skills/salvage-clip/SKILL.md` §0: a clean
   off-ask take is banked for the role it DOES perform, never discarded)

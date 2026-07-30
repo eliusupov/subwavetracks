@@ -111,6 +111,12 @@ The agent writes this and feeds it in via `metadata.py --blurb-file` (all projec
 - **Emoji placement** (changed 2026-06-22, user hand-edit): the emoji sits at the **end of the
   why-she-shared beat (the middle sentence)**, NOT at the very end. The closing line comes *after* the
   emoji and ends on a **plain period**.
+- ⚠️ **RECURRING MISTAKE — the blurb is FIRST-PERSON, in her voice.** It has been written third-person
+  ("Mira shares…") more than once. **Explicitly re-check the person before finalizing ANY volume.** Note
+  the split: the **TITLE stays third-person** (`<Girl>'s Mix Vol N`); only the description BODY is her
+  speaking.
+- **Blurb contains prose only** — no title, no tracklist, no hashtags, no markdown. `metadata.py`
+  appends the tracklist/timestamps/hashtags itself; duplicating them in the blurb doubles them up.
 - **Locked reference — Mira, Vol 1** (the user's hand-finalized blurb; match this register):
   `It's Mira — Vol. 1 is finally out. I almost kept this one to myself — but a mix is how I say the things I don't say out loud 🌸 Put it on for the late nights when you'd rather feel something than explain it.`
 

@@ -63,7 +63,10 @@ playback**. Gate each take (a hard fail = don't score it):
 - **Anime style** — clean 2D/cel-shaded, no realism bleed.
 - **Background shimmer / boil.** A detailed static background must NOT crawl/shimmer/flicker during
   motion (worst on busy backdrops). If it boils, that's a FAIL — note the cause (init wasn't
-  pre-resized + steps too low) for the report; there's no re-roll to apply the fix to.
+  pre-resized + steps too low) for the report; there's no re-roll to apply the fix to. **Borderline?
+  Measure instead of squinting:** background-masked frame-diff, PASS below ~1.2, and an `hqdn3d`
+  temporal-denoise finish can rescue a boiling take with no re-render — both in `docs/ANIMATION.md`
+  § Background shimmer / "boil".
 - **Clean loop** (default loop clips) — no seam pop; `--no-loop` reveals are judged on the end pose.
 
 ### 2. Verdict each take

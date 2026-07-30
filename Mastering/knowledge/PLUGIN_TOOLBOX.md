@@ -32,6 +32,14 @@ additive harmonics (Exciter) just before the limiter; nothing gain-adding after 
 | Muddy reverb wash blurring the mix | RX **De-reverb** | `--dereverb N` | `N` = reduction dB. Use sparingly — over-use sounds dry/gated. ~6–12. |
 | Clipping / crackle / distortion baked into the generation | RX **De-clip** | `--declip` | Reconstructs clipped peaks. First in chain. |
 
+### Two blind spots — don't grade vocal balance with these
+
+- **Audiobox PQ/CE rates a buried-vocal mix HIGHLY** — it judges production quality, not balance. A
+  clean-sounding master with an inaudible vocal passes it.
+- **CLAP's `vocal_clarity` is NOISY** — don't trust it for vocal balance either.
+
+Vocal balance is decided by **demucs vocal-ratio** (`demucs_tool.py`, the row above) and nothing else.
+
 ## Dropped (don't try headless)
 - **Ozone Master Rebalance** — only `mrebal_gain` is exposed; the Vocals/Bass/Drums *target* is
   GUI-only, so it can't reliably lift the vocal headless. Use **demucs stem-rebalance** instead.

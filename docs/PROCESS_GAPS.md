@@ -77,8 +77,9 @@ flow that wasn't yet codified for the gentle (non-dance) Shorts path.
 ### Still open / manual
 - **Related-video link** (Short → parent mix `-CN6_mzZZUE`) is **manual in Studio** — Data API can't set
   it (`.claude/skills/youtube-upload/SKILL.md`).
-- **Live description edits** — `youtube_upload.py` is upload-scope; it can't edit an already-uploaded
-  Short's title/description. To change live copy: re-upload, or edit in Studio.
+- **Live description edits** — `youtube_upload.py` implements upload only (the OAuth scope is the full
+  `youtube` scope, but there is no update code path), so it can't edit an already-uploaded Short's
+  title/description. To change live copy: re-upload, or edit in Studio.
 - **`FULL_PROCESS.md`** — un-parked 2026-06-30: now `docs/FULL_PROCESS.md` (genre-agnostic autonomous
   runbook) + per-genre addons `docs/genres/<genre>.md`. This gaps log stays the "what we learned" record.
 

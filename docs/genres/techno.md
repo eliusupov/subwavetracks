@@ -2,7 +2,8 @@
 
 Overrides for `docs/FULL_PROCESS.md` when genre = `techno`. Everything else = the base runbook.
 
-- **LoRA/params:** `config/genres/progressive_techno.yaml` (+ `_deep`, `_melodic` forks) — LoRA
+- **LoRA/params:** `config/genres/progressive_techno.yaml` (+ the `_melodic` fork; the old `_deep`
+  fork was dropped) — LoRA
   `progressive_techno\final` @ **scale 0.5** (was 0.35; validate sweep 0.4–0.6), **`lm_temperature 0.4`**,
   no `lm_cfg` override (engine default). BPM pocket ~118–126 (`bpm_pool` weighted to 123/118; range
   [118,130]), length **[210,450]s (3:30-7:30 — from real prog/techno tracks, deadmau5 p10 3:29 /
@@ -11,7 +12,7 @@ Overrides for `docs/FULL_PROCESS.md` when genre = `techno`. Everything else = th
 - **Generation:** **INSTRUMENTAL only** — **BOTH profiles, 13 each = 26 total** (`progressive_techno`
   + `progressive_techno_melodic`) via the autonomous PQ gate. `--target` is PER-PROFILE (the loop is
   profile-serial), so run until 13 pass on each: `run_full_generation.py --engine ace15 --profile
-  progressive_techno,progressive_techno_melodic --target 13` (instr `pq_floor` **7.85**); rejects
+  progressive_techno,progressive_techno_melodic --target 13` (instr `pq_floor` **7.95** — `quality_gate.py` is authoritative); rejects
   deleted. **Vocals DROPPED
   2026-07-01** (user "drop vocal for now, I'll train a new LoRA later"): this LoRA is
   instrumental-trained (`instrumental_only: true`, 120 instr tracks) so grafted vocals don't fit —

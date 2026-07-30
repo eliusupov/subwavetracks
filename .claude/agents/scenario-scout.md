@@ -98,7 +98,10 @@ each brief must name:
   known WAI/Wan failure mode — fingers and the second hand routinely mangle around it (confirmed
   2026-07-05 on a cover render). If a scene wants a drink, keep it on a table/sill (not held), or
   swap the prop for something that doesn't need fine hand-grip: a book, a phone held loosely flat,
-  a coat lapel, hair, a railing, or an open-palm rest.
+  a coat lapel, hair, a railing, or an open-palm rest. This RETRACTS the older
+  "steam rising from a drink is a good animatable carrier" note — the failure lands in the base still,
+  before animation starts. If a prior render drifted onto one, negate `cup, mug, glass, holding a drink`
+  in `--negative`.
 - **A low-clutter setting** — one held focal prop + soft/simple background, not a cluttered stage
   (string lights + CRTs + scattered objects all crawl on animation). If the real-world setting you
   found online is visually busy, simplify it in the brief (name the one prop that stays, drop the

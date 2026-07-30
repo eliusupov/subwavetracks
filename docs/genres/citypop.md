@@ -5,9 +5,11 @@ Rebranded from "vaporwave" 2026-06-29 (base vaporwave profile drifted to noise �
 artifact is still the vaporwave-trained adapter — branding ≠ retraining). Locked defaults below.
 
 - **LoRA/params:** `config/genres/citypop.yaml` (self-contained base) + `citypop_mallsoft.yaml`
-  (`base: citypop`) — LoRA scale **0.3**, `lm_temperature 0.4`; per-profile lengths (citypop `[135,190]`,
-  mallsoft `[135,215]`) + voice live in those yamls. ACE-only genre (SA3 gets nothing). `--lm-cfg`
-  overrides the 5Hz-LM CFG (default 3.0; recent runs 2.5); `--bound-length` default-ON. Param/resolution
+  (`base: citypop`) — LoRA scale **0.3** for citypop, **0.1** for mallsoft (dropped 2026-07-01, ambient
+  wants less genre-push), `lm_temperature 0.5`, `lm_cfg_scale 2.6`. **The yamls are authoritative** for
+  lengths (citypop `[195,270]`, mallsoft `[240,390]`) and voice — don't trust a number copied here.
+  ACE-only genre (SA3 gets nothing). `--lm-cfg`
+  overrides the 5Hz-LM CFG; `--bound-length` default-ON. Param/resolution
   depth → `docs/ENGINE_NOTES.md`.
 - **Generation:** **INSTRUMENTAL only** (user 2026-07-01), **15 `citypop` + 8 `citypop_mallsoft` = 23**,
   via the autonomous PQ gate — one run per profile, each run until its target passes (or you stop it):

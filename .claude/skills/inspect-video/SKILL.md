@@ -87,8 +87,10 @@ that's *supposed* to move, over every frame (no window pre-excluded):
 the STATIC region's per-frame diff should fall to near-zero after the settle. A **sustained** body `static`
 diff (it never settles — most frames show motion in a region that should be dead) = **shimmer**. Confirm on
 the strip (textures crawling/boiling frame-to-frame, edges fizzing). Shimmer runs through the whole clip →
-**not salvageable by trimming; re-render** with a stronger anti-shimmer negative (`shimmer, shimmering,
-boiling, rippling, crawling textures, flickering background`) + an explicit "background stays still" lock.
+**not salvageable by trimming.** There is no re-roll (2026-07-02 policy), so the recovery is the
+**`hqdn3d` temporal-denoise finish** (`docs/ANIMATION.md` § Background shimmer), and the *next* batch gets
+the stronger anti-shimmer negative (`shimmer, shimmering, boiling, rippling, crawling textures, flickering
+background`) + an explicit "background stays still" lock.
 - **Loop seam:** `last-first` — low = loops clean (one-shot beats like blink/wink needn't loop).
 
 ### 3. Visual confirm — strip the suspect span
@@ -117,9 +119,10 @@ hair, wardrobe, props intact, no morph), **distortion** (no melting/warping/extr
 - **FAIL** — **frozen / under the ask** (no isolated move-only spike anywhere in the clip — fails as
   hard as too-much) AND nothing repurposable, wrong beat, distortion through the body, a genuine beat
   that lands on the loop seam with no salvageable trim, OR **shimmer/crawl** in the static regions. Say
-  WHY (framing limit → change the motion; frozen or shimmer → re-roll with more definite motion /
-  stronger anti-shimmer negative; bad seed → re-roll). **Standing policy since 2026-07-02: no
-  re-rolls** — a FAIL with no salvage or repurpose path is simply dropped and reported
+  WHY — the diagnosis feeds the NEXT hero's briefs, not a retry of this one (framing limit → change the
+  motion; frozen → more definite motion with a displacement carrier; shimmer → stronger anti-shimmer
+  negative, or the `hqdn3d` denoise finish in `docs/ANIMATION.md`). **Standing policy since 2026-07-02:
+  no re-rolls** — a FAIL with no salvage or repurpose path is simply dropped and reported
   (`.claude/agents/animation-fixer.md`).
 
 When `--count` takes are given, score them all and rank; the best may still be only SALVAGEABLE.

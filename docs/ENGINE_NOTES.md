@@ -11,9 +11,11 @@ the lean map + hard rules; the parameter rationale lives here. (Mastering → `d
 
 `run_full_generation.py` scores each take then renames the surviving raw file straight to
 `_master.flac` — a **passthrough rename, not a mastering pass** (real mastering is the later
-`master_tracklist.py` step, mandatory before video). `name_tracks.py` runs after. `--seed N` is for
-controlled A/B only — **production runs are seedless** (`--target N` regenerates each round on a
-fresh seed so passers are genuinely distinct songs, not near-duplicates).
+`master_tracklist.py` step, mandatory before video). `name_tracks.py` runs after. **Never pass
+`--seed` — every run is seedless**, A/B sweeps included: hold the OTHER variables constant and let
+the seed stay random (`docs/FULL_PROCESS.md` § the standing seedless rule). The flag exists only as
+a debugging escape hatch for reproducing one specific reported take. `--target N` regenerates each
+round on a fresh seed so passers are genuinely distinct songs, not near-duplicates.
 
 ## ACE-Step 1.5 (vocals) — `ace15.py`, `.venv-ace15`
 
@@ -93,6 +95,11 @@ CoT-language OFF (we keep it ON — we pass `vocal_language` explicitly anyway).
 - Musical metadata (BPM/key/timesig) goes in **PARAMS, not caption text**; lyrics use ACE's
   capitalized canonical tags `[Intro] [Verse] [Chorus] [Instrumental] [Outro]`; `timesignature="4"`
   (ACE's canonical numerator — valid set `[2,3,4,6]`; "4/4" is NOT valid).
+  **ACE's other lyric levers are deliberately NOT wired** — UPPERCASE-for-intensity, `(parens)` backing
+  vocals and `[Section - descriptor]` performance tags all exist in ACE, and the user chose **bare
+  canonical tags** instead. Don't "improve" the lyric format by re-adding them. The one lever we DID
+  take from the tutorial is the syllable rule in `lyrics/LYRIC_CRAFT.md` §9 (~6–10 syllables/line,
+  same position ±1–2 — ACE aligns syllables to the beat grid).
 - **Flash attention ON** (`use_flash_attention=True` in `init_models`; flash_attn installed + 4080S
   is Ada → FlashAttn-2, SDPA fallback).
 - **16-bit (bf16) — NO quantization** (`quantization=None`, pinned explicit in `init_models`): the
@@ -189,6 +196,15 @@ D:/ai-music/.venv-ace15/Scripts/python.exe src/music_channel/ace15_base.py liqui
   alone, did NOT fix it — `shift=3` / DCW / `cfg≥8` were each independently the breaker.
 
 ---
+
+## Two engines, one orchestrator
+
+`run_full_generation.py --engine sa3,ace15` (or `--engine all`) drives both; output lands per engine at
+**`output/<timestamp>/<engine>/`**, so takes from the two engines never collide and a run is inspectable
+by engine. The orchestrator **shells out to a separate venv per engine** rather than importing both —
+their dependency sets genuinely conflict (`.venv` torch cu126 vs `.venv-ace15` cu128, see the
+never-cross-install rule). `profiles.py` is deliberately dependency-light (stdlib + yaml) precisely so it
+can be imported under BOTH venvs and stay the single source of profile truth.
 
 ## Sound Profiles — `config/genres/*.yaml`
 
@@ -422,6 +438,18 @@ A stall WITH the GPU busy is usually a model reload or the lyric phase, not a ha
 the take. Conversely, a detached task that isn't progressing while the GPU is **free** is stuck —
 kill it and run foreground.
 
+**Reporting progress on a long run — poll, don't block.** Read the log/output dir on each turn and
+report milestones, never a sleep/watch loop. Format: a step counter, an ASCII bar and an ETA —
+
+```
+[████████░░░░░░░░] 53%  take 4/12 · ~18 min left
+```
+
+For a CHAINED render, total steps = `steps × chain` — a bar computed off one segment's step count
+reads 100 % four times over. **Denoise ≠ done:** the mp4/flac isn't written until AFTER the VAE
+decode, which runs past the last denoise step with no step output at all. Report `100% denoise —
+decoding` rather than implying the file exists; a decode tail that looks like a hang is normal.
+
 ---
 
 ## Image Generation — `art.py` (`.venv`)
@@ -496,6 +524,16 @@ quality, very aesthetic, absurdres,` (~10 tokens) and `--character` appends her 
 tokens for Mira) — leaving **~52 tokens** for the `--prompt` arg. `art.py` prints `[art][wai]
 prompt: N/77 tokens` (or a WARNING if over) so you can see the exact count. Budget the `--prompt`
 to ≤52 tokens when using `--character mira --engine wai`.
+
+**Rule of thumb for spending those 52** (what makes the budget actionable — a full prompt is roughly
+the sum of these, so one of them has to give):
+
+| Chunk | ~tokens |
+|---|---|
+| Core identity (`bwtgirl, 1girl, black hair, medium breasts, large breasts`) | ~16 |
+| Scene / action | ~8–10 |
+| Outfit with colors | ~10–12 |
+| Setting + gaze + detail | ~10–12 |
 
 ### WAI is NSFW-trained — SFW negative is code-enforced
 `wai-nsfw-illustrious-sdxl` will render explicit / topless / open-shirt output **from a completely

@@ -33,7 +33,12 @@ the composite itself. You do NOT render new clips (no GPU) and you do NOT upload
    NOT upscale yet** (see the 4K rule below).
 4. **QC THE OUTPUT at 720p** (this is the point of the agent) — `inspect-video` + `motion_qc.py` on the
    composite vs the ask. Check: the scheduled motion is present, reads, and is **smooth not robotic**
-   (`motion_qc.py` → no mid-gesture freeze / constant-speed; eased); **no compositing defects** (seam
+   (`motion_qc.py` → no mid-gesture freeze / constant-speed; eased) — run it as
+   `python src/music_channel/motion_qc.py <clip> [--region full|lower|feet|face|hands|x0,y0,x1,y1]
+   [--json]`; it prints a verdict of **SMOOTH / SLIGHTLY ROBOTIC / ROBOTIC** plus the fix, keying off
+   `peak_dwell` (>0.55 = constant-speed = robotic, ease the slow-in/out), mid-gesture and end-rest
+   freezes, loop pop and beat presence. Jerk spikes are INFO, not penalized. `--selftest` verifies the
+   detector itself. Score the REGION that carries the beat, not `full`; **no compositing defects** (seam
    pops between segments, audio/video desync, wrong total length vs the mix, a frozen frame); **layered
    effects match the ask** (clean if none requested; if one was requested it's present, applied once as
    the final pass, not doubled); encode is **H.265 + AAC 320k @ 60 fps**, and the frame **fills with no

@@ -108,7 +108,9 @@ model-facing prompt stays in sync. That file is what gets baked into `lyrics_llm
   thread it into both `write_lyrics` and `generate_one` (deferred follow-up). Until then, hand-drive
   the register per §2.5.
 - **Knowledge base + prompt: done** (`lyrics/`).
-- **Code wiring: follow-up.** Removing `profiles.vocal_guideline` (the `Mood: X. Theme: Y.` driver),
-  feeding the per-track brief into the lyric LLM after track selection, and inferring the mix's
+- **Code wiring: `profiles.vocal_guideline` is GONE** (removed 2026-06-24 — grep confirms no
+  `vocal_guideline` anywhere in `src/` or `config/`; the `Mood: X. Theme: Y.` driver is dead).
+  Remaining follow-up: feeding the per-track brief into the lyric writer after track selection, and
+  inferring the mix's
   title/description/tags from the chosen songs (`TRACK_TO_BRIEF.md` §5) are done in the wiring step.
   The brief's input signals are already extracted by `analyze_tracklist.py` / `src/music_channel/features.py`.

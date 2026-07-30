@@ -17,9 +17,16 @@ Combines **mastered tracks + animated cover** into the final 4K H.265 MP4 for Yo
 
 ## H.265 always — every deliverable
 
-**Every shipped video is encoded H.265/HEVC, never H.264** (standing rule, user 2026-06-29). YouTube
-tiers audio/video quality by codec + resolution and H.265 is the project standard for the 4K masters,
-so a stray libx264 final ships below spec.
+**4K is not vanity — it is how the AUDIO survives the upload.** YouTube tiers **audio** bitrate by
+**video resolution**: 1080p and 1440p land on the crushed **~126k AAC** path, while **2160p gets the
+high-bitrate Opus tier (~160–256k)**. The user heard a 1440p upload "crush" the sound; bumping the
+default to 4K (2026-06-21) was the fix. On a music channel this is the single most load-bearing encode
+decision — **never ship a mix below 2160p to save render time.**
+
+**Every shipped video is encoded H.265/HEVC, never H.264** (standing rule, user 2026-06-29). H.265
+roughly **halves** the ~850 MB 4K upload at equal quality with **zero audio impact** — audio is a
+separate AAC 320k stream the video codec never touches, and the delivered audio tier is
+**resolution**-driven, not codec-driven. So a stray libx264 final ships below spec for size, not sound.
 
 - Mix video: `libx265 -tag:v hvc1 -pix_fmt yuv420p10le`.
 - Shorts 4K finish: `hevc_nvenc` (`shorts/upscale_4k.py` — already HEVC).
@@ -27,6 +34,10 @@ so a stray libx264 final ships below spec.
   edit steps) that get re-encoded to HEVC before delivery — never for the file that ships.
 - **Pre-ship check, mandatory:** `ffprobe` the output and confirm `codec_name` is `hevc` before
   presenting or uploading anything.
+- Gotcha: **libx265 has no `-tune stillimage`** (x264-only), so that still-image optimization is not
+  available on the shipping path. libx265 also encodes slower than x264 — budget for it.
+- Need trailing silence on a track? `ffmpeg -af "apad=pad_dur=N"` — then **re-run the frame and
+  metadata**, or the runtime total and the description timestamps go stale.
 
 ## Inputs required before running
 

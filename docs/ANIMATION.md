@@ -7,7 +7,8 @@ Quantization axis (bf16/int8/nf4) + chaining for >5 s loops are WIRED (`--int8`,
 `--chain`). This file is the resume-here / everything-we-learned doc for the feature.
 
 > **Render-time budget (autonomous runs, user 2026-06-29):** the whole idle/cover video animation =
-> **1h total** across ALL renders incl. QC fails/re-rolls; **3 Shorts = 2h**. At ~9–10 min per
+> **1h total** across ALL renders, QC failures included (they are not re-rendered — see the no-re-roll
+> rule below, so the budget must buy enough takes in ONE batch); **3 Shorts = 2h**. At ~9–10 min per
 > 720p/81f/50-step clip that's only **~6 idle renders** — size motion count × takes × steps to fit
 > (steps/frames are the speed lever; quant is not). Compute `budget ÷ per-clip-time = max renders`
 > FIRST, then pick motion count × takes × steps to fit; when the budget is spent, stop and report
@@ -19,18 +20,20 @@ Quantization axis (bf16/int8/nf4) + chaining for >5 s loops are WIRED (`--int8`,
 > the lead-in; **cutting the first 32 frames yielded a clean blink keeper**. Tooling:
 > `.claude/skills/salvage-clip/SKILL.md` via the `animation-fixer` agent.
 
-> **Every animation/idle clip = at least 3 takes (seedless), QC each, keep the best ONE.** Wan
-> seeds are a lottery — a single take often draws a dud. If none of the 3 pass, keep rendering more
-> takes until a keeper exists — never settle for the least-bad of a failing batch. Per motion:
+> **Every animation/idle clip = at least 3 takes (seedless), QC each, keep EVERY clean passer.** Wan
+> seeds are a lottery — a single take often draws a dud, so buy the shots on goal UP FRONT. Per motion:
 > `animate_cover.py --count 3` (one model load, 3 seeds, no RIFE); QC objective + REGIONAL motion
 > score + playback (stills lie — for a named body part score THAT region: face crop for a blink,
 > foot crop for a wiggle).
 
-> **On QC fail, DEFAULT to autonomous re-render — don't stop to present the failure.** The pipeline
-> runs overnight unattended. Improve the prompt when the failure mode is clear; if it's a framing
-> limit (e.g. toes too small to articulate at that shot scale), change the motion to one that reads
-> at that scale instead of re-rolling a doomed beat. Only pause for human review when the user is
-> actively present or the budget is spent.
+> **NO RE-ROLLS after the initial render batch (user policy, 2026-07-02).** One render pass, one QC
+> pass, then salvage/repurpose only — `animation-fixer` never dispatches the GPU again. A FAIL with no
+> salvage or repurpose path is simply dropped and reported; the slot stays empty. This SUPERSEDES the
+> older "on QC fail, autonomously re-render until a keeper exists" rule — the budget above buys more
+> takes in the first batch instead of an unbounded re-render loop. Binding text:
+> `.claude/agents/animation-validator.md`, `.claude/agents/animation-fixer.md`.
+> A clear failure mode still informs the NEXT hero's briefs (e.g. toes too small to articulate at that
+> shot scale → pick a motion that reads at that scale), not a retry of this one.
 
 > **VERDICT (user, 2026-06-20): the 5B-Turbo (4-step distill) is LOW QUALITY and NOT fit for this
 > project — at ANY quant.** Quant is not the lever; the distill itself is the problem (so-so on subtle
@@ -289,8 +292,14 @@ while every *whole-body/prop* beat moved. Post-settle frame-diff (frozen < 0.6, 
 | beat class | example | motion |
 |---|---|---|
 | ≤20° head-tilt / chin-dip / breath / single-braid-sway | studio head-tilt, chin-dip, breath+braid | **0.18–0.43 FROZEN** |
-| hand travels to a prop | mug lift→sip→lower | 0.9–1.2 moves |
+| hand travels to a prop | reaching/lifting a prop¹ | 0.9–1.2 moves |
 | torso/whole-body weight-shift, lean | contrapposto, settle onto braced arm | **2.5–3.9 MOVES** |
+
+¹ The measurement was taken on a mug lift→sip→lower, but **never brief a GRIPPED cup/mug/glass** — fine
+two-hand grip around a small handled object is a known WAI/Wan hand-anatomy failure (confirmed 2026-07-05,
+Nadia's `cover_v2_1.png`: a hand blended into the sweater cuff as a stump). Use a prop that needs no fine
+grip — a page turn, a railing under a resting forearm, a phone held loosely flat. See
+`.claude/agents/scenario-scout.md`.
 
 Steps made no difference (frozen at both 30 and 50). A commanded "about 20 degrees" head cant rendered
 as ~0°. **Wan 2.2 TI2V-5B systematically under-drives small-amplitude beats.** Rules:
@@ -311,6 +320,39 @@ as ~0°. **Wan 2.2 TI2V-5B systematically under-drives small-amplitude beats.** 
   motions froze). "Slow" = unhurried speed of a *real, visible* movement, not a tiny one.
 - The subtle-to-moderate ceiling still holds (`.claude/agents/animation-scout.md`). Aim for the
   **visible middle** — above the frozen floor, below the distortion ceiling.
+
+---
+
+### Background shimmer / "boil" — the render fixes AND the finish fixes
+
+A detailed static background crawls/flickers while the subject moves; busy backgrounds are far worse
+than calm/dark ones. Fixes stack, in this order:
+
+**At render time** (verified "way better" 2026-06-27, extended 2026-07-05):
+1. **Pre-resize the init to EXACTLY 704×1280 with Lanczos** before `--image` — an uncontrolled internal
+   downscale aliases fine detail into flicker; a raw 1080 input shimmers noticeably more.
+2. **steps 30 → 50.**
+3. **LEAD the prompt with an absolute background-freeze lock, BEFORE any motion words**, and drop CFG
+   to **~5** (high CFG amplifies background regeneration): *"Static locked-off camera. The entire
+   background is a single frozen still photograph that never changes, moves, ripples, shimmers, or
+   flickers — completely still, sharp and stable the whole clip."* Then eye/identity locks, then the
+   ONE motion. (Prompt text lives in `.claude/agents/animation-scout.md`.)
+4. **Anti-background-motion negatives** (background moving/warping/boiling/shimmer/crawling textures).
+5. **Pick calm backgrounds at render time** — the prompt alone cannot save a busy one.
+
+**As a finish, no re-render** (measured on background frame-diff, see the gate below):
+- **RIFE 24 → 60 fps already halves shimmer** — raw 24 fps clip 1.73 → 4K 60 fps loop **1.14**.
+- **Temporal denoise kills the rest:** `ffmpeg -i clip.mp4 -vf "hqdn3d=1.5:1.5:8:8" …` — strong temporal
+  (8:8), light spatial (1.5:1.5). Smooths frame-to-frame boil while preserving subject sharpness and the
+  subtle motion; measured **1.73 → 1.16**, loop **1.14 → 1.02**. No ghosting on subtle motion. Cheap to
+  re-mux: denoise the SHORT 4K loop, then stream-loop `-c:v copy` out to length.
+
+**The quantitative gate** (a full-frame visual glance misses boil that this catches): sample ~16 frames,
+compute mean absolute frame-to-frame diff over a **background mask** — exclude the central subject column,
+roughly 30–80 % of width — at 320×568 grayscale. **PASS if background-diff < ~1.2**; above that it's
+SHIMMER → denoise as above, or re-render with a calmer background. There is no longer a script for this
+(`shimmer_qc.py` was unwired and deleted 2026-07-31, in git history); `animation-validator` judges boil by
+eye, so re-implement the measurement (ffmpeg extract + PIL/numpy, ~20 lines) if a pool is borderline.
 
 ---
 

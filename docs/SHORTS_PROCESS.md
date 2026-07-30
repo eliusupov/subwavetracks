@@ -70,6 +70,11 @@ around the house / out and about, whatever fits her habitats), **NOT the genre**
 occasion tags), and every cover-pool rule applies (rubric, identity gate, animatability, SFW negative,
 token budget, season — see FULL_PROCESS Stage 2 Lane A for the full list; they hold verbatim here).
 
+⚠️ **NEVER reuse a `cover/pool/` image for a Short.** The cover pool is 1920×1080 **landscape**; a
+Short is 1080×1920 **portrait**. Reusing one forces a bad crop *and* makes every Short look like the
+cover — the Short is supposed to be a different moment in her life, not a re-frame of the same one.
+Render Shorts heroes fresh, vertical, always.
+
 - **`scenario-scout` invents all 3 briefs together** so they're mutually distinct — reads her sheet,
   researches real-world ideas online, bounds each brief by the animation-capacity rules (one focal
   motion, low-clutter setting, open pose) AND the YouTube-safety ceiling. **Do NOT free-hand scenarios.**

@@ -39,10 +39,10 @@ Update, in this order:
   `--optimize`, sweep mode, stem speedups (2–4 lines each, pointers not prose).
 - `docs/FULL_PROCESS.md` Stage 3 — the batch recipe (daemon + optional batch pre-extract), the
   `--optimize` call as the per-track default.
-- Memory files (`C:\Users\elius\.claude\projects\C--Users-elius-Documents-projects-youtube-music-channel\memory\`):
-  update `mastering-speed-optimizations.md` (new items), `objective-master-grader-loop.md`
-  (`--optimize`, curve lane), `stem-mastering-path.md` (parallel + reduced set + batch extract).
-  Update `MEMORY.md` hook lines if descriptions changed.
+- ~~Memory files~~ — the `memory/` dir was retired 2026-07-31; its mastering entries
+  (speed optimizations, objective grader loop, stem path) now live in
+  `docs/MASTERING_PLAYBOOK.md`, `Mastering/STUDIO_MASTER_PLAN.md` and `.claude/agents/auto-master.md`.
+  Update those instead.
 
 ### VERIFY
 Every doc edited actually names commands that exist (copy-paste one per doc against the bench
