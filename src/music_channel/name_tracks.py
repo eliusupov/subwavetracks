@@ -80,7 +80,12 @@ def _resolve_names(
     `candidates` is aligned to `tracks`: each entry is a list of agent-written, lyrics-derived
     title candidates (best-first) for a vocal track, or [] for an instrumental. Vocal tracks
     take the first candidate still free in the registry (honoring the words the song sings);
-    instrumentals and exhausted-candidate slots get a deterministic `_fallback_name`."""
+    instrumentals and exhausted-candidate slots get a deterministic `_fallback_name`.
+
+    Why a LIST of candidates and not one title: `name_registry` rejects any name already used
+    on a past track, so a single suggestion would collide often enough to drop good vocal
+    tracks onto vibe+seed fallback names. FOUR is the number the lyric output contract asks
+    for (`lyrics/GUIDELINE_PROMPT.md`) — enough headroom that a real collision is rare."""
     accepted: list[str] = []
     in_batch: set[str] = set()
     for cands, (profile, seed, _path) in zip(candidates, tracks, strict=False):
@@ -118,7 +123,16 @@ def find_tracks(out_dir: Path, baked_only: bool) -> list[tuple[str, str, Path]]:
 
 def _title_candidates(out_dir: Path, profile: str, seed: str) -> list[str]:
     """Lyrics-derived title candidates ace15.generate_one dropped beside a vocal track
-    (`<profile>_<seed>.lyrictitle`, one per line). [] for instrumentals / when absent."""
+    (`<profile>_<seed>.lyrictitle`, one per line, best first). [] for instrumentals / absent.
+
+    The sidecar exists because naming runs in a LATER process than generation: the titles are
+    written together with the lyrics they describe (the `=== TITLES ===` block of the lyric
+    output contract, before `=== LYRICS ===`), so a title reflects what that song is ABOUT —
+    evocative of its theme, not a phrase lifted verbatim (user pref 2026-06-22). Titles are
+    parsed out and persisted at generation time, BEFORE the lyrics value is reassigned to the
+    chosen arc string; a past bug (`{k: (v or FALLBACK_LYRICS) ...}` applied to the whole
+    reply dict) turned an empty titles list into fallback lyric TEXT, so arcs and titles are
+    kept as separate values on purpose. Sidecars are deleted once naming consumes them."""
     f = out_dir / f"{profile}_{seed}.lyrictitle"
     if not f.exists():
         return []

@@ -33,6 +33,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# cache_env FIRST in this list and before any model lib: importing it pins HF/torch/temp to the
+# NVMe drives (see cache_env.py) — `quality` pulls in transformers, so a reorder would let it
+# cache to C:. It also provides ensure_gpu_free, used at the GPU-stage boundary below.
 from music_channel import cache_env, quality, session
 
 ROOT = Path(__file__).resolve().parents[2]

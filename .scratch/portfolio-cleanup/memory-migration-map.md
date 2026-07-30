@@ -54,7 +54,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 5 | ace-turbo-shift-dcw-clean | fold-to-doc ✅ DONE (08) | `docs/ENGINE_NOTES.md` (values already at :42-64; add the **NOT adopted** list — latent_shift, LM temp 0.2, CoT-language — so they aren't re-tried) | — |
 | 6 | ace15-base-premium-path | fold-to-doc ✅ DONE (08) | `docs/ENGINE_NOTES.md` (:113-131 has the recipe; add upstream citations ACE-Step-1.5 #1220, ComfyUI #12322 + which lever aliens it) | — |
 | 7 | ace15-native-stem-extract | fold-to-doc ✅ DONE (08) | `docs/MASTERING_PLAYBOOK.md` (demucs-vs-ACE A/B verdict → why demucs stays the grader/level-seat separator; `TASK_TYPES_TURBO` excludes `extract`) | — |
-| 8 | ace15-pt-backend-unparks-vocals | fold-to-code | `src/music_channel/ace15.py` header comment (mechanism already at :4; add the 90 s-track-in-34 s benchmark + ~9.4 GB auto-download) | — |
+| 8 | ace15-pt-backend-unparks-vocals | fold-to-code ✅ DONE (10) | `src/music_channel/ace15.py` header comment (mechanism already at :4; add the 90 s-track-in-34 s benchmark + ~9.4 GB auto-download) | — |
 | 9 | agent-does-text-when-driving | fold-to-doc ✅ DONE (08) | `docs/FULL_PROCESS.md` (inline the per-task injection-hook table at :89, replacing the bare wikilink) | write-lyrics, youtube-metadata, FULL_PROCESS, PROCESS_GAPS, SHORTS_PROCESS |
 | 10 | always-seedless-generation | fold-to-doc ✅ DONE (08) | `docs/FULL_PROCESS.md:88` (inline the *why* + the A/B-test caveat: don't reintroduce `--seed` to control LoRA sweeps) — ⚠ see contradiction C1 | pick-short-music, FULL_PROCESS, SHORTS_PROCESS |
 | 11 | animation-principles-reference | already-covered-delete | covered: `docs/ANIMATION_PRINCIPLES.md:41,44,65-68` — this file is a pointer only; repoint the inspect-video ref at the doc | inspect-video |
@@ -130,7 +130,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 81 | video-always-h265 | fold-to-skill ✅ DONE (06) | `.claude/skills/compile-video/SKILL.md` (CLAUDE.md:208 says "4K H.265" but not the exact flags `libx265 -tag:v hvc1 -pix_fmt yuv420p10le` / `hevc_nvenc` for Shorts, the mandatory `ffprobe codec_name=hevc` pre-ship check, or the libx264-for-throwaway-intermediates exception) | compose-video, FULL_PROCESS, SHORTS_PROCESS |
 | 82 | video-stage-art-and-compile | obsolete-delete | 2026-06-17 build log for the `art.py` + `video.py` pair that `.claude/skills/compile-video/SKILL.md:12` explicitly forbids ("Always use `build_idle_video.py`, never `video.py`"); its surviving facts live in #40 | — |
 | 83 | video-static-only | already-covered-delete | covered: `CLAUDE.md:212` "Full mix videos are STATIC — no zoom, no EQ, no overlays, EXCEPT the standard brand intro" (verbatim, incl. the exception) | video-compositor, compose-video, FULL_PROCESS |
-| 84 | vocal-track-names-from-lyrics | fold-to-code | `src/music_channel/name_tracks.py` docstring near `_resolve_names` — the `=== TITLES ===` marker convention, **why four candidates** (name_registry collision avoidance), the `.lyrictitle` sidecar, and the fixed `{k:(v or FALLBACK_LYRICS)}` clobber bug. Nothing of this is in the code or the skill today | pick-short-music, FULL_PROCESS |
+| 84 | vocal-track-names-from-lyrics | fold-to-code ✅ DONE (10) | `src/music_channel/name_tracks.py` docstring near `_resolve_names` — the `=== TITLES ===` marker convention, **why four candidates** (name_registry collision avoidance), the `.lyrictitle` sidecar, and the fixed `{k:(v or FALLBACK_LYRICS)}` clobber bug. Nothing of this is in the code or the skill today | pick-short-music, FULL_PROCESS |
 | 85 | wai-clip-token-budget | already-covered-delete | covered: `docs/ENGINE_NOTES.md:253-259` "leaving **~52 tokens** for the `--prompt` arg… `art.py` prints `[art][wai] prompt: N/77 tokens`" | FULL_PROCESS, SHORTS_PROCESS |
 | 86 | wai-sfw-negative | fold-to-doc ✅ DONE (08) | `docs/ENGINE_NOTES.md` § WAI — fold the **corrected** version: WAI is NSFW-trained and will render explicit output from tame prompts, and the nudity terms are **not** auto-applied, so brand stills must pass them via `--negative`. ⚠ **do not fold as written** — see C8 | compose-video, characters/mira.md, characters/nadia.md, FULL_PROCESS, SHORTS_PROCESS |
 | 87 | win98-now-playing-highlight | already-covered-delete | covered: `.claude/skills/create-cover-art/SKILL.md:124-131` — near-verbatim incl. `cover_art.py:1052` and `bar_h = min(size+28, row_h)` | — |
@@ -286,6 +286,33 @@ Also cleared two dangling `[[wai-sfw-negative]]` refs under `characters/` (`mira
 `docs/ENGINE_NOTES.md` § WAI by file path, matching the pattern ticket 08 used elsewhere. No other
 `[[` reference remains under `characters/`, `cover/`, or `Mastering/` (verified by grep; only hits
 left are binary files whose names happen to contain literal `[[`, not wikilinks).
+
+## Ticket 10 execution note (2026-07-31)
+
+Both `fold-to-code` rows applied, comments/docstrings only — no runtime behaviour touched.
+Row 8 → `src/music_channel/ace15.py` module docstring (why `pt` unparked vocals + the
+90 s-in-~34 s benchmark + the ~9.4 GB first-run auto-download). Row 84 →
+`src/music_channel/name_tracks.py`: `_resolve_names` docstring now says why a LIST of candidates
+(registry collisions) and where FOUR comes from, `_title_candidates` carries the
+`=== TITLES ===` / `.lyrictitle` sidecar convention and the fixed
+`{k: (v or FALLBACK_LYRICS)}` clobber bug.
+
+Import-order criterion: `cache_env.py` already documents "import me FIRST" and why; every import
+site already carried a noqa comment except `run_full_generation.py:36`, which now states that
+`quality` pulls in transformers so a reorder would cache to C:. `clap_util.py`'s inline guard now
+says WHY it is duplicated instead of importing `cache_env` (direct, non-package import from
+`Mastering/scripts/detect_genre.py`).
+
+No `[[wikilink]]` exists in any `.py` file — the two `[[` hits
+(`genre-initiator/tuner/slice_playlist.py:32`, `src/music_channel/profiles.py:366`) are both
+character-class regexes, as the map's reference reality check already noted. Nothing to fix.
+
+The ticket's "likely candidates" list (`never-use-c-drive`, `music-output-is-flac`,
+`always-seedless-generation`, `gpu-job-serialization`, `duration-from-structure`, the quality
+gates, `no-duplicate-scripts`) is superseded by the map: every one of those rows is
+`already-covered-delete` or `fold-to-doc`, all landed by tickets 06–09. Their enforcing sites
+(`cache_env.py`, `quality_gate.py`, `profiles.duration_for`, `ace15.generate_one`'s seed comment)
+already carry the rule inline.
 
 ## Notes for the fold tickets
 

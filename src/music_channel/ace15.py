@@ -1,7 +1,14 @@
 """Engine: ACE-Step 1.5 — full songs with real SUNG vocals (local, GPU).
 
 Runs under `D:\\ai-music\\.venv-ace15`. Uses the pure-PyTorch LM backend
-(`backend="pt"`) so no vllm/nano-vllm is needed on Windows. The same
+(`backend="pt"`) so no vllm/nano-vllm is needed on Windows — that is why vocals
+are possible here at all: nano-vllm has no Windows build, which once looked like a
+hard blocker. `pt` needs no vllm/triton/flash-attn, and torchcodec is optional too
+(the pipeline tries soundfile first, so its Windows load failure doesn't matter).
+Not a slow fallback: benchmarked 2026-06-17 on the RTX 4080 SUPER (16 GB),
+`acestep-v15-turbo` DiT + `acestep-5Hz-lm-1.7B` LM with `offload_to_cpu=True`
+render a 90 s vocal track in ~34 s after load. Weights auto-download on first run
+into ACE_ROOT's `checkpoints/` (~9.4 GB) — budget the disk, it is not a hang. The same
 `config/genres/*.yaml` profiles that drive SA3 drive this engine: the caption is
 the profile prompt + a sung-vocal descriptor (`profiles.build_caption`), and
 vocal lyrics are supplied by the driving agent (Claude Code) via `--lyrics-file`

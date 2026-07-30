@@ -11,6 +11,10 @@ from pathlib import Path
 # Pin caches to the fast NVMe drives before laion_clap/transformers load — CLAP's
 # text branch (roberta) otherwise downloads to C:\...\.cache and hammers C: I/O.
 # setdefault respects an explicit override if one is already set.
+# Inlined rather than `from music_channel import cache_env` on purpose: callers such as
+# Mastering/scripts/detect_genre.py import this module DIRECTLY (src/music_channel on
+# sys.path, no package), so the package import isn't available here. Keep in sync with
+# cache_env.py — and keep it ABOVE the imports below; that ordering is the whole point.
 os.environ.setdefault("HF_HOME", r"D:\ai-music\hf-cache")
 os.environ.setdefault("HF_HUB_CACHE", r"D:\ai-music\hf-cache\hub")
 os.environ.setdefault("TORCH_HOME", r"D:\ai-music\torch-cache")
