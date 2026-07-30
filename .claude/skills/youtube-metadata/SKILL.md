@@ -1,6 +1,6 @@
 ---
 name: youtube-metadata
-description: "Generate YouTube title + description + Tags-box keywords for a SubWaveTracks upload — the full MIX video (metadata.py: tracklist + timestamps + hashtags, girl-fronted title) OR a SHORT (teaser/ad metadata, hand-written to the Shorts guideline since metadata.py is mix-only). Use to write a title, description, hashtags, or tags for any finished mix video or Short before upload."
+description: "Generate YouTube title + description + tags for an upload — full MIX video (metadata.py: tracklist, timestamps, hashtags) OR a SHORT (hand-written teaser/ad metadata; metadata.py is mix-only). Use before uploading any finished mix video or Short."
 disable-model-invocation: false
 ---
 

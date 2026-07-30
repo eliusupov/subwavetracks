@@ -1,6 +1,6 @@
 ---
 name: new-genre
-description: Add a NEW genre end-to-end — author the profile AND train its own per-genre LoRA, then wire it in and validate. Use for a non-DnB genre ("add a vaporwave genre", "make a lofi profile and train a LoRA", "set up melodic techno"). NOT improving an existing profile's prompt (craft-music-prompt).
+description: Add a NEW genre end-to-end — author the profile AND train its own per-genre LoRA, then wire it in and validate. Use for a non-DnB genre ("add vaporwave", "set up melodic techno"). NOT improving an existing profile's prompt (craft-music-prompt).
 disable-model-invocation: false
 ---
 

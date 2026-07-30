@@ -1,6 +1,6 @@
 ---
 name: author-context
-description: Author or edit any context artifact the lean way — a skill (SKILL.md) or a context/doc file (CLAUDE.md, docs/). Use BEFORE creating or rewriting any of those so new context stays a small always-loaded entry point that invokes big on-demand detail, instead of re-bloating what loads every session. Covers the load model, per-type rules, and a pre-save checklist.
+description: Author or edit a context artifact the lean way — a skill (SKILL.md) or doc (CLAUDE.md, docs/). Use BEFORE creating/rewriting one so it stays a small always-loaded entry point invoking big on-demand detail, not re-bloating every session.
 disable-model-invocation: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: full-flow
-description: "Run the WHOLE pipeline from one input song to a private YouTube upload in a single detached command (run_full_flow.py): generate → name → cover → frame → video → metadata → upload. Use to go end-to-end from an inspiration song/URL to an uploaded mix video in one shot."
+description: "Run the WHOLE pipeline from one input song to a private YouTube upload in one detached command (run_full_flow.py): generate → name → cover → frame → video → metadata → upload. Use to go end-to-end in one shot."
 disable-model-invocation: false
 ---
 

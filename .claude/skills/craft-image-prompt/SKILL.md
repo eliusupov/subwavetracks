@@ -1,6 +1,6 @@
 ---
 name: craft-image-prompt
-description: Expand a rough image idea into a dense, specific FLUX/SDXL prompt (art.py/cover_art.py) so the render matches the ask. Use BEFORE generate-image or create-cover-art when the image ask is brief, vague, or a bare concept; skip only if given a fully elaborate prompt to use verbatim. NOT music prompts (craft-music-prompt).
+description: Expand a rough image idea into a dense, specific FLUX/SDXL prompt (art.py/cover_art.py) so the render matches the ask. Use BEFORE generate-image or create-cover-art when the ask is brief or vague. NOT music prompts (craft-music-prompt).
 disable-model-invocation: false
 ---
 

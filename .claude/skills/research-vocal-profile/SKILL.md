@@ -1,6 +1,6 @@
 ---
 name: research-vocal-profile
-description: Research a REAL vocal delivery online and wire it into a genre profile's randomly-chosen voice pool, driven by genre + ask. Use to add another singer type to a profile ("add a contrasting female vocal to DnB", "a deeper male voice", "make it sound like the classic Hospital soul singers"), so the volume's vocal takes alternate between real, grounded deliveries. NOT writing the whole profile prompt (craft-music-prompt); NOT lyrics (write-lyrics).
+description: Research a REAL vocal delivery online and wire it into a genre's voice pool, so takes alternate between grounded deliveries. Use to add a singer type ("deeper male voice"). NOT the profile prompt (craft-music-prompt); NOT lyrics (write-lyrics).
 disable-model-invocation: false
 ---
 

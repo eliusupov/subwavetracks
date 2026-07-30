@@ -1,6 +1,6 @@
 ---
 name: generate-image
-description: Generate plain AI still images via art.py (FLUX.1-dev or SDXL) through the detached unload-LLM/generate/reload cycle (gen_image.py, needed for 16 GB VRAM contention). Use for a quick background/still, or several at once. NOT the retro box-art cover frame (create-cover-art).
+description: Generate plain AI still images via art.py through the detached unload/generate/reload cycle (gen_image.py, for 16GB VRAM contention). Use for a quick background/still, or several at once. NOT the retro box-art cover frame (create-cover-art).
 disable-model-invocation: false
 ---
 

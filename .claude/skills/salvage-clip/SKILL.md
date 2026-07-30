@@ -1,6 +1,6 @@
 ---
 name: salvage-clip
-description: Salvage a near-miss animation clip WITHOUT re-rendering — trim a warped/wiggly lead-in or tail (re-cut from the ORIGINAL take), or stitch+recut the clean spans of multiple takes into one good clip. Use when inspect-video returns SALVAGEABLE (saves the render budget vs a GPU re-roll). NOT re-rendering (animation-fixer); NOT QC/verdict (inspect-video / animation-validator).
+description: Salvage a near-miss clip WITHOUT re-rendering — trim a warped lead-in/tail (from the ORIGINAL take) or stitch clean spans into one. Use when inspect-video returns SALVAGEABLE. NOT re-rendering (animation-fixer); NOT the verdict (inspect-video).
 disable-model-invocation: false
 ---
 

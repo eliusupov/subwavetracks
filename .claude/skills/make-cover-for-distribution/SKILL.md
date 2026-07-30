@@ -1,6 +1,6 @@
 ---
 name: make-cover-for-distribution
-description: Produce the square 3000×3000 album-cover photo for a mix's music distribution (Bandcamp / Spotify / distributor) — a fresh, on-character girl render per mix, picked from a pool and upscaled. Renders a pool of candidate scenarios/takes at 1080² (art.py --character --hidiffusion --no-upscale), judges them (the image-validator agent, or by eye off a contact sheet), then upscales ONLY the winner to 3000². Use when a mix needs its cover art for release. NOT the looping VIDEO cover / retro frame (create-cover-art), NOT Shorts hero stills (character-scenarios), NOT clip/video QC (animation-validator).
+description: "Produce the 3000x3000 album cover for distribution (Bandcamp/Spotify): render a girl pool, pick winner, upscale it. NOT video cover (create-cover-art), NOT Shorts heroes (character-scenarios), NOT clip QC (animation-validator)."
 disable-model-invocation: false
 ---
 

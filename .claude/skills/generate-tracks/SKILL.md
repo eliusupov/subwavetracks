@@ -1,6 +1,6 @@
 ---
 name: generate-tracks
-description: Generate a batch of candidate tracks for a volume in ANY genre (DnB, techno, city pop) — N takes per profile via ACE-Step 1.5 (last 2 sing), each profile at its own LoRA scale. Also the autonomous PQ good/bad gate loop (--target N). Use to "generate tracks for Vol N", "make N tracks per profile", or build a candidate pool to pick a mix from. NOT the one-URL remix flow (full-flow / remix-songs).
+description: Generate a batch of candidate tracks for a volume in any genre — N takes/profile via ACE-Step 1.5, plus the autonomous PQ gate loop (--target N). Use to build a candidate pool to pick a mix from. NOT the one-URL remix flow (full-flow / remix-songs).
 disable-model-invocation: false
 ---
 

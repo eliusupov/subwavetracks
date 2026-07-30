@@ -1,6 +1,6 @@
 ---
 name: create-cover-animation
-description: "Build the \"alive cover\" — animate ONLY the retro cover frame's art window (frame/tracklist static): boomerang-wind idle + ~7 blinks/min + occasional wink; generate 4–6 candidate Wan clips to pick, then loopify + upscale + composite. Use for an animated/living cover or to add cover motion to a mix video. NOT plain still cover art (create-cover-art)."
+description: "Build the \"alive cover\" — animate ONLY the cover frame's art window (idle + blinks); generate candidate Wan clips, loopify + upscale + composite. Use for an animated cover or cover motion. NOT plain still cover art (create-cover-art)."
 disable-model-invocation: false
 ---
 

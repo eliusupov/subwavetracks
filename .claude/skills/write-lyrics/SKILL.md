@@ -1,6 +1,6 @@
 ---
 name: write-lyrics
-description: Write track-fitting vocal lyrics derived from each track's actual sound (BPM, key/mode, brightness, energy, structure), NOT a profile's mood/theme list. Use to write/improve lyrics for a vocal mix or tune the lyric guideline prompt; the DRIVING AGENT writes them (agent-does-text rule — there is no local text LLM); this is the craft + analyze→brief→prompt→review procedure. NOT the music prompt (craft-music-prompt) or naming/metadata (youtube-metadata).
+description: Write track-fitting vocal lyrics from a track's actual sound (BPM, key, energy), NOT a profile's mood list. Agent writes them (no local LLM). Use to write/improve lyrics. NOT the music prompt (craft-music-prompt) or metadata (youtube-metadata).
 disable-model-invocation: false
 ---
 

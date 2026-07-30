@@ -1,6 +1,6 @@
 ---
 name: craft-motion-prompt
-description: Turn a short motion idea ("make her come alive", "slow turn", "hair sway") into a full Wan 2.2 I2V motion prompt for animate_cover.py, encoding the motion learnings (subtle > big, hands down, loop-aware, anti-distortion). Use BEFORE animate_cover.py when the motion ask is brief or vague. NOT image stills (craft-image-prompt) or music (craft-music-prompt).
+description: Turn a short motion idea ("hair sway") into a full Wan 2.2 I2V motion prompt (subtle > big, loop-aware, anti-distortion). Use BEFORE animate_cover.py when the ask is brief/vague. NOT stills (craft-image-prompt) or music (craft-music-prompt).
 disable-model-invocation: false
 ---
 
