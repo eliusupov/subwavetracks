@@ -17,6 +17,35 @@ __pycache__/
 
 # Runtime cache
 .cache/
+.pytest_cache/
+
+# Vendored skills (Matt Pocock skills-lock.json) — not our own work, kept out by name so
+# the 30 skills we authored stay tracked instead of a blanket .claude/skills/* ignore
+.claude/skills/ask-matt/
+.claude/skills/code-review/
+.claude/skills/codebase-design/
+.claude/skills/diagnosing-bugs/
+.claude/skills/domain-modeling/
+.claude/skills/grill-me/
+.claude/skills/grill-with-docs/
+.claude/skills/grilling/
+.claude/skills/handoff/
+.claude/skills/implement/
+.claude/skills/improve-codebase-architecture/
+.claude/skills/prototype/
+.claude/skills/research/
+.claude/skills/resolving-merge-conflicts/
+.claude/skills/setup-matt-pocock-skills/
+.claude/skills/tdd/
+.claude/skills/teach/
+.claude/skills/to-spec/
+.claude/skills/to-tickets/
+.claude/skills/triage/
+.claude/skills/wayfinder/
+.claude/skills/writing-great-skills/
+.agents/
+skills-lock.json
+.scratch/
 
 # Note: venv, model cache, and pip cache live on D:\ai-music (outside this repo)
 
