@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel import cache_env  # noqa: E402, F401  pin caches/temp to NVMe (import first)
+from music_channel import cache_env  # noqa: E402, F401, I001  pin caches/temp to NVMe (import first, before torch/diffusers below -- isort would merge/reorder this into the block after them)
 
 import torch  # noqa: E402
 from diffusers import WanTransformer3DModel  # noqa: E402
