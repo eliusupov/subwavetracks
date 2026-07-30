@@ -304,7 +304,7 @@ negative: overexposed, blown out highlights, high key, washed out, bright,
 ```
 
 - **YouTube-safe SFW is code-enforced** — `art.py` front-loads `NEGATIVE_SFW` into every wai render
-  ([[wai-sfw-negative]]); still pick closed black wardrobe.
+  (`docs/ENGINE_NOTES.md` § WAI); still pick closed black wardrobe.
 - **Always name the clothing COLOR `black`** explicitly — WAI/Illustrious LoRAs default clothes to
   green if unspecified; her palette is black, so say it.
 - **Always add `detailed face`.**

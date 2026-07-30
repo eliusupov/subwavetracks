@@ -35,6 +35,10 @@ no paid APIs. Mirrors the music `genre-initiator/` pattern.
 5. **Run generation as an in-session background command** (no qwen loaded → GPU free). Kill the
    biggest `python.exe` (working set) to free the GPU between runs. The detached Task Scheduler
    path is for when this session's own LM model is resident.
+6. **Bra-size tags are a non-knob.** Illustrious isn't trained on bra-size tokens (34C/34D/32C/
+   30C…) — 30 side-by-side samples on Mira were indistinguishable. Only the danbooru
+   `small/medium/large/huge breasts` tags (and their blend) move bust; if you need finer control
+   than that, it has to be baked into the trigger via the dataset (a v2 LoRA), not the prompt.
 
 ---
 

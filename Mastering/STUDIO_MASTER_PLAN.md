@@ -220,6 +220,36 @@ later if speed ever matters more than the perceptual pass.
   The agent SWEEPS `--lufs` across candidates and keeps the top score (verified: static peaks −10, not −11).
 - **`master_try.py`** = full-render + full-perceptual eval, the agent's single per-candidate primitive.
 
+## Appendix — calibrated envelope numbers (from the 20-track DnB commercial corpus, 2026-06-26)
+
+Before the shape-match work above, the first (non-shape-aware) grader was calibrated on a 20-track
+commercial DnB corpus (the YouTube/LoRA training set). These are the region gates it locked, kept
+here so they aren't re-derived from scratch for a DnB envelope refresh:
+
+- **DnB bass = +14.4 dB over mid** (range +11.2..+17.6) — massive bass is CORRECT for the genre,
+  never flatten it toward a flatter techno-style curve.
+- **Woody/low-mid "stick on wood" knock up to +7.5 dB is NORMAL** (drum body); real masters carry
+  mean +4.7 — don't chase it to zero.
+- **bite ≤ +3.3, sizzle ≤ +4.3, LRA 4.9–18.5, crest 7.7–12.2** (measured at hot commercial levels;
+  our −14 LUFS delivery is more dynamic than these absolute numbers suggest) — only a band ABOVE
+  corpus+margin is a real defect.
+- **Pendulum-specific envelope** (`dnb_ref_stats_pendulum.json`, built from the lossless *In Silico*
+  (2008) album, n=12 FLAC — the genre-exact reference for `liquid_dnb_male_pendulum`): bass runs
+  HIGHER than the general DnB set (+17 mean, up to +19.8), presence brighter (−8.2), air is
+  TRUSTWORTHY here (source is lossless) at −15.1 [−17.9..−12.6], and harsh ceilings are TIGHTER
+  (woody ≤6, airharsh ≤1.1 — no codec junk to pad the ceiling). `auto_master_loop.py` auto-picks
+  this stats file when "pendulum" is in the source name.
+
+**Why PQ/CE were dropped as grader gates (2026-07-03):** Audiobox PQ/CE are *generation* quality
+traits, inert to mastering — proven two ways: (1) on the `03 static` bench, mastering moved PQ
+8.18→8.17 while every commercial-match metric improved (curve-dist 2.03→1.89 dB, gates 17→20/20,
+all tone bands into range) — a better master did not mean a better PQ score; (2) an iron loudness
+head-to-head scoring every recipe WITH vs WITHOUT the PQ lane returned the **identical winner**
+(−11) — PQ is ~constant across recipes so it can't steer the search, only the crest brake does. PQ/
+CE are still measured and printed as diagnostics; the per-genre PQ floor stays where it belongs, at
+generation (`quality_gate.py`, on the raw take) — see the "PQ & CE fully DROPPED" section above for
+the full detail on that gate.
+
 ## Remaining (next session)
 - **1c** curve-aware grader (CPU) + **1d** wire loop to start from match baseline (CPU build; GPU for perceptual final).
 - **Phase 3** roll out per genre (build each genre's curve from its real-track folder — user has material for all).

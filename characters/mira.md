@@ -236,7 +236,7 @@ negative: overexposed, blown out highlights, high key, washed out, bright,
 ```
 - **YouTube-safe SFW is now CODE-ENFORCED, not just here.** `art.py` front-loads `NEGATIVE_SFW`
   (`nsfw, child, loli` — kept short so it survives CLIP's 77-token cap) into **every wai render** —
-  WAI is NSFW-trained and renders topless from a tame prompt without it ([[wai-sfw-negative]]). This
+  WAI is NSFW-trained and renders topless from a tame prompt without it (`docs/ENGINE_NOTES.md` § WAI). This
   scaffold's negative is documentation; the SFW block is automatic. Wardrobe still matters: avoid
   "open shirt / off-shoulder button-down" (reads as undress even with the SFW negative) — use a
   closed cozy layer, color named.

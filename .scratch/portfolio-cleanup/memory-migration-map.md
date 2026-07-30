@@ -68,7 +68,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 19 | background-run-monitoring | fold-to-doc ✅ DONE (08) | `CLAUDE.md` § Environment (**gap** — no monitoring/progress-bar rule exists anywhere; keep the `[████░░░░] 53%` format + the denoise-vs-decode-tail distinction) | FULL_PROCESS, SHORTS_PROCESS |
 | 20 | brand-intro-overlay | fold-to-skill ✅ DONE (06) | `.claude/skills/compose-video/SKILL.md:148-164` (mechanics covered; add the **opacity-floor regression guard** — beat must not gate base opacity, floor 0.70 — and the rejected-styles list) | compose-video, CLAUDE.md, FULL_PROCESS |
 | 21 | channel-brand-identity | fold-to-doc ✅ DONE (08) | `docs/BRAND.md` (new — name/handle lock, Ko-fi URL, SUBSCRIBE/SUPPORT note text). **Strip the "AI disclaimer removed" section** — ⚠ see C3 | — |
-| 22 | character-lora-pipeline | fold-to-character | `characters/CHARACTER_PLAYBOOK.md` (gotchas already at :15-21; add the bra-size-is-a-non-knob finding — 30 samples indistinguishable). **Do NOT fold its `1.0` scale — Mira is 1.5** (user 2026-07-30, C4 resolved) | compose-video, youtube-metadata |
+| 22 | character-lora-pipeline | fold-to-character ✅ DONE (09) | `characters/CHARACTER_PLAYBOOK.md` (gotchas already at :15-21; add the bra-size-is-a-non-knob finding — 30 samples indistinguishable). **Do NOT fold its `1.0` scale — Mira is 1.5** (user 2026-07-30, C4 resolved) | compose-video, youtube-metadata |
 | 23 | citypop-volume-flow-locked | already-covered-delete | covered: `docs/genres/citypop.md:8-9` "LoRA scale 0.3, lm_temperature 0.4; per-profile lengths…" (verbatim) | — |
 | 24 | clean-intermediate-cache | already-covered-delete | covered: `CLAUDE.md` § Housekeeping + `.claude/skills/create-cover-animation/SKILL.md:75-82` (same 2.8 GB→378 MB incident already quoted there) | FULL_PROCESS, SHORTS_PROCESS |
 | 25 | clip-to-short-dance-pipeline | fold-to-doc ✅ DONE (08) | `docs/SHORTS_ANIMATION_PLAYBOOK.md` (interpolate-order covered at :114-133; add the **NVENC-pipe-not-PNG-roundtrip RAM-spill root cause** + `BATCH=2` mandatory + density-30 ≈ BM 1.75) | — |
@@ -106,7 +106,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 57 | never-delete-rendered-clips | fold-to-agent ✅ DONE (07) | `.claude/agents/animation-fixer.md:74-76` (rule already there; add a one-line **recurrence** footnote — violated twice, 2026-06 and 2026-07-05, losing diner/bench/cover_idle takes; Wan is seedless so losses are unreproducible) | animation-fixer, animation-validator, video-compositor, compose-video, SHORTS_PROCESS |
 | 58 | never-use-c-drive-nvme-only | fold-to-doc ✅ DONE (08) | `docs/PROCESS_GAPS.md` (rule is CLAUDE.md:64; fold the three recurrence root causes — ACE `ProgressMixin._get_project_root()` writing relative to `cwd`, `PIP_CACHE_DIR` documented but never `setx`-persisted, the `quality.py` import-order bug — plus the `du -sh` + `reg query` verification method) | FULL_PROCESS, SHORTS_PROCESS |
 | 59 | no-upload-until-user-reviews | already-covered-delete | covered: `docs/FULL_PROCESS.md:86` (the sign-off gate) + `.claude/skills/full-flow/SKILL.md:133` "review before anything goes public" + `CLAUDE.md:218` private-by-default. **10 refs — highest-traffic id; ticket 15 must repoint all of them** | animation-fixer, animation-validator, image-validator, video-compositor, compose-video, FULL_PROCESS, SHORTS_PROCESS |
-| 60 | objective-master-grader-loop | fold-to-doc | `Mastering/STUDIO_MASTER_PLAN.md` appendix — the **calibrated envelope numbers** (bass +14.4 dB, bite ≤3.3, LRA 4.9–18.5, Pendulum stats) and the PQ/CE-inertness proof that got them dropped from the grader 2026-07-03 | — |
+| 60 | objective-master-grader-loop | fold-to-doc ✅ DONE (09) | `Mastering/STUDIO_MASTER_PLAN.md` appendix — the **calibrated envelope numbers** (bass +14.4 dB, bite ≤3.3, LRA 4.9–18.5, Pendulum stats) and the PQ/CE-inertness proof that got them dropped from the grader 2026-07-03 | — |
 | 61 | pendulum-lora | fold-to-doc ✅ DONE (08) | `docs/ENGINE_NOTES.md` — the **single-prompt mode drops the `vocal.voice` block** gotcha (root cause of the Aussie→American accent bug; fix = append accent to `music_prompt`) + the 6.61–7.84 PQ bench record justifying `disabled: true` | — |
 | 62 | pick-short-music | already-covered-delete | covered: `.claude/skills/pick-short-music/SKILL.md:3` (ad-worthy track + beat-aligned hook + teaser framing, verbatim) | compose-video, youtube-metadata, PROCESS_GAPS, SHORTS_PROCESS |
 | 63 | progressive-techno-genre-staged | fold-to-doc ✅ DONE (08) | `genre-initiator/NEW_GENRE_PLAYBOOK.md` — the **`bpm_floor` = 75 not 120** lesson (the octave-doubling bug on 118–124 BPM tracks) + `build_dataset.py --window-sec` local-files mode. `config/genres/progressive_techno.yaml` keeps only the final scale | — |
@@ -121,7 +121,7 @@ These must be removed (or repointed) by ticket 15, independent of any memory ver
 | 72 | show-prompt-before-generating | fold-to-doc ✅ DONE (08) | `docs/FULL_PROCESS.md:60-64` — inline the rule text and the hand-driven-vs-autonomous scope split (currently reachable only via backlink); keep the `.claude/hooks/log-launch.ps1` audit-substitute pointer | FULL_PROCESS, SHORTS_PROCESS |
 | 73 | sixty-fps-and-motion-qc-tools | already-covered-delete | covered: `.claude/skills/compose-video/SKILL.md:96-107` — placement (after loop-QC, before 4K), RIFE 24→60 ×2.5, cap 60, all inlined | FULL_PROCESS, SHORTS_PROCESS |
 | 74 | stem-mastering-path | fold-to-doc ✅ DONE (08) | `docs/MASTERING_PLAYBOOK.md` (routing/defaults covered in auto-master.md:256-306; fold the **Phase 5.4 verdict** — stems lose to `--optimize` by 5.9–8.6 pts, gap is loudness-lane only — plus the lossless-reassembly null at ≈−142 dB) | — |
-| 75 | studio-master-shape-match-plan | fold-to-doc | `Mastering/STUDIO_MASTER_PLAN.md` — reconcile: verify the plan doc no longer presents B1 macro-dynamics, the warm live-tuning session, or the multi-metric guardian as **active**; all three were built and reversed | FULL_PROCESS |
+| 75 | studio-master-shape-match-plan | fold-to-doc ✅ DONE (09) | `Mastering/STUDIO_MASTER_PLAN.md` — reconcile: verify the plan doc no longer presents B1 macro-dynamics, the warm live-tuning session, or the multi-metric guardian as **active**; all three were built and reversed | FULL_PROCESS |
 | 76 | track-driven-lyrics-and-metadata | already-covered-delete | covered: `lyrics/TRACK_TO_BRIEF.md` + `lyrics/GUIDELINE_PROMPT.md` + `.claude/skills/write-lyrics/SKILL.md` describe the current system; the rest is 2026-06-24 migration bookkeeping | — |
 | 77 | two-engine-music-pipeline | already-covered-delete | covered: `CLAUDE.md:16` "SA3 drives instrumentals, ACE-Step 1.5 drives vocals, behind one orchestrator" + the venv table; the YuE/ACE-v1 removal list is dead trivia | — |
 | 78 | update-context-files-after-verified-work | fold-to-doc ✅ DONE (08) | `CLAUDE.md` § Behavioral Guidelines (**gap** — grep finds no such rule in CLAUDE.md; keep it distinct from #14: this one is mandatory-after-verified-work, #14 is the closing two-question checkpoint) | FULL_PROCESS, SHORTS_PROCESS |
@@ -268,6 +268,24 @@ into one session-type-branched section), C8 (corrected `NEGATIVE_SFW = "nsfw, ch
 Rows 16 and 46 were folded as an explicitly-labelled **historical debugging record** with a
 dead-QWOPUS-chain note — the HOLD only barred discarding them, and ticket 18 still owns the
 `run_full_flow.py` → `auto_cover.build_cover` call graph.
+
+## Ticket 09 execution note (2026-07-31)
+
+Row 22 (`fold-to-character`) folded into `characters/CHARACTER_PLAYBOOK.md`'s gotcha list (bra-size
+non-knob finding). Did **not** fold the memory's stale `1.0` default scale, per C4 — Mira stays 1.5.
+
+Rows 60 and 75 (the two `Mastering/STUDIO_MASTER_PLAN.md` rows ticket 08 deferred here) both applied:
+row 60 added a new "Appendix — calibrated envelope numbers" section (DnB bass/bite/LRA/crest gates +
+the Pendulum-specific envelope + the PQ/CE-inertness proof). Row 75 needed no edit beyond
+verification — the plan doc already presents B1 macro-dynamics, the warm live-tuning session, and the
+multi-metric guardian as REMOVED (not active) at their respective sections; re-checked line by line,
+no stale "active" framing found.
+
+Also cleared two dangling `[[wai-sfw-negative]]` refs under `characters/` (`mira.md:239`,
+`nadia.md:307`) that ticket 08's C8 resolution left for "ticket 15" — repointed to
+`docs/ENGINE_NOTES.md` § WAI by file path, matching the pattern ticket 08 used elsewhere. No other
+`[[` reference remains under `characters/`, `cover/`, or `Mastering/` (verified by grep; only hits
+left are binary files whose names happen to contain literal `[[`, not wikilinks).
 
 ## Notes for the fold tickets
 
