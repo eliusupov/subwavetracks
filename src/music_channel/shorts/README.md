@@ -11,7 +11,7 @@ must fit the composition.
 - **`docs/SHORTS_CAMERA_SCENARIOS.md`** — the virtual camera engine + per-shot profiles
   (selfie / model shoot / performance / candid / beauty). The generic, reusable model.
 - **`SESSION_KNOWLEDGE.md`** (this folder) — the full decision log / journey (every insight, in order).
-- Memory: `clip-to-short-dance-pipeline`. Skill: `animate-dance-short`. CLAUDE.md → "Shorts".
+- `docs/SHORTS_ANIMATION_PLAYBOOK.md`. Skill: `animate-dance-short`. CLAUDE.md → "Shorts".
 
 ## Scripts (this folder)
 - **`build_dance.py`** — builds the camera-free dance: interpolate each clip to 96 fps (blend for slow

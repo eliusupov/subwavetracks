@@ -40,7 +40,7 @@ the failure. Do not ship a guess.
   to −14 with light density), NEVER from a post-hoc envelope ride — a genuinely flat take is a REGENERATION
   problem, not a mastering one. **The RAW take is your working source for T4–T7.** Tail-trim ONLY if the caller
   allowed it AND a diffusion tail is measured; if told "preserve length / no trim" → skip the trim. **VERIFY:**
-  the working-source DURATION == T2's contract (if it changed, STOP). See the mastering-b1-removed memory.
+  the working-source DURATION == T2's contract (if it changed, STOP). See `docs/MASTERING_PLAYBOOK.md`.
 - **T4 — Baseline recipe.** `master_measure.py --ref` → the tone start. **VERIFY:** you hold a starting flag string.
 - **T5 — Optimize.** **VOCAL (stem path, from T2)?** Run the **STUDIO PATH — STEM mastering** section's
   `stem_master.py` call instead of `auto_master_loop.py` (same grader stop-condition, same finalize/BEST-EFFORT

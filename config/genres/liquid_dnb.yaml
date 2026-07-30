@@ -166,7 +166,7 @@ visual_negative_prompt: "text, watermark, people, blurry, low quality, harsh"
 # Keyword-first title (user decision 2026-07-08, supersedes the old girl-first format): search
 # use-case LEADS, brand kept after. render_title (metadata.py) samples one usecase_pool entry per
 # run. Seasonal rule: the writing agent may prefer/adapt the pool entry matching the real-world
-# season/weather (mirrors the seasonal-alignment memory for covers) -- e.g. lean "rainy night
+# season/weather (mirrors the seasonal rule in docs/FULL_PROCESS.md for covers) -- e.g. lean "rainy night
 # chill" in wet months, "night drive" in summer -- rather than a pure random pick.
 title_template: "{{ display_name }} Mix — {{ usecase }} | {{ character }}'s Mix Vol {{ volume }}"
 usecase_pool: ["late night focus", "study & deep work", "night drive", "running energy", "rainy night chill"]

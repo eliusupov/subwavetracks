@@ -362,7 +362,7 @@ def master_tracklist_inplace(tracklist: Path, emit, genre=None) -> None:
     B1 macro-dynamics (dynamics_expand) is REMOVED (2026-07-03): its envelope-percentile downward
     expansion can't tell a musical build from a low section, so it flattened builds and pumped the
     level (broke 9/16 techno masters). Real macro-dynamics come from the arrangement + not over-limiting,
-    not from a post-hoc envelope ride. See the mastering-b1-removed memory."""
+    not from a post-hoc envelope ride. See docs/MASTERING_PLAYBOOK.md."""
     sentinel = tracklist / ".mastered"
     if sentinel.exists():
         emit("=== master: tracklist already mastered (.mastered present) — skipping ===")

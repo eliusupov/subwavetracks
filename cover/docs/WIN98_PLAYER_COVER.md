@@ -111,6 +111,6 @@ track lands in `[min, max]` — a 30-track mix at `[120, 210]` runs ~75–105 mi
 ## Hard rule
 
 Nothing is ever drawn ON TOP of the girl's picture — no title/badge/scrim/vignette over her art
-(see the `dont-cover-the-cover-girl` memory). The frame glow sits outside the picture box;
+(see `.claude/skills/create-cover-art/SKILL.md`). The frame glow sits outside the picture box;
 eye-catch comes from chrome glows + color punch, never from covering her.
 </content>

@@ -69,7 +69,7 @@ This skill is the entry point + the guardrails.
    of the LoRA — runs in parallel. See `NEW_GENRE_PLAYBOOK.md` §9.
 8. **Cover** — expand the spec's `cover_prompt` with **`craft-image-prompt`** (channel/frame/
    upload stay on SUB WAVE TRACKS; only the illustration changes).
-9. **Document** — update the parent `CLAUDE.md` + the `genre-initiator` memory once verified.
+9. **Document** — update the parent `CLAUDE.md` + `genre-initiator/NEW_GENRE_PLAYBOOK.md` once verified.
 
 ## Guardrails (the DnB lessons — do not skip)
 

@@ -127,7 +127,7 @@ All volumes now default to `--cover-style plain` (full image) / `crt` (vaporwave
 The win98 player's playlist highlights the **currently-playing** track as the "selected" row (the navy / accent selection bar). In the **video** this advances **row-by-row at each track boundary** as the mix plays — exactly like a real media player's now-playing row (user, 2026-06-28).
 
 - **Cover still / thumbnail:** keeps **track 1** selected (the "just pressed play" state). `compose_frame_win98` highlights `i == 0` by default (`cover_art.py:1052`).
-- **In the video:** parameterize the highlighted row (`now_playing` index) and render **one frame per track** (selection on that track); the video stage (`build_idle_video.py`, **compile-video** skill) cuts between them at each track's **start time** — cumulative per-track duration minus `CROSSFADE_SEC`. Every other pixel is identical between frames, so **only the selection bar moves**: a discrete, diegetic state change, not a continuous visual effect. This is the one highlight motion allowed on a static full-mix video — it's *player state*, not a zoom/EQ/overlay effect (see the `video-static-only` memory); the rest of the frame stays static.
+- **In the video:** parameterize the highlighted row (`now_playing` index) and render **one frame per track** (selection on that track); the video stage (`build_idle_video.py`, **compile-video** skill) cuts between them at each track's **start time** — cumulative per-track duration minus `CROSSFADE_SEC`. Every other pixel is identical between frames, so **only the selection bar moves**: a discrete, diegetic state change, not a continuous visual effect. This is the one highlight motion allowed on a static full-mix video — it's *player state*, not a zoom/EQ/overlay effect (see `CLAUDE.md` § Hard rules, "Full mix videos are STATIC"); the rest of the frame stays static.
 - **Capacity:** rows auto-shrink, so up to **~14 tracks fit cleanly** (verified 2026-06-28); the selection bar hugs the text with even padding at any count (`bar_h = min(size+28, row_h)`). Beyond ~16 the bar caps to row height — add list-scroll then.
 - The transport ▶ and the `19:98` clock are **decorative only** — not synced to playback. Only the playlist selection advances.
 
@@ -147,8 +147,8 @@ $PY src/music_channel/cover_art.py \
 $PY src/music_channel/art.py --prompt "..." --out output/<session>/videos/bg.png --seed 7 --engine sdxl
 ```
 
-Then compile the video the normal way (`video.py --image <cover>.png ...`,
-see the video-stage memory) — `cover_art.py` only produces the image.
+Then compile the video (see `docs/ENGINE_NOTES.md` for the image-gen background) — `cover_art.py`
+only produces the image.
 
 ## Notes
 
@@ -161,5 +161,5 @@ see the video-stage memory) — `cover_art.py` only produces the image.
   crossfaded video duration (it subtracts `video.py`'s `CROSSFADE_SEC` per
   transition) — don't recompute total runtime a different way elsewhere.
 - No AI-content disclaimer is baked into this frame, or anywhere else in the
-  pipeline (`metadata.py` doesn't add one either — decided 2026-06-17, see the
-  `channel-brand-identity` memory). Don't add disclaimer text here unless asked.
+  pipeline (`metadata.py` doesn't add one either — decided 2026-06-17, see
+  `docs/BRAND.md`). Don't add disclaimer text here unless asked.

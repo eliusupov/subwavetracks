@@ -55,7 +55,7 @@ import soundfile as sf
 
 # B1 macro-dynamics (dynamics_expand) REMOVED 2026-07-03 — it pumped 9/16 techno masters (flattened
 # builds it mistook for low sections). Dynamics come from the arrangement + not over-limiting, not a
-# post-hoc envelope ride. See the mastering-b1-removed memory.
+# post-hoc envelope ride. See docs/MASTERING_PLAYBOOK.md.
 
 TP, LRA = -1, 11
 THR, RAT = 0.018, 4.0                 # per-band dynamic threshold (linear) + ratio

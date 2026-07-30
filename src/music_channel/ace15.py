@@ -71,7 +71,7 @@ from music_channel.profiles import (
 # Turbo is the PROVEN-WORKING render (~34s/track, comprehensible music). Switching to 2B SFT
 # (50 steps + CFG) made the output "incomprehensible as music" — so we stay on turbo and instead
 # address the "too high / autotuned" complaint via the pinned keyscale + warm-low voice
-# (which don't change the render method). See ace-sft-vocal-settings memory for the saga.
+# (which don't change the render method). See docs/ENGINE_NOTES.md for the saga.
 DIT_CONFIG = "acestep-v15-xl-turbo"   # 4B XL turbo — same 8-step/no-CFG render, higher quality;
                                        # fits 16 GB per the repo's own tier6a calibration (offload
                                        # VAE/text-encoder, DiT stays on GPU). 2B turbo is the fallback.

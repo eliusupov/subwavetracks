@@ -2,8 +2,7 @@
 
 Overrides for `docs/FULL_PROCESS.md` when genre = `citypop`. Everything else = the base runbook.
 Rebranded from "vaporwave" 2026-06-29 (base vaporwave profile drifted to noise → dropped; the LoRA
-artifact is still the vaporwave-trained adapter — branding ≠ retraining). Locked defaults also in the
-`citypop-volume-flow-locked` memory.
+artifact is still the vaporwave-trained adapter — branding ≠ retraining). Locked defaults below.
 
 - **LoRA/params:** `config/genres/citypop.yaml` (self-contained base) + `citypop_mallsoft.yaml`
   (`base: citypop`) — LoRA scale **0.3**, `lm_temperature 0.4`; per-profile lengths (citypop `[135,190]`,

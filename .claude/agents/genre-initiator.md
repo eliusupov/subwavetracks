@@ -78,7 +78,7 @@ it and calls the sub-skills below. Track stages with TaskCreate.
    (`.venv-matchering`) → writes `<genre>_ref_stats.json` **and** `<genre>_ref_curve.npy`. Independent
    of the LoRA — can run in parallel with stages 3–8. See NEW_GENRE_PLAYBOOK.md §9.
 10. **Cover → `craft-image-prompt` skill.** Expand the spec's `cover_prompt`.
-11. **Document.** Update the parent `CLAUDE.md` + the `genre-initiator` memory once verified
+11. **Document.** Update the parent `CLAUDE.md` + `genre-initiator/NEW_GENRE_PLAYBOOK.md` once verified
    (channel rule: updating context files after verified work is mandatory, not a follow-up).
 
 ## Done means
@@ -93,4 +93,4 @@ it and calls the sub-skills below. Track stages with TaskCreate.
 - The genre's **mastering envelope exists** — `Mastering/scripts/<genre>_ref_stats.json` +
   `<genre>_ref_curve.npy`, swept (`build_reference.py`) from QUALITY commercial masters, so the
   auto-master agent grades this genre on-genre instead of falling back to DnB's envelope.
-- The spec, cover prompt, and docs/memory are written.
+- The spec, cover prompt, and docs are written.

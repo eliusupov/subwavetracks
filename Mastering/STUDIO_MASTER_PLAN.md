@@ -206,7 +206,7 @@ deliver **lossless FLAC/WAV 24-bit** and let the **optimizer maximize the qualit
 a −11 loud-war buys nothing and CRUSHES the LRA — proven on nadia_vol1_techno, LRA fell to 3.9); a hotter −11
 push is reserved for a download-only Bandcamp master, if used at all. **LRA (macro-dynamics) stays the one
 generation-limited lane — it is NOT fixable in post** (the B1 downward-expansion tried it and pumped 9/16
-masters → REMOVED; see the mastering-b1-removed memory). Get it from dynamic takes + the `structure:` arc.
+masters → REMOVED; see `docs/MASTERING_PLAYBOOK.md`). Get it from dynamic takes + the `structure:` arc.
 
 ## Warm live-tuning session — REMOVED (2026-07-03)
 Built then removed the same session (user call: "I want quality — if it can't warm-session the FULL song, it

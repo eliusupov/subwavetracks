@@ -83,8 +83,8 @@ content lounge → 😌). Never pick the caption or emoji from a guess or a sing
 The Short exists to pull people to her mix. Include:
 
 - One in-voice line connecting the moment to the mix ("Made a mix for days like this").
-- The **mix link** — confirm the current/live video id (for Mira's Vol 1, check the
-  `youtube-upload-pipeline` memory; it's re-uploaded often, so don't trust an old id). Short link
+- The **mix link** — confirm the current/live video id (re-uploaded often, so don't trust an old
+  id — see `docs/PROCESS_GAPS.md` for the upload-id history). Short link
   form: `https://youtu.be/<id>`.
 - **A few hashtags, brand-first (≤5).** Lead with her personal ones, then genre, then `#shorts`
   (`#mira #mirasmix #liquiddnb #dnb #shorts`). Keep it to ~3–5 — **>15 hashtags makes YouTube ignore
@@ -153,7 +153,7 @@ link to the full mix, set YouTube's **"Related video"** on the Short — it rend
 banner that jumps to the chosen video. **This is Studio-only; the Data API can't set it**, so it's
 a manual once-per-Short step the user does after upload (Studio → Content → Shorts → the Short →
 Details → "Related video" → pick the mix → Save). End screens/cards don't work on Shorts, so this
-is the only on-player link option. **Full details + steps: the `shorts-related-video-link` memory.**
+is the only on-player link option. **Full details + steps: `.claude/skills/youtube-upload/SKILL.md`.**
 Tell the user to do this after every character-Short upload.
 
 ## Process
@@ -175,5 +175,5 @@ Tell the user to do this after every character-Short upload.
 
 - `animate-dance-short` / `animation-scout` + `animation-fixer` (build the Short video itself)
 - `youtube-metadata` (full-mix title/description/tracklist) · `youtube-upload` (the upload script)
-- `characters/<name>.md` + `character-lora-pipeline` memory (the girl is the brand; per-girl hashtags)
-- `shorts-related-video-link` memory (the tappable on-player Short→mix link; Studio-only)
+- `characters/<name>.md` + `characters/CHARACTER_PLAYBOOK.md` (the girl is the brand; per-girl hashtags)
+- `.claude/skills/youtube-upload/SKILL.md` (the tappable on-player Short→mix link; Studio-only)

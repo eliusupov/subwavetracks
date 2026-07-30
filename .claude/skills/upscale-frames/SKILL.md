@@ -64,5 +64,5 @@ builders in `output/anim_test/`). Key points:
 - `--out-res WxH` on `art.py` resizes the x4 result to an exact size, but for clips it's cleaner to
   let ffmpeg cover-crop to 3840×2160 at reassembly (handles the aspect, no distortion).
 
-See the `image-gen-model-upgrade` memory (`--upscale-batch` details) and `cover-idle-composite`
+See `docs/ENGINE_NOTES.md` § image-gen (`--upscale-batch` details) and `cover/docs/IDLE_ANIMATION.md`
 (where these 4K clips get composited into the cover frame).

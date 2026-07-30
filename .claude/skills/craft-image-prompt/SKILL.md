@@ -86,7 +86,7 @@ never leave a garment color unstated. The `bwtgirl` character LoRA defaults unst
 GREEN and at scale 1.0 can even override a weakly-named color (cream/beige/sage all came back
 green); pick a strong saturated anti-green color and, on character renders, also negate green via
 `gen_image.py --negative "green shirt, green top, green clothes, green nails"`. Name bottoms too —
-a top with no named bottom can render pantless. See `image-gen-1080-hidiffusion` memory.
+a top with no named bottom can render pantless. See `cover/docs/COVER_STILL_FLOW.md`.
 
 **For a full outfit, follow the combination rules in `docs/WARDROBE_GUIDELINES.md`** — dress the
 occasion, ≤3 colors (60/30/10, neutrals count), pair fitted with loose (never a 50/50 blocky split),

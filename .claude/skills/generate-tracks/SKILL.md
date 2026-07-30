@@ -79,8 +79,8 @@ genre, pass only its profiles (e.g. `--profile liquid_dnb --profile liquid_dnb_a
 - **`PYTHONUTF8=1` is mandatory** — ace15.py prints ✅/emoji + the 5Hz LM logs Japanese; the
   default cp1252 console raises `UnicodeEncodeError` and kills the run. The flow sets it
   both in-process and in the child env.
-- **Run as an in-session background command** (see the `run-generation-in-session-background`
-  memory), not detached Task Scheduler. ~75-90s per track; 32 tracks ≈ 45-60 min. Relay
+- **Run as an in-session background command** (see `docs/ENGINE_NOTES.md` § Running long jobs),
+  not detached Task Scheduler. ~75-90s per track; 32 tracks ≈ 45-60 min. Relay
   progress as it streams (read the bg output file; report `[N/total]` + ETA).
 - **GPU**: ACE loads its own models per invocation (one `ace15.py` subprocess per take). If a
   run hangs (GPU util ~0 + no new file for minutes), kill the biggest `python.exe` by working
@@ -93,5 +93,6 @@ genre, pass only its profiles (e.g. `--profile liquid_dnb --profile liquid_dnb_a
 
 Hand off to the assemble half of the flow: user picks keepers into `output/<vol>/tracklist/`
 (prefix `NN ` for running order), then `run_full_flow.py --mode assemble`. See the
-`full-flow-orchestrator` memory and the `full-flow` skill. Naming/metadata title comes from
+`full-flow` skill (`.claude/skills/full-flow/SKILL.md:118-139` for the `--foreground` launch path).
+Naming/metadata title comes from
 `liquid_dnb.yaml`'s `title_template` (`Mira Mix | Liquid Drum & Bass | Vol N`).

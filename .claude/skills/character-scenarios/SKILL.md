@@ -115,4 +115,4 @@ chosen image (and its upscaled version). Don't leave the pool lying around once 
 ## Notes
 - Same seed + same dims + same prompt = same image; vary the prompt per scenario for variety.
 - Related: `create-character` (training), `create-cover-art` (framing the pick), `create-cover-animation`
-  (animating it), and the `character-lora-pipeline` memory.
+  (animating it), and `characters/CHARACTER_PLAYBOOK.md`.

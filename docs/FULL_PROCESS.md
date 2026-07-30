@@ -413,7 +413,7 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   takes that already measure dynamic (favor higher-LRA raw takes); (2) don't destroy it — master to −14 with
   light density, NOT a −11 loud-war that crushes LRA then needs faking back. LRA is a RESULT of arrangement +
   sane loudness, never a number to chase with a post-hoc envelope ride. A genuinely flat take is a
-  REGENERATION problem. See the mastering-b1-removed memory / MASTERING_TODO.
+  REGENERATION problem. See `docs/MASTERING_PLAYBOOK.md` / `docs/improver/MASTERING_TODO.md`.
 - **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, no grader envelope).
 
 **Guides:** `auto-master` agent + `master-tracklist` skill · `docs/MASTERING_PLAYBOOK.md` · `Mastering/README.md`
@@ -650,5 +650,5 @@ Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent
 **Standing rule — the per-stage *Guides* lines are BINDING, not optional reading** (user 2026-07-02):
 before executing ANY stage, open its Guides and follow their rules verbatim — a stage run from memory
 instead of its guideline doc is how the aggressive-animation scrap happened. And whenever a guideline
-doc/skill/memory exists (or is created) for any process or step, **add it to that stage's Guides line
+doc/skill exists (or is created) for any process or step, **add it to that stage's Guides line
 here** so the next run finds it — keeping this runbook's pointers complete is part of doing the work.

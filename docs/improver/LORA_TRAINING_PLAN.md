@@ -38,8 +38,8 @@ instrumental bed. So the question: train ONE whole-track LoRA, or TWO (vocals + 
 
 **A LoRA is specifically wanted to FIX the current vocal defect:** out of the box ACE-Step
 spits vocals out **too high-pitched and in the wrong key.** We already band-aid this at the LM
-input (pinning `vocal.keyscale`, default "F Minor", + a warm/low `DEFAULT_VOICE` — see the
-`ace-sft-vocal-settings` memory and CLAUDE.md's "Vocal tuning"), but it's a workaround, not a
+input (pinning `vocal.keyscale`, default "F Minor", + a warm/low `DEFAULT_VOICE` — see
+`docs/ENGINE_NOTES.md` and CLAUDE.md's "Vocal tuning"), but it's a workaround, not a
 cure. Training the LoRA on real liquid-DnB vocals should teach the model the correct vocal
 register/pitch/key behaviour directly, so it stops drifting sharp. This makes the vocal dataset
 (register, key, delivery) a **primary training objective**, not just flavour — favour training
@@ -141,7 +141,7 @@ result with chroma-similarity checks before trusting any output as "original."
 5. **Validate** — generate full-length originals from text prompts (NO source audio), score with
    `quality.py`, listen, and chroma-check vs. the training tracks to confirm it's original
    (general style, not memorized copies).
-6. **Document** — update CLAUDE.md + add a memory once verified.
+6. **Document** — update CLAUDE.md + `docs/ENGINE_NOTES.md` once verified.
 
 ## Open questions to resolve at start
 

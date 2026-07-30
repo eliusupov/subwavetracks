@@ -52,7 +52,8 @@ $PY src/music_channel/art.py --engine wai --character <name> \
 - **`--count N`** = N takes in one model load, each its own random seed. Do a **few takes per
   idea** (6–10) so you have a real pool.
 - **Multiple ideas:** chain the `art.py` calls **serially in ONE bash command** (`callA; callB;
-  callC`) so the single GPU never runs two loads at once (see the `gpu-job-serialization` memory).
+  callC`) so the single GPU never runs two loads at once (see `docs/ENGINE_NOTES.md` § GPU
+  serialization).
 - **GPU:** always `nvidia-smi` first. This session often runs in the cloud with the 16 GB free —
   then run `art.py` **foreground** (background task) as above. If a local LM Studio model shares
   the GPU, go through `gen_image.py` instead (unload→render→reload) — see the `generate-image` skill.
@@ -85,7 +86,7 @@ $PY src/music_channel/art.py --engine wai --character <name> \
   but lit** interiors, **golden-hour**, resort/festival **daytime**. Hold identity by the scene +
   front-loaded tokens, not by cranking the LoRA.
 - **Put the current SEASON in the prompt.** Summer → `golden hour`, `summer evening`, rooftop /
-  resort / festival, warm tones (see the `seasonal-alignment` memory).
+  resort / festival, warm tones (see `docs/FULL_PROCESS.md`).
 
 ---
 
@@ -154,5 +155,5 @@ That `_3000.png` is the distribution cover. Hand it to `release_meta.py` / the d
 ## Housekeeping
 
 Keep the 3000² winner (and its 1080 source if you want a re-upscale). Delete the rest of the pool
-and the contact sheet once the pick is locked — the pool is intermediate (see the
-`clean-intermediate-cache` memory).
+and the contact sheet once the pick is locked — the pool is intermediate (see `CLAUDE.md` §
+Housekeeping).

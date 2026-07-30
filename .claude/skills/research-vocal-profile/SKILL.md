@@ -42,7 +42,7 @@ profiles unless converting). So adding a voice = add a `voice_pool` entry; the r
    genre sits forward, a texture genre (e.g. melodic techno) sits low/submerged. Do NOT default to
    "mixed up front" (user 2026-07-01: that forced textures forward and they didn't fit the music).
    - **ACE register rule:** prefer **warm / low**; `airy / breathy / high` pushes ACE shrill and
-     over-autotuned (see the ACE SFT vocal memory). A contrasting voice that is warmer is a feature.
+     over-autotuned (see `docs/ENGINE_NOTES.md`). A contrasting voice that is warmer is a feature.
    - Keep it on-genre — don't pull in off-genre solo instruments (they drag ACE off-genre).
 
 4. **Wire it.** Add the descriptor to `config/genres/<genre>.yaml` under `vocal.voice_pool` (create

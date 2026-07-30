@@ -92,4 +92,4 @@ Tuned move-by-move until it read like a real girl filming herself:
 
 ## Working method
 Iterate one variable at a time; render comparison ladders; the **user picks by eye** (px/s targets
-were a guide, not the decision). Lock, then capture (this doc + playbooks + scripts + skill + memory).
+were a guide, not the decision). Lock, then capture (this doc + playbooks + scripts + skill).

@@ -148,7 +148,7 @@ delete path, so this remains a code limitation, not a scope one). So these are m
   agent hands the user a drafted `pinned_comment:` (see `youtube-metadata` skill) to paste.
 - **Shorts: set "Related video" → the full mix** for a tappable on-player link (Studio → Content →
   Shorts → the Short → Details → Related video). API can't set it; end screens/cards don't work on
-  Shorts. See the `shorts-related-video-link` memory.
+  Shorts.
 - **Flip to public**, delete stale dupes, and back-fill `containsSyntheticMedia`/COPPA on
   already-uploaded videos — all Studio-side.
 
@@ -162,5 +162,5 @@ delete path, so this remains a code limitation, not a scope one). So these are m
   it that way — don't pass hand-written text to this script (it only reads the sidecar).
 - **>15 min videos need a phone-verified channel** or YouTube rejects them *post-processing* (the
   `insert` call still returns a video id) — verify the channel before a long upload, not after.
-- See the `youtube-upload-pipeline` memory for the full incident history (OAuth verification gotcha,
+- See `docs/PROCESS_GAPS.md` for the full incident history (OAuth verification gotcha,
   buffered-upload duplicate lesson, thumbnail rules) and design notes.

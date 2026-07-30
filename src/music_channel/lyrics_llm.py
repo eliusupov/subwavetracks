@@ -613,7 +613,7 @@ def unload_model(model: str = DEFAULT_MODEL) -> None:
     `lms unload <base-name>`, so the old targeted unload was a SILENT NO-OP: QWOPUS stayed
     resident (~4 GB VRAM + 19 GB with CPU offload) straight through the ACE render, risking OOM
     on a big run (user 2026-06-24). `--all` unloads regardless of identifier; then confirm via
-    /v1/models so a failed unload is surfaced loudly, not assumed. See validate-llm-unload memory."""
+    /v1/models so a failed unload is surfaced loudly, not assumed."""
     lms = shutil.which("lms") or LMS_FALLBACK
     try:
         subprocess.run([lms, "unload", "--all"], capture_output=True, timeout=30,

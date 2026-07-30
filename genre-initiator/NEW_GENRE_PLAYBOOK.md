@@ -46,7 +46,7 @@ blindly.** The ones that bite hardest (BPM, KEY, lyric flavour, STRUCTURE, DURAT
   short loop genres lower, album-length genres can run to real album length (e.g. Pendulum 4:40–7:30).
   With `--bound-length` (`profiles.duration_for`):
   INSTRUMENTAL length is **random leaning long** within the range; VOCAL length is **counted from the
-  lyrics** the agent writes (no structure pools — see §2 item 4 + the duration-from-structure memory).
+  lyrics** the agent writes (no structure pools — see §2 item 4 + `docs/ENGINE_NOTES.md` § Duration).
 - **KEY / harmony standards:** **search what keys, scales and modes the genre actually uses** and fill
   them in — don't pick a key blindly. e.g. DnB → minor keys (Am/Em/Fm/Gm…); melodic/prog techno →
   minor/Phrygian/Dorian, often left FREE/modal; city-pop → jazzy maj7/9th, ii-V-I, Lydian-tinged major.
@@ -60,7 +60,7 @@ blindly.** The ones that bite hardest (BPM, KEY, lyric flavour, STRUCTURE, DURAT
   **no `instrumental_structures` pool** (removed 2026-06-30). If it sings, still author a vocal
   `## 4.5 Structure pool` in `lyrics/genres/<genre>.md` — but as a LYRIC-FORM variety aid (the agent
   picks + rotates a form), NOT a yaml pool and NOT a duration driver (vocal length = lyric count). See
-  §2 checklist item 4 + the duration-from-structure memory.
+  §2 checklist item 4 + `docs/ENGINE_NOTES.md` § Duration.
 - **Visual:** the genre's cover aesthetic → the spec's `cover_prompt`.
 
 ### 1. Intake — write the genre spec

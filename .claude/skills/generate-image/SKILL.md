@@ -12,7 +12,7 @@ Unloading the LLM mid-conversation kills the calling session, so never call `art
 directly while this session is live. Use `src/music_channel/gen_image.py` instead: it
 registers a one-shot Windows Task Scheduler task that does unload → `art.py` → reload
 fully **detached**, survives this session losing its model, and self-deletes when done.
-See the `lmstudio-gpu-management` memory for the full why/how-it-was-built history.
+See `docs/ENGINE_NOTES.md` § image-gen gotchas for the full why/how-it-was-built history.
 
 ## Craft the prompt first
 
