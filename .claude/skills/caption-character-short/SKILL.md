@@ -1,6 +1,7 @@
 ---
 name: caption-character-short
 description: Write + publish a character girl's YouTube Short caption (title + description), voiced AS her and tied to her scene, advertising her mix with a link (voice/length/emoji from her character sheet). Use when captioning/uploading a Short fronted by a recurring girl. NOT building the Short (animate-dance-short / animation-scout + animation-fixer); NOT full-mix metadata (youtube-metadata).
+disable-model-invocation: false
 ---
 
 # Caption a character Short (in her voice)

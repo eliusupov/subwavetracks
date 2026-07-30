@@ -1,6 +1,7 @@
 ---
 name: compose-video
 description: The video compositor — from the QC-passed/salvaged keeper clips + mastered audio, DECIDE how to composite and then assemble any video deliverable per our guidelines: the full MIX VIDEO (full-frame idle cover, realism-touched-up motion, loop to mix length, crossfaded audio, 60 fps, 4K H.265, clean by default — layered effects only on request, applied LAST after the 4K upscale) AND the SHORTS (true 9:16, the clip_to_short toolbox, 60 fps, finish 4K). Use after clips pass inspect-video, to build the final videos. NOT QC (inspect-video); NOT salvage (salvage-clip); NOT the render itself (animation-scout / animation-fixer).
+disable-model-invocation: false
 ---
 
 # Compose the videos (decide + assemble)

@@ -1,6 +1,7 @@
 ---
 name: character-scenarios
 description: Render a trained character girl (e.g. Mira) across a few scenarios (4 candidates each) via her LoRA, to pick a video cover. Use for cover candidates or a render pool of a recurring character. NOT training a new character (create-character); NOT a one-off random girl (create-cover-art / auto_cover).
+disable-model-invocation: false
 ---
 
 # Generate a character across scenarios (cover candidate pool)

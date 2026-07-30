@@ -1,6 +1,7 @@
 ---
 name: inspect-video
 description: QC-inspect a rendered animation/video clip against the ORIGINAL ask + prompt — does it perform the intended motion AT THE RIGHT AMOUNT (not frozen, not over-driven), stay in-character (identity), avoid distortion/warp/SHIMMER, and loop clean? Two-sided motion gate (frozen fails as hard as distorted) + shimmer check, region-scored + frame-strip, not a single glance. Use to validate/QC a Wan idle/Short clip (or any short) before it's used. NOT prompt-writing (craft-motion-prompt); NOT the fix (salvage-clip); NOT music QC (quality.py).
+disable-model-invocation: false
 ---
 
 # Inspect a clip against its spec

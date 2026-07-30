@@ -1,6 +1,7 @@
 ---
 name: pick-short-music
 description: Pick the MUSIC for a YouTube Short by ANALYZING the mix's final mastered tracklist — choose the most ad-worthy track + its catchiest beat-aligned hook segment, so the Short serves as an AD/teaser for the full mix. NOT random. Emits a spec the video-compositor composes the Short TO (length + beat-aligned loop + vibe), then 4K. Use before compositing any Short. NOT the compose itself (compose-video); NOT mix-ordering (sort-tracklist); NOT mastering (master-tracklist).
+disable-model-invocation: false
 ---
 
 # Pick a Short's music = the mix's catchiest hook, beat-aligned

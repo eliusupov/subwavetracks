@@ -1,6 +1,7 @@
 ---
 name: sort-tracklist
 description: Analyze .wav tracks with librosa and suggest a coherent DJ mix order by energy arc, key compatibility, and spectral brightness. Use to order tracks for a mix/volume before the assemble step.
+disable-model-invocation: false
 ---
 
 # Sort tracklist for coherent mix order

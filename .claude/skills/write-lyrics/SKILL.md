@@ -1,6 +1,7 @@
 ---
 name: write-lyrics
 description: Write track-fitting vocal lyrics derived from each track's actual sound (BPM, key/mode, brightness, energy, structure), NOT a profile's mood/theme list. Use to write/improve lyrics for a vocal mix or tune the lyric guideline prompt; the DRIVING AGENT writes them (QWOPUS never loads when a flow runs through a session — agent-does-text rule); this is the craft + analyze→brief→prompt→review procedure. NOT the music prompt (craft-music-prompt) or naming/metadata (youtube-metadata).
+disable-model-invocation: false
 ---
 
 # Write fitting lyrics (track-driven)

@@ -1,6 +1,7 @@
 ---
 name: train-music-lora
 description: Train (or retrain) a music-genre LoRA on ACE-Step from a folder of real reference tracks — genre-aware dataset cutting, annotate, preprocess, train, validate. Use to build/improve a genre's adapter from a local catalog ("train a DnB v3 LoRA from these tracks", "retrain the techno LoRA on this folder"). NOT inventing a new genre+profile end-to-end (new-genre); NOT a character/image LoRA (create-character).
+disable-model-invocation: false
 ---
 
 # Train a music-genre LoRA from local tracks

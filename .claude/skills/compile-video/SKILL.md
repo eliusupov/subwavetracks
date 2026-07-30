@@ -1,6 +1,7 @@
 ---
 name: compile-video
 description: Compile the final mix video — mastered tracks + animated idle cover → 4K H.265 MP4 (build_idle_video.py, NOT video.py). Use when a mastered tracklist is ready to become the YouTube video. Write a BUILD_LOG.md in the video/ folder after.
+disable-model-invocation: false
 ---
 
 # Video composition — compile the final mix video

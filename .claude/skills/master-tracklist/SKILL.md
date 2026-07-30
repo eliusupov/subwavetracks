@@ -1,6 +1,7 @@
 ---
 name: master-tracklist
 description: Master a folder of AI .wav tracks before a video — multiband dynamic de-resonance for the ACE/SA3 harsh-highs defect, tone correction, −12 LUFS. Use before assembling any volume/video, or when tracks sound harsh/bitey/piercing/screechy. The MANDATORY pre-video gate.
+disable-model-invocation: false
 ---
 
 # Master a tracklist (de-resonance + tone + leveling)

@@ -1,6 +1,7 @@
 ---
 name: remix-songs
 description: Make NEW original DnB via remix.py — from a saved profile or INSPIRED BY an input song/YouTube URL (analyze style → original track, brand-new lyrics, no source audio → copyright-safe). Use for tracks "based on"/"in the style of" a song or video, a batch of originals, or turning references into new music. NOT a literal cover of the source audio; NOT profile authoring (craft-music-prompt).
+disable-model-invocation: false
 ---
 
 # Make original DnB tracks — from a profile, or inspired by input songs

@@ -1,6 +1,7 @@
 ---
 name: structure-creator-for-genre
 description: Derive a genre's CANONICAL instrumental arc from how sound engineers really arrange it — the ONE correct section order (ACE-standard [Intro]/[Build]/[Drop]/[Breakdown]/[Outro], one big breakdown, no invented tags), so instrumental takes get a crafted arc instead of a bare [Instrumental] token. Length is carried by the duration param, NOT by piling on stages (a long DJ track earns at most one extra, capped breakdown). Use to add/redo a genre's instrumental structure ("give techno a real structure"), e.g. in new-genre. NOT the prompt (craft-music-prompt); NOT lyrics (write-lyrics).
+disable-model-invocation: false
 ---
 
 # Structure creator for a genre (length-driven, research-grounded)
