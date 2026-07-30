@@ -9,7 +9,28 @@ Quantization axis (bf16/int8/nf4) + chaining for >5 s loops are WIRED (`--int8`,
 > **Render-time budget (autonomous runs, user 2026-06-29):** the whole idle/cover video animation =
 > **1h total** across ALL renders incl. QC fails/re-rolls; **3 Shorts = 2h**. At ~9–10 min per
 > 720p/81f/50-step clip that's only **~6 idle renders** — size motion count × takes × steps to fit
-> (steps/frames are the speed lever; quant is not). See the `render-time-budget` memory.
+> (steps/frames are the speed lever; quant is not). Compute `budget ÷ per-clip-time = max renders`
+> FIRST, then pick motion count × takes × steps to fit; when the budget is spent, stop and report
+> BEST-EFFORT.
+
+> **SALVAGE before writing a take off (no GPU).** A localized defect is usually cuttable — re-cut
+> from the ORIGINAL take (not a prior cut, avoids a 2nd-gen re-encode), after frame-analyzing the
+> suspect span so the cut removes the defect and keeps the beat. Worked case: `blink2_1` warped in
+> the lead-in; **cutting the first 32 frames yielded a clean blink keeper**. Tooling:
+> `.claude/skills/salvage-clip/SKILL.md` via the `animation-fixer` agent.
+
+> **Every animation/idle clip = at least 3 takes (seedless), QC each, keep the best ONE.** Wan
+> seeds are a lottery — a single take often draws a dud. If none of the 3 pass, keep rendering more
+> takes until a keeper exists — never settle for the least-bad of a failing batch. Per motion:
+> `animate_cover.py --count 3` (one model load, 3 seeds, no RIFE); QC objective + REGIONAL motion
+> score + playback (stills lie — for a named body part score THAT region: face crop for a blink,
+> foot crop for a wiggle).
+
+> **On QC fail, DEFAULT to autonomous re-render — don't stop to present the failure.** The pipeline
+> runs overnight unattended. Improve the prompt when the failure mode is clear; if it's a framing
+> limit (e.g. toes too small to articulate at that shot scale), change the motion to one that reads
+> at that scale instead of re-rolling a doomed beat. Only pause for human review when the user is
+> actively present or the budget is spent.
 
 > **VERDICT (user, 2026-06-20): the 5B-Turbo (4-step distill) is LOW QUALITY and NOT fit for this
 > project — at ANY quant.** Quant is not the lever; the distill itself is the problem (so-so on subtle

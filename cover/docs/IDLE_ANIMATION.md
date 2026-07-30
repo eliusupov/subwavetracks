@@ -54,5 +54,44 @@ Reclining on the sofa, crossed legs, white knee-socks, reading. Derived near-idl
 ## Pipeline place
 
 Cover frame (`cover_art.py`) → **idle animation (this doc)** → `build_idle_video.py` composites the
-animated frame into the static mix video. See [[cover-idle-composite]] for the window-geometry +
-loopify boomerang mechanics.
+animated frame into the static mix video.
+
+## Composite mechanics (`build_idle_video.py`, no GPU — pure ffmpeg)
+
+Only the frame's **art window** moves; frame, tracklist, title, branding stay perfectly static.
+
+- **Window geometry is fixed:** `win = (160, 160)`, size **2496×1840** (MARGIN+PAD=160, AR ≈1.357) on
+  the 3840×2160 `framed_cover.png`. Build ONE continuous 2496×1840 window-track and overlay it at
+  `overlay=160:160` for the whole video. Every segment uses the **identical** crop
+  (`crop=2930:2160:910:0,scale=2496:1840`, keeping the RIGHT side) so there's no size "pop" between
+  segments. Audio = the songs `acrossfade`d, `-shortest` trims video to audio.
+- Delete the `_idle_work/` intermediate (~1.6 GB window track) after the encode.
+
+### Idle schedule (Vol 1 reference set — wind + blink + gaze + wink)
+
+- **Wind plays continuously** — boomerang loops (`loopify.py`: forward+reverse) so it eases back to
+  rest with no end-snap. No static rests.
+- **Both-eyes BLINK ~7/min** — hit it by playing **1–2 wind boomerangs between blinks** (avg 1.5
+  winds ≈ 8.6 s/blink ≈ 7/min).
+- **Gaze glance every ~45 s** (`GAZE_EVERY`) — eyes drift to the side, boomeranged so the gaze eases
+  back to center. Loop is closed in POST, not by Wan; don't promise a specific side (Wan ignores
+  left/right). Optional (`HAS_GAZE`) — old sessions fall back to wind+blink+wink.
+- **One-eye flirty WINK every 3 min** (`WINK_EVERY`), replaces a beat.
+- **Priority when two beats are due: wink > gaze > blink.**
+- Clip roles: `wink_flirty_1p0s` = ONE-eye wink; `wink_flirty_1p0s_b` = BOTH-eyes blink;
+  `eye_glance` = gaze. Wind + gaze are boomeranged; winks/blinks stay one-shot.
+
+### Scanlines go LAST (win98/CRT covers)
+
+The scanlines `cover_art.py` bakes into the still are for the **static thumbnail only**. In the video
+the animated window sits ON the picture, so baked lines get hidden under motion AND a fixed grid under
+a moving image shimmers/moirés. Correct order: (1) animate from the **clean SOURCE art**, not the
+framed/scanlined cover; (2) composite into a frame whose picture is **un-scanlined**; (3) apply the
+scanline pass (`gap=10 width=2`, picture rect) over the composited video as the FINAL step. Spec in
+[`WIN98_PLAYER_COVER.md`](WIN98_PLAYER_COVER.md).
+
+### Thumbnail
+
+The 1-frame static start does **not** control the YouTube thumbnail — YT auto-samples ~1/4, 1/2, 3/4
+through the video, never frame 0. Set a custom one:
+`youtube_upload.py --thumbnail framed_cover.png` (best-effort; needs the verified channel).

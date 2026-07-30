@@ -10,6 +10,12 @@
 > your call to make silently — **do the prescribed step, or ASK the user first.** Every deviation this
 > project has regretted came from quietly deciding a documented step didn't matter. When in doubt: the
 > doc wins.
+>
+> **Why (the Nadia Vol 1 run, 2026-07-05 — all four shortcuts above are its actual regressions):** on
+> that ONE run the driver used `master_tracklist.py` (−12 LUFS baseline) instead of the Stage-3
+> auto-master studio path, hand-ordered the mix instead of running `sort-tracklist`, skipped the
+> Kickoff `TaskCreate` list, and free-handed early scenarios instead of dispatching `scenario-scout`.
+> Every one was caught by the USER, not by the driver, and every one forced a costly redo.
 
 The one end-to-end runbook for an **autonomous** volume: runs hands-off after kickoff, stopping only
 at the two human gates below. **You are involved exactly twice** — pick songs in the morning, review
@@ -56,9 +62,13 @@ other stage moving to completion. If the flow is ever blocked solely because it'
 is a BUG in how it was run: re-check what can proceed without the input and push it. If a stage would
 *need* you mid-build, it's not done.
 
-> **NO go-ahead prompt before generation in this flow — launch autonomously (ENFORCED).** The
-> [[show-prompt-before-generating]] rule ("show the prompt, wait for confirmation") is the **hand-driven
-> one-off** rule; it is **SUPERSEDED inside this autonomous runbook** — stopping to ask "shall I launch?"
+> **NO go-ahead prompt before generation in this flow — launch autonomously (ENFORCED).** The standing
+> show-the-prompt rule is: before a **hand-driven one-off** gen (`animate_cover.py`, `art.py`/
+> `gen_image.py`, music, remix), quote the complete prompt string + any non-default flags (frames/steps/
+> quant/loop/chain) in chat and wait for a go-ahead (user 2026-06-20) — generation costs minutes per run,
+> so a wrong or weak prompt gets caught before you pay the render time, not after. That rule is
+> **scoped to the hand-driven path and is SUPERSEDED inside this autonomous runbook** (user 2026-07-03:
+> "it's an autonomous flow… i am not supposed to talk here") — stopping to ask "shall I launch?"
 > before a music/image/animation run **violates the two-gates contract above**. Instead the *audit*
 > intent of that rule (be able to see the exact command+flags of every run) is served **without a stop**:
 > a `PreToolUse(Bash)` hook (`.claude/hooks/log-launch.ps1`, registered in `.claude/settings.json`)
@@ -85,9 +95,28 @@ is a BUG in how it was run: re-check what can proceed without the input and push
    tracklist, mix video, Shorts, metadata all done); you review the finished video and nothing uploads
    until you sign off.
 
-Everything before, between, and after these two gates is autonomous. Seedless on every run ([[always-seedless-generation]]).
-The agent writes lyrics/names/metadata/cover-prompt when driving — QWOPUS never loads
-([[agent-does-text-when-driving]]).
+Everything before, between, and after these two gates is autonomous.
+
+**Seedless on every run — never pass `--seed`** (user 2026-06-28, standing rule for music, image AND
+animation; the scripts already default to a fresh `random.randint` when it's omitted, so the rule is
+just: leave it off). *Why:* the user wants the natural spread of fresh random seeds every take —
+pinning one collapses exactly the variation they're after (this came out of chasing the "music sounds
+same" problem). **Caveat:** for an A/B comparison (LoRA-scale sweeps etc.) hold the *other* variables
+constant and let the seed stay random — do **NOT** reintroduce a fixed `--seed` to control the test.
+
+**The agent writes all text/vision when driving — QWOPUS never loads.** When the flow runs through a
+Claude Code session, this live session produces every artifact the local LLM used to ("the model making
+the call to action does what the local model would have", user 2026-06-28). *Why:* QWOPUS is 19.6 GB
+and fights ACE + the WAI image model for the 16 GB card — with the agent supplying the text the GPU is
+only ever ACE or the image model. The five task-points and their injection hooks:
+
+| task | hook |
+|---|---|
+| Lyrics (vocal takes) | agent writes → `ace15.py --lyrics-file <f>`, or `run_full_generation.py --lyrics-file <f>` for batch passthrough (vocal profiles only). **Ceiling:** one `--lyrics-file` = the SAME lyrics for every vocal take in the batch — for distinct per-take lyrics, call `ace15.py` per take. |
+| Track naming | agent renames the files directly (skip `name_tracks.py`'s LLM path) |
+| Metadata / description | agent writes → `metadata.py --blurb-file <f>`, or hand-write the `<mp4>.youtube.md` sidecar |
+| Cover prompt | agent writes → `gen_image.py`/`auto_cover` `--prompt "…"` |
+| Cover vision-QC | agent `Read`s the rendered PNGs and judges (replaces `auto_cover.inspect_image`) |
 
 ## Genre addon
 Choosing a genre loads `docs/genres/<genre>.md`, which overrides ONLY these slots — everything else
@@ -131,23 +160,23 @@ human track-pick (gate 1) chooses from vetted takes instead of the raw pool. Flo
 current LoRA is instrumental-trained). Move a floor DOWN only for a take the user calls good that it
 wrongly rejected, never to admit "decent." **Rejects are DELETED by default** (score logged to
 `qc_report.md` first); `--keep-rejects` preserves them only for re-calibrating a floor by ear.
-See [[autonomous-quality-gate]] + [[duration-from-structure]].
+See `docs/ENGINE_NOTES.md` (why PQ won, and § Duration).
 
 **Guides:** `generate-tracks` + `write-lyrics` skills · engine params/profiles → `docs/ENGINE_NOTES.md`
 · per-genre gen spec → `docs/genres/<genre>.md` · structure authoring → `structure-creator-for-genre`
 · **lyrics are ALWAYS written through the `write-lyrics` skill — never free-written**; the skill's
 procedure drives `lyrics/LYRIC_CRAFT.md` + `lyrics/genres/<genre>.md` (genre file OVERRIDES the
 universal craft) + `lyrics/GUIDELINE_PROMPT.md` + diversity/avoid-list → `lyrics/LYRIC_CRAFT.md §14`
-· vocal duration sizing → [[duration-from-structure]] · run discipline (check GPU
-first, background + live progress) → [[gpu-job-serialization]] + [[run-generation-in-session-background]]
-+ [[background-run-monitoring]].
+· vocal duration sizing → `docs/ENGINE_NOTES.md` § Duration · run discipline (check GPU
+first, background + live progress) → `docs/ENGINE_NOTES.md` § GPU serialization + § Running long jobs
++ `CLAUDE.md` § Environment.
 
 ## Stage 2 — Fork into two lanes
 On generation done the flow splits:
 
 **Lane A — girl visuals (runs WHILE you pick; needs the girl, not the tracklist):**
 - **Cover — a SCENARIO POOL, then the user PICKS (never one auto-picked headshot).** Covers follow the
-  **`character-scenarios` skill** + [[cover-image-selection-loop]]: pick a **few** character-true
+  **`character-scenarios` skill** + `cover/docs/COVER_STILL_FLOW.md`: pick a **few** character-true
   scenarios (scene × outfit × pose × time-of-day, each expressing HER personality per
   `characters/<name>.md`) and render **4 candidates per scenario** (`--count 4`) — pick the best of the
   4, re-roll a fresh 4 only if none fit (user 2026-06-29, reduced from ~10-scenarios-×-1). **This does
@@ -198,7 +227,16 @@ On generation done the flow splits:
     - **Flirtiness = her documented level, applied HER way** — only **a couple** of the pool carry
       **one** restrained cue from her flirty list; never the whole pool, never overt (`seductive`/crude),
       never above her dial. Name every clothing color (black is Nadia's palette; WAI greens unnamed
-      clothes). Season-match outdoor scenes ([[seasonal-alignment]]).
+      clothes).
+    - **Season-match the scene — CHECK TODAY'S DATE FIRST, then theme scenario + wardrobe + light to
+      that real-world season** (user 2026-06-29: "its summer currently, we cant make winter videos or
+      shorts, it needs to make sense"). N. hemisphere: Jun–Aug summer, Dec–Feb winter, etc. Summer =
+      bright airy light, greenery, open windows, iced drinks, light clothing (cropped tee, tank,
+      sundress); AVOID snow, frost, bare trees, turtlenecks/heavy sweaters, "cozy fireplace winter".
+      **Put the season IN the prompt** — WAI drifts off-season on its own (a generic "cozy morning"
+      pulled a **winter** kitchen: snow out the window, cable-knit turtleneck), so write "bright summer
+      kitchen, green plants, sunlight". Season-neutral interiors (record shop, café) are fine
+      year-round. Applies to the Shorts heroes too.
     - Use `craft-image-prompt` if a scenario idea is thin — but the personality tags still come from her
       sheet, not the crafter's imagination.
   - **On-recipe render:** `gen_image.py --engine wai --character <name>` (loads HER LoRA UNet-only at
@@ -219,7 +257,7 @@ On generation done the flow splits:
     runs in parallel with any other stage already in flight (mastering, video compose, etc.) — but
     "non-blocking" means don't wait idle for it, not "skip it."
   - **After the pick:** upscale the chosen one, compose full-frame via `cover_art.py --style plain` (4K),
-    **clean** — no frame/overlay/text, she IS the brand ([[dont-cover-the-cover-girl]]) — then feed it to
+    **clean** — no frame/overlay/text, she IS the brand (`.claude/skills/create-cover-art/SKILL.md`) — then feed it to
     the idle animation. **Delete the unused pool renders** (user rule, `CLAUDE.md § Housekeeping`).
   - **`--out` MUST include a file extension** (`…/nadia_cover.png`). `art.py` saves via PIL, which
     infers the format from the extension — a bare stem (`…/nadia_cover`) renders all 50 steps then dies
@@ -228,11 +266,14 @@ On generation done the flow splits:
   `craft-image-prompt` skills · render mechanism (detached unload-LLM/generate/reload) → `generate-image`
   skill (`gen_image.py`) · compose the pick full-frame → `create-cover-art` skill (`cover_art.py --style
   plain`) · judging → **`image-validator` agent** +
-  `cover/IMAGE_SELECTION_RUBRIC.md` + the loop/logging → `cover/docs/COVER_STILL_FLOW.md` +
-  [[cover-image-selection-loop]] · identity gate → `.claude/agents/image-validator.md` ·
-  animatability (uncluttered bg, one prop, still catchy) →
-  [[compose-heroes-subtle-animatable]] · YouTube-safe → [[wai-sfw-negative]] · token budget →
-  `docs/ENGINE_NOTES.md` · season → [[seasonal-alignment]].
+  `cover/IMAGE_SELECTION_RUBRIC.md` + the loop/logging (incl. the green-leak negatives + the
+  render-1080-hidiffusion→downscale rationale) → `cover/docs/COVER_STILL_FLOW.md` · identity gate →
+  `.claude/agents/image-validator.md` · animatability (uncluttered bg, one prop, still catchy —
+  **subtle ≠ timid**, the cover still has to be catchy) → `docs/ENGINE_NOTES.md` · YouTube-safe: WAI is
+  NSFW-trained and will render explicit output from a tame prompt, and the nudity terms are **not**
+  auto-applied (`art.py` force-applies only `NEGATIVE_SFW = "nsfw, child, loli"`), so pass any extra
+  terms per-render via `--negative` → `docs/ENGINE_NOTES.md` § WAI · token budget →
+  `docs/ENGINE_NOTES.md` · season → the season rule above.
   - **Don't repeat `art.py`'s quality prefix in `--prompt`.** `art.py` already prepends `masterpiece,
     best quality, very aesthetic, absurdres` to every wai render, and appends the character's identity
     scaffold (`nvgirl, auburn hair, single braid, teal eyes`) AFTER your prompt. CLIP truncates at 77
@@ -246,7 +287,7 @@ On generation done the flow splits:
   that misses its ask but is clean/alive → keeper for another role, e.g. a no-blink "blink" = an idle
   clip) → **`animation-fixer`** acts on it: salvage (`salvage-clip`) → re-render autonomously until a
   keeper, 3 takes per motion, all capped by the wall-clock budget
-  ([[animation-qc-loop]]). (The `create-cover-animation`
+  (`docs/ANIMATION.md`). (The `create-cover-animation`
   skill's "user picks the clips" rule is the HAND-DRIVEN path — in this autonomous flow the QC loop
   picks the keepers; gates 1 and 2 are the only human touchpoints.)
   - **WHICH motions to render is not a free choice** — derive them per the choreography brief
@@ -264,7 +305,8 @@ On generation done the flow splits:
   *Guides (BINDING for the prompt):* `animation-scout` agent · `craft-motion-prompt` skill ·
   `docs/ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md` · choreography → `cover/docs/IDLE_ANIMATION.md`
   · QC-verdict → `animation-validator` agent; salvage/re-render + budget → `animation-fixer` agent /
-  [[animation-qc-loop]] (verdicts incl. **REPURPOSE** — `inspect-video` + `salvage-clip` §0: a clean
+  `docs/ANIMATION.md` (verdicts incl. **REPURPOSE** — `.claude/skills/inspect-video/SKILL.md` +
+  `.claude/skills/salvage-clip/SKILL.md` §0: a clean
   off-ask take is banked for the role it DOES perform, never discarded)
   · realism touch-up + A/B every keeper →
   `.claude/skills/compose-video/SKILL.md` · 60 fps + robotic-motion QC tools → `.claude/skills/compose-video/SKILL.md`.
@@ -287,9 +329,10 @@ downstream (`cover_art.py`, `metadata.py`, `build_idle_video.py`) parses the flo
 tag is how Stage 3 maps a tracklist file back to its RAW candidate) — so naming is a hard prerequisite,
 not cosmetic.
 
-- **Agent-written titles (QWOPUS never loads — [[agent-does-text-when-driving]]).** The DRIVING AGENT
+- **Agent-written titles (QWOPUS never loads — see the agent-writes-all-text table above).** The DRIVING AGENT
   assigns each title from the track's OWN content: a **vocal track → a title pulled from its lyrics'
-  hook** ([[vocal-track-names-from-lyrics]]; the vocal-slot gen log maps each passing
+  hook** (`src/music_channel/name_tracks.py` — the `=== TITLES ===` marker convention + `.lyrictitle`
+  sidecar; the vocal-slot gen log maps each passing
   `liquid_dnb_<seed>.flac` to the lyric it rendered); an **instrumental track → a short vibe title**.
   Sanitize (lowercase-safe, short — mostly one word, two at most).
 - **The SQLite name registry is MANDATORY — `output/track_names.db` (`name_registry.py`).** It holds
@@ -307,7 +350,7 @@ not cosmetic.
   persist. (Fix-it flag: repair `name_tracklist.py` to save to the registry + take a `--tracklist` path
   + emit `.flac`.)
 
-**Guides:** [[vocal-track-names-from-lyrics]] · `name_tracks.py` / `name_registry.py` (the registry API).
+**Guides:** `src/music_channel/name_tracks.py` (title conventions) / `name_registry.py` (the registry API).
 
 ## Stage 3 — Master the picked tracklist *(per addon: which path)*
 Hands-off, no by-ear gate. Masters **from the RAW take** (`candidates/`), not an existing master (avoids
@@ -325,9 +368,9 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   more tracks → successive batches of ≤ 8. ⚡ First start the **perceptual daemon** (`perceptual.py --serve`, one
   resident Audiobox on 127.0.0.1:8765) — every `--perceptual`/`master_try` grade transparently routes to it, so
   the GPU holds ONE model (~1.8 GB) instead of each agent loading its own (VRAM clog: 16 ≈ 10.5 GB); the batch of
-  8 then runs clean. Kill the daemon when the batch finishes. See [[mastering-speed-optimizations]]. Each instance writes ALL intermediates to its
+  8 then runs clean. Kill the daemon when the batch finishes. See `docs/MASTERING_PLAYBOOK.md` (perf appendix). Each instance writes ALL intermediates to its
   OWN work dir **on D:** (`$OUT`, a sibling of its deliverable under `output/` → D:) — **never the C: scratchpad**
-  ([[never-use-c-drive-nvme-only]]); cleans it on finish.
+  (`docs/PROCESS_GAPS.md`); cleans it on finish.
 - **The VOCAL tracks in the batch take the STEM path — pre-extract them all in ONE**
   `ace15_extract.py src1 src2 … --tracks vocals backing_vocals drums bass synth` call (one model load
   for all N, ~60s saved per additional source) before forking the per-track agents, so each vocal agent
@@ -376,7 +419,9 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
 - **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, no grader envelope).
 
 **Guides:** `auto-master` agent + `master-tracklist` skill · `docs/MASTERING_PLAYBOOK.md` · `Mastering/README.md`
-· `Mastering/STUDIO_MASTER_PLAN.md` · genre-aware grading → `.claude/agents/auto-master.md` · [[studio-master-shape-match-plan]].
+· `Mastering/STUDIO_MASTER_PLAN.md` (the shape-match/release plan — B1 macro-dynamics, the warm
+live-tuning session and the multi-metric guardian were all built and REVERSED; none are active) ·
+genre-aware grading → `.claude/agents/auto-master.md`.
 
 ## Stage 4 — Compose the mix video
 **Hard-gated on Stage 3 finishing — do NOT start until every track in `tracklist/` carries its
@@ -389,7 +434,8 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
    `quality.py` for Audiobox PQ/CE scoring, which is CUDA/torch on the same 4080. The DSP part of
    mastering (Ozone/RX EQ, exciter, impact) is CPU-only, but the PQ/CE grading it calls per-track is
    not — so the GPU can't be assumed free at any point while Stage 3 is running. Starting Stage 4's
-   RIFE/upscale concurrently would violate [[gpu-job-serialization]] (never overlap two GPU jobs).
+   RIFE/upscale concurrently would violate GPU serialization (never overlap two GPU jobs —
+   `docs/ENGINE_NOTES.md` § GPU serialization).
 
 If Stage 3 is still running, wait for it (or work Lane A instead — cover/animation/Shorts-hero stages
 don't need the tracklist at all).
@@ -409,14 +455,15 @@ for a new session). Write `BUILD_LOG.md` in the video folder either way.
 semi-transparent, beat-synced `SUB WAVE TRACKS` wordmark over the first ~12 s (fades in → dances to the
 beat → fades out); the one overlay allowed on the otherwise-static mix. Default style **`chroma_glitch`**
 (`src/music_channel/brand_intro.py`); prebuilt alpha overlays `assets/branding/intro/chroma_glitch_{1080p,4k}.mov`,
-or re-render per track for true beat-lock. Mechanics = `compose-video` skill **step 6**; see [[brand-intro-overlay]].
+or re-render per track for true beat-lock. Mechanics = `.claude/skills/compose-video/SKILL.md` **step 6**.
 
 **Guides:** `compile-video` skill (the `build_idle_video.py` mechanics) · **`compose-video` skill §A —
 the composition rules the `video-compositor` agent runs** (idle schedule, realism touch-up + A/B per
 beat, stretch-to-fill/no crop, 60 fps via `interpolate.py`, clean-by-default) · **`upscale-frames`
 skill — MANDATORY for the loop's 4K upscale (Real-ESRGAN x4); never substitute a plain ffmpeg lanczos
 resize for the deliverable** · `CLAUDE.md`
-· [[video-always-h265]] · effects only on request, applied LAST after 4K → `CLAUDE.md`
+· H.265 flags + the mandatory `ffprobe codec_name=hevc` pre-ship check → `.claude/skills/compile-video/SKILL.md`
+· effects only on request, applied LAST after 4K → `CLAUDE.md`
 · realism → `.claude/skills/compose-video/SKILL.md` · delete `_idle_work/` + frame caches after →
 `CLAUDE.md § Housekeeping`.
 
@@ -499,7 +546,8 @@ requirements are: first timestamp `0:00`, ≥3 chapters, each ≥10s apart, asce
 manually confirm chapter segments render on the progress bar (one-time spot check, not per-volume).
 
 **Guides:** `youtube-metadata` + `youtube-upload` skills · `.claude/skills/youtube-metadata/SKILL.md`
-· [[youtube-upload-pipeline]].
+· upload lessons (the `wmic`/`tasklist` false-negative that caused a duplicate upload, the 15-min
+unverified-channel cap, the OAuth Test-users gotcha) → `docs/PROCESS_GAPS.md`.
 
 ### Compliance (Phase 6 T1) — channel-hygiene checklist under YouTube's inauthentic-content policy
 
@@ -513,7 +561,7 @@ every upload discloses as a whole. The channel's old default (`containsSynthetic
 reasoned "animation + production-tool exemption covers it") was **wrong under current policy** and
 has been corrected: **default is now `True`** on every upload (`--no-synthetic-media` opts out, for
 an upload with zero AI-generated audio — doesn't happen here today). See the updated comment in
-`src/music_channel/youtube_upload.py:113-127` and [[youtube-upload-pipeline]].
+`src/music_channel/youtube_upload.py:113-127` and `docs/PROCESS_GAPS.md`.
 
 **2. Human-curation evidence** — what separates this channel from a mass-produced AI farm under the
 2026 inauthentic-content policy. Confirm each item true per volume (already true by process, this is
@@ -553,12 +601,13 @@ match is flagged `NO CONFIDENT MATCH` — drop that one lyric in by hand** (it n
 songwriter=Eli Usupov, ℗ SUB WAVE TRACKS — all baked in; titles/order/length/genre derived). It
 reads `vocal_detect.json` so the vocal/instrumental column is **measured, not guessed** (falls back
 to a filename guess only if 7a wasn't run). **One manual touch:** **disclose AI** at the distributor.
-Accounts are one-time; the sheet doesn't depend on them. See [[music-distribution-identity]].
+Accounts are one-time; the sheet doesn't depend on them. Artist/songwriter/PRO/rights strings are
+load-bearing and legal — take them from `docs/DISTRIBUTION.md`, never retype from memory.
 
 **Cover art for the release** — the distributor/Bandcamp needs a **square 3000×3000** album cover
 (NOT the looping video cover). Produce it per mix with the **`make-cover-for-distribution`** skill: a
 fresh on-character girl render, judged from a pool (the `image-validator` agent) and upscaled ONLY the
-winner to 3000². **Guides:** `release_meta.py` + `make-cover-for-distribution` skill · [[music-distribution-identity]].
+winner to 3000². **Guides:** `release_meta.py` + `make-cover-for-distribution` skill · `docs/DISTRIBUTION.md`.
 
 **Store link in the YouTube description** — once the distributor generates the release's landing page
 (DistroKid **HyperFollow** — one link, all stores, captures pre-saves), it goes in the mix video's
@@ -575,19 +624,20 @@ distribution (flat fee, no downside); late-added stores just miss launch-day mom
 
 ## Cross-cutting rules (apply at EVERY stage — not optional, not from memory)
 - **GPU:** CHECK before any GPU job (don't assume busy; cloud session = often free → foreground); never
-  overlap two model loads; batch a pool as ONE call; recheck after ~5 min if busy → [[gpu-job-serialization]].
+  overlap two model loads; batch a pool as ONE call; recheck after ~5 min if busy →
+  `docs/ENGINE_NOTES.md` § GPU serialization.
 - **Run style:** long jobs in background, chat stays live, milestones + ASCII progress bar + ETA →
-  [[run-generation-in-session-background]] + [[background-run-monitoring]]. **Launch autonomously — NO
+  `docs/ENGINE_NOTES.md` § Running long jobs + `CLAUDE.md` § Environment. **Launch autonomously — NO
   go-ahead prompt** (the two gates are the only stops); every launch is auto-logged to `output/LAUNCH_LOG.md`
-  by the `PreToolUse` hook (see the Human-gates box). [[show-prompt-before-generating]] is hand-driven-only.
-- **Seedless everywhere** → [[always-seedless-generation]]. **Agent writes all text** (lyrics/names/
-  metadata/cover prompts/vision-QC), QWOPUS never loads → [[agent-does-text-when-driving]].
+  by the `PreToolUse` hook (see the Human-gates box). Showing the prompt for confirmation is hand-driven-only.
+- **Seedless everywhere; agent writes all text** (lyrics/names/metadata/cover prompts/vision-QC) and
+  QWOPUS never loads → both rules in full under the Human-inputs section above.
 - **Cleanup:** delete every stage's intermediates (frames, segment clips, window tracks, logs, unused
   pool renders) as soon as its deliverable exists → `CLAUDE.md § Housekeeping`. **Never write on C:**
-  → [[never-use-c-drive-nvme-only]].
+  (rule at `CLAUDE.md`; recurrence root causes + the verification method → `docs/PROCESS_GAPS.md`).
 - **Nothing uploads before the user reviews the finished video**.
 - **After any verified change mid-run, sync the docs it touches in the same turn** →
-  [[update-context-files-after-verified-work]].
+  `CLAUDE.md` § Behavioral Guidelines.
 
 ## Pointers
 Shorts → **`docs/SHORTS_PROCESS.md`** (the split-out Shorts runbook) ·

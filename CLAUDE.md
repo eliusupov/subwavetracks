@@ -7,6 +7,12 @@
 - **Simplicity:** minimum code, no speculative features, no unasked-for abstractions.
 - **Surgical:** touch only what the task requires; remove only orphans YOUR changes create.
 - **Verifiable:** define success criteria before starting; loop until met.
+- **Ask before big/long moves:** pause for the user before a rebuild, a reversal of a prior decision,
+  throwing away done work, or a ~1 hr+ GPU run — and clarify the ambiguous spec points FIRST (sweep
+  bounds, stop condition, which targets, fixed vs random seed). "Be autonomous" ≠ don't clarify.
+- **Sync docs on verified work:** when a change is verified, update every context file that already
+  describes it (CLAUDE.md, skills, docs) in the same turn — mandatory, no asking.
+- **Closing checkpoint:** once work is confirmed done, ask two questions — document it? automate it?
 
 ---
 
@@ -83,6 +89,9 @@ Other venvs: `.venv-matchering` (per-song Ozone/RX mastering), `.venv-demucs` (s
   16 GB, image gen runs detached via **`gen_image.py`** (frees whatever's loaded → generate → reload).
   If the GPU is busy, **re-check after ~5 min** rather than forcing it. Logs: `output/gen_image_logs/`.
   See the **gpu-job-serialization** memory.
+- **Background runs:** launch long jobs in the background and keep chatting — never block on a
+  sleep/poll loop. Per status check post an ASCII bar `[████░░░░] 53%` + step/seg counts + ETA, and
+  call the trailing VAE-decode/stitch tail out separately (100 % denoise ≠ mp4 written).
 
 ---
 
@@ -96,6 +105,7 @@ entry point where one exists.
 PY=D:/ai-music/.venv/Scripts/python.exe
 $PY src/music_channel/run_full_generation.py [--engine sa3,ace15] [--profile liquid_dnb] [--seed N]
 ```
+`--seed` for controlled A/B only — production runs are seedless.
 Generates → scores → renames raw to `_master.flac` (passthrough) → names tracks. **Audio is FLAC**
 (lossless, lighter/faster than WAV) everywhere now; readers still accept legacy `.wav`. Output:
 `output/YYYYMMDD_HHmmss/<engine>/` + `qc_report.md`. `baked_*` profiles (remix's inspiration
@@ -119,7 +129,7 @@ profiles) are excluded until promoted to `config/genres/`. Direct engines: `musi
   **Rejects are DELETED by default** (a failed take isn't a deliverable — only the good ones survive;
   its score is logged to `qc_report.md` first); **`--keep-rejects`** preserves them for RE-CALIBRATING
   a floor by ear. **CALIBRATE the floor DOWN only for a track the user calls GOOD that was rejected —
-  never to admit "decent."** See [[autonomous-quality-gate]].
+  never to admit "decent."** See `docs/ENGINE_NOTES.md` § Autonomous quality gate.
 - **ACE PMI score gate** (`ace15.py --score-min`, `pmi_score.py`): reuses ACE-Step's native "Global
   Quality Score" (PMI reward: caption 50 / lyrics 30 / metadata 20, renormalized) as a per-slot
   best-of-N gate — **default 0.4 across all profiles/genres** (user 2026-07-01), `--max-attempts 6`.
@@ -199,7 +209,7 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   `[Intro]`/`[Instrumental]`/`[Outro]` section, clamped to range). When writing vocal lyrics the agent
   is **handed a target duration** so the count lands in range — see the **`write-lyrics`** skill.
   (Retires the earlier structure-driven duration + the "240 s is a myth" experiment.) See
-  [[duration-from-structure]].
+  `docs/ENGINE_NOTES.md` § Duration (the constants + the shallow-yaml-merge gotcha).
 - **Pre-video mastering is MANDATORY** before compiling ANY video — master every tracklist track in
   place. `src/music_channel/master_tracklist.py` (`.venv`), wired into `--mode assemble`. Fixes the
   ACE/SA3 harsh-highs resonance, applies tone, levels to −12 LUFS. **Mastering is polish, not
@@ -214,7 +224,7 @@ $PY src/music_channel/run_full_flow.py --mode assemble --session output/<ts> --v
   the beat, fades out), built by `src/music_channel/brand_intro.py` (default style **`chroma_glitch`**,
   user pick 2026-07-07), applied LAST after the 4K encode — **mix videos only, NEVER Shorts**. Prebuilt
   alpha overlays at both resolutions: `assets/branding/intro/chroma_glitch_{1080p,4k}.mov`. All other
-  effects remain Shorts-only. See the `compose-video` skill step 6 + [[brand-intro-overlay]].
+  effects remain Shorts-only. See the `compose-video` skill step 6.
 - **YouTube uploads default to `--privacy private`.** `youtube_upload.py` (OAuth2 full `youtube`
   scope, `client_secret.json`/`token.json` gitignored). **Synthetic-media disclosure defaults ON**
   (2026-07-08: YouTube's policy lists AI-generated music as requiring disclosure; `--no-synthetic-media`

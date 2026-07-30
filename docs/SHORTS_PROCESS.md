@@ -40,7 +40,7 @@ and nothing uploads until you sign off (`docs/FULL_PROCESS.md`). The driver **ne
 — it keeps every stage moving to completion so the Shorts are done and waiting at review time.
 
 > **NO go-ahead prompt before generation — launch autonomously (ENFORCED).**
-> [[show-prompt-before-generating]] is the HAND-DRIVEN rule and is SUPERSEDED here; the audit intent
+> The show-the-prompt-first rule (`docs/FULL_PROCESS.md`) is HAND-DRIVEN and is SUPERSEDED here; the audit intent
 > (see every command+flags) is served by the `PreToolUse(Bash)` hook auto-logging every launch to
 > `output/LAUNCH_LOG.md`. The driver just launches (checking GPU first) and relays live progress.
 
@@ -51,7 +51,7 @@ and the metadata tags — everything else is this file.
 ## Budget & count
 **Default = 3 Shorts per volume** (distinct tracks/hooks each), budgeted at **~2h total wall-clock
 across all 3 incl. QC/salvage/re-render** (~40 min/Short average — size hero-render + animation takes
-to fit, same budget-first approach as [[render-time-budget]]). Fewer than 3 only if the user explicitly
+to fit — compute `budget ÷ per-clip-time = max renders` FIRST, then size the batch to it). Fewer than 3 only if the user explicitly
 asks, or the budget is genuinely exhausted with a keeper still missing (report which Shorts shipped and
 which didn't fit — don't silently drop to 1).
 
@@ -99,8 +99,12 @@ token budget, season — see FULL_PROCESS Stage 2 Lane A for the full list; they
 **Guides:** `scenario-scout` agent · `craft-image-prompt` + `character-scenarios` skills · render →
 `generate-image` skill (`gen_image.py`) · **`image-validator` agent (MANDATORY)** +
 `cover/IMAGE_SELECTION_RUBRIC.md` · identity gate → `.claude/agents/image-validator.md` · animatability
-→ [[compose-heroes-subtle-animatable]] · SFW → [[wai-sfw-negative]] · token budget →
-`docs/ENGINE_NOTES.md` · season → [[seasonal-alignment]] · `docs/SHORTS_CAMERA_SCENARIOS.md`.
+→ `docs/ENGINE_NOTES.md` · **SFW** → WAI is NSFW-trained and will render explicit output from tame
+prompts; `art.py` force-applies `NEGATIVE_SFW = "nsfw, child, loli"`, deliberately SHORT (`_fit_negative`
+front-loads it and trims the TAIL, so a long list would push her per-character negatives off the 77-token
+cap instead of adding safety) — pass any extra terms per-render via `--negative`
+(`docs/ENGINE_NOTES.md` § WAI) · token budget →
+`docs/ENGINE_NOTES.md` · season → `docs/FULL_PROCESS.md` · `docs/SHORTS_CAMERA_SCENARIOS.md`.
 
 ## Stage 3 — Animate each hero *(NO re-rolls — 2026-07-02 policy)*
 **Goal: up to 4 keepers per hero — 3 slow + 1 medium motion, RENDER ALL 4 ONCE, VALIDATE ONCE, NO
@@ -113,7 +117,7 @@ policy (more shots on goal up front). Order per hero:
    ~15-20°, a soft smile easing in, hair-strand drift — each still carrying the "alive" layer where
    physically appropriate, a gentle breath/fabric response) **+ 1 medium motion pushed to the hard
    ceiling** (torso/whole-body — weight-shift, contrapposto sway, a subtle lean), mirroring the
-   idle-cover's "small motions" rule ([[compose-heroes-subtle-animatable]]) scaled to 4. Each must be an
+   idle-cover's "small motions" rule (`docs/ENGINE_NOTES.md`) scaled to 4. Each must be an
    ACTUAL visible movement — not so locked it reads frozen (a frozen-fail can't be re-rolled anymore).
 2. **Dispatch all 4 motions back-to-back, one take each** (`--count 1`, or `--count 2` at most as a
    cheap safety margin on a risky motion — lean toward `--count 2` more readily than before, no re-roll
@@ -135,8 +139,8 @@ policy (more shots on goal up front). Order per hero:
 
 **Guides:** `animation-scout` + `animation-validator` + `animation-fixer` agents (plan 4 → QC-verdict
 once → salvage/repurpose, NO re-roll → keep all passers) · `docs/ANIMATION.md` ·
-`docs/SHORTS_ANIMATION_PLAYBOOK.md` · I2V prompt rules → [[i2v-animation-prompting]] · QC loop/budget →
-[[animation-qc-loop]] · realism → `.claude/skills/compose-video/SKILL.md` · 60fps + robotic-motion QC →
+`docs/SHORTS_ANIMATION_PLAYBOOK.md` · I2V prompt rules → `.claude/agents/animation-scout.md` · QC
+loop/budget → `docs/ANIMATION.md` · realism → `.claude/skills/compose-video/SKILL.md` · 60fps + robotic-motion QC →
 `.claude/skills/compose-video/SKILL.md`.
 
 ## Stage 4 — Compose each Short
@@ -152,7 +156,8 @@ a multi-clip cut — see `compose-video` §B. Finish via `shorts/upscale_4k.py` 
 
 **Guides:** `compose-video` skill §B (never upscale a pre-extended timeline) · **`video-compositor`
 agent** · edit ONE clip into a full dance Short (`clip_to_short.py`, no re-render) → `animate-dance-short`
-skill · output QC → `inspect-video` skill / `animation-validator` agent · [[video-always-h265]] ·
+skill · output QC → `.claude/skills/inspect-video/SKILL.md` / `animation-validator` agent · H.265
+always → `.claude/skills/compile-video/SKILL.md` ·
 effects opt-in, applied LAST → `CLAUDE.md`.
 
 ## Stage 5 — Caption, metadata, then gated upload
@@ -168,15 +173,18 @@ it (`.claude/skills/youtube-upload/SKILL.md`).
 ## Cross-cutting rules (apply at EVERY stage — not optional, not from memory)
 Identical to FULL_PROCESS:
 - **GPU:** CHECK before any GPU job (don't assume busy; cloud session = often free → foreground); never
-  overlap two model loads; batch a pool as ONE call; recheck after ~5 min if busy → [[gpu-job-serialization]].
+  overlap two model loads; batch a pool as ONE call; recheck after ~5 min if busy →
+  `docs/ENGINE_NOTES.md` § GPU serialization.
 - **Run style:** long jobs in background, chat stays live, milestones + ASCII bar + ETA →
-  [[run-generation-in-session-background]] + [[background-run-monitoring]]. **Launch autonomously — NO
+  `docs/ENGINE_NOTES.md` § Running long jobs + `CLAUDE.md` § Environment. **Launch autonomously — NO
   go-ahead prompt**; every launch auto-logged to `output/LAUNCH_LOG.md`.
-- **Seedless everywhere** → [[always-seedless-generation]]. **Agent writes all text**
-  (captions/metadata/prompts/vision-QC), QWOPUS never loads → [[agent-does-text-when-driving]].
+- **Seedless everywhere** (`docs/FULL_PROCESS.md`). **Agent writes all text**
+  (captions/metadata/prompts/vision-QC) — there is no local text LLM → `docs/FULL_PROCESS.md`.
 - **Cleanup:** delete every stage's intermediates as soon as its deliverable exists →
-  `CLAUDE.md § Housekeeping`. **Never write on C:** → [[never-use-c-drive-nvme-only]].
-- **Never delete rendered clips** — not even a losing/superseded take → [[never-delete-rendered-clips]].
+  `CLAUDE.md § Housekeeping`. **Never write on C:** → `CLAUDE.md` § Environment (recurrence root
+  causes: `docs/PROCESS_GAPS.md`).
+- **Never delete rendered clips** — not even a losing/superseded take →
+  `.claude/agents/animation-fixer.md` § Housekeeping.
 - **Nothing uploads before the user reviews** → `docs/FULL_PROCESS.md`.
 - **After any verified change mid-run, sync the docs it touches in the same turn** →
-  [[update-context-files-after-verified-work]].
+  `CLAUDE.md` § Behavioral Guidelines.

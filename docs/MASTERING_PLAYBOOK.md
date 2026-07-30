@@ -28,7 +28,14 @@
 >   expansion stage (B1 / `dynamics_expand`) was tried and **REMOVED 2026-07-03**: keyed on the energy
 >   percentile it flattened musical BUILDS it mistook for low sections → the level pumped up/down (broke 9/16
 >   techno masters). Get LRA from dynamic takes (the `structure:` build→drop arc; SELECT higher-LRA raw takes)
->   + a sane −14 loudness. A genuinely flat take is a REGENERATION problem. See the mastering-b1-removed memory.
+>   + a sane −14 loudness. A genuinely flat take is a REGENERATION problem.
+>   **Evidence (so B1 isn't re-proposed):** `nadia_vol1_techno`, same takes — the OLD (no-B1) masters are clean,
+>   the NEW (B1) ones pump, so it's B1 not the generation. On "13 signal" the 0:36–1:00 build (a smooth −11→0
+>   crescendo in the old master) was pinned FLAT at ≈−12 then jumped. Blast radius **9 of 16 tracks heavily
+>   pumped** (13 signal worst: 143 one-second windows moved >2.5 dB vs old) + 4 borderline; the −11 density stage
+>   on top made everything else uniformly loud so B1's holes stood out as conspicuous drops. It keys on the energy
+>   percentile alone → **can't tell a musical BUILD from a genuinely low section**, i.e. it games one number (LRA)
+>   by carving holes. `Mastering/scripts/dynamics_expand.py` is left on disk unwired; it should basically never run.
 >
 > ### 2026-07-08 — auto-master-upgrade (speed + quality), see `docs/improver/auto-master-upgrade/`
 > - `master_grade.py` is now **curve-aware** (`SHAPE/tilt` gate vs `<genre>_ref_curve.npy`), and the loop
@@ -181,3 +188,74 @@ $PY ... --lufs -14         # project-standard loudness
 **Wired into the pipeline:** `run_full_flow.py --mode assemble` calls this automatically in place
 on `tracklist/*.wav` before building the video, guarded by a `.mastered` sentinel (won't
 double-process on re-run). It is the **mandatory pre-video mastering gate**.
+
+### Legacy standalone: `master.py --light`
+Nothing in the pipeline calls `src/music_channel/master.py` — it's a by-hand one-off tool. `--light`
+(`LIGHT_PRE_CHAIN`, `LIGHT_LRA=20`, `master(..., light=True)`) = rumble HPF → loudnorm → limiter only,
+dropping the tone EQ + glue comp; bare `master.py` still runs the old full chain.
+
+**Quality-gate true-peak caveat:** `quality.py` skips a clip gate because the take used to be TP-limited by
+mastering. It no longer is — mastering left the *generation* pipeline 2026-06-19 — but ACE/SA3 raw output is
+internally peak-normalized below 0 dBFS, so clipping isn't a practical concern. Re-add a true-peak check in
+`quality.py` if that ever changes.
+
+---
+
+## Stems (`Mastering/scripts/stem_master.py`) — routing + the Phase 5.4 verdict
+
+Routing/defaults live in `.claude/agents/auto-master.md` (T2). What belongs here is *why*:
+
+- **Reassembly is lossless by construction** — per-stem projection gains + a `residual = source − Σ g·stem`
+  stem, so `Σ g·stem + residual ≡ source`; measured null ≈ **−142 dB** at ANY stem count. Nothing is lost by
+  taking a track apart, so the only question is whether the surgical moves are worth the time.
+- **The win = surgical moves with no side-effects the 2-buss can't make:** de-ess/seat the vocal without
+  dulling cymbals, **mono the sub at the source** (`ozone_tune.py --mono-below`), punch drums without
+  pumping bass, tame the synth sweep alone. The loop routes each failing gate to the stem that OWNS its
+  frequency (most band energy), nudges only that stem, re-grades (cached → only the changed stem re-renders).
+  A **vocal** track whose `PERCEPT/sharp` failure sits in the **5–9k sibilance band** auto-escalates to the
+  stem path even outside the default-for-vocals case (de-essing that band on the 2-buss also dulls cymbals).
+- **Phase 5.4 verdict (don't re-litigate):** on two instrumental broadband-harsh bench tracks (techno + DnB),
+  the 2-buss `--optimize` path outscored stems by **5.9–8.6 pts** — but that gap is **almost entirely the
+  loudness lane**: stems landed at their −14 floor while `--optimize` swept to each song's knee (−11/−9). At
+  **matched −14 the two paths tie** (stems 72.2/73.0 vs the 2-buss −14 rung 73.6/73.0). Neither cleared
+  `PERCEPT/sharp`. Stems bought **no sharpness win** on instrumental/broadband harshness — consistent with the
+  rule that stems only help when the harshness is vocal-sibilance-band (5–9k) and isolable on a stem. (The
+  loudness gap was later closed by design: stems sweep by default; `--no-sweep` restores the −14 landing.)
+- **Which separator:** stems for mastering come from ACE-Step 1.5's **native `extract`**; the grader's
+  level-seat/vocal-ratio separator stays **demucs**. A/B was roughly on par — demucs slightly cleaner on
+  bleed-floor + air, ACE smoother with fewer discrete bleed transients but duller up top — and since our
+  standing fight is a *dull top*, demucs preserving more air wins for measurement. Gotcha: `extract` is
+  **base/SFT-only** (`constants.py` `TASK_TYPES_TURBO = [text2music, repaint, cover, cover-nofsq]` excludes
+  it), so it rides the XL base model; that's fine because `extract` skips the LM (instruction + source audio
+  condition the DiT) and the mix already carries the LoRA's sound.
+
+---
+
+## Appendix — performance (all changes proven zero-quality-loss before landing)
+
+The auto-master loop hit ~1 hr/track because each candidate made ~10 full-track passes AND cold-loaded every
+Ozone/RX VST3 from disk. Fixes, with the numbers:
+
+| Fix | Win | Proof |
+|---|---|---|
+| **Warm VST cache** — `auto_master_loop.py` imports `ozone_tune` and calls `render_file(p, cache)` with a module-level `_CACHE` instead of spawning a subprocess per candidate | plugins load once per batch, not per candidate (biggest single win) | cold vs warm render of the same recipe = **0.0 max sample diff**; `configure_chain` resets always-on enables each call, so warm reuse needs no `.reset()` |
+| **One shared decode in `grade()`** — the four numpy analyzers take a pre-read `xsr=(array,sr)`; ffmpeg loudnorm still separate (needs a path) | 5 file reads → 1 | all four return identical values either way |
+| **`--instrumental` skips demucs** — short-circuits the pre-loop `vocal_ratio()` model load | one model load saved | mastering can't move the ratio and the vocal gate is skipped anyway |
+| **Perceptual daemon** — `perceptual.py --serve` (127.0.0.1:8765, GPU serialized behind a lock); `--cands` transparently routes to it, falls back to in-process load when down, so no caller changed | **~6 s/call vs ~30 s** local load; **~1.8 GB resident vs ~10.5 GB** (9–16 parallel agents each loading their own Audiobox) | 3 concurrent clients all returned valid scores. **Batch cap stays 8** — CPU-bound above that and the daemon's eval queue backs up |
+| **`master_try.py` in-process** (Phase 1.2) — imports `ozone_tune`/`master_grade`, reuses the same warm `_CACHE`; `--recipes FILE` batch mode | small per candidate on a ~3.7-min track (VST load is a thin slice of full-file DSP+loudnorm); accumulates across a long `--target`/`--optimize` search | bit-identical audio + identical scores, old vs new |
+| **`perceptual.py` lazy torch import** (Phase 1.1) — `music_channel.quality` moved into `score_one()` | **~2.3 s/call** with the daemon up (a socket forward no longer pays a torch import) | measured |
+| **Parallel per-stem renders** — `STEM_JOBS` env, default `min(jobs, max(2, cpu//2))` | **309 s → 209 s** (−32 %) on a 4-iteration bench | bit-identical gate tables |
+| **Genre-aware reduced stem set** — `dnb*`/`techno*` default to 5 stems (vocals, backing_vocals, drums, bass, synth); citypop/unknown keep all 12; `--tracks` overrides | extraction **10.4 min → 4.9 min** | PASS-equivalent grades (metrics within 0.1 dB), same lossless null |
+| **Batch extraction** — `ace15_extract.py src1 src2 … --tracks …`, one model load for N sources; `stem_master.py --no-extract` reads each source's cache | **~60 s saved per additional source** | — |
+
+**Root cause worth keeping — the loudnorm finalize overshoot.** `ozone_tune`'s old finalize ran
+`loudnorm … TP=-1 … linear=true`, which **re-lifted the Maximizer-limited peak** and overshot the ceiling by
+up to **+2.8 dBTP**; `--ceiling` had no effect on the final TP. Fix: measure loudness + true-peak, then apply a
+**single transparent flat gain** clamped so TP can't exceed the ceiling —
+`gain = min(lufs − measured_I, ceil − measured_TP)`. It now hits −14 exactly when headroom allows and, on a hot
+target, caps TP at −1.00 and simply lands quieter. **Extra loudness must come from `--maxdrive` pre-limiting,
+never from re-lifting.** This retired the post-hoc −0.2 dB trim the previous batch needed.
+
+**Tried and dropped:** `--sharp-only` (the daemon is the better fix — keeps PQ/CE diagnostics *and* removes the
+load cost) and a ternary `--lufs` sweep (the gate loop uses a fixed target; the optimize loop's sweep is
+agent-driven, no grid to replace).

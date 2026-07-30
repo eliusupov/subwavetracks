@@ -152,6 +152,15 @@ $PY genre-initiator/tuner/build_dataset.py --spec genre-initiator/specs/<genre>.
 $PY genre-initiator/tuner/build_dataset.py --spec genre-initiator/specs/<genre>.yaml          # slice
 ```
 
+**LOCAL-FILES mode** (preferred when you have a curated catalog instead of one DJ mix) — recurses
+subfolders, cuts ONE energy-centered window per song (drop picked by RMS peak, `pick_window`):
+```bash
+$PY genre-initiator/tuner/build_dataset.py --audio-dir <folder> [<folder2> …] --out $WS\dataset --window-sec 180
+```
+progressive_techno was built this way: 120 FLAC → one 180 s window each. Self-check:
+`tests/test_window_slice.py`. Watch for the odd track whose peak lands at 0:00 (window = 0–180 s) —
+force-recut those if they matter.
+
 **LESSONS:** 5 s edge-trim per boundary skips beatmatched crossfades; mixes blend tracks so
 expect some transition-contaminated slices — drop the muddy ones. A single mix is a narrow,
 homogeneous dataset → **overfitting risk** (see stage 7).
@@ -163,7 +172,10 @@ $PY genre-initiator/tuner/annotate.py --spec genre-initiator/specs/<genre>.yaml
 ```
 
 **LESSON (genre-specific BPM):** librosa half-times some genres. DnB needed doubling
-(`bpm_floor` ~120); slow genres must NOT be doubled (`bpm_floor: 0`). **LESSON
+(`bpm_floor` ~120); slow genres must NOT be doubled (`bpm_floor: 0`). **Set `bpm_floor` BELOW the
+genre's real tempo, not at it** — progressive techno (real pocket 118–124) with `bpm_floor: 120`
+octave-DOUBLED librosa's near-correct ~118 reads to 236; the right value is **75**. Rule: floor ≈
+half the genre's slowest real BPM, so only genuine half-time detections get doubled. **LESSON
 (instrumental):** `instrumental_only: true` tags every track `[Instrumental]` and skips
 Whisper entirely.
 
@@ -176,7 +188,12 @@ NOT continue into training; the README two-step was right). Run under the **ace1
 > **GOTCHA — preprocess SKIPS tracks that already have tensors** (it keys on the audio, not the
 > caption/lyrics). So if you **re-annotate** (change vocal labels/lyrics/captions), you MUST
 > `rm -rf <WS>\tensors_xl` first, or it reports "Processed: 0/22" and training reuses the STALE
-> tensors. Also: `--output-dir` is REQUIRED by `fixed` even for preprocess-only (omitting = exit 2).
+> tensors.
+>
+> **Trainer-CLI gotchas (all three hit on the vaporwave run):**
+> - **Wrong venv** — the ACE trainer runs under `.venv-ace15`, NOT `.venv` (different torch/cu build).
+> - **`--output-dir` is REQUIRED** by `fixed` even for preprocess-only (omitting = exit 2).
+> - **Preprocess SKIPS existing tensors** (see above) — `rm -rf tensors_xl` after any re-annotate.
 
 ```bash
 PYA=D:/ai-music/.venv-ace15/Scripts/python.exe
@@ -249,6 +266,13 @@ generation call. Generate a genre with `--profile <genre>` (and its forks) only.
    *style*) and did NOT memorize/regurgitate a source melody — the copyright risk with a
    single-mix dataset. Keep anything public-bound private until this passes.
 
+**Worked example — vaporwave (2026-06-21), what a PASS looks like:** adapter
+`D:\ai-music\lora\vaporwave\final` (167 MB, rank 64, 400 epochs, final loss 0.686); per-profile
+wiring confirmed at runtime (ace15 loaded `…\vaporwave\final` @ 0.35, not the DnB default);
+validation take (seed 42, instrumental, 3:05) scored **PQ 8.03 / CE 7.56 PASS**, originality **max
+chroma 0.694 vs training = ORIGINAL** (no single track stands out → learned the style, didn't
+memorize it).
+
 ### 9. Mastering reference envelope — the auto-master TARGET for this genre
 
 The **auto-master** agent grades every track against the genre's **commercial-master envelope**
@@ -302,5 +326,6 @@ subject the channel wants across genres.
 is "every `config/genres/*.yaml`", and `run_full_flow.py --mode prepare` uses it. Adding a
 new genre's yaml to `config/genres/` means the default glob would MIX genres in one ACE call
 (one LoRA → wrong). So **always generate a non-DnB genre with explicit `--profile <genre>`**.
-Wiring a per-genre selector into the prepare/assemble flow (e.g. a `--genre` prefix filter)
-is the clean follow-up when the channel runs multiple genres routinely.
+**`run_full_generation.py` still has NO `--genre` filter** (true as of 2026-07) — wiring a per-genre
+selector into the prepare/assemble flow (a `--genre` prefix filter) is the clean follow-up when the
+channel runs multiple genres routinely. Until then, `--profile <genre>` is the only scoping.
