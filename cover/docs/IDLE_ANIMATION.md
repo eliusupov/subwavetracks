@@ -51,6 +51,47 @@ Reclining on the sofa, crossed legs, white knee-socks, reading. Derived near-idl
 → render each via `animate_cover.py` (Wan 2.2 TI2V-5B, subtle motion prompts), 4K-upscale, drop into
 `<session>/animation/` for `build_idle_video.py` to layer + loop.
 
+## Validated idle motion prompts (VALIDATED 2026-06-22 — use these verbatim)
+
+Moved here from the `craft-motion-prompt` skill 2026-07-31; that skill and
+`.claude/skills/create-cover-animation/SKILL.md` point here. Use these exact prompt shapes:
+
+- **Wind / "alive"** — *"A gentle breeze drifts through the scene: her hair and the fabric of her
+  clothing sway slightly and slowly, and **her chest jiggles gently with the wind**. She stays
+  completely still and does not move from her position; her pose and body do not change; **her eyes do
+  NOT move and her face does not change** — only her hair, clothes and chest move. Fixed locked camera,
+  stable composition, no camera motion."* (chest jiggle replaced the old "breathes slowly"; eyes/face
+  MUST be locked out — they drifted otherwise.)
+- **Blink (both eyes)** — *"She blinks slowly and naturally with both eyes, then her eyes stay open. She
+  stays completely still; body, head and pose do not change; only her eyelids move. Soft natural
+  expression, fixed locked camera, no other movement."* — validated for the **1 s / 25f cover-idle**; on
+  a longer Short beat (65f) this soft wording renders frozen — strengthen to a definite verb ("her
+  eyelids **clearly and visibly** close fully then open, once") per the anti-frozen rule in
+  `docs/ANIMATION.md` § The FROZEN clip.
+- **Flirty wink (one eye)** — *"She gives a single slow, flirty wink: one eye closes slowly and
+  playfully, holds a beat, then opens, with a soft flirty smile. Only her eyelid moves; body, head and
+  pose do not change. Alluring, playful, fixed locked camera, no other movement."*
+- **Eye-movement / gaze glance (boomeranged)** — *"She slowly shifts her gaze to the side, her eyes
+  drifting gently and naturally as if glancing at something nearby, while her head, body, pose and
+  expression stay completely still. Only her eyes move — her face, head, hair and shoulders do not
+  change. Slow, subtle, smooth eye movement, fixed locked camera, no other movement."* This is the one
+  facial beat that is ALSO boomerang-looped: the raw Wan clip drifts the eyes to one side and
+  `loopify.py` reverses it so the gaze eases back to center (a there-and-back glance, no snap) — same
+  trick as wind, **not** a re-generation to close the loop. **Don't promise a specific side** (Wan
+  ignores left/right — let it pick). Renders well at **~1.5 s (37f)**.
+
+Winks/blinks render best at **1.0 s (25f)**, wind and the gaze glance at **~1.5–2.5 s**. **Wind and the
+gaze glance are boomerang-looped** (`loopify.py`) so they ease back to rest; **winks/blinks stay
+one-shot** (a reversed wink/blink reads wrong). All are **upscaled in post**
+(`.claude/skills/upscale-frames/SKILL.md`) — don't try to make Wan close the loop. Generate **4–6
+variants** so the user can pick.
+
+**Flirtiness scales to her sheet.** The flirty wink + soft gaze glance are the **subtle** end (right for
+a calm "comfort" girl like Mira); a bolder girl could justify a more playful look-back or a teasing
+over-the-shoulder beat. Never push past her documented `### Flirtiness` level in `characters/<name>.md`,
+and keep the hard motion constraints (hands down, subtle ≫ big, locked frame) regardless — flirtiness
+lives in the *gaze/smile*, not in big gestures.
+
 ## Pipeline place
 
 Cover frame (`cover_art.py`) → **idle animation (this doc)** → `build_idle_video.py` composites the
@@ -89,6 +130,23 @@ a moving image shimmers/moirés. Correct order: (1) animate from the **clean SOU
 framed/scanlined cover; (2) composite into a frame whose picture is **un-scanlined**; (3) apply the
 scanline pass (`gap=10 width=2`, picture rect) over the composited video as the FINAL step. Spec in
 [`WIN98_PLAYER_COVER.md`](WIN98_PLAYER_COVER.md).
+
+**Baking the pass on a full-frame 4K loop** (the `compose-video` §A step 4c stage — on request only,
+after the 4K upscale and before the stream-loop to length, so the grid sits over the looping motion and
+the source clips, which animated from the clean still, aren't double-affected):
+
+```python
+# bake a 4K scanline texture once, matching COVER.png's _scanlines(gap,alpha,width)
+import sys; sys.path.insert(0,"src"); from PIL import Image; from music_channel.cover_art import _scanlines
+ov=Image.new("RGBA",(3840,2160),(0,0,0,0)); _scanlines(ov, gap=10, alpha=69, width=2); ov.save("scan4k.png")
+```
+```bash
+ffmpeg -i loop_4k.mp4 -i scan4k.png -filter_complex overlay=0:0 \
+  -c:v libx265 -tag:v hvc1 -preset medium -pix_fmt yuv420p10le -r 60 -an loop_4k_fx.mp4
+```
+
+Same shape works for any other layered effect (vignette, grain, colour overlay) — one overlay pass, at
+that one stage. Skip entirely for a clean deliverable (the default).
 
 ### Thumbnail
 

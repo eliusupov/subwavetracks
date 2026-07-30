@@ -138,8 +138,16 @@ frame.**
 
 ## 7. The retime method (how the principles become a deliverable)
 
-Our proven, controllable pipeline for humanizing an I2V clip **without re-rendering** (no fragile
-`setpts` expressions):
+**Use the tool, not the prose: `python src/music_channel/shorts/retime_turn.py IN.mp4 OUT.mp4`**
+(proven 2026-07-04, studio shoulder-turn). For a one-way/reversible gesture (turn, lean, head glance)
+that needs a pingpong return, run it **by default** instead of a plain `ffmpeg -vf reverse` concat — it
+already implements the whole method below (arc-length map + accelerating `p=t²` return + damped
+bounce/settle) as a single call, so there is no excuse to skip it for time. Still A/B the result against
+the naive reverse before shipping — keep whichever reads more real for the ask.
+
+The steps below are what the script automates (and what to do by hand for a beat it doesn't cover). Our
+proven, controllable pipeline for humanizing an I2V clip **without re-rendering** (no fragile `setpts`
+expressions):
 
 1. **Measure first.** Region-crop the moving part (e.g. the feet) and compute per-frame difference to
    find the **rest pose, the apex, and where the source's own speed peaks**. Don't eyeball motion —

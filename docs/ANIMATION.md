@@ -257,6 +257,63 @@ re-synthesis jump remains — true seamless needs conditioned chaining).
 
 ---
 
+## The FROZEN clip — the #1 failure, and the amplitude floor
+
+Moved here from the `craft-motion-prompt` skill 2026-07-31 (it's a model finding, not a procedure).
+Canonical for both `.claude/skills/craft-motion-prompt/SKILL.md` and `.claude/agents/animation-scout.md`
+— keep those two pointing here rather than restating it.
+
+**The most common Wan failure isn't distortion, it's a clip that doesn't move at all**, and the cause
+is almost always the *prompt*, not the seed: soft/hedged verbs on the beat ("performs one slow blink",
+"gaze lifts gently") **plus** heavy "stay still / motionless / planted / barely moves" language stacked
+ahead of and onto the very part that's supposed to move. Wan averages that into "hold the pose."
+Confirmed repeatedly (2026-07-02: a blink/gaze brief worded this way never blinked in any frame). The
+moved-vs-frozen diff is concrete:
+
+- **Frozen:** "she performs one slow, soft blink, then her gaze lifts gently… her head, face, eyes stay
+  still and motionless."  ← soft verb + the moving part locked.
+- **Moves:** "she **clearly and visibly** closes her eyelids fully then opens them, once, and her gaze
+  **noticeably drifts** to the window and holds there."  ← definite verb, lock only the parts that
+  genuinely *don't* move (shoulders/hands/hips — **never** "face/eyes" when the beat is facial).
+
+So: **definite verbs on the one beat; "slow" describes SPEED, not whether it happens; lock only the
+still parts, front-loaded.**
+
+### Amplitude floor — definite verbs are necessary but NOT sufficient
+
+Measured on a 12-clip fresh batch (2026-07-04, Nadia Short heroes): **verb strength alone does not
+un-freeze a beat — amplitude does.** Every *small facial/head/secondary* beat rendered effectively
+frozen **despite already using definite verbs** ("clearly and visibly tilts", "clearly swinging"),
+while every *whole-body/prop* beat moved. Post-settle frame-diff (frozen < 0.6, moves > 1.2):
+
+| beat class | example | motion |
+|---|---|---|
+| ≤20° head-tilt / chin-dip / breath / single-braid-sway | studio head-tilt, chin-dip, breath+braid | **0.18–0.43 FROZEN** |
+| hand travels to a prop | mug lift→sip→lower | 0.9–1.2 moves |
+| torso/whole-body weight-shift, lean | contrapposto, settle onto braced arm | **2.5–3.9 MOVES** |
+
+Steps made no difference (frozen at both 30 and 50). A commanded "about 20 degrees" head cant rendered
+as ~0°. **Wan 2.2 TI2V-5B systematically under-drives small-amplitude beats.** Rules:
+
+- **Every motion must have a visible-amplitude CARRIER with NET DISPLACEMENT** — a whole-body/torso/limb
+  move that ENDS somewhere different: a torso/shoulder turn that settles to a new angle (measured
+  3.0–4.6, the most reliable), a weight-shift/lean (2.5–3.9), a hand traveling to a prop (mug lift,
+  ~1.2), an arm settling to the hip (~0.75, weak). Command MORE amplitude than you want.
+- ⚠️ **HEAD-ONLY beats under-drive worst of all** — a head-tilt froze, and a bigger "turn ~30° and back
+  to camera" head-glance ALSO froze (0.2–0.6, twice), because a there-and-back nets ~zero displacement
+  and Wan averages it out. **Don't use a returning head-turn as the carrier.** If you want a head beat,
+  make it one-way (`--no-loop`, turn and HOLD the new angle) and ride it on a torso turn.
+- **Micro-beats (blink, breath, braid/hair sway, small tilt, chin-dip, smile-easing-in) are UNRELIABLE
+  as a standalone motion** — plan them only as *follow-through riding on a carrier* (breath + braid sway
+  happen *because* she shifts her weight), never as the sole beat of a clip.
+- **When the Stage-5 rule asks for "3 slow + 1 medium," the 3 "slow" ones still need carriers** — do NOT
+  make them pure facial micro-beats, or you ship 1 mover + 3 frozen (exactly what happened here: 6 of 8
+  motions froze). "Slow" = unhurried speed of a *real, visible* movement, not a tiny one.
+- The subtle-to-moderate ceiling still holds (`.claude/agents/animation-scout.md`). Aim for the
+  **visible middle** — above the frozen floor, below the distortion ceiling.
+
+---
+
 ## Prompting (what we learned + ways to improve)
 
 **Learned — what makes a motion prompt work:**

@@ -491,8 +491,9 @@ out."), NOT third-person copy describing her/the mix from outside, and the genre
 naturally into the first two lines (`lyrics_llm._blurb_system`, T3) so the description also carries
 search intent — never a bolted-on SEO sentence. **This has been gotten wrong more than once**
 (recurred on Nadia Vol 1, 2026-07-02, despite being documented since 2026-06-22) — before finalizing
-ANY description, explicitly re-check `.claude/skills/youtube-metadata/SKILL.md` / the `youtube-metadata`
-skill's blurb-voice rules rather than assuming the convention is remembered.
+ANY description, explicitly re-read **`docs/BRAND.md` § Description blurb voice** (the canonical rules;
+`.claude/skills/youtube-metadata/SKILL.md` points there) rather than assuming the convention is
+remembered.
 
 **Citypop uploads may add Japanese localized metadata**: `youtube_upload.py --localize-ja-file
 <path>` (first line = JP title, blank line, then JP description body — agent-written natural JP, not
