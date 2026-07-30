@@ -1,6 +1,6 @@
 ---
 name: author-context
-description: Author or edit any context artifact the lean way — a skill (SKILL.md), a memory (+ MEMORY.md), or a context/doc file (CLAUDE.md, docs/). Use BEFORE creating or rewriting any of those so new context stays a small always-loaded entry point that invokes big on-demand detail, instead of re-bloating what loads every session. Covers the load model, per-type rules, and a pre-save checklist.
+description: Author or edit any context artifact the lean way — a skill (SKILL.md) or a context/doc file (CLAUDE.md, docs/). Use BEFORE creating or rewriting any of those so new context stays a small always-loaded entry point that invokes big on-demand detail, instead of re-bloating what loads every session. Covers the load model, per-type rules, and a pre-save checklist.
 disable-model-invocation: false
 ---
 
@@ -15,7 +15,6 @@ doc already records.
 | Artifact | Always loaded (the "small") | Loaded on demand (the "big") |
 |---|---|---|
 | Skill | `name` + `description` (frontmatter) | SKILL.md **body** — only when invoked |
-| Memory | `MEMORY.md` index line + each file's `description:` | the memory **file body** — only on recall |
 | Project context | `CLAUDE.md` (whole file) | every `docs/`/playbook — only when Read |
 
 So: spend words in the "big" freely; ration them in the "small." Trim the small, keep the big detailed.
@@ -37,17 +36,6 @@ So: spend words in the "big" freely; ration them in the "small." Trim the small,
   skills (no task → the fork returns nothing), or skills that already dispatch detached jobs (the
   heavy work is already out of context; forking only loses the progress relay).
 
-## Memories
-- **One fact per file.** Frontmatter `description:` is the recall key — make it specifically say
-  when this memory is relevant. Body = the fact; for feedback/project add **Why:** / **How to apply:**.
-- **`MEMORY.md`** = the grouped entry-point index: one tight line per memory under an area heading
-  (`- [Title](file.md) — short hook`). Add the pointer line when you add a file.
-- Cross-reference by **file path** (`docs/X.md`, `.claude/skills/y/SKILL.md`), not wikilinks — a
-  path survives a file being folded or moved into a doc; a wikilink silently dangles.
-  Convert relative dates to absolute. **Don't save what the repo/git/CLAUDE.md
-  already records** — save the non-obvious. Update the existing file over making a duplicate; delete
-  memories proven wrong.
-
 ## Context / doc files
 - **`CLAUDE.md` is the lean map** — it points (`Detail → docs/X`), it doesn't inline depth. New
   deep detail goes in a doc; add/refresh a one-line pointer in CLAUDE.md.
@@ -62,4 +50,6 @@ So: spend words in the "big" freely; ration them in the "small." Trim the small,
 2. Right home? always-on vs on-demand (table above).
 3. The "small" carries only triggers/recall-keys/pointers; the "big" carries the depth.
 4. No duplication of code, git history, or another doc.
-5. Added the index/pointer line (MEMORY.md / CLAUDE.md) if you created a new file.
+5. Added a one-line pointer in CLAUDE.md if you created a new doc file.
+6. Cross-reference by **file path** (`docs/X.md`, `.claude/skills/y/SKILL.md`), not wikilinks — a
+  path survives a file being folded or moved; a wikilink silently dangles.

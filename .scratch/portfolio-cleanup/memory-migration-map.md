@@ -314,6 +314,30 @@ gates, `no-duplicate-scripts`) is superseded by the map: every one of those rows
 (`cache_env.py`, `quality_gate.py`, `profiles.duration_for`, `ace15.generate_one`'s seed comment)
 already carry the rule inline.
 
+## Ticket 11 execution note (2026-07-31)
+
+`memory/` is deleted (57 fold-verdict `.md` files + `MEMORY.md`, `git rm`, matches this map's "58
+`fold-*` rows + row 90"). Verified before deleting: every row above is `fold-* ✅ DONE`,
+`already-covered-delete`, or `obsolete-delete` — no unaccounted-for row existed.
+
+`.claude/skills/author-context/SKILL.md`'s `## Memories` section (left for this ticket by 06) is
+removed; its cross-reference-by-file-path rule was kept, folded into the checklist. The frontmatter
+description and load-model table's `Memory` row were also stripped of the now-dead artifact type.
+
+`git grep '\[\['` (excluding `.scratch/`, which documents the syntax historically) now returns only
+pre-existing false positives already identified by this map's own audit: `auto-master.md:204` and
+two `BENCH_LOG*.md` files (JSON numeric-pair literals), `genre_profile.template.yaml` (commented-out
+YAML list-of-lists examples), `profiles.py:366` / `slice_playlist.py:32` (regex character classes),
+and font/audio binaries whose bytes happen to contain `[[`. No wikilink survives.
+
+`git grep -i 'memory/'` is clean repo-wide. One residual `MEMORY.md` string remains:
+`docs/improver/auto-master-upgrade/PHASE_6_docs_cleanup.md:44` — left alone as **out of this
+ticket's scope**: it's a completed historical planning doc for a past phase, and the memory path it
+names (`C:\Users\elius\.claude\projects\...\memory\`) is Claude Code's own per-user project memory,
+not this repo's (now-deleted) `memory/` directory.
+
+`ruff check src tests` and `pytest -q` both pass post-deletion (368 passed, 1 skipped).
+
 ## Notes for the fold tickets
 
 - **Destination concentration:** `docs/ENGINE_NOTES.md` receives 22 folds. It is already the engine/
