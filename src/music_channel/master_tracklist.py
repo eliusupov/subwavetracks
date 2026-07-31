@@ -2,7 +2,7 @@
 
 WHY THIS EXISTS
 ---------------
-ACE-Step / SA3 output has a characteristic defect: sharp, often *sweeping* resonant peaks
+ACE-Step output has a characteristic defect: sharp, often *sweeping* resonant peaks
 in the upper-mids and highs (vocal "bite"/screech, fizzy overtones) that read as
 ear-piercing. A static EQ notch can't catch a moving peak, and a broadband treble cut just
 makes the whole track dark. The fix that actually works (validated on Mira Vol 1, 14 tracks,

@@ -10,7 +10,7 @@ way a person can -- those stay a HUMAN ear-pick among the shortlist. It also ten
 UNDER-READ perceived harshness (a track can measure harsh~3.3 yet sound very harsh), so
 the shortlist must always span light->firm taming and the person chooses. What it does
 measure reliably:
-  harsh   -- ACE/SA3 upper-mid+high "sweep" prominence (lower better, target <= 3.5)
+  harsh   -- ACE upper-mid+high "sweep" prominence (lower better, target <= 3.5)
   crest   -- peak-to-RMS dynamics (over-processing crushes it; preserve vs the raw)
   airdev  -- how far the candidate's top-octave level drifts from the RAW (minimal-touch
              wants it ~unchanged: too low = dull, too high = glassy)

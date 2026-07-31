@@ -9,7 +9,7 @@ Not a slow fallback: benchmarked 2026-06-17 on the RTX 4080 SUPER (16 GB),
 `acestep-v15-turbo` DiT + `acestep-5Hz-lm-1.7B` LM with `offload_to_cpu=True`
 render a 90 s vocal track in ~34 s after load. Weights auto-download on first run
 into ACE_ROOT's `checkpoints/` (~9.4 GB) — budget the disk, it is not a hang. The same
-`config/genres/*.yaml` profiles that drive SA3 drive this engine: the caption is
+`config/genres/*.yaml` profiles drive this engine: the caption is
 the profile prompt + a sung-vocal descriptor (`profiles.build_caption`), and
 vocal lyrics are supplied by the driving agent (Claude Code) via `--lyrics-file`
 (instrumental runs need none). No local LLM is involved. Those files may carry the

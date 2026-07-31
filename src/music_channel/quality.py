@@ -17,17 +17,20 @@ This is a reference-free quality gate; a richer CLAP genre-fit battery (which ne
 reference fingerprint) is intentionally NOT duplicated here so this stays a lean dependency
 (torch/torchaudio/numpy + audiobox) that imports cleanly in `.venv`.
 
-Thresholds — CALIBRATION (2026-06-17), incl. real generated takes:
+Thresholds — CALIBRATION (2026-06-17), incl. real generated takes. HISTORICAL: this was
+measured while a second engine (SA3, since removed) still generated instrumentals; the
+numbers are kept because they are what the gate was validated against:
     real pro DnB tracks : PQ 7.06-7.92 (mean 7.54),  CE 6.68-7.35 (mean 6.97)
     SA3 instrumental    : PQ 7.88,                   CE 6.88   -> PASS (pro-level!)
     ACE-Step vocal take : PQ ~6.0,                   CE ~3.7   -> FAIL
     white noise         : PQ 4.76,                   CE 2.06
     sine tone           : PQ 6.20,                   CE 2.65
-The gate (PQ>=6.5, CE>=5.0) is VALIDATED, not arbitrary: SA3 instrumental clears it at
-pro level, while ACE's vocals score far lower — i.e. the gate correctly flags ACE vocals
-as the weak link (matching the human complaint). So ACE will usually exhaust the attempt
-budget and ship its best take (best-of-N) until its vocal quality improves; SA3 passes
-readily. Raise the bar toward pro as engine quality climbs; qc_report.md logs every score.
+The gate (PQ>=6.5, CE>=5.0) is VALIDATED, not arbitrary: a pro-level instrumental cleared
+it while sung vocals scored far lower — i.e. the gate correctly flags vocals as the weak
+link (matching the human complaint), and it separates real music from noise/tones. So a
+vocal take will usually exhaust the attempt budget and ship its best take (best-of-N)
+until vocal quality improves. Raise the bar toward pro as engine quality climbs;
+qc_report.md logs every score.
 
     D:/ai-music/.venv/Scripts/python.exe src/music_channel/quality.py <take.wav> [--json]
 """

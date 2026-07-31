@@ -11,9 +11,15 @@ Shipping output: **[@subwavetracks](https://youtube.com/@subwavetracks)**
 
 <img src="docs/images/cover-hero.jpg" alt="Generated cover art — a recurring character rendered from her own LoRA" width="640">
 
-Each volume is fronted by a **recurring, named character** with her own trained LoRA and a locked
-render recipe. Same face, every volume, out of a stochastic image model — that constraint drives a
-lot of the design. The cover frame, tracklist and runtime are generated too:
+A **volume** is one published mix — roughly 30–40 minutes of tracks in a single genre, released as
+one video. Today that means liquid drum & bass, city pop and progressive techno
+([`config/genres/`](config/genres)); adding another is a config file plus a trained adapter, not
+pipeline code.
+
+Each volume is fronted by a **recurring, named character** with her own trained LoRA (a small
+fine-tuned adapter on top of the image model) and a locked render recipe. Same face, every volume,
+out of a stochastic image model — that constraint drives a lot of the design. The cover frame,
+tracklist and runtime are generated too:
 
 <img src="docs/images/cover-frame-tracklist.jpg" alt="Generated box-art frame with embedded tracklist and runtime" width="300">
 
@@ -22,7 +28,7 @@ lot of the design. The cover frame, tracklist and runtime are generated too:
 ```mermaid
 flowchart TD
     G["generate — ACE-Step 1.5<br/>instrumentals + vocals, per-genre LoRA"]
-    Q["quality gate<br/>per-genre Audiobox PQ floor + artifact veto"]
+    Q["quality gate — no human ear<br/>per-genre perceptual-score floor + artifact veto"]
     G --> Q
     Q -->|below floor: delete, re-roll| G
     Q --> S["sort into a DJ arc"]
@@ -48,15 +54,18 @@ flowchart TD
 
 ## Decisions worth reading
 
-- **An objective quality gate for a subjective thing.** Six candidate metrics were tested against
-  hand-labelled takes; Audiobox CE, PMI, CLAP, PAM, FAD and raw DSP band ratios all failed to
-  separate good from bad — **PMI actively inverted**. Only PQ ranked takes the way the ear did. The
-  rejected metrics are documented rather than quietly deleted →
+- **An objective quality gate for a subjective thing.** "Is this track good?" had to be answered
+  without a human. Six candidate metrics were scored against hand-labelled takes — and five failed
+  to separate good from bad, one of them (PMI, a language-model likelihood score) ranking the
+  *rejects* highest. Only **PQ** — Meta Audiobox's perceptual "production quality" score — ordered
+  takes the way the ear did, so the gate is a per-genre PQ floor plus a hard artifact veto. The
+  five rejects are documented in the module header rather than quietly deleted →
   [`quality_gate.py`](src/music_channel/quality_gate.py)
 - **Mastering with a stop condition instead of an ear.** "Studio quality" is defined as
-  *statistically inside the envelope of real commercial masters*, learned per genre from a
-  reference corpus. The loop masters → grades → nudges the failing knob → repeats, and knows when
-  to give up: unfixable takes return "regenerate, don't master" →
+  *statistically inside the envelope of real commercial masters* — loudness, tonal balance,
+  dynamics and stereo width measured from a corpus of professionally mastered tracks per genre,
+  not hand-guessed thresholds. The loop masters → grades → nudges the failing knob → repeats, and
+  knows when to give up: unfixable takes return "regenerate, don't master" →
   [`mastering/master_grade.py`](src/music_channel/mastering/master_grade.py)
 - **Working inside 16 GB of VRAM.** The image model can't co-exist with a resident LLM, and naively
   unloading it kills the calling session mid-turn. Image gen dispatches through Windows Task
@@ -92,9 +101,14 @@ fixer. → **[`.claude/README.md`](.claude/README.md)**
 
 ## Running it
 
-Engines live in dedicated venvs on `D:\ai-music` — see [`CLAUDE.md`](CLAUDE.md) for the interpreter
-table and the cache rules. Secrets (`.env`, `client_secret.json`, `token.json`) are gitignored;
-copy `.env.example` to start.
+**This will not run out of the box, by design.** It's built against one machine: five venvs on
+`D:\ai-music` with mutually incompatible CUDA builds, ~20 GB of model weights that download on
+first use, and per-genre and per-character LoRAs that are trained, not shipped. The repo is the
+pipeline, not a distribution. [`CLAUDE.md`](CLAUDE.md) has the interpreter table and the cache
+rules; secrets (`.env`, `client_secret.json`, `token.json`) are gitignored — copy `.env.example`
+to start.
+
+The test suite is the one thing that runs anywhere: CPU-only, loads no models.
 
 ```bash
 # generate a candidate pool + cover, then stop for the human to pick the tracklist
@@ -113,6 +127,9 @@ python -m pytest -q
 
 ## License
 
-Code is [MIT](LICENSE). The SUB WAVE TRACKS name, the characters, the trained LoRAs and the
-generated music and artwork are **not** — all rights reserved. See [`LICENSE`](LICENSE) for scope
-and third-party asset licenses.
+Code is [MIT](LICENSE) — fork it, run it, build your own channel and your own characters with it.
+
+What's reserved is this channel's identity, not your use of the pipeline: the SUB WAVE TRACKS name
+and branding, the specific characters and their sheets, the trained LoRAs, and the music and
+artwork this pipeline has produced. See [`LICENSE`](LICENSE) for exact scope and the third-party
+font/asset licenses.
