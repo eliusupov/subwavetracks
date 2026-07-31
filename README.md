@@ -134,9 +134,7 @@ python -m pytest -q
 
 ## License
 
-Code is [MIT](LICENSE) — fork it, run it, build your own channel and your own characters with it.
-
-What's reserved is this channel's identity, not your use of the pipeline: the SUB WAVE TRACKS name
-and branding, the specific characters and their sheets, the trained LoRAs, and the music and
-artwork this pipeline has produced. See [`LICENSE`](LICENSE) for exact scope and the third-party
-font/asset licenses.
+Proprietary — copyright (c) 2026 Eli Yusupov, all rights reserved. The code, the SUB WAVE TRACKS
+name and branding, the characters and their sheets, the trained LoRAs, and the music and artwork
+this pipeline has produced are not licensed for reuse. See [`LICENSE`](LICENSE) for exact scope and
+the third-party font/asset licenses.
