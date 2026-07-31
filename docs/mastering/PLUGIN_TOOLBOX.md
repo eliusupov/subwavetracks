@@ -9,8 +9,8 @@ knobs first; a specialist plugin is for an issue that genuinely resists them.
 > **The autonomous loop now AUTO-DRIVES several of these from the gates** (`auto_master_loop.py`):
 > dull-top → **`--exciter`** (after the `--air` shelf maxes), soft-transient → **`--impact`**,
 > loose-sub → **`--lowendfocus`**, rough-source → RX **`--declip`/`--denoise`** (on measured defects),
-> forward-vocal → demucs pre-seat. This table stays the reference for the by-ear path + the older
-> `auto_master.py` escalation; the loop just reaches for them objectively now.
+> forward-vocal → demucs pre-seat. This table stays the reference for the by-ear path; the loop
+> just reaches for them objectively now.
 
 ## Chain order (where each plugin sits)
 ```

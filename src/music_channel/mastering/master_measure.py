@@ -2,8 +2,9 @@
 
 The flow:  measure -> auto-baseline -> (you fine-tune by ear with ozone_tune.py).
 
-It compares the track's 1/3-octave tonal-balance SHAPE to the DnB reference curve
-(ref_curve.npy, averaged from Maduk - Colours, Maduk - Company, Flite - Kairos) and
+It compares the track's 1/3-octave tonal-balance SHAPE to a reference curve --
+by default `dnb_ref_curve.npy`, the corpus-learned envelope from `build_reference.py`
+(resolved via the same `<slug>_ref_curve.npy` ladder every other mastering tool uses) -- and
 turns the per-band deviation into a starting set of ozone_tune.py EQ moves. That lands
 a track ~80% of the way there automatically; you then tune the last bit by ear.
 
@@ -27,8 +28,21 @@ import numpy as np
 import soundfile as sf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REF = os.path.join(HERE, "ref_curve.npy")
 TUNE = os.path.join(HERE, "ozone_tune.py")
+
+
+def resolve_mastering_file(name):
+    """Resolve a mastering-package filename to an existing path: as-given (abs / cwd- or
+    repo-relative), under this script's dir, or by basename under this dir. Returns None if none
+    exist. The one shared ladder every `<slug>_ref_stats.json` / `<slug>_ref_curve.npy` lookup
+    uses (master_grade.py's load_stats/load_curve import this)."""
+    for p in (name, os.path.join(HERE, name), os.path.join(HERE, os.path.basename(name))):
+        if os.path.exists(p):
+            return p
+    return None
+
+
+REF = resolve_mastering_file("dnb_ref_curve.npy") or os.path.join(HERE, "dnb_ref_curve.npy")
 
 CENTERS = []
 f = 50.0

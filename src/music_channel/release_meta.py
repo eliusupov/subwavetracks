@@ -8,7 +8,7 @@ Emits, next to that folder:
   release.txt   — human-readable, paste-into-the-upload-form sheet
 
 What's derived vs fixed:
-  title / track # / duration  — from the filename + ffprobe (reuses video.py helpers)
+  title / track # / duration  — from the filename + ffprobe (reuses ffprobe_util.py helpers)
   genre                        — per VOLUME (--genre), mapped to store taxonomy; a mix is
                                  one genre, and curated tracklists carry stale profile tags
                                  that no longer resolve, so we DON'T look genre up per track
@@ -30,7 +30,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel.video import _duration, _ffprobe, _fmt, _title
+from music_channel.ffprobe_util import _duration, _ffprobe, _fmt, _title
 
 ARTIST = "SUB WAVE TRACKS"
 LABEL = "SUB WAVE TRACKS"

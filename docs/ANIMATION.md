@@ -509,7 +509,7 @@ spill won't threaten a RAM freeze the way the 14B's two experts do.
 - **Option 2 (QC loop, later):** have the driving agent `Read` **sampled animation frames** for
   anatomy/defects (esp. any frame with a hand up) + a **Laplacian
   sharpness** gate + a **frame-0 identity-consistency** check → score the take → **best-of-N +
-  regenerate** failures (the same pattern as the music `quality.py` gate). + optional Real-ESRGAN
+  regenerate** failures (the same pattern as the music `quality_gate.py` gate). + optional Real-ESRGAN
   sharpen of kept frames *after* QC. Build around whichever engine wins (base vs turbo) — don't wire
   QC to an engine we might swap.
 
@@ -644,8 +644,8 @@ nodes)" — note it and stop.
   user reviews `output/animate_test/{int8_full,bf16_chain}/` and decides quality-vs-length.
 - Same 4-motion test on **base 5B @ 50 steps** (NF4 to make 121 frames viable) as the quality bar,
   then **14B** (A14B base + Lightning 4-step LoRAs + anime LoRA) for the likely best-quality path.
-- Wire `animate()` into `run_full_flow.py` at the **raw cover** stage; teach
-  `video.py` to loop the MP4 instead of a still image.
+- Wire `animate()` into `run_full_flow.py` at the **raw cover** stage; teach the compose-video
+  step to loop the MP4 instead of a still image.
 - QC loop (option 2) once the engine is locked.
 
 Done: 5B-Turbo converted + validated (`--turbo`); quantization axis (`--nf4`/`--int8`/bf16

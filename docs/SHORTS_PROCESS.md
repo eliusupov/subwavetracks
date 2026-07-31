@@ -163,7 +163,7 @@ a multi-clip cut — see `compose-video` §B. Finish via `shorts/upscale_4k.py` 
 **Guides:** `compose-video` skill §B (never upscale a pre-extended timeline) · **`video-compositor`
 agent** · edit ONE clip into a full dance Short (`clip_to_short.py`, no re-render) → `animate-dance-short`
 skill · output QC → `.claude/skills/inspect-video/SKILL.md` / `animation-validator` agent · H.265
-always → `.claude/skills/compile-video/SKILL.md` ·
+always → `.claude/skills/compose-video/SKILL.md` ·
 effects opt-in, applied LAST → `CLAUDE.md`.
 
 ## Stage 5 — Caption, metadata, then gated upload

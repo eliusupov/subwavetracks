@@ -38,7 +38,7 @@
 >   by carving holes. `src/music_channel/mastering/dynamics_expand.py` was deleted 2026-07-31 (dead since the B1 removal — git history
 >   has it). Do not resurrect it under any name.
 >
-> ### 2026-07-08 — auto-master-upgrade (speed + quality), see `docs/improver/auto-master-upgrade/`
+> ### 2026-07-08 — auto-master-upgrade (speed + quality); the phase plan + bench logs were deleted 2026-07-31 (git history has them)
 > - `master_grade.py` is now **curve-aware** (`SHAPE/tilt` gate vs `<genre>_ref_curve.npy`), and the loop
 >   **starts from the measured tilt baseline** instead of flat.
 > - `auto_master_loop.py --optimize` is now the **per-track default** (density × drive-coupled
@@ -195,10 +195,10 @@ Nothing in the pipeline calls `src/music_channel/master.py` — it's a by-hand o
 (`LIGHT_PRE_CHAIN`, `LIGHT_LRA=20`, `master(..., light=True)`) = rumble HPF → loudnorm → limiter only,
 dropping the tone EQ + glue comp; bare `master.py` still runs the old full chain.
 
-**Quality-gate true-peak caveat:** `quality.py` skips a clip gate because the take used to be TP-limited by
+**Quality-gate true-peak caveat:** `quality_gate.py` skips a clip gate because the take used to be TP-limited by
 mastering. It no longer is — mastering left the *generation* pipeline 2026-06-19 — but ACE raw output is
 internally peak-normalized below 0 dBFS, so clipping isn't a practical concern. Re-add a true-peak check in
-`quality.py` if that ever changes.
+`quality_gate.py` if that ever changes.
 
 ---
 

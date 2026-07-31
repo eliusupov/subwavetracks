@@ -11,9 +11,12 @@ subprocess has already exited, so there's no 16 GB VRAM contention.
                             /<engine>/track_names.md
                             /qc_report.md          # every take's scores + which won
 
-Quality gate (see quality.py): Meta Audiobox Aesthetics PQ/CE (no-reference perceptual
-quality) + waveform sanity. "off"-sounding AI music is a generation problem mastering can't
-fix, so the fix is generate-many -> score -> keep the best / regenerate the failures.
+Quality gate (see quality_gate.py): Meta Audiobox Aesthetics PQ/CE (no-reference perceptual
+quality) + waveform sanity/artifact veto. "off"-sounding AI music is a generation problem
+mastering can't fix, so the fix is generate-many -> score -> keep the best / regenerate the
+failures. The legacy --takes/--max-attempts modes below gate on a fixed PQ_MIN/CE_MIN pair
+(this module's own thresholds); the autonomous --target mode instead uses quality_gate's
+own per-genre pq_floor (PQ only — see quality_gate.py's docstring for why CE isn't gated).
 
 Engines:
   ace15  ACE-Step 1.5 — full songs, instrumental or WITH vocals   (.venv-ace15)
@@ -33,12 +36,36 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # cache_env FIRST in this list and before any model lib: importing it pins HF/torch/temp to the
-# NVMe drives (see cache_env.py) — `quality` pulls in transformers, so a reorder would let it
-# cache to C:. It also provides ensure_gpu_free, used at the GPU-stage boundary below.
-from music_channel import cache_env, quality, session
+# NVMe drives (see cache_env.py) — `quality_gate` pulls in transformers, so a reorder would let
+# it cache to C:. It also provides ensure_gpu_free, used at the GPU-stage boundary below.
+from music_channel import cache_env, quality_gate, session
 
 ROOT = Path(__file__).resolve().parents[2]
 GENRES = ROOT / "config" / "genres"
+
+# Legacy --takes/--max-attempts modes' own fixed gate (the autonomous --target mode uses
+# quality_gate's per-genre pq_floor instead — see quality_gate.py, the CODE is authoritative).
+PQ_MIN = 6.5
+CE_MIN = 5.0
+
+
+def _score_take(path: Path, genre: str | None = None) -> dict:
+    """Score a mastered take for the legacy modes: quality_gate's Audiobox PQ/CE/CU/PC +
+    artifact veto, gated here on this module's own PQ_MIN/CE_MIN (quality_gate itself only
+    gates on PQ, per-genre — these legacy modes predate that and still check both)."""
+    g = quality_gate.score_take(str(path), genre=genre)
+    checks = {"pq": g["PQ"] >= PQ_MIN, "ce": g["CE"] >= CE_MIN, "sane": not g["veto"]}
+    passed = all(checks.values())
+    reasons = []
+    if not checks["pq"]:
+        reasons.append(f"PQ {g['PQ']} < {PQ_MIN}")
+    if not checks["ce"]:
+        reasons.append(f"CE {g['CE']} < {CE_MIN}")
+    if g["veto"]:
+        reasons.append(g["veto_reason"])
+    return {"file": g["file"], "passed": passed, "PQ": g["PQ"], "CE": g["CE"],
+            "CU": g["CU"], "PC": g["PC"], "checks": checks, "reasons": reasons,
+            "rank_score": round(g["PQ"] + g["CE"], 3)}
 
 # The orchestrator's own venv. Not an engine interpreter — it runs the .venv-side helpers
 # (name_tracks.py), which is why it outlives the engine table below.
@@ -181,7 +208,7 @@ def run_engine(engine: str, profiles: list[str], sub: Path, base_seed: int | Non
             mastered = _master(raw)
             if not mastered:
                 continue
-            s = quality.score_take(mastered)
+            s = _score_take(mastered)
             rows.append({"engine": engine, "profile": prof or "?", "attempt": attempt,
                          "file": mastered.name, **s})
             tag = "PASS" if s["passed"] else "fail"
@@ -272,7 +299,7 @@ def run_engine_takes(engine: str, profiles: list[str], sub: Path, base_seed: int
                 row = {"engine": engine, "profile": prof or "?", "attempt": take + 1 + (i % n),
                        "kind": kind, "file": mastered.name}
                 if score:
-                    s = quality.score_take(mastered)
+                    s = _score_take(mastered)
                     row.update(s)
                     tag = "PASS" if s["passed"] else "fail"
                     print(f"    {tag}  [{kind}]  PQ {s['PQ']} CE {s['CE']}  {mastered.name}"
@@ -380,7 +407,7 @@ def run_engine_gated(engine: str, profiles: list[str], sub: Path, base_seed: int
 
 def write_qc_report(out_dir: Path, rows: list[dict]) -> None:
     scored = any("PQ" in r for r in rows)
-    header = (f"Quality gate: Audiobox PQ >= {quality.PQ_MIN}, CE >= {quality.CE_MIN} "
+    header = (f"Quality gate: Audiobox PQ >= {PQ_MIN}, CE >= {CE_MIN} "
               "(+ waveform sanity). Best `rank_score` (PQ+CE) per profile is kept."
               if scored else
               "Scoring skipped (--no-score): pick-yourself run, so this is just the "
@@ -398,6 +425,7 @@ def write_qc_report(out_dir: Path, rows: list[dict]) -> None:
 
 
 def main() -> None:
+    global PQ_MIN, CE_MIN
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", default="all",
                     help="comma list of engines, or 'all' (default = ace15)")
@@ -457,17 +485,17 @@ def main() -> None:
                     help="skip the final name_tracks.py pass. Use when the agent names tracks "
                          "itself, or to keep candidates' strain-tagged <profile>_<seed> names "
                          "for easier picking.")
-    ap.add_argument("--min-pq", type=float, default=None, help="override quality.PQ_MIN")
-    ap.add_argument("--min-ce", type=float, default=None, help="override quality.CE_MIN")
+    ap.add_argument("--min-pq", type=float, default=None, help="override PQ_MIN")
+    ap.add_argument("--min-ce", type=float, default=None, help="override CE_MIN")
     ap.add_argument("--vocal-takes", type=int, default=VOCAL_TAKES, dest="vocal_takes",
                     help="--takes mode: how many of the LAST takes per profile sing (default "
                          f"{VOCAL_TAKES}). Set 0 for instrumental-only genres (e.g. techno).")
     args = ap.parse_args()
 
     if args.min_pq is not None:
-        quality.PQ_MIN = args.min_pq
+        PQ_MIN = args.min_pq
     if args.min_ce is not None:
-        quality.CE_MIN = args.min_ce
+        CE_MIN = args.min_ce
 
     engines = list(DEFAULT_ENGINES) if args.engine == "all" else \
         [e.strip() for e in args.engine.split(",") if e.strip() in ENGINES]
@@ -485,10 +513,10 @@ def main() -> None:
         gate_s = "gate: quality_gate per-genre PQ floor + artifact veto (on RAW takes)"
     elif args.takes:
         mode = f"takes={args.takes} (keep all{', no score' if args.no_score else ''})"
-        gate_s = f"gate PQ>={quality.PQ_MIN} CE>={quality.CE_MIN}"
+        gate_s = f"gate PQ>={PQ_MIN} CE>={CE_MIN}"
     else:
         mode = f"max-attempts={args.max_attempts}"
-        gate_s = f"gate PQ>={quality.PQ_MIN} CE>={quality.CE_MIN}"
+        gate_s = f"gate PQ>={PQ_MIN} CE>={CE_MIN}"
     print(f"engines: {engines}  |  profiles: {len(profiles)}  |  {mode}  |  {gate_s}")
 
     rows: list[dict] = []

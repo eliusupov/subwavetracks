@@ -323,8 +323,8 @@ Grade the loser to see WHICH gate: `$MPY $S/master_grade.py "OUT/master.wav" --p
   ```
   Then run the loop on the rebalanced `voc.wav`. (Note: a forward vocal often measures "buried" by
   broadband ratio yet cuts through in the presence band — trust the human's note over the ratio.)
-- **Heavier escalation** (specialist Ozone/RX plugins, full candidate shortlist) lives in the older
-  engine `auto_master.py` (see `docs/mastering/PLUGIN_TOOLBOX.md`) — use it only when the loop + demucs can't pass.
+- **Heavier escalation** — reach for the specialist Ozone/RX plugins directly (see
+  `docs/mastering/PLUGIN_TOOLBOX.md`); the loop already auto-drives most of them from the gates.
 
 ## Finalize (ONLY on a grader PASS — you may finalize, no ear-pick needed)
 Output is **FLAC + MP3 only** — no `_MASTERED.wav` deliverable (`OUT/master.wav` is an intermediate).

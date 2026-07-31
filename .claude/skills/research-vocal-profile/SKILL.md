@@ -57,7 +57,7 @@ profiles unless converting). So adding a voice = add a `voice_pool` entry; the r
    os.environ['ALLOW_VOCALS']='1'; from music_channel import profiles as p; g=p.load_genre('<genre>'); \
    print({('soul' if 'soulful' in (c:=p.build_caption(g,random.Random(s))) else c.rsplit('production, ',1)[-1][:40]) for s in range(8)})"
    ```
-   Then the real gate: a vocal take only "works" once it passes `quality.py` (PQ/CE) and sounds like
+   Then the real gate: a vocal take only "works" once it passes `quality_gate.py` (PQ/CE) and sounds like
    the reference by ear. If ACE renders it shrill/autotuned, the fix is a warmer/lower descriptor or
    a lower `vocal.keyscale_pool` — not mastering.
 

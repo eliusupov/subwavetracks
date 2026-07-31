@@ -52,6 +52,7 @@ from master_measure import (
     avg_shape,
     curve_name_for_stats,
     extreme_top_rel,
+    resolve_mastering_file,
 )
 
 VENV_PERCEPTUAL = r"D:/ai-music/.venv/Scripts/python.exe"
@@ -88,26 +89,23 @@ SCAN = {"woody": (800, 2000, "--tame 1 / narrow --mid|--umid cut at peak"),
 
 
 def load_stats(name):
-    # resolve robustly: as-given (abs / cwd-relative), under the script dir, or by basename under it.
-    # (A bare filename, a full path, AND a repo-relative path like "src/music_channel/mastering/x.json" all work —
-    #  the old os.path.join(HERE, name) double-joined a dir'd path and silently returned None.)
-    for p in (name, os.path.join(HERE, name), os.path.join(HERE, os.path.basename(name))):
-        if os.path.exists(p):
-            d = json.load(open(p))
-            d["_ref_curve"] = load_curve(name)   # None if no matching curve -> SHAPE lane skips (1c)
-            return d
-    return None
+    # resolve robustly via the shared ladder (master_measure.resolve_mastering_file): as-given
+    # (abs / cwd-relative), under the script dir, or by basename under it. (A bare filename, a full
+    # path, AND a repo-relative path like "src/music_channel/mastering/x.json" all work.)
+    p = resolve_mastering_file(name)
+    if p is None:
+        return None
+    d = json.load(open(p))
+    d["_ref_curve"] = load_curve(name)   # None if no matching curve -> SHAPE lane skips (1c)
+    return d
 
 
 def load_curve(stats_name):
     """<x>_ref_stats.json -> <x>_ref_curve.npy, same resolution ladder as load_stats. Returns the
     loaded array, or None when no matching curve exists (e.g. dnb_ref_stats_pendulum.json has no
     curve yet) -- the SHAPE lane then skips itself, never crashes."""
-    curve_name = curve_name_for_stats(stats_name)
-    for p in (curve_name, os.path.join(HERE, curve_name), os.path.join(HERE, os.path.basename(curve_name))):
-        if os.path.exists(p):
-            return np.load(p)
-    return None
+    p = resolve_mastering_file(curve_name_for_stats(stats_name))
+    return np.load(p) if p is not None else None
 
 
 def loudness(path):

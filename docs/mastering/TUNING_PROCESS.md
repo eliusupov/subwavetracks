@@ -213,9 +213,9 @@ Shaper mode valid values: `Light / Medium / Heavy` (NOT "Aggressive").
   hollow-mids). Add `--mid` back toward 0; do NOT cut more top.
 - **Tool ceilings (don't push a dead knob):** `--transient` can't go negative (range 0–200) → soften
   punch below 0 with `--tame 1`. `--dyneq-pres` plateaus ~6. `--shaper` darkens fast (~2 steps). harsh floors ~1.6.
-- **Auto-master cross-check:** when ear vs metrics strongly DISAGREE and rounds aren't converging, A/B
-  `auto_master.py` / `auto_pendulum/auto_cand_*.wav` EARLY. Its +3 vocal LIFT makes the vocal forward =
-  itself a harsh source (harsh 3.2 vs 1.6 seated); a seated vocal is fundamentally less harsh.
+- **Auto-master cross-check (historical, pre-`auto_master_loop.py`):** when ear vs metrics strongly
+  DISAGREE and rounds aren't converging, A/B against the objective loop EARLY. A forward vocal (+3
+  LIFT) is itself a harsh source (harsh 3.2 vs 1.6 seated); a seated vocal is fundamentally less harsh.
 
 ## Step 4 — Bisection on reversals (fast convergence)
 When the user reverses on a knob (e.g. "too much" after "too little"), the sweet spot is

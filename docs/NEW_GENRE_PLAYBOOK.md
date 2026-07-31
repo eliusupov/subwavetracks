@@ -261,7 +261,7 @@ generation call. Generate a genre with `--profile <genre>` (and its forks) only.
    ```
 2. **Sweep the LoRA scale** (0.30–0.40, as we did for DnB) and pick the sweet spot by ear;
    update `lora.scale`.
-3. **Quality gate** (`quality.py`) for a sanity PQ/CE read.
+3. **Quality gate** (`quality_gate.py`) for a sanity PQ/CE read.
 4. **Chroma-check vs the training tracks** to confirm the LoRA generalizes (learned the
    *style*) and did NOT memorize/regurgitate a source melody — the copyright risk with a
    single-mix dataset. Keep anything public-bound private until this passes.

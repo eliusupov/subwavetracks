@@ -100,7 +100,8 @@ path the guard didn't cover, not a failure of the rule:
    ever `setx`-ed — so every plain `pip install` filled `C:\Users\elius\AppData\Local\pip\Cache`
    (190 MB found). Fix: `setx PIP_CACHE_DIR "D:\ai-music\pip-cache"`. **A documented env var is not a
    set env var.**
-3. **`quality.py` imported `torch`/`torchaudio` BEFORE `cache_env`** — the documented import order is
+3. **`quality.py` imported `torch`/`torchaudio` BEFORE `cache_env`** (that file was merged into
+   `quality_gate.py` 2026-07-31; the guard lives there now) — the documented import order is
    load-bearing: any library that resolves `HF_HOME` once at its own import time gets the wrong path
    permanently for that process. Hadn't visibly bloated C: yet; still a correctness bug. Fix: move the
    `cache_env` import first.

@@ -1,14 +1,14 @@
 ---
 name: full-flow
-description: "Run the whole pipeline in one detached command (run_full_flow.py): generate → name → master → cover → frame, then hand off to compose-video. Use to go end-to-end in one shot. The video/metadata/upload tail is opt-in via --still-video (experiments only)."
+description: "Run the whole pipeline in one detached command (run_full_flow.py): generate → name → master → cover, then hand off to compose-video. Use to go end-to-end in one shot. The flow always stops at the cover — build the video with compose-video, then youtube-metadata/youtube-upload."
 disable-model-invocation: false
 ---
 
 # Run the full channel pipeline from one input song
 
 `src/music_channel/run_full_flow.py` (runs under `.venv`) chains every stage from a single
-input song to a **private** YouTube upload. It's the one-command path; each stage already
-exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
+input song to a prepared cover, ready for the video build. It's the one-command path; each
+stage already exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
 `youtube-upload` skills) — this just orchestrates them with correct GPU handoff.
 
 ## Stages (worker)
@@ -24,18 +24,17 @@ exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
    agent) write** — there is no local text LLM (CLAUDE.md) — through `gen_image.py` →
    `<session>/cover/candidate.png`. With `--character <name>` she renders on her locked recipe.
    ONE candidate, no auto-pick; for a pickable pool use `character-scenarios` + `image-validator`.
-4. **Cover compose** — `cover_art.py --art candidate.png`, **`--style plain` by default: the cover IS
-   the full girl image, no frame** (CLAUDE.md; `run_full_flow.py --cover-style`). `crt` adds CRT
-   scanlines; the framed looks (`boxart`/`vaporwave`/`win98`) are opt-in and then carry the
-   **adaptive palette derived from the candidate image's own pixels** (`--static-frame` for the old
-   fixed colors).
-5. **Video** — **the flow STOPS here** and hands off: the shipping mix video is built by the
-   **`compose-video` §A** path / `video-compositor` agent, never by `video.py` (`CLAUDE.md` hard rule),
-   and that path needs QC gates this unattended flow can't run. Pass **`--still-video`** to opt into
-   the old plain-still `video.py` compile (4K 3840×2160 H.265/AAC + tracklist sidecar) — experiments
-   or volumes deliberately without animation only — which then continues through 6–7.
-6. **Metadata** *(`--still-video` only)* — `metadata.py` → `<mp4>.youtube.md` (blurb written by the driving agent via `--blurb-file`; the local-LLM call is the detached-run fallback only).
-7. **Upload** *(`--still-video` only)* — `youtube_upload.py --privacy private` (parses the sidecar; uses `token.json`).
+4. **Cover compose** — `cover_art.py --art candidate.png`: the full girl image, no frame, contain-fit
+   at 4K (CLAUDE.md; `run_full_flow.py --cover-style plain|crt`). `crt` adds CRT scanlines (the
+   vaporwave look). The retro box-art / neon-vaporwave-console / win98-media-player framed looks
+   that used to live here were removed 2026-07-31 — the flow had already defaulted to the plain
+   cover since 2026-06-29.
+5. **STOPS here** and hands off: the shipping mix video, its metadata and its upload are NOT built
+   by this flow — build the video with the **`compose-video` §A** skill / `video-compositor` agent
+   (never a plain-still compile — `CLAUDE.md` hard rule, and that path needs QC gates this
+   unattended flow can't run), then run **`youtube-metadata`** and **`youtube-upload`** by hand. The
+   old `--still-video` escape hatch (plain-still compile + metadata + upload, for experiments) and
+   the `video.py` it drove are gone (removed 2026-07-31).
 
 Output lands in `output/<session>/` (tracks/, cover/, videos/). The session folder is named
 **`<girl>_vol<n>_<genre>`** (e.g. `mira_vol1_vaporware`) when both `--character` and `--genre` are
@@ -59,8 +58,8 @@ pick-your-own-volume path is two steps:
   image, then creates an empty **`<session>/tracklist/`** folder + `prepare.json` and STOPS.
 - The user copies their keepers into **`<session>/tracklist/`** (filename = play order).
 - **`--mode assemble --session output/<ts> --volume N`** → reads `tracklist/*.flac` (+ legacy `.wav`) + the
-  prepared cover → master → frame, then stops (the same `_finish` stages); build the video via
-  `compose-video`. `--still-video` restores the old → video → metadata → upload tail.
+  prepared cover → master → cover still, then stops and hands off (the same `_finish` stages);
+  build the video via `compose-video`, then `youtube-metadata` + `youtube-upload`.
 
 > **MANDATORY pre-video mastering.** Before ANY video is compiled from a tracklist, master every
 > track in place with **`src/music_channel/master_tracklist.py`** (multiband dynamic de-resonance +
@@ -86,10 +85,9 @@ drive the stages directly:
    (**sources in the order given = the final order**). It picks each source's best take (highest
    `rank_score`) and writes ONE combined reuse-report whose `rank_score` is rewritten descending by
    position, so `run_full_flow`'s `(passed, rank_score)` sort preserves that order.
-3. **Assemble** — `run_full_flow.py --reuse-report <x.md> --tracks N --volume V --foreground
-   --privacy private` (N = number of sources, so every winner is kept). Skips generation; runs
-   name → cover → frame, then hands off to `compose-video` (add `--still-video` for the old
-   video → metadata → private-upload tail).
+3. **Assemble** — `run_full_flow.py --reuse-report <x.md> --tracks N --volume V --foreground`
+   (N = number of sources, so every winner is kept). Skips generation; runs name → cover, then
+   stops and hands off to `compose-video`, then `youtube-metadata` + `youtube-upload`.
 
 Verified 2026-06-19 on the first 14 slices of a liquid-DnB mix: 28/28 takes passed the gate per run
 (PQ ~7.6–8.3).
@@ -143,11 +141,12 @@ D:/ai-music/.venv/Scripts/python.exe src/music_channel/run_full_flow.py \
 # Step 2 — find the log (ls output/full_flow_logs/ to get FullFlow_fg_<ts>.log)
 # Step 3 — start Monitor on that log (persistent: true) filtering for milestones:
 tail -f output/full_flow_logs/FullFlow_fg_<ts>.log | grep -E --line-buffered \
-    "=== stage|=== FLOW DONE|=== EXCEPTION|Uploaded video id|ERROR|Traceback"
+    "=== stage|=== video: STOPPING|=== EXCEPTION|ERROR|Traceback"
 ```
 
 Tell the user the output folder (`output/<ts>/`) right after launch.
-Only notify the user at stage transitions, FLOW DONE, upload ID, or errors — not every log line.
+Only notify the user at stage transitions, the STOPPING-before-compile line, or errors — not
+every log line.
 
 | flag | default | meaning |
 | ---- | ------- | ------- |
@@ -155,9 +154,8 @@ Only notify the user at stage transitions, FLOW DONE, upload ID, or errors — n
 | `--tracks N` | 2 | tracks to KEEP in the volume |
 | `--gen-tracks N` | tracks+2 | how many to generate before keeping the best `--tracks` |
 | `--volume N` | 0 | volume number for title/cover |
-| `--privacy` | private | `private`/`unlisted`/`public` |
-| `--no-upload` | — | stop after metadata; don't upload |
-| `--still-video` | — | EXPERIMENTS ONLY: compile the plain-still `video.py` MP4 (+ metadata + upload). Off = stop at the cover, build the video with `compose-video` |
+| `--privacy` | private | unused by this flow (it never uploads); kept for a downstream `youtube-upload` call |
+| `--no-upload` | — | unused by this flow (it never uploads) |
 | `--foreground` | — | run inline with live logging (USE THIS, not detached) |
 | `--reuse-report <path>` | — | skip generation; reuse an existing remix report (.md/.json) — debug/resume |
 
@@ -170,19 +168,15 @@ same worker code synchronously in a background Bash process, which survives beca
 cloud session is never killed by LM Studio model eviction.
 
 **Monitoring:** the log emits `=== stage N: ... ===` markers per stage and ends with
-`=== FLOW DONE -> <mp4> ===` (or `=== EXCEPTION ===`). Upload prints
-`Uploaded video id <id> (privacy=private)`.
+`=== video: STOPPING before compile ... ===` (or `=== EXCEPTION ===`) — the flow always stops
+at the cover; it never compiles a video or uploads.
 
 ## Notes
 
-- **`--privacy` defaults to `private`** — standing instruction; don't change without the user
-  explicitly asking (review before anything goes public).
-- **Upload guard:** if `token.json` is missing/expired and would need fresh browser consent,
-  the worker SKIPS upload and logs the manual `youtube_upload.py` command instead of blocking
-  the headless task on a browser. `--no-upload` stops cleanly after metadata.
+- **`--privacy` defaults to `private`** and is threaded through only for a downstream
+  `youtube-upload` call to reuse — standing instruction: don't publish anything without the
+  user explicitly asking (review before anything goes public).
 - **Single-song input is fine** — `remix.py`'s first-~90s style slice is the whole track; no
   segmentation needed.
 - **Use `--foreground` always** — detached dispatch silently fails when `lms ps` returns `[]`
   (no local LM model at dispatch time, which is normal when Claude Code uses the cloud API).
-  Foreground runs succeeded for Vol 0 (id `RaJzxfreNXY`) and Vol 1 (in progress 2026-06-18).
-- Adaptive-palette detail → `docs/ENGINE_NOTES.md` (retro cover frame).

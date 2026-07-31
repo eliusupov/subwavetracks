@@ -1,7 +1,7 @@
 # `.claude/` — the agent system
 
 This channel is **operated by agents, not by hand**. A volume goes from "pick a genre" to a private
-YouTube upload through a fixed set of named steps, and this directory is where those steps live: **30
+YouTube upload through a fixed set of named steps, and this directory is where those steps live: **29
 skills**, **8 subagents**, **2 hooks**, one settings file.
 
 Nothing here is a general-purpose prompt library. Every file exists because a specific step in
@@ -126,7 +126,7 @@ judges its own output, and the judging step is never the step that fixes it. Tha
 
 ---
 
-## The 30 skills, by the stage they serve
+## The 29 skills, by the stage they serve
 
 Each `description` is the trigger surface (including its `NOT <x>` disambiguation) — it's the only
 part always in context, so the routing is deliberate. Bodies carry the depth.
@@ -160,7 +160,7 @@ part always in context, so the routing is deliberate. Bodies carry the depth.
 | `character-scenarios` | rendering an existing girl across scenarios, 4 candidates each |
 | `craft-image-prompt` | the ask is brief/vague and needs expanding to a dense FLUX/SDXL prompt |
 | `generate-image` | actually rendering, always via the detached `gen_image.py` unload/generate/reload cycle |
-| `create-cover-art` | the mix video's background — plain still, or the retro box-art frame |
+| `create-cover-art` | the mix video's background — the full girl image, no frame |
 | `make-cover-for-distribution` | the square 3000×3000 album cover for Bandcamp/DistroKid |
 
 **Animation**
@@ -179,7 +179,6 @@ part always in context, so the routing is deliberate. Bodies carry the depth.
 | Skill | Fires when |
 |---|---|
 | `compose-video` | §A the mix video (idle loop, realism A/B, 60 fps, 4K, brand intro), §B a Short |
-| `compile-video` | the windowed box-art variant only (`build_idle_video.py`, never `video.py`) |
 
 **Publish**
 

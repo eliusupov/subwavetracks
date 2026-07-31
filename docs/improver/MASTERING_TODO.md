@@ -3,8 +3,9 @@
 Quick reference for picking this back up. The **full build log + design detail** lives in
 `docs/mastering/STUDIO_MASTER_PLAN.md`. This file is
 just the **remaining work**, ranked by value. **2026-07-08: 1c/1d (below) + evaluator speed +
-`--optimize` + stem speedups all shipped — see `docs/improver/auto-master-upgrade/` (PLAN_OVERVIEW.md
-+ per-phase BENCH_LOG*.md) for the full record.
+`--optimize` + stem speedups all shipped** (the plan/bench archive that recorded this work has
+since been retired — the durable outcomes live in `docs/mastering/README.md`, `STUDIO_MASTER_PLAN.md`
+and `.claude/agents/auto-master.md`).
 
 ## What already got built this session (context, done)
 - **Shape-match mastering** — masters now match the tonal SHAPE of real commercial masters (360-track
@@ -95,18 +96,16 @@ add macro-dynamics** (compression can't, but riding levels per section can). Two
   multiband comp, Stabilizer) already do most of it seam-free.
 
 ### 5. Nice-to-haves
-- [x] Warm session speed — DONE (auto-master-upgrade Phase 1): in-process `master_try` (warm VST
-      `_CACHE`, no cold plugin reload) + lazy `perceptual.py` torch import. Detail →
-      `docs/improver/auto-master-upgrade/BENCH_LOG.md`.
+- [x] Warm session speed — DONE: in-process `master_try` (warm VST `_CACHE`, no cold plugin
+      reload) + lazy `perceptual.py` torch import.
 - [ ] A "Mixea-style" preset (hyped: bright hot top + presence + dense + loud) as an OPT-IN alt to the
       accurate/pro default — user chose pro, but keep the recipe available (`03_static_MIXEAMATCH.wav` proved it).
-- [ ] Retire/merge the old `master_score.py` — checked 2026-07-08 (Phase 6): `auto_master.py` still
-      imports it directly (`from master_score import score as dsp_score`, the heavy-escalation path) —
-      NOT orphaned, left in place.
+- [x] Retire `master_score.py` — DONE: `auto_master.py` (its only caller) deleted along with
+      `master_score.py`/`spectrogram.py`/`clap_score.py` (superseded by `auto_master_loop.py`).
 
-### Also done 2026-07-08 (auto-master-upgrade, not tracked above)
-- [x] **1c** — curve-aware `SHAPE/tilt` grader lane (Phase 3.1).
-- [x] **1d** — `auto_master_loop.py` baseline start from the measured tilt-match (Phase 3.2).
+### Also done 2026-07-08 (not tracked above)
+- [x] **1c** — curve-aware `SHAPE/tilt` grader lane.
+- [x] **1d** — `auto_master_loop.py` baseline start from the measured tilt-match.
 - [x] `--sweep-lufs` made drive-coupled — the old sweep silently no-op'd (Phase 2).
 - [x] `auto_master_loop.py --optimize` — scripted density × sweep × refinement ladder, budget +
       deadlock guard, now the per-track default (Phase 4).

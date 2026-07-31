@@ -22,7 +22,7 @@ select = ["E", "F", "I", "UP", "B"]
 ignore = [
     "E501", # line length is advisory here — GPU/pipeline code has long CLI/prompt strings, not worth wrapping
     "E701", # dense one-liner style (if/for bodies on the colon line) is used deliberately in
-    "E702", # scratch/pipeline scripts (shorts/camera.py, build_idle_video.py, master_tracklist.py,
+    "E702", # scratch/pipeline scripts (shorts/camera.py, master_tracklist.py,
             # brand_intro.py, etc.); rewriting ~150 working lines is pure churn, not a bug fix
     "E402", # imports after code are load-bearing here: cache_env must import before any
             # torch/transformers import (see CLAUDE.md "Environment"), and tests insert

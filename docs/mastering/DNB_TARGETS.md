@@ -1,9 +1,10 @@
 # Drum & Bass mastering targets (the "by-numbers" base)
 
 The measurable rules a DnB master should hit. Mastering is ~90% these numbers + 10% ears.
-Cross-checked against real masters: **Maduk – Colours, Maduk – Company (feat. Juul),
-Flite – Kairos** (the same tracks the liquid-DnB LoRA was trained on). Their averaged
-tonal-balance curve is saved as `scripts/ref_curve.npy`.
+Cross-checked against real masters, and superseded by the corpus-learned envelope
+(`build_reference.py` over the v2-LoRA's 20 modern training tracks), whose tonal-balance curve is
+saved as `src/music_channel/mastering/dnb_ref_curve.npy` and resolved via the standard
+`<slug>_ref_curve.npy` ladder (`master_measure.py` default slug: `dnb`).
 
 ## 1. Loudness
 | style | integrated LUFS | note |

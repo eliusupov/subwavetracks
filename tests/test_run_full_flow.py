@@ -1,7 +1,7 @@
 """Tests for src/music_channel/run_full_flow.py pure helpers.
 
-pick_title (deterministic theme pick), token_ok (non-interactive token check) and build_cover
-(agent-written prompt → gen_image.py). No subprocess dispatch, no GPU, no browser, no LM Studio.
+pick_title (deterministic theme pick) and build_cover (agent-written prompt → gen_image.py).
+No subprocess dispatch, no GPU, no browser, no LM Studio.
 """
 import json
 import sys
@@ -39,27 +39,6 @@ class TestPickTitle:
         themes = cfg.get("themes")
         if themes:  # only assert if the profile actually has themes
             assert rff.pick_title(2) in themes
-
-
-# ---------------------------------------------------------------------------
-# token_ok  — non-interactive upload-token gate
-# ---------------------------------------------------------------------------
-
-class TestTokenOk:
-    def test_returns_false_when_no_token(self, monkeypatch, tmp_path):
-        monkeypatch.setattr(rff, "TOKEN_FILE", tmp_path / "nonexistent.json")
-        msgs = []
-        assert rff.token_ok(msgs.append) is False
-
-    def test_never_raises_on_bad_token(self, monkeypatch, tmp_path):
-        bad = tmp_path / "token.json"
-        bad.write_text("{ not valid json", encoding="utf-8")
-        monkeypatch.setattr(rff, "TOKEN_FILE", bad)
-        msgs = []
-        # should swallow the parse error and return False, emitting a note
-        result = rff.token_ok(msgs.append)
-        assert result is False
-        assert any("token check failed" in m for m in msgs)
 
 
 # ---------------------------------------------------------------------------
@@ -135,19 +114,16 @@ class TestConfig:
         assert hasattr(rff, "META_PROFILE")
         assert isinstance(rff.META_PROFILE, str)
 
-    def test_upload_scopes_defined(self):
-        assert hasattr(rff, "UPLOAD_SCOPES")
-
 
 # ---------------------------------------------------------------------------
-# _finish  — the video stage must NOT reach video.py unless --still-video
+# _finish  — always stops at the cover; never reaches video.py (deleted)
 # ---------------------------------------------------------------------------
 
 class TestFinishVideoStage:
-    """CLAUDE.md hard rule: a shipping mix video is built by the compose-video path, never by
-    video.py. _finish predates the rule and used to shell out to video.py on every assemble/remix
-    run; now it stops at the cover unless the caller explicitly opts into the still-image
-    experiment build."""
+    """CLAUDE.md hard rule: a shipping mix video is built by the compose-video path, never by a
+    plain-still compile. _finish predates the rule and used to shell out to video.py on every
+    assemble/remix run; now it always stops at the cover and hands off (the old --still-video
+    escape hatch, and video.py itself, are gone — removed 2026-07-31)."""
 
     def _fake_run(self, calls):
         """Stand-in for _run: records the command and materializes its --out file."""
@@ -163,24 +139,22 @@ class TestFinishVideoStage:
     def _finish(self, monkeypatch, tmp_path, params):
         calls = []
         monkeypatch.setattr(rff, "_run", self._fake_run(calls))
-        monkeypatch.setattr(rff, "token_ok", lambda emit: False)   # never touch the network
         msgs = []
         out = rff._finish(["a.flac"], tmp_path / "cover.png", tmp_path, 1, params, msgs.append)
         return out, calls, msgs
 
-    def test_default_stops_before_video_py(self, monkeypatch, tmp_path):
+    def test_stops_before_any_video_compile(self, monkeypatch, tmp_path):
         out, calls, msgs = self._finish(monkeypatch, tmp_path, {"privacy": "private"})
         scripts = [c[1] for c in calls]
         assert not any(s.endswith("video.py") for s in scripts)      # the hard rule
         assert not any(s.endswith("metadata.py") for s in scripts)   # needs the mp4
-        assert any(s.endswith("cover_art.py") for s in scripts)      # the frame IS still built
+        assert not any(s.endswith("youtube_upload.py") for s in scripts)
+        assert any(s.endswith("cover_art.py") for s in scripts)      # the cover IS still built
         assert out == tmp_path / "videos" / "SubWaveTracks_Vol1_cover.png"
         assert any("compose-video" in m for m in msgs)
 
-    def test_still_video_opts_into_the_experiment_build(self, monkeypatch, tmp_path):
+    def test_crt_cover_style_passes_the_flag(self, monkeypatch, tmp_path):
         out, calls, _ = self._finish(monkeypatch, tmp_path,
-                                     {"privacy": "private", "still_video": True})
-        scripts = [c[1] for c in calls]
-        assert any(s.endswith("video.py") for s in scripts)
-        assert any(s.endswith("metadata.py") for s in scripts)
-        assert out == tmp_path / "videos" / "SubWaveTracks_Vol1.mp4"
+                                     {"privacy": "private", "cover_style": "crt"})
+        cover_call = next(c for c in calls if c[1].endswith("cover_art.py"))
+        assert "--crt" in cover_call

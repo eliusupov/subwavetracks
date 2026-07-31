@@ -53,7 +53,7 @@ Track  14:    closer (can taper or end strong)
 
 ## Renaming files for assemble
 
-`video.py` sorts tracklist files by filename. Prefix with `NN ` (two digits + space):
+The assemble step sorts tracklist files by filename. Prefix with `NN ` (two digits + space):
 
 ```bash
 # Example: swap tracks 11 and 12
@@ -61,14 +61,14 @@ mv "tracklist/11 foo.wav" "tracklist/12 foo.wav"
 mv "tracklist/12 bar.wav" "tracklist/11 bar.wav"
 ```
 
-The `video.py._title` strip removes the `NN ` prefix from display names automatically.
+The `ffprobe_util._title` strip removes the `NN ` prefix from display names automatically.
 
 ## After ordering: master before building the video
 
 Once the order is locked, **master every track in `tracklist/` in place** (`.flac`; legacy `.wav` too) with
 `src/music_channel/master_tracklist.py` — a MANDATORY step before any video is compiled (standing
 user rule). Do it after renaming (so the `NN ` prefixes are already set) and before the
-assemble/`video.py` step:
+assemble step:
 
 ```bash
 D:/ai-music/.venv/Scripts/python.exe src/music_channel/master_tracklist.py \

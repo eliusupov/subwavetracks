@@ -139,7 +139,7 @@ result with chroma-similarity checks before trusting any output as "original."
    (load adapter onto the resident `acestep-v15-xl-turbo` DiT before generation; one LoRA at a
    time). Default scale ~50–70%, tune by ear + the Audiobox PQ/CE gate.
 5. **Validate** — generate full-length originals from text prompts (NO source audio), score with
-   `quality.py`, listen, and chroma-check vs. the training tracks to confirm it's original
+   `quality_gate.py`, listen, and chroma-check vs. the training tracks to confirm it's original
    (general style, not memorized copies).
 6. **Document** — update CLAUDE.md + `docs/ENGINE_NOTES.md` once verified.
 

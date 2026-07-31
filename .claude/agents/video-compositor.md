@@ -18,7 +18,7 @@ the composite itself. You do NOT render new clips (no GPU) and you do NOT upload
 
 ## Procedure
 1. **Read** the ask + the `compose-video` skill (your method) + the deep guidelines it points to
-   (`docs/cover/docs/IDLE_ANIMATION.md` for the idle schedule + scanlines-last; `compile-video` mechanics;
+   (`docs/cover/docs/IDLE_ANIMATION.md` for the idle schedule + scanlines-last; `compose-video` mechanics;
    `animate-dance-short`/`docs/SHORTS_ANIMATION_PLAYBOOK.md` for Shorts) + the girl's `docs/characters/<name>.md`.
 2. **Gather + verify the keepers** — list the passed clips; spot-check each reads as a PASS (don't
    compose a defect).

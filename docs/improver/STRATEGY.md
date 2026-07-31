@@ -10,7 +10,7 @@ living plan, not fixed instructions.
 
 ## 0. Principle
 
-Audio-side, we already close a quality loop: `quality.py` scores every take
+Audio-side, we already close a quality loop: `quality_gate.py` scores every take
 (PQ/CE) and the orchestrator regenerates failures until something passes.
 **This strategy is the audience-side equivalent of that loop** — except the
 "scorer" is real viewers (CTR, retention, RPM), and the thing being tuned

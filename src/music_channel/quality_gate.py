@@ -29,15 +29,47 @@ import os
 import numpy as np
 import soundfile as sf
 
-from . import quality  # Audiobox PQ/CE/CU/PC (same venv)
+try:  # pin HF/torch caches to NVMe before the model lib loads (see cache_env.py)
+    from music_channel import cache_env  # noqa: F401
+except ImportError:
+    import cache_env  # noqa: F401
+
+import torch  # noqa: F401  (torchaudio needs it; also surfaces a clear error if venv is wrong)
+import torchaudio
+
 from .session import audio_files
+
+_PREDICTOR = None
+
+
+def _predictor():
+    """Load the Audiobox model once per process (small; reused across takes)."""
+    global _PREDICTOR
+    if _PREDICTOR is None:
+        from audiobox_aesthetics.infer import initialize_predictor
+        _PREDICTOR = initialize_predictor()
+    return _PREDICTOR
+
+
+def _audiobox_aesthetics(path: str) -> dict:
+    """Meta Audiobox Aesthetics (no-reference, MOS-correlated): PQ/CE/CU/PC for one wav."""
+    wav, sr = torchaudio.load(path)        # [channels, N]
+    mono = wav.mean(0, keepdim=True)       # Audiobox wants a single channel
+    aes = _predictor().forward([{"path": mono, "sample_rate": sr}])[0]
+    # Free the forward's activation cache (a 4-min clip reserves ~5-10 GiB). The model (~0.5 GiB) stays
+    # resident for reuse; without this, the autonomous gate scores IN-PROCESS and the cache starves the
+    # next ACE subprocess's `ensure_gpu_free` (needs 12 GiB) -> self-deadlock.
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return {"PQ": float(aes["PQ"]), "CE": float(aes["CE"]),
+            "CU": float(aes["CU"]), "PC": float(aes["PC"])}
 
 # Per-genre gate params. `pq_floor` is the taste threshold. It was SEEDED for techno from 2 labels
 # (good takes at PQ 8.00/8.20, nearest reject 7.93) and has been re-calibrated by ear since — the
 # GENRE_GATES table below is the live truth, the dated comments are the audit trail of how it moved.
-# Unknown genres fall back to DEFAULT (7.50 ≈ real pro-track PQ mean from quality.py's validation notes).
+# Unknown genres fall back to DEFAULT (7.50 ≈ real pro-track PQ mean, see the CALIBRATION notes below).
 DEFAULT = {"pq_floor": 7.50, "keep_frac": 0.35, "min_keep": 2,
-           "hard_floor": 6.5,                    # below this = broken, never passes (validated in quality.py)
+           "hard_floor": 6.5,                    # below this = broken, never passes
            "max_clip_pct": 1.0, "max_silence_pct": 20.0, "max_dc": 0.02}
 # Calibrated by ear across 2 runs (user 2026-07-01): floor sits in the natural gap of the labelled
 # data — keepers ≥7.89 (incl. a "nice" melodic take at 7.89 that 7.90 wrongly rejected), the
@@ -90,7 +122,7 @@ def _artifacts(path: str) -> dict:
 def score_take(path: str, genre: str | None = None) -> dict:
     """One take → {PQ, CE, CU, PC, artifacts, veto, veto_reason}. No pass/fail yet (that's batch-relative)."""
     p = gate_params(genre)
-    aes = quality.score_take(path)          # {'PQ','CE','CU','PC', ...}
+    aes = _audiobox_aesthetics(path)        # {'PQ','CE','CU','PC'}
     art = _artifacts(path)
     reasons = []
     if aes["PQ"] < p["hard_floor"]:

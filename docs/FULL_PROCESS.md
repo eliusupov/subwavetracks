@@ -257,7 +257,7 @@ On generation done the flow splits:
     checklist exists to catch. **This stage is a non-blocker** — dispatch it whenever a pool exists; it
     runs in parallel with any other stage already in flight (mastering, video compose, etc.) — but
     "non-blocking" means don't wait idle for it, not "skip it."
-  - **After the pick:** upscale the chosen one, compose full-frame via `cover_art.py --style plain` (4K),
+  - **After the pick:** upscale the chosen one, compose full-frame via `cover_art.py` (4K),
     **clean** — no frame/overlay/text, she IS the brand (`.claude/skills/create-cover-art/SKILL.md`) — then feed it to
     the idle animation. **Delete the unused pool renders** (user rule, `CLAUDE.md § Housekeeping`).
   - **`--out` MUST include a file extension** (`…/nadia_cover.png`). `art.py` saves via PIL, which
@@ -265,8 +265,8 @@ On generation done the flow splits:
     at save with `ValueError: unknown file extension` (whole batch wasted). Always end `--out` in `.png`.
   *Guides (cover pool):* scenario ideation → **`scenario-scout` agent** · `character-scenarios` +
   `craft-image-prompt` skills · render mechanism (detached unload-LLM/generate/reload) → `generate-image`
-  skill (`gen_image.py`) · compose the pick full-frame → `create-cover-art` skill (`cover_art.py --style
-  plain`) · judging → **`image-validator` agent** +
+  skill (`gen_image.py`) · compose the pick full-frame → `create-cover-art` skill (`cover_art.py`)
+  · judging → **`image-validator` agent** +
   `docs/cover/IMAGE_SELECTION_RUBRIC.md` + the loop/logging (incl. the green-leak negatives + the
   render-1080-hidiffusion→downscale rationale) → `docs/cover/docs/COVER_STILL_FLOW.md` · identity gate →
   `.claude/agents/image-validator.md` · animatability (uncluttered bg, one prop, still catchy —
@@ -327,7 +327,7 @@ Stages 3–6**.
 ## Stage 2.5 — Name the picked tracks + persist to the registry *(first Lane-B step, after the pick)*
 Generation ran with **`--no-name`** (candidates keep their `<profile>_<seed>` strain names so you can
 pick by ear), so the picked tracks are **still unnamed** — name them now, BEFORE mastering. Everything
-downstream (`cover_art.py`, `metadata.py`, `build_idle_video.py`) parses the flow's
+downstream (`cover_art.py`, `metadata.py`, the `compose-video` path) parses the flow's
 **`NN <Title> [profile_seed].flac`** form, and mastering preserves that exact name (the `[profile_seed]`
 tag is how Stage 3 maps a tracklist file back to its RAW candidate) — so naming is a hard prerequisite,
 not cosmetic.
@@ -338,7 +338,7 @@ not cosmetic.
   sidecar; the vocal-slot gen log maps each passing
   `liquid_dnb_<seed>.flac` to the lyric it rendered); an **instrumental track → a short vibe title**.
   Sanitize (lowercase-safe, short — mostly one word, two at most).
-- **The SQLite name registry is MANDATORY — `output/track_names.db` (`name_registry.py`).** It holds
+- **The name registry is MANDATORY — `output/track_names.json` (`name_registry.py`).** It holds
   **every name ever assigned across all volumes** so names never repeat. Two calls, both required:
   (1) **`name_registry.load_names()`** BEFORE naming → the exclusion set (don't reuse any past name);
   (2) **`name_registry.save_names([(name, profile, volume), …])`** AFTER naming → persist this volume's
@@ -392,8 +392,7 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   lives at the GENERATION gate (`quality_gate.py`, raw take), NOT the master — re-gating a loud master there would
   false-reject a take that barely cleared the floor and lost ~0.05 PQ to loudness. Master = "sounds like a real
   commercial master" (curve + crest + sharpness + guardrails), not a PQ number.
-- **`auto_master_loop.py --optimize` is the per-track default (2026-07-08, Phase 4 of
-  `docs/improver/auto-master-upgrade/`)** — ONE call runs the whole ladder in-process: baseline →
+- **`auto_master_loop.py --optimize` is the per-track default (shipped 2026-07-08)** — ONE call runs the whole ladder in-process: baseline →
   gate-loop → density × drive-coupled `--sweep-lufs` sweep → targeted refinement → deadlock guard,
   budget-capped (default 14 scored candidates), then a **clean pass** (`--clean-budget` 6, user decision
   2026-07-08: cleanliness OUTRANKS score — de-harsh the winner with spectral tools, accept a score drop,
@@ -432,7 +431,7 @@ genre-aware grading → `.claude/agents/auto-master.md`.
    exists to fix, and would force re-rendering the video after mastering catches up.
 2. **GPU contention** — this stage isn't all CPU. `interpolate.py` (the 60fps step) runs RIFE on the GPU
    via Vulkan, and the 4K upscale step is GPU too; meanwhile Stage 3's mastering loop calls into
-   `quality.py` for Audiobox PQ/CE scoring, which is CUDA/torch on the same 4080. The DSP part of
+   `quality_gate.py` for Audiobox PQ/CE scoring, which is CUDA/torch on the same 4080. The DSP part of
    mastering (Ozone/RX EQ, exciter, impact) is CPU-only, but the PQ/CE grading it calls per-track is
    not — so the GPU can't be assumed free at any point while Stage 3 is running. Starting Stage 4's
    RIFE/upscale concurrently would violate GPU serialization (never overlap two GPU jobs —
@@ -448,10 +447,10 @@ the `upscale-frames` skill (Real-ESRGAN x4) — a plain `ffmpeg scale=…:flags=
 an acceptable substitute for the deliverable** (it hits the 3840×2160 pixel count but carries only the
 source's native detail, smoothed — shipped once by mistake 2026-07-02, user caught it from the visible
 softness), then stream-loop to mix length + crossfaded audio (the **mastered** tracks) → **static**
-full mix (no zoom/EQ/overlays), 4K H.265 + AAC 320k. **`compile-video` / `build_idle_video.py` is ONLY the windowed-frame variant** (retro/win98
-cover with an animated art window — pass `--session output/<session>`; it defaults to
-`output/mira_vol1/`). Both paths now ship the same **60 fps / 10-bit** encode: the windowed builder
-RIFEs each short idle segment to 60 before concatenating. Write `BUILD_LOG.md` in the video folder either way.
+full mix (no zoom/EQ/overlays), 4K H.265 + AAC 320k, **60 fps / 10-bit** encode. This is the only
+video-compile path — the old windowed-frame `compile-video`/`build_idle_video.py` variant (retro/
+win98 cover with an animated art window) and the plain-still `video.py` experiment path were both
+removed 2026-07-31. Write `BUILD_LOG.md` in the video folder.
 
 **Then the brand intro — LAST, after 4K (STANDARD on every mix video, NOT Shorts).** Burn the
 semi-transparent, beat-synced `SUB WAVE TRACKS` wordmark over the first ~12 s (fades in → dances to the
@@ -459,12 +458,12 @@ beat → fades out); the one overlay allowed on the otherwise-static mix. Defaul
 (`src/music_channel/brand_intro.py`); prebuilt alpha overlays `assets/branding/intro/chroma_glitch_{1080p,4k}.mov`,
 or re-render per track for true beat-lock. Mechanics = `.claude/skills/compose-video/SKILL.md` **step 6**.
 
-**Guides:** `compile-video` skill (the `build_idle_video.py` mechanics) · **`compose-video` skill §A —
+**Guides:** **`compose-video` skill §A —
 the composition rules the `video-compositor` agent runs** (idle schedule, realism touch-up + A/B per
 beat, stretch-to-fill/no crop, 60 fps via `interpolate.py`, clean-by-default) · **`upscale-frames`
 skill — MANDATORY for the loop's 4K upscale (Real-ESRGAN x4); never substitute a plain ffmpeg lanczos
 resize for the deliverable** · `CLAUDE.md`
-· H.265 flags + the mandatory `ffprobe codec_name=hevc` pre-ship check → `.claude/skills/compile-video/SKILL.md`
+· H.265 flags + the mandatory `ffprobe codec_name=hevc` pre-ship check → `.claude/skills/compose-video/SKILL.md`
 · effects only on request, applied LAST after 4K → `CLAUDE.md`
 · realism → `.claude/skills/compose-video/SKILL.md` · delete `_idle_work/` + frame caches after →
 `CLAUDE.md § Housekeeping`.
@@ -543,7 +542,7 @@ After publish:
 
 **Chapters (Phase 5 T4) — verified compliant, no fix needed.** `metadata.py`'s `build_tracklist`
 (`src/music_channel/metadata.py:122`) already starts the first line at `0:00` (`_fmt(0.0)`, imported
-from `video.py`) with each subsequent track's crossfade-adjusted timestamp — YouTube's chapter
+from `ffprobe_util.py`) with each subsequent track's crossfade-adjusted timestamp — YouTube's chapter
 requirements are: first timestamp `0:00`, ≥3 chapters, each ≥10s apart, ascending order. Any mix with
 3+ tracks qualifies automatically; nothing to fix. On the first published video after this phase,
 manually confirm chapter segments render on the progress bar (one-time spot check, not per-volume).

@@ -10,16 +10,17 @@ of candidates and the user hand-picks the tracklist:
             the cover image, then leaves an empty <session>/tracklist/ folder and STOPS. The user
             copies the keepers into tracklist/.
   assemble  reads <session>/tracklist/ (.flac + legacy .wav — the user's picks) + the prepared cover ->
-            master -> frame, then STOPS (the shared _finish stages). The shipping mix video is
-            built by the compose-video path, NOT here (CLAUDE.md); --still-video opts into the old
-            plain-still video.py compile + metadata + upload for experiments.
+            master -> cover still, then STOPS and hands off (the shared _finish stages). The
+            shipping mix video, its metadata and its upload are NOT built here (CLAUDE.md) —
+            build the video with the compose-video skill, then run youtube-metadata/youtube-upload.
   remix     the older one-URL "inspiration" flow (below): one source song -> N variations.
 
   $ ...run_full_flow.py --mode prepare --volume 5 --cover-prompt "<agent-written prompt>"
   # ...pick tracks into output/<ts>/tracklist/, then:
-  $ ...run_full_flow.py --mode assemble --session output/<ts> --volume 5 --privacy private
+  $ ...run_full_flow.py --mode assemble --session output/<ts> --volume 5
 
---- remix mode (ONE input song -> a private YouTube upload) chains every stage behind one command:
+--- remix mode (ONE input song -> a prepared cover, ready for compose-video) chains every stage
+    behind one command:
 
   1. GENERATE  - src/music_channel/remix.py inspiration mode (.venv-baker): analyze the input
                  song's style and generate original DnB tracks (new audio + fresh lyrics,
@@ -32,22 +33,16 @@ of candidates and the user hand-picks the tracklist:
                  the audio is the original inspired output.
   3. COVER     - build_cover (inline): renders --cover-prompt (written by the DRIVING AGENT,
                  CLAUDE.md: no local text LLM) through gen_image.py -> candidate.png.
-  4. FRAME     - cover_art.py --art <candidate>: wrap it in the retro box-art frame with
-                 this volume's tracklist; the frame's accents are derived from the candidate
-                 image's own palette (adaptive, see cover_art.palette_from_image).
-  5. VIDEO     - STOPS here by default: the mix video is the compose-video path's job (CLAUDE.md
-                 forbids video.py for a shipping mix). --still-video compiles the plain-still
-                 video.py 3840x2160 MP4 + tracklist sidecar instead (experiments only) and
-                 continues through 6-7.
-  6. METADATA  - metadata.py: title/description/tags -> <mp4>.youtube.md.  (--still-video only)
-  7. UPLOAD    - youtube_upload.py --privacy private (skipped + logged if token.json is
-                 missing/expired, so the headless task never blocks on a browser consent).
+  4. STILL     - cover_art.py --art <candidate>: the full girl image, no frame (`--cover-style crt`
+                 for CRT scanlines).
+  5. STOPS here: the mix video, its metadata and its upload are the compose-video / youtube-metadata
+                 / youtube-upload skills' job (CLAUDE.md forbids a plain-still compile for a
+                 shipping mix) — the flow hands off with the cover + mastered tracks in place.
 
-Detached for the SAME reason as gen_image.py: if an LM Studio model happens to be resident,
-the generation stages must UNLOAD it (which kills the calling session) while the job-object
-sandbox kills attached subprocesses. So the whole flow hands off
-to one detached Windows Task Scheduler task that snapshots/restores the loaded model(s), logs
-to output/full_flow_logs/<task>.log, and self-deletes. The dispatching call returns at once.
+Detached for the SAME reason as gen_image.py: the job-object sandbox around Claude Code's tool
+subprocesses kills everything still attached to it when the job closes. So the whole flow hands
+off to one detached Windows Task Scheduler task that logs to output/full_flow_logs/<task>.log
+and self-deletes. The dispatching call returns at once.
 
 Usage:
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/run_full_flow.py \
@@ -71,20 +66,16 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel.gen_image import loaded_models  # noqa: E402
 from music_channel.session import audio_files  # noqa: E402
 
-LMS = r"C:\Users\elius\.lmstudio\bin\lms.exe"
-PYTHON = r"D:\ai-music\.venv\Scripts\python.exe"      # .venv: master/quality/cover/video/meta/upload
+PYTHON = r"D:\ai-music\.venv\Scripts\python.exe"      # .venv: master/quality/cover
 PY_BAKER = r"D:\ai-music\.venv-baker\Scripts\python.exe"  # remix inspiration generator (CLAP venv)
 SELF = Path(__file__).resolve()
 REPO_ROOT = SELF.parents[2]
 LOG_DIR = REPO_ROOT / "output" / "full_flow_logs"
 SESSIONS = REPO_ROOT / "output"
 GENRES = REPO_ROOT / "config" / "genres"
-TOKEN_FILE = REPO_ROOT / "token.json"
 META_PROFILE = "liquid_dnb"   # metadata source for the inspired tracks (see module docstring)
-UPLOAD_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 COVER_W, COVER_H = 1216, 896   # cover aspect, mirrors art.py's --cover (importing art.py pulls torch)
 DEFAULT_TAKES = 4   # prepare mode: takes per profile (6 default profiles x 4 = 24 candidates; pendulum benched)
 
@@ -141,40 +132,7 @@ def _session_name(args) -> str:
     return datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
-def token_ok(emit) -> bool:
-    """Non-interactively check token.json is present and refreshable (NEVER opens a browser).
-    Refreshes + persists it if expired, so the youtube_upload.py subprocess reuses a fresh
-    token. Returns False (skip upload) on anything that would need a fresh consent."""
-    if not TOKEN_FILE.exists():
-        return False
-    try:
-        from google.auth.transport.requests import Request
-        from google.oauth2.credentials import Credentials
-        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), UPLOAD_SCOPES)
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-            TOKEN_FILE.write_text(creds.to_json(), encoding="utf-8")
-        return bool(creds and creds.valid)
-    except Exception as e:  # noqa: BLE001  expired refresh token, revoked grant, etc.
-        emit(f"[full_flow] token check failed ({e})")
-        return False
-
-
 # ----------------------------------------------------------------------------- cover still
-
-
-def restore_models(restore: list[str], emit=print) -> None:
-    """Reload whatever LM Studio model(s) were loaded at dispatch -- the same courtesy contract
-    as gen_image.py, so the user's chat session resumes. A no-op when nothing was loaded (the
-    normal case: the pipeline uses no local text LLM)."""
-    for m in restore:
-        emit(f"=== restoring {m} ===")
-        try:
-            subprocess.run([LMS, "load", m, "--gpu", "max", "-y"],
-                           capture_output=True, encoding="utf-8",
-                           errors="replace", timeout=300)
-        except (OSError, subprocess.SubprocessError) as e:
-            emit(f"WARNING: could not restore {m} ({e})")
 
 
 def build_cover(out_dir: Path, prompt: str, emit, character: str | None = None) -> Path | None:
@@ -182,9 +140,9 @@ def build_cover(out_dir: Path, prompt: str, emit, character: str | None = None) 
 
     The prompt comes from the caller (CLAUDE.md: text is written by the agent, there is no local
     text LLM) and the render dispatches through gen_image.py, the mandated image entry point.
-    It's invoked in `--params-file` mode -- the SAME code path the detached task runs (unload ->
-    ensure_gpu_free -> art.py -> reload), just synchronously, since we're already inside our own
-    detached task and can't wait on a nested scheduled one.
+    It's invoked in `--params-file` mode -- the SAME code path the detached task runs, just
+    synchronously, since we're already inside our own detached task and can't wait on a nested
+    scheduled one.
 
     ONE candidate, no automatic pick: choosing between renders is a judgement call and belongs to
     the image-validator agent / character-scenarios pool (see .claude/README.md Lane A), not to an
@@ -217,25 +175,24 @@ def build_cover(out_dir: Path, prompt: str, emit, character: str | None = None) 
 
 def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
             params: dict, emit) -> Path | None:
-    """Frame, then (only with --still-video) video -> metadata -> upload, from a list of named
-    track wavs + a cover candidate image. Shared by the remix flow (run_flow) and the assemble
-    phase (run_assemble) so the two can't drift apart. Returns the frame when it stops there."""
+    """Compose the cover, then STOP and hand off — from a list of named track wavs + a cover
+    candidate image. Shared by the remix flow (run_flow) and the assemble phase (run_assemble)
+    so the two can't drift apart.
+
+    HARD RULE (CLAUDE.md, user 2026-06-28): the SHIPPING mix video is built by the compose-video
+    path (agent-driven: QC'd Wan idle loop -> 60 fps -> Real-ESRGAN 4K -> loop to length), never
+    by a plain-still compile. That path needs human/agent QC gates this unattended flow can't
+    run, so the flow always stops at the cover and hands off (the old `--still-video` escape
+    hatch, and the video.py it drove, are gone — removed 2026-07-31)."""
     videos_dir = out_dir / "videos"
     slug = f"SubWaveTracks_Vol{volume}"
     frame = videos_dir / f"{slug}_cover.png"
     mix_name = pick_title(volume)   # the "mix name" — shared by the cover's big title and the YT title
 
     emit("=== compose cover ===")
-    # The cover IS the full girl image (she's the brand) — no frame in the flow. 'crt' lays CRT
-    # scanlines over the whole image (vaporwave). The win98/boxart/vaporwave frames stay available
-    # in cover_art.py for manual use; the flow just doesn't reach for them.
-    style = params.get("cover_style", "plain")
-    if style == "crt":
-        style_args = ["--style", "plain", "--crt"]
-    elif style == "win98":
-        style_args = ["--style", style, "--flair", "auto"]  # auto-picks fits-the-image preset
-    else:
-        style_args = ["--style", style]
+    # The cover IS the full girl image (she's the brand) — no frame. 'crt' lays CRT scanlines
+    # over the whole image (vaporwave).
+    style_args = ["--crt"] if params.get("cover_style") == "crt" else []
     r = _run([PYTHON, "src/music_channel/cover_art.py", "--art", str(candidate),
               "--title", mix_name, "--volume", str(volume), *style_args,
               "--out", str(frame), *named], emit, timeout=900)
@@ -244,51 +201,12 @@ def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
         return None
 
     mp4 = videos_dir / f"{slug}.mp4"
-    # HARD RULE (CLAUDE.md, user 2026-06-28): the SHIPPING mix video is built by the compose-video
-    # path (agent-driven: QC'd Wan idle loop -> 60 fps -> Real-ESRGAN 4K -> loop to length), never by
-    # video.py's plain still. That path needs human/agent QC gates, so it can't run from this
-    # unattended flow — the flow therefore STOPS at the cover and hands off. `--still-video` opts
-    # into the plain-still compile, which compile-video/SKILL.md allows for "one-off experiments or
-    # volumes that deliberately have no animation", and then finishes metadata + upload as before.
-    if not params.get("still_video"):
-        emit("=== video: STOPPING before compile — mix videos are built by compose-video §A ===")
-        emit(f"  mastered tracks: {out_dir / 'tracklist'}")
-        emit(f"  cover:           {frame}")
-        emit("  >> build the video with the compose-video skill / video-compositor agent, then run")
-        emit(f'     {PYTHON} src/music_channel/metadata.py --out "{mp4}" --volume {volume} ...')
-        emit("  >> plain-still experiment build instead: re-run with --still-video")
-        return frame
-    emit("=== compile video (--still-video: plain still, EXPERIMENT path, not the shipping build) ===")
-    _run([PYTHON, "src/music_channel/video.py", "--image", str(frame), "--out", str(mp4), *named],
-         emit, timeout=3600)
-    if not mp4.exists():
-        emit("FAILED: video compile")
-        return None
-
-    emit("=== youtube metadata ===")
-    # The girls are the brand: if a cover girl fronts this volume, her tags (#mira #mirasmix) lead.
-    char_args = ["--character", params["character"]] if params.get("character") else []
-    _run([PYTHON, "src/music_channel/metadata.py", "--out", str(mp4),
-          "--volume", str(volume), "--title-theme", mix_name, *char_args, *named], emit, timeout=1800)
-    if not mp4.with_suffix(".youtube.md").exists():
-        emit("WARNING: metadata sidecar missing (upload would have no title/description)")
-
-    if params.get("no_upload"):
-        emit("=== upload skipped (--no-upload) ===")
-    elif not token_ok(emit):
-        emit(f"=== upload SKIPPED: {TOKEN_FILE.name} missing/expired -> run manually: ===")
-        emit(f'  {PYTHON} src/music_channel/youtube_upload.py --video "{mp4}" '
-             f'--privacy {params["privacy"]}')
-    else:
-        emit(f"=== upload (privacy={params['privacy']}) ===")
-        # Always set the framed cover as the custom thumbnail (youtube_upload downscales it to a
-        # compliant 1280x720 PNG). YouTube never samples frame 0, so without this it auto-picks a
-        # mid-video frame.
-        _run([PYTHON, "src/music_channel/youtube_upload.py", "--video", str(mp4),
-              "--privacy", params["privacy"], "--thumbnail", str(frame)], emit, timeout=7200)
-
-    emit(f"=== DONE -> {mp4} ===")
-    return mp4
+    emit("=== video: STOPPING before compile — mix videos are built by compose-video §A ===")
+    emit(f"  mastered tracks: {out_dir / 'tracklist'}")
+    emit(f"  cover:           {frame}")
+    emit("  >> build the video with the compose-video skill / video-compositor agent, then run")
+    emit(f'     {PYTHON} src/music_channel/metadata.py --out "{mp4}" --volume {volume} ...')
+    return frame
 
 
 # --------------------------------------------------------------------------- the flow
@@ -449,9 +367,8 @@ def master_tracklist_inplace(tracklist: Path, emit, genre=None) -> None:
 
 def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
     """ASSEMBLE phase: take the tracks the user copied into <session>/tracklist/ and finish the
-    volume — master -> frame — reusing the cover built in PREPARE. The video itself is built by
-    the compose-video path (CLAUDE.md); --still-video restores the old video -> metadata -> upload
-    tail on video.py's plain still (experiments / deliberately un-animated volumes only)."""
+    volume — master -> cover still — reusing the cover built in PREPARE, then STOPS and hands
+    off. The video itself is built by the compose-video path (CLAUDE.md)."""
     prep_path = out_dir / "prepare.json"
     if not prep_path.exists():
         emit(f"FAILED: {prep_path} not found — run --mode prepare on this session first")
@@ -463,8 +380,9 @@ def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
 
     # Running order = filename sort. To impose a CUSTOM (non-alphabetical) order, prefix the
     # files with a 2-digit number ("01 sunbeam [...].wav", "02 cascade [...].wav", ...): sorted()
-    # then plays them in that order, and video.py/metadata.py's _title strips the "NN " prefix so
-    # the displayed/spoken titles stay clean. Without prefixes it falls back to alphabetical.
+    # then plays them in that order, and ffprobe_util._title (used by metadata.py and the
+    # compose-video path) strips the "NN " prefix so the displayed/spoken titles stay clean.
+    # Without prefixes it falls back to alphabetical.
     tracklist = out_dir / "tracklist"
     named = [str(p) for p in audio_files(tracklist)]
     if not named:
@@ -500,12 +418,12 @@ def dispatch(args) -> None:
     params = {"mode": args.mode,
               "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
-              "no_upload": args.no_upload, "still_video": args.still_video,
+              "no_upload": args.no_upload,
               "reuse_report": args.reuse_report,
               "cover_strength": args.cover_strength, "character": args.character,
               "cover_style": args.cover_style, "cover_prompt": args.cover_prompt,
               "out_dir": str(out_dir.resolve()), "task_name": task_name,
-              "log": str(log_path), "restore_models": loaded_models()}
+              "log": str(log_path)}
     params_path.write_text(json.dumps(params), encoding="utf-8")
 
     tr = f'"{PYTHON}" "{SELF}" --params-file "{params_path}"'
@@ -528,12 +446,6 @@ def dispatch(args) -> None:
         print(f"[full_flow] plan:   keep {args.tracks} of {args.gen_tracks or args.tracks + 2} "
               f"generated  |  Vol {args.volume}  |  privacy {args.privacy}"
               + ("  |  upload OFF" if args.no_upload else ""))
-    if params["restore_models"]:
-        print(f"[full_flow] {', '.join(params['restore_models'])} will unload shortly "
-              "(restored when the flow finishes)")
-    if args.mode != "prepare" and not args.no_upload and not TOKEN_FILE.exists():
-        print(f"[full_flow] NOTE: {TOKEN_FILE.name} missing -> upload will be skipped "
-              "(the log prints the manual youtube_upload.py command)")
     print(f"[full_flow] log:    {log_path}")
     print(f"[full_flow] output: {out_dir.resolve()}")
 
@@ -544,7 +456,6 @@ def work(params_file: str) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     log_path = Path(params["log"])
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    restore = params.get("restore_models") or []
     task_name = params.get("task_name")
 
     with open(log_path, "a", encoding="utf-8") as log:
@@ -552,15 +463,6 @@ def work(params_file: str) -> None:
             print(line)
             log.write(line + "\n")
             log.flush()
-
-        # Free the GPU BEFORE any generation: unload whatever LM Studio model(s) were resident
-        # at dispatch -- typically the local Claude Code chat model (~15.9 GB) -- so the very
-        # first GPU stage (remix/ACE) doesn't OOM/thrash. Each later stage runs sequentially;
-        # restore_models in the finally remounts them when the flow ends (same as gen_image.py).
-        if restore:
-            emit(f"=== freeing GPU: unloading {', '.join(restore)} ===")
-            for m in restore:
-                subprocess.run([LMS, "unload", m], capture_output=True, text=True)
 
         try:
             mode = params.get("mode", "remix")
@@ -575,8 +477,6 @@ def work(params_file: str) -> None:
             emit("=== EXCEPTION ===")
             emit(traceback.format_exc())
         finally:
-            # free our working model + restore whatever the user's session had loaded at dispatch
-            restore_models(restore, emit)
             if task_name:
                 subprocess.run(["schtasks", "/delete", "/tn", task_name, "/f"],
                                capture_output=True, text=True)
@@ -592,12 +492,12 @@ def run_foreground(args) -> None:
     params = {"mode": args.mode,
               "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
-              "no_upload": args.no_upload, "still_video": args.still_video,
+              "no_upload": args.no_upload,
               "reuse_report": args.reuse_report,
               "cover_strength": args.cover_strength, "character": args.character,
               "cover_style": args.cover_style, "cover_prompt": args.cover_prompt,
               "out_dir": str(out_dir.resolve()), "task_name": None,
-              "log": str(LOG_DIR / f"FullFlow_fg_{ts}.log"), "restore_models": loaded_models()}
+              "log": str(LOG_DIR / f"FullFlow_fg_{ts}.log")}
     params_path = LOG_DIR / f"FullFlow_fg_{ts}.json"
     params_path.write_text(json.dumps(params), encoding="utf-8")
     print(f"[full_flow] foreground run; log + console -> {params['log']}")
@@ -620,12 +520,10 @@ def main() -> None:
     ap.add_argument("--gen-tracks", type=int, default=None, dest="gen_tracks",
                     help="how many to generate before keeping the best --tracks (default: tracks+2)")
     ap.add_argument("--volume", type=int, default=0, help="volume number for title/cover (default 0)")
-    ap.add_argument("--privacy", choices=["private", "unlisted", "public"], default="private")
-    ap.add_argument("--no-upload", action="store_true", help="stop after metadata; don't upload")
-    ap.add_argument("--still-video", action="store_true", dest="still_video",
-                    help="EXPERIMENTS ONLY: compile a plain-still video with video.py (+ metadata + "
-                         "upload). Default OFF — the shipping mix video is built by the compose-video "
-                         "path (CLAUDE.md), so the flow normally stops at the cover.")
+    ap.add_argument("--privacy", choices=["private", "unlisted", "public"], default="private",
+                    help="unused by this flow (it always stops at the cover); kept so a caller's "
+                         "youtube-upload command downstream can reuse the same value")
+    ap.add_argument("--no-upload", action="store_true", help="unused by this flow (it never uploads)")
     ap.add_argument("--foreground", action="store_true",
                     help="run synchronously in this process with live logging (no Task Scheduler)")
     ap.add_argument("--reuse-report", default=None,
@@ -641,11 +539,9 @@ def main() -> None:
                          "creates an informative '<girl>_vol<n>_<genre>' folder (e.g. "
                          "'mira_vol1_vaporware') instead of a timestamp. Folder-name only.")
     ap.add_argument("--cover-style", dest="cover_style", default="plain",
-                    choices=["plain", "crt", "boxart", "vaporwave", "win98"],
+                    choices=["plain", "crt"],
                     help="cover look. Default 'plain' = the full girl image, no frame (she's the "
-                         "brand). 'crt' = full image + CRT scanlines (vaporwave). The framed looks "
-                         "(boxart/vaporwave/win98) stay available but the flow no longer defaults to "
-                         "them.")
+                         "brand). 'crt' = full image + CRT scanlines (vaporwave).")
     ap.add_argument("--cover-prompt", dest="cover_prompt", default=None,
                     help="prepare/remix: the cover still's image prompt, WRITTEN BY THE DRIVING "
                          "AGENT (there is no local text LLM — CLAUDE.md). Rendered through "

@@ -78,5 +78,5 @@ Per-input batches are named from the file stem / URL; an inspired profile is sav
   vocals improve.)
 - **Multiple inputs = one batch per input** (per-input style, 1:1).
 - Promotion is manual: a human listens to `output/remix/candidates/<name>/` and picks winners
-  to compile (`video.py`). Inspired profiles in `output/remix/profiles/` can be promoted into
+  to compile (the compose-video skill). Inspired profiles in `output/remix/profiles/` can be promoted into
   `config/genres/` if one becomes a keeper.

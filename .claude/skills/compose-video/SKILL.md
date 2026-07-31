@@ -49,7 +49,7 @@ be **alive but near-static**):
   script automates → `docs/ANIMATION_PRINCIPLES.md` (§7 the method, §2/§4/§5 the physics).**
 
 **2. Composite full-frame — AT NATIVE RES FIRST.** Plain cover ⇒ **no window**; the whole frame IS the
-girl (a sub-rect overlay is the windowed `compile-video` path). **Do NOT upscale yet** — build the master
+girl (the windowed sub-rect overlay path was removed 2026-07-31). **Do NOT upscale yet** — build the master
 loop at the keepers' own 720p, then: QC (3) → 60 fps (4) → 4K upscale (5) → *effect only if asked* (6) →
 loop to length + audio (7) → brand intro (8). Upscaling is the expensive pass; it runs once, on the
 short loop, only after it passes QC — never on the full-length video. **Default = the clean composite**
@@ -87,7 +87,7 @@ Skip it for a clean deliverable (`CLAUDE.md`). **Bake recipe + why this stage �
 `docs/cover/docs/IDLE_ANIMATION.md` § Scanlines go LAST.**
 
 **7. Loop the 4K loop to length + audio** — one pass: `-stream_loop -1` with **`-c:v copy`** (already
-H.265 60 fps, no 74-min re-encode) + the mastered audio crossfaded per the `compile-video` recipe
+H.265 60 fps, no 74-min re-encode) + the mastered audio crossfaded per the recipe below
 (0.25 s equal-power crossfade, `-shortest`, timestamp loop) — don't re-derive it. Only the audio is
 encoded (AAC 320k). Final = native 4K H.265 + AAC 320k @ 60 fps.
 
@@ -147,9 +147,11 @@ The end-to-end Shorts runbook (hero pool rules, scenario briefs, animate, captio
 ---
 
 ## Both: finish
-- **Always H.265, 60 fps** (`.claude/skills/compile-video/SKILL.md`) — mix → `libx265 -tag:v hvc1`;
+- **Always H.265, 60 fps** — mix → `libx265 -tag:v hvc1 -pix_fmt yuv420p10le -r 60 -g 120`;
   Shorts 4K → `hevc_nvenc`. `libx264` only for throwaway native intermediates, never the delivered file.
   `ffprobe` the output (`codec_name=hevc`, `r_frame_rate=60/1`) before presenting.
+  Gotcha: **libx265 has no `-tune stillimage`** (x264-only), so that still-image optimization is not
+  available on the shipping path; libx265 also encodes slower than x264 — budget for it.
 - **Layered effects = clean by default, opt-in on request** (`CLAUDE.md`) — the deliverable defaults to
   the clean composite; **never draw anything on top of the girl's picture** (no title text, no VOL badge,
   no gradient scrim, no vignette — see `.claude/skills/create-cover-art/SKILL.md`). But effects are
@@ -165,5 +167,4 @@ The end-to-end Shorts runbook (hero pool rules, scenario briefs, animate, captio
 
 Deep reference: `docs/cover/docs/IDLE_ANIMATION.md` (choreography + validated idle prompts + scanlines-last),
 `docs/ANIMATION_PRINCIPLES.md` (realism/retime), `docs/BRAND.md` (brand intro), `docs/SHORTS_PROCESS.md`
-(Shorts runbook), `compile-video` (mix audio/encode mechanics + path traps), `animate-dance-short`
-(Short editor), `docs/ANIMATION.md`.
+(Shorts runbook), `animate-dance-short` (Short editor), `docs/ANIMATION.md`.

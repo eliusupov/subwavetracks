@@ -61,13 +61,14 @@ there for the whole video; the frame stays static.
   NO static rests); insert **1–2 wind boomerangs between facial beats**; the facial beat is normally a
   **blink** (~7/min), becomes a **gaze glance every ~45 s** (`GAZE_EVERY`), and a **flirty wink every
   3 min** (`WINK_EVERY`; wink wins if both are due); open on a **single static frame** (clean cover at
-  t=0). The gaze clip is the 4K boomeranged `animation/eye_glance_4k.mp4` — `build_idle_video.py`
-  builds it like wind and falls back to wind+blink+wink if the file is absent.
-- Mux the crossfaded song audio (mirror `video.py`'s acrossfade); `-shortest` to the audio length.
-Use the production builder **`src/music_channel/build_idle_video.py`** (formalized from the
-`output/anim_test/_framed_idle2.py` throwaway): points at a session (`framed_cover.png` +
-`animation/*_4k.mp4` + `tracklist/*.flac`, legacy `.wav` still picked up), encodes 4K H.265 (`libx265 -tag:v hvc1 -preset medium`,
-matching `video.py`), deletes the `_idle_work/` intermediate after. Shipped on Vol 1 (`Suvebo62hRs`).
+  t=0). The gaze clip is the 4K boomeranged `animation/eye_glance_4k.mp4` — the compositor sequences
+  it like wind and falls back to wind+blink+wink if the file is absent.
+- Mux the crossfaded song audio (mirror the compose-video acrossfade); `-shortest` to the audio length.
+Build it with the **`compose-video`** skill (driven by the `video-compositor` agent): it takes the
+session's cover + `animation/*_4k.mp4` + `tracklist/*.flac` (legacy `.wav` still picked up) and
+encodes 4K H.265 (`libx265 -tag:v hvc1 -preset medium -pix_fmt yuv420p10le -r 60 -g 120`), deleting
+the working intermediates after. Shipped on Vol 1 (`Suvebo62hRs`) via the retired `build_idle_video.py`;
+that windowed-frame builder was removed 2026-07-31 with the boxart/win98 covers it existed to animate.
 
 ### 5. Thumbnail
 The 1-frame static start does NOT control the YouTube thumbnail (YT samples ~¼/½/¾, never frame 0).

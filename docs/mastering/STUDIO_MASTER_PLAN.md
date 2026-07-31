@@ -77,16 +77,15 @@ Use `candidates/ace15/*.flac`, not the tracklist (already −14 LUFS = mastered)
   WHOLE spectrum incl. the top — openness 6–8k −6.1 (real −5.4), air 14–16k −16.2 (−15.7), 16–18k −19.5
   (−20.6), 18–20k −26.4 (−28.1). Muffle gone, ultrasonic fizz gone. Recipe: `--bass -2.5 --brilliance 4.5
   --lowpass 15954` (lowpass corner auto-derived from the extreme-top excess, bounded 15.8–16.8k to spare 14–16k).
-- **1c. ✅ DONE (auto-master-upgrade Phase 3, Task 3.1)** — `master_grade.py` now curve-aware:
+- **1c. ✅ DONE** — `master_grade.py` now curve-aware:
   `SHAPE/tilt` hard gate + `shape_open`/`shape_top`/`xtop` soft-score lanes vs `*_ref_curve.npy`.
-  Detail → `docs/improver/auto-master-upgrade/BENCH_LOG_phase3.md`.
-- **1d. ✅ DONE (auto-master-upgrade Phase 3, Task 3.2)** — `auto_master_loop.py --ref/--no-baseline`
+- **1d. ✅ DONE** — `auto_master_loop.py --ref/--no-baseline`
   starts from `master_measure.derive_baseline()` instead of a flat `START`; techno reaches PASS in 1
-  iter instead of 2. Detail → `docs/improver/auto-master-upgrade/BENCH_LOG_phase3.md`.
-- **Sweep clamp fix (auto-master-upgrade Phase 2):** `master_try.py --sweep-lufs` is now drive-coupled
+  iter instead of 2.
+- **Sweep clamp fix:** `master_try.py --sweep-lufs` is now drive-coupled
   (bumps `--maxdrive` per rung, ≤2 corrections) — the old sweep silently rendered identical files
   because `ozone_tune.render_file`'s finalize gain clamps to `ceiling − TP`, so raising `--lufs` alone
-  never moved the actual loudness. Detail → `docs/improver/auto-master-upgrade/BENCH_LOG_phase2.md`.
+  never moved the actual loudness.
 
 ### Phase 2 — Prove on `03 static`
 Re-master from RAW, **both 2-buss and stems**, A/B vs references, verify by the CURVE (not averages),
@@ -115,7 +114,7 @@ ONCE with the model kept loaded, master stems in **parallel sub-agents** (so "st
 - `master_grade.py --json` numpy-bool crash fixed (coercer).
 - `build_reference.py` now globs nested dirs (recursive) + de-dups.
 - `matchering_master.py` added (single-ref match) — **superseded** by the averaged-curve match (1b);
-  deleted 2026-07-08 (auto-master-upgrade Phase 6, Task 6.1).
+  deleted 2026-07-08.
 - **Whole techno volume re-mastered from RAW** with the tilt chain →
   `output/nadia_vol1_techno/master/compare/tilt/*.wav` (2-buss, for review by ear).
 - Reference artifacts in `output/nadia_vol1_techno/master/`: `03 static_MASTERED.flac` (old agent air-fix,
@@ -197,7 +196,8 @@ loudness EMERGES from the brake, it is NOT imposed.
   the top loss with the right tool, keeps the highest score, branches/prunes, stops at plateau/budget,
   detects the generation floor (`perc/sharp` that won't de-harsh, or LRA), finalizes the winner via stems. This is the
   "make the best version it possibly can" system, agent-as-engineer.
-- Old `master_score.py` (minimal-touch, deviation-from-raw) left as-is — different philosophy, not used by the optimizer.
+- Old `master_score.py` (minimal-touch, deviation-from-raw) — different philosophy, not used by the
+  optimizer; deleted along with `auto_master.py` (its only caller).
 
 **Release context (2026-07-03):** user releasing on **Bandcamp/distributor** (paid, lossless), wants best
 quality/value — not just YouTube. Bandcamp does NOT normalize (loud plays loud), values dynamics. So:

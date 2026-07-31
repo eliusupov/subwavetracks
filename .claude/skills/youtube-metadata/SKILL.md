@@ -25,7 +25,7 @@ for the upload itself (`youtube-upload`).
   short use-case phrases. **Seasonal rule:** prefer/adapt the pool entry matching the real-world
   season/time-of-day (check today's date — same rule the covers follow, `docs/FULL_PROCESS.md`) rather
   than leaving it to a pure random pick.
-- **Tracklist + timestamps** — imports `video.py`'s own private helpers (`_duration`, `_ffprobe`,
+- **Tracklist + timestamps** — imports `ffprobe_util.py`'s helpers (`_duration`, `_ffprobe`,
   `_fmt`, `_title`, `CROSSFADE_SEC`) instead of recomputing the crossfade math, so timestamps can't
   drift from the rendered video. **`--crossfade` must match what the video step used for this exact
   mix** — if unsure, check the `<out>.tracklist.md` sidecar or just omit the flag (default matches).

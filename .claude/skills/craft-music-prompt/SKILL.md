@@ -133,6 +133,6 @@ rather than writing prose:
 ## Verify it worked (don't trust the prompt — score the audio)
 
 A good-looking prompt is a hypothesis. Generate a few takes and gate them: a profile's
-prompt is only "good" once its takes pass the quality gate (`quality.py`, PQ/CE). If takes
+prompt is only "good" once its takes pass the quality gate (`quality_gate.py`, PQ/CE). If takes
 sound "off", that's a generation-stage problem the prompt can influence but mastering cannot
 fix; iterate on pools/voice/keyscale, not on EQ.

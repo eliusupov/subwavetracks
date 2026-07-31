@@ -1,7 +1,7 @@
 """Generate the YouTube title and description (tracklist + tags) for a compiled
 mix video — Module D / PLAN.md Phase 5.
 
-Reuses video.py's exact crossfade timestamp math (imports its helpers, so the
+Reuses ffprobe_util.py's exact crossfade timestamp math (imports its helpers, so the
 tracklist here can never drift from the actual rendered video) and pulls genre
 metadata (moods/themes/hashtags/title_template) from each track's profile via
 profiles.load_genre. The title is templated (Jinja2: profile's `title_template`
@@ -10,7 +10,7 @@ are fully deterministic too. The evocative intro paragraph is written by the
 driving agent (Claude Code) and passed in via `--blurb-file`; without it a plain
 deterministic fallback blurb is used. No local LLM.
 
-Usage (same track list + crossfade you gave video.py, plus its --out path):
+Usage (same track list + crossfade used to compile the mix video, plus its --out path):
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/metadata.py \
       --out videos/Liquid_DnB_Mix_Vol1.mp4 --volume 1 [--crossfade 0.25] [--seed N] \
       [--character mira] [--blurb-file blurb.txt] \
@@ -29,7 +29,7 @@ import jinja2
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel import characters
 from music_channel import profiles as profiles_mod
-from music_channel.video import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
+from music_channel.ffprobe_util import CROSSFADE_SEC, _duration, _ffprobe, _fmt, _title
 
 TRACK_RE = re.compile(r"\[(.+)_(\d+)\]\.(?:wav|flac)$")
 
@@ -120,7 +120,7 @@ def render_title(primary: dict, moods: list[str], themes: list[str], rng: random
 
 
 def build_tracklist(track_meta: list[dict], durs: list[float], xfade: float) -> tuple[list[str], str]:
-    """Per-track start timestamps, crossfade-adjusted exactly like video.py."""
+    """Per-track start timestamps, crossfade-adjusted exactly like the mix video compile."""
     lines, t = [], 0.0
     for i, (tm, d) in enumerate(zip(track_meta, durs, strict=False)):
         lines.append(f"{_fmt(t)} {tm['title']}")
@@ -149,7 +149,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True, help="path of the compiled (or to-be-compiled) mp4")
     ap.add_argument("--crossfade", type=float, default=CROSSFADE_SEC,
-                    help="must match the value passed to video.py for this mix")
+                    help="must match the crossfade used to compile the mix video")
     ap.add_argument("--seed", type=int, default=None,
                     help="title mood/theme pick + blurb seed (default: stable from --out)")
     ap.add_argument("--volume", type=int, required=True,

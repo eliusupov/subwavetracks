@@ -1,35 +1,31 @@
 """Persistent registry of every track name ever assigned.
 
-Stored at output/track_names.db (SQLite, stdlib only) so it survives across
-sessions and volumes. The exclusion set fed to the LLM grows with the channel
-but stays queryable — no need to load thousands of names into a flat file.
+Stored at output/track_names.json (stdlib json) so it survives across sessions and
+volumes and stays greppable by hand. The exclusion set is a few hundred short strings
+at channel scale — a dict keyed by name gives the old SQLite PRIMARY KEY's
+insert-or-ignore semantics for free, with no schema and no db file to open.
+
+ponytail: whole-file rewrite on every save. Fine to thousands of names; if this ever
+grows past that, append-only JSONL is the upgrade path, not a database.
 """
-import sqlite3
+import json
+from datetime import datetime
 from pathlib import Path
 
-_DB = Path(__file__).resolve().parents[2] / "output" / "track_names.db"
+_PATH = Path(__file__).resolve().parents[2] / "output" / "track_names.json"
 
 
-def _conn() -> sqlite3.Connection:
-    _DB.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(_DB)
-    con.execute("""
-        CREATE TABLE IF NOT EXISTS track_names (
-            name     TEXT PRIMARY KEY,
-            profile  TEXT,
-            volume   INTEGER,
-            added_at TEXT DEFAULT (datetime('now'))
-        )
-    """)
-    con.commit()
-    return con
+def _load() -> dict:
+    if not _PATH.exists():
+        return {}
+    with _PATH.open(encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def load_names() -> set[str]:
     """Return every name ever saved (sanitized lowercase strings)."""
     try:
-        with _conn() as con:
-            return {row[0] for row in con.execute("SELECT name FROM track_names")}
+        return set(_load())
     except Exception as e:
         print(f"[name_registry] load failed, proceeding without exclusions: {e}")
         return set()
@@ -37,12 +33,14 @@ def load_names() -> set[str]:
 
 def save_names(rows: list[tuple[str, str, int | None]]) -> None:
     """Persist new names. Each row is (name, profile, volume).
-    Silently ignores names that are already in the registry (UNIQUE constraint)."""
+    Silently ignores names that are already in the registry."""
     try:
-        with _conn() as con:
-            con.executemany(
-                "INSERT OR IGNORE INTO track_names (name, profile, volume) VALUES (?, ?, ?)",
-                rows,
-            )
+        data = _load()
+        now = datetime.now().isoformat(sep=" ", timespec="seconds")
+        for name, profile, volume in rows:
+            data.setdefault(name, {"profile": profile, "volume": volume, "added_at": now})
+        _PATH.parent.mkdir(parents=True, exist_ok=True)
+        with _PATH.open("w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=1, ensure_ascii=False)
     except Exception as e:
         print(f"[name_registry] save failed (names not persisted): {e}")

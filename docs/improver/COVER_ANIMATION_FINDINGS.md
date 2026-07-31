@@ -111,5 +111,5 @@ cover.
 1. Re-implement on **base + QC-reroll single-loop** (metrics #1+#3 above), `--count 1`.
 2. Build the **crossfade cycle assembler** (`[A,B,C,…]` → target length; every join an xfade).
 3. Decide ping-pong vs crossfade for the per-clip loop seam.
-4. Wire the chosen clean-loop + assembler into the cover/video flow (`cover_art.py` / `video.py`)
+4. Wire the chosen clean-loop + assembler into the cover/video flow (`cover_art.py` / compose-video)
    so a video can use the animated cover as its background.

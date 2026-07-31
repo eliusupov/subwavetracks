@@ -23,9 +23,8 @@ docs/mastering/                 (this folder — knowledge base)
   STUDIO_MASTER_PLAN.md  the 2026-07-03 studio-quality/release system on top of this playbook
 
 src/music_channel/mastering/    (the scripts)
-    master_measure.py   MEASURE a track -> auto-derive a baseline (gets ~80% there)
+    master_measure.py   MEASURE a track -> auto-derive a baseline (gets ~80% there); default ref = dnb_ref_curve.npy
     ozone_tune.py       the tunable RIG: every band + punch + loudness + escalation plugins as flags
-    ref_curve.npy       the DnB target curve (avg of Maduk Colours/Company + Flite Kairos)
     # --- OBJECTIVE autonomous stack: master with NO ears, NO per-track reference (2026-06-26) ---
     build_reference.py  LEARN the envelope (tonal/harsh/dynamics/noise/punch/width) from a folder of masters
     learn_vocal_balance.py  demucs the corpus -> learn the vocal-to-backing ratio -> merge into *_stats.json
@@ -34,13 +33,8 @@ src/music_channel/mastering/    (the scripts)
     stem_master.py      STEM path (studio; DEFAULT for vocal tracks, opt-in for instrumentals): ACE-extract every stem -> fix each in isolation -> reassemble (lossless) -> glue -> grade
     dnb_ref_stats.json          envelope from the v2-LoRA's 20 modern training tracks (+ vocal_ratio/punch/width/noise)
     dnb_ref_stats_pendulum.json envelope from the LOSSLESS Pendulum In Silico album (auto-picked for pendulum)
-    # --- older auto-master engine (escalation path: demucs + specialist plugins + shortlist) ---
-    auto_master.py      ENGINE: iterate -> judge (perceptual) -> escalate -> diverse shortlist + report
-    master_score.py     DSP cost (harsh/crest/airdev/tonedev) for minimal-touch ranking
-    perceptual.py       .venv: Audiobox PQ/CE + mosqito sharpness + librosa punch/brightness
-    clap_score.py       .venv-baker: CLAP smoothness/vocal-clarity/muddy + reference similarity
-    demucs_tool.py      .venv-demucs: vocal-ratio DETECTOR + stem-rebalance FIX (buried/forward vocal)
-    spectrogram.py      .venv: labeled mel PNG so the agent can SEE the audio (harsh band marked)
+    perceptual.py        .venv: Audiobox PQ/CE + mosqito sharpness + librosa punch/brightness
+    demucs_tool.py       .venv-demucs: vocal-ratio DETECTOR + stem-rebalance FIX (buried/forward vocal)
 
 output/mastering-work/          (bench scratch — per-song intermediates, candidates, logs; not committed)
 ```
@@ -54,8 +48,8 @@ output/mastering-work/          (bench scratch — per-song intermediates, candi
   Ozone/RX rig: dull-top -> `--air` then `--exciter` (harmonic rebuild) brightening to a **per-song ceiling**,
   soft-transient -> `--impact`, loose-sub -> `--lowendfocus`, forward-vocal -> demucs, rough-source -> RX
   `--declip`/`--denoise` (auto). The envelope (`*_stats.json`, learned ONCE per genre by `build_reference.py`
-  + `learn_vocal_balance.py`) IS the reference — zero input song. Escalate to `auto_master.py` only when the
-  loop can't pass. Truths it encodes: DnB bass +14..+20 is CORRECT; woody 1-4k to +7.5 is NORMAL; punch/stereo/
+  + `learn_vocal_balance.py`) IS the reference — zero input song. Truths it encodes: DnB bass +14..+20
+  is CORRECT; woody 1-4k to +7.5 is NORMAL; punch/stereo/
   sub are already commercial-grade (measure-first — only the dull-top needed fixing). See `.claude/agents/auto-master.md`.
 - **Autonomous + STEM (studio; DEFAULT for VOCAL tracks since 2026-07-10, opt-in for instrumentals)** — `stem_master.py` for the highest-quality master: ACE-Step's
   native `extract` splits the track into every stem, each is fixed **in isolation** (de-ess the vocal
@@ -68,15 +62,14 @@ output/mastering-work/          (bench scratch — per-song intermediates, candi
   tracks (2026-07-10)** — the caller passes vocal/instr per track; INSTRUMENTAL tracks default to the
   2-buss `--optimize` loop, with stems opt-in there for "studio quality" (2026-07-08 bench: on
   instrumental broadband-harsh tracks, stems score the same as the optimized 2-buss path at matched
-  loudness — see `docs/improver/auto-master-upgrade/BENCH_LOG_phase5.md`).
+  loudness).
 
 ## 2026-07-08 upgrade (speed + quality)
 `master_grade.py` is curve-aware (`SHAPE/tilt` vs the genre curve); `auto_master_loop.py --optimize`
 (density x drive-coupled `--sweep-lufs` x refinement, one call, budget-capped) is the per-track
 default and ends with a clean pass (cleanliness outranks score -- de-harsh the winner, ship the
 cleanest reachable render); stem extraction is parallel + reduced-set + batchable across tracks,
-and the stem path sweeps loudness on the final buss by default (`--no-sweep` opts out). Full record:
-`docs/improver/auto-master-upgrade/` (`PLAN_OVERVIEW.md` + per-phase `BENCH_LOG*.md`).
+and the stem path sweeps loudness on the final buss by default (`--no-sweep` opts out).
 
 ## The flow (per song)
 1. **Baseline** — `master_measure.py "track.wav" --render "track_BASELINE.wav"`

@@ -4,7 +4,7 @@ Scores N candidate masters (Audiobox loads once). Three perceptual layers that c
 
   Audiobox PQ/CE  -- Meta Audiobox Aesthetics (MOS-correlated). PQ = production quality
                      (catches artifacts/the "off" sound), CE = enjoyment. Reuses
-                     src/music_channel/quality.py:score_take (loads the model once).
+                     src/music_channel/quality_gate.py's Audiobox predictor (loads the model once).
   sharpness       -- mosqito Zwicker SHARPNESS (acum). PERCEIVED brightness/harshness -- the exact
                      thing the raw `harsh` FFT metric under-reads. mean + p95 (spikes fatigue the ear).
                      MULTI-WINDOW (2026-07-08, Phase 3.5): up to 3x 30s windows (start/middle/end)

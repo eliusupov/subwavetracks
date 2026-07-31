@@ -150,7 +150,7 @@ GPU budget: **Wan 5B only, 8-bit, 3.5–3.7s clips** (do not switch models).
 > (breathing, hair sway, slow gaze drift). No one-shot gestures (wink/wave) — they look wrong
 > reversed. This happens to match Mira's calm personality anyway.
 
-> **NOT `video.py`** — that's the long landscape 4K mix compiler. Shorts looping is `loopify.py`
+> **NOT the mix path** — that's the long landscape 4K mix compile. Shorts looping is `loopify.py`
 > + ffmpeg.
 
 ---

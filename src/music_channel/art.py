@@ -42,7 +42,7 @@ Either engine's output then goes through a Real-ESRGAN x4 upscale (`spandrel` + 
 `Comfy-Org/Real-ESRGAN_repackaged` weights, ungated, ~67MB) as a sharpening pass --
 deterministic super-resolution rather than a second generative denoise, so it adds
 clarity without hallucinating new content. The final image is saved at the
-upscaled (4x) resolution; downstream consumers (`video.py`'s ffmpeg scale,
+upscaled (4x) resolution; downstream consumers (the compose-video ffmpeg scale,
 `cover_art.py`'s PIL resize) already handle arbitrary input resolution, so this
 needs no changes on their end.
 
@@ -95,7 +95,7 @@ UPSCALE_MODEL = "anime6b"   # project-wide default (override per-run with --upsc
 # base+refiner resident). The tiled Real-ESRGAN x4 pass (capped VRAM regardless of input
 # size) then sharpens 1280x720 -> 5120x2880, well above the 1920x1080 video target.
 # flux (rectified-flow, no native-bucket limit) renders straight at full-HD 1920x1088 --
-# 1088 not 1080 because FLUX needs sizes divisible by 16; video.py's crop/scale to
+# 1088 not 1080 because FLUX needs sizes divisible by 16; the compose-video crop/scale to
 # 1920x1080 at compile absorbs the 8px difference.
 WIDTH, HEIGHT = 1280, 720
 FLUX_WIDTH, FLUX_HEIGHT = 1920, 1088
@@ -635,18 +635,6 @@ def _img2img_batch(jobs, init: Path, strength: float, negative: str, upscale: bo
         del upscaler
         gc.collect()
         torch.cuda.empty_cache()
-
-
-def enhance(prompt: str, init: Path, out: Path, seed: int, *, strength: float = 0.35,
-            negative: str = NEGATIVE, engine: str = "flux", upscale: bool = True) -> Path:
-    """img2img: refine an existing image instead of generating from scratch. flux or flux-anime.
-    Low strength keeps the composition and just sharpens/cleans it, higher strength reworks
-    it. Then the same Real-ESRGAN upscale (unless upscale=False). Single-image wrapper over
-    _img2img_batch (use that directly, or art.py --count N, for several variations at once)."""
-    if engine not in ("flux", "flux-anime"):
-        raise ValueError("img2img (--init-image) requires flux or flux-anime engine")
-    _img2img_batch([(prompt, str(out), seed)], init, strength, negative, upscale, engine=engine)
-    return out
 
 
 def _numbered(out: str, n: int) -> str:

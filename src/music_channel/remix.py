@@ -28,6 +28,7 @@ model per call; mastering/scoring shell out to .venv. Quality-only gate (Audiobo
 """
 import argparse
 import json
+import os
 import random
 import re
 import subprocess
@@ -41,7 +42,7 @@ import numpy as np
 import soundfile as sf
 
 # Interpreters (formerly profile_baker/engine_specs.py). PY_VENV is not an engine — it runs
-# the .venv-side helpers (quality.py); PY_ACE drives the ACE-Step engine itself.
+# the .venv-side helpers (quality_gate.py); PY_ACE drives the ACE-Step engine itself.
 PY_VENV = r"D:\ai-music\.venv\Scripts\python.exe"
 PY_ACE = r"D:\ai-music\.venv-ace15\Scripts\python.exe"
 
@@ -96,11 +97,13 @@ SILENCE_DB = -45.0
 MIN_SRC_SEC = 20.0
 DEFAULT_PROFILE = "liquid_dnb"
 ANALYZE_SEC = 90.0   # a representative slice is plenty for style analysis
+PQ_MIN = 6.5   # Production Quality floor -- this module's own quality-only pass/fail line
+CE_MIN = 5.0   # Content Enjoyment floor (see quality())
 
 
-def _run(cmd: list[str]) -> subprocess.CompletedProcess:
+def _run(cmd: list[str], env: dict | None = None) -> subprocess.CompletedProcess:
     proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, encoding="utf-8", errors="replace")
+                            text=True, encoding="utf-8", errors="replace", env=env)
     lines: list[str] = []
     for line in proc.stdout:
         line = line.rstrip("\n")
@@ -254,12 +257,25 @@ def master(raw: Path) -> Path | None:
 
 
 def quality(wav: Path) -> dict | None:
-    proc = _run([PY_VENV, "src/music_channel/quality.py", str(wav), "--json"])
+    """Score one take via quality_gate.py (single-file target -> a 1-take batch). Adapts its
+    {genre, pq_floor, takes: [...]} shape to the {passed, PQ, CE, rank_score} fields this
+    module's write_report()/run_batch() expect (quality_gate has no such per-take verdict --
+    PASS/FAIL there is batch-relative -- so 'passed' here is our own PQ+CE floor check)."""
+    # quality_gate.py uses package-relative imports (`from . import ...`), so it must run as
+    # a module (-m), with src/ on PYTHONPATH -- a plain script path 401s on the relative import.
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+    proc = _run([PY_VENV, "-m", "music_channel.quality_gate", str(wav), "--json"], env=env)
     m = re.search(r"\{.*\}", proc.stdout, re.S)
     try:
-        return json.loads(m.group()) if m else None
+        res = json.loads(m.group()) if m else None
     except json.JSONDecodeError:
+        res = None
+    if not res or not res.get("takes"):
         return None
+    t = res["takes"][0]
+    passed = (not t["veto"]) and t["PQ"] >= PQ_MIN and t["CE"] >= CE_MIN
+    return {"file": t["file"], "passed": passed, "PQ": t["PQ"], "CE": t["CE"],
+            "CU": t["CU"], "PC": t["PC"], "rank_score": round(t["PQ"] + t["CE"], 3)}
 
 
 def write_report(name: str, mode: str, results: list[dict]) -> None:

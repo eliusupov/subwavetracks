@@ -1,6 +1,6 @@
 ---
 name: inspect-video
-description: "QC a rendered clip vs the ask + prompt: right motion amount, in-character, no distortion/shimmer, clean loop. Use before a Wan clip is used. NOT prompt-writing (craft-motion-prompt); NOT the fix (salvage-clip); NOT music QC (quality.py)."
+description: "QC a rendered clip vs the ask + prompt: right motion amount, in-character, no distortion/shimmer, clean loop. Use before a Wan clip is used. NOT prompt-writing (craft-motion-prompt); NOT the fix (salvage-clip); NOT music QC (quality_gate.py)."
 disable-model-invocation: false
 ---
 

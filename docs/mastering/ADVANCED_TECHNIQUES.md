@@ -143,9 +143,10 @@ comparing — 1 dB louder will sound "better" regardless of quality.
 | "My stereo width is narrower" | gentle side boost >5 kHz in M/S |
 
 ### Our reference curve
-`src/music_channel/mastering/ref_curve.npy` — avg of Maduk Colours, Maduk Company, Flite Kairos.
-**Important:** the references sit at ~−6.5 LUFS (club-hot) — match their *shape*, not their
-loudness. A 15–20 dB deviation from the curve = generation gap; EQ cannot bridge it.
+`src/music_channel/mastering/dnb_ref_curve.npy` — the corpus-learned DnB envelope (`build_reference.py`
+over the v2-LoRA's 20 modern training tracks), resolved via the standard `<slug>_ref_curve.npy` ladder.
+**Important:** match the reference's *shape*, not its loudness. A 15–20 dB deviation from the curve =
+generation gap; EQ cannot bridge it.
 
 ---
 

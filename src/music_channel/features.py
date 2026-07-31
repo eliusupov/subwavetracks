@@ -1,7 +1,6 @@
-"""librosa feature extraction shared by analyze.py (reference) and score.py (takes).
-
-Everything here is computed the SAME way for reference tracks and generated takes,
-so the "is this take like the reference / not boring" comparisons are apples-to-apples.
+"""Shared librosa feature extraction (key, chroma, etc.) used by remix.py's style-analysis
+and anti-boring scoring of both the input reference and the generated takes, so the
+comparisons are apples-to-apples.
 """
 import warnings
 

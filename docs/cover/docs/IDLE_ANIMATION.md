@@ -51,8 +51,8 @@ Reclining on the sofa, crossed legs, white knee-socks, reading. Derived near-idl
 4. **Foot point/flex** — ballerina-style extend → hold → relax (medium length; the showiest of the set,
    still subtle).
 
-→ render each via `animate_cover.py` (Wan 2.2 TI2V-5B, subtle motion prompts), 4K-upscale, drop into
-`<session>/animation/` for `build_idle_video.py` to layer + loop.
+→ render each via `animate_cover.py` (Wan 2.2 TI2V-5B, subtle motion prompts), 4K-upscale, then
+layer + loop via the `compose-video` skill / `video-compositor` agent.
 
 ## Validated idle motion prompts (VALIDATED 2026-06-22 — use these verbatim)
 
@@ -97,23 +97,10 @@ lives in the *gaze/smile*, not in big gestures.
 
 ## Pipeline place
 
-Cover frame (`cover_art.py`) → **idle animation (this doc)** → `build_idle_video.py` composites the
-animated frame into the static mix video.
-
-## Composite mechanics (`build_idle_video.py`, no GPU — pure ffmpeg)
-
-Only the frame's **art window** moves; frame, tracklist, title, branding stay perfectly static.
-
-- **Window geometry is fixed:** `win = (160, 160)`, size **2496×1840** (MARGIN+PAD=160, AR ≈1.357) on
-  the 3840×2160 `framed_cover.png`. Build ONE continuous 2496×1840 window-track and overlay it at
-  `overlay=160:160` for the whole video. Every segment uses the **identical** crop
-  (`crop=2930:2160:910:0,scale=2496:1840`, keeping the RIGHT side) so there's no size "pop" between
-  segments. Audio = the songs `acrossfade`d, `-shortest` trims video to audio.
-- **60 fps / 10-bit, same standard as `compose-video` §A:** each short segment is RIFE'd 24→60
-  (`interpolate.py`) *before* the concat — never interpolate the full-length window track — and the
-  delivery encode is `libx265 -tag:v hvc1 -pix_fmt yuv420p10le -r 60 -g 120`.
-- Delete the `_idle_work/` intermediate (~1.6 GB window track) after the encode — by hand; the script
-  does not clean up.
+Cover still (`cover_art.py`, plain full-image) → **idle animation (this doc)** → composited into
+the mix video by the `compose-video` skill / `video-compositor` agent. (The framed-cover +
+`build_idle_video.py` window-overlay path this doc used to describe was removed 2026-07-31 along
+with the retro/win98 frame styles it depended on.)
 
 ### Idle schedule (Vol 1 reference set — wind + blink + gaze + wink)
 
@@ -129,14 +116,13 @@ Only the frame's **art window** moves; frame, tracklist, title, branding stay pe
 - Clip roles: `wink_flirty_1p0s` = ONE-eye wink; `wink_flirty_1p0s_b` = BOTH-eyes blink;
   `eye_glance` = gaze. Wind + gaze are boomeranged; winks/blinks stay one-shot.
 
-### Scanlines go LAST (win98/CRT covers)
+### Scanlines go LAST (CRT covers)
 
-The scanlines `cover_art.py` bakes into the still are for the **static thumbnail only**. In the video
-the animated window sits ON the picture, so baked lines get hidden under motion AND a fixed grid under
-a moving image shimmers/moirés. Correct order: (1) animate from the **clean SOURCE art**, not the
-framed/scanlined cover; (2) composite into a frame whose picture is **un-scanlined**; (3) apply the
-scanline pass (`gap=10 width=2`, picture rect) over the composited video as the FINAL step. Spec in
-[`WIN98_PLAYER_COVER.md`](WIN98_PLAYER_COVER.md).
+The scanlines `cover_art.py --crt` bakes into the still are for the **static thumbnail only**. In
+the video the animated loop sits where the still was, so baked lines get hidden under motion AND a
+fixed grid under a moving image shimmers/moirés. Correct order: (1) animate from the **clean SOURCE
+art** (no `--crt`); (2) composite the animated loop; (3) apply the scanline pass over the
+composited video as the FINAL step (below).
 
 **Baking the pass on a full-frame 4K loop** (the `compose-video` §A step 4c stage — on request only,
 after the 4K upscale and before the stream-loop to length, so the grid sits over the looping motion and
@@ -159,4 +145,5 @@ that one stage. Skip entirely for a clean deliverable (the default).
 
 The 1-frame static start does **not** control the YouTube thumbnail — YT auto-samples ~1/4, 1/2, 3/4
 through the video, never frame 0. Set a custom one:
-`youtube_upload.py --thumbnail framed_cover.png` (best-effort; needs the verified channel).
+`youtube_upload.py --thumbnail <session>/videos/SubWaveTracks_Vol<N>_cover.png` (best-effort;
+needs the verified channel).

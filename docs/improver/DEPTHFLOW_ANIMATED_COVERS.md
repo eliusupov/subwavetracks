@@ -39,7 +39,7 @@ the single segment rendered straight from the cover; chaining melts the face by 
 | **Signature edge** | **Audio-reactive DepthFlow** (local) | Parallax depth/zoom pulses with the ACE-Step track — nobody else's lofi/DnB cover does this |
 
 **Recommendation:** DepthFlow is the foundation (attacks the root problem instead of fighting it with
-reroll lotteries; free, local, perfect loops, drops straight into `video.py`). Wan / 14B / cloud become
+reroll lotteries; free, local, perfect loops, drops straight into the compose-video step). Wan / 14B / cloud become
 *enhancements* for special covers. Audio-reactive is the unique moat to layer on once the base works.
 
 Non-local pricing snapshot (2026): RunPod A100 80GB ~$2.17/hr, H100 ~$1.9-3.25/hr; Kling 3.0 API
@@ -126,7 +126,7 @@ segmenter (RMBG-2.0/BiRefNet via the installed `transformers`, or `pip install r
 full-frame + composite only the masked girl over the static original plate (more lifelike hair/blink,
 mild boiling on her only). User: revisit after seeing first outputs.
 
-### Step 3 — wire into `video.py`
+### Step 3 — wire into the compose-video step
 Add `--video-bg <mp4>`: swap `-loop 1 -i still.png` for `-stream_loop -1 -i bg.mp4`; the existing
 `scale=...:increase,crop=...` chain already handles arbitrary input res, so it upscales the 720p/4K loop
 to the 4K canvas with no other change. Tracklist/timestamp logic untouched.

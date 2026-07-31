@@ -1,18 +1,14 @@
-"""Automated image generation with LM Studio model swap — detached via Task Scheduler.
+"""Detached dispatcher for art.py -- runs image generation via Task Scheduler so the
+job survives the calling Claude Code session (CLAUDE.md: text/prompts come from the
+agent, no local text LLM is involved -- there is nothing to unload).
 
-Frees the 4080's VRAM for art.py's image model (FLUX.1-dev or SDXL, see `--engine`) by
-unloading whatever LLM is currently loaded in LM Studio (auto-detected via `lms ps
---json` — NOT hardcoded, since the model serving Claude Code's own session changes
-over time) before running art.py, then reloading that same model afterward. This MUST
-run fully
-detached from the calling shell: unloading the model kills the calling Claude Code
-session mid-turn, and the Windows Job Object that sandboxes Claude Code's tool
-subprocesses kills everything still attached to it when the job closes --
-`start /min cmd /c` and Git Bash `&` both stayed attached to that job and died with it
-(confirmed: the relative `art.py` path also silently failed under schtasks' default
-System32 working dir, so two bugs compounded). The fix: hand off to the Task Scheduler
-service, a separate process tree immune to both the job object and the session's
-death, and use only absolute paths.
+This MUST run fully detached from the calling shell: the Windows Job Object that
+sandboxes Claude Code's tool subprocesses kills everything still attached to it when
+the job closes -- `start /min cmd /c` and Git Bash `&` both stayed attached to that
+job and died with it (confirmed: the relative `art.py` path also silently failed
+under schtasks' default System32 working dir, so two bugs compounded). The fix: hand
+off to the Task Scheduler service, a separate process tree immune to both the job
+object and the session's death, and use only absolute paths.
 
 Usage:
   # Normal use -- dispatches a detached one-shot scheduled task and returns immediately.
@@ -29,13 +25,13 @@ Usage:
       [--seed N] [--engine flux|sdxl|wai] [--character mira] [--render-res WxH]
 
   # Batch -- repeat --prompt/--out (1:1, optionally --seed) to render several images
-  # through ONE unload/reload cycle instead of paying the swap cost per image.
+  # through ONE art.py model load instead of paying the load cost per image.
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
       --prompt "..." --out output/<ts>/a.png --prompt "..." --out output/<ts>/b.png
 
-  # Upscale-only -- Real-ESRGAN x4 an already-rendered still, no generation. Same
-  # detached unload/reload (the upscaler is small but still needs the LLM's VRAM freed).
-  # Repeat --upscale-input/--out (1:1) to batch several through one model load.
+  # Upscale-only -- Real-ESRGAN x4 an already-rendered still, no generation. Still
+  # detached (same Job Object issue as generation). Repeat --upscale-input/--out
+  # (1:1) to batch several through one model load.
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/gen_image.py \
       --upscale-input output/<ts>/raw.png --out output/<ts>/raw_enhanced.png
 
@@ -44,39 +40,20 @@ Usage:
       [{input, out}, ...], task_name, log, engine}>
 
 Progress/result land in output/gen_image_logs/<task_name>.log (the dispatching call
-prints the exact path). Poll that file (e.g. via a Cron wake check) since this session
-won't be able to report back once the model unloads.
+prints the exact path). Poll that file (e.g. via a Cron wake check) since the
+dispatching call returns immediately, before generation finishes.
 """
 import argparse
 import datetime
 import json
 import subprocess
-import time
 from pathlib import Path
 
-LMS = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 PYTHON = r"D:\ai-music\.venv\Scripts\python.exe"
 SELF = Path(__file__).resolve()
 ART_PY = SELF.parent / "art.py"
 REPO_ROOT = SELF.parents[2]
 LOG_DIR = REPO_ROOT / "output" / "gen_image_logs"
-
-
-def loaded_models() -> list[str]:
-    """Identifiers of whatever LLM(s) are currently loaded in LM Studio.
-
-    Queried fresh each time (never hardcoded) -- the model serving Claude Code's own
-    session has changed before without this script being updated to match.
-
-    Returns [] when LM Studio isn't installed/running at all (the normal case now that no
-    local text LLM is used) -- run_full_flow.py calls this at dispatch and must not crash.
-    """
-    try:
-        r = subprocess.run([LMS, "ps", "--json"], capture_output=True,
-                            encoding="utf-8", errors="replace", timeout=30)
-        return [m["identifier"] for m in json.loads(r.stdout)]
-    except (json.JSONDecodeError, KeyError, TypeError, OSError, subprocess.SubprocessError):
-        return []
 
 
 def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None] | None = None,
@@ -132,13 +109,8 @@ def dispatch(prompts: list[str] | None, outs: list[str], seeds: list[int | None]
     subprocess.run(["schtasks", "/run", "/tn", task_name],
                     check=True, capture_output=True, text=True)
 
-    models = loaded_models()
     mode_desc = "upscale-only" if upscale_inputs else f"engine={engine}"
     print(f"[gen_image] dispatched detached task {task_name} ({len(jobs)} image(s), {mode_desc})")
-    if models:
-        print(f"[gen_image] {', '.join(models)} will unload in ~1s -- this Claude session loses its model now")
-    else:
-        print("[gen_image] no LLM currently loaded -- nothing to unload")
     print(f"[gen_image] log: {log_path}")
     print(f"[gen_image] raw crash log (if the task fails to launch): {raw_log_path}")
     for job in jobs:
@@ -161,9 +133,7 @@ def work(params_file: str) -> None:
         def run(cmd: list[str], timeout: int = 300):
             emit(f"$ {' '.join(cmd)}")
             # encoding/errors explicit: a bare text=True decodes with the console's
-            # legacy codepage, which chokes on lms's UTF-8 spinner glyphs and crashes
-            # the whole script before the reload step runs -- silently leaving the LLM
-            # unloaded. That's the one failure mode this script must never have.
+            # legacy codepage, which can choke on non-ASCII glyphs in art.py's output.
             r = subprocess.run(cmd, capture_output=True, encoding="utf-8",
                                 errors="replace", timeout=timeout)
             if r.stdout.strip():
@@ -173,18 +143,9 @@ def work(params_file: str) -> None:
             return r
 
         results = {}
-        models = loaded_models()
         try:
-            if models:
-                emit(f"=== unloading {', '.join(models)} ===")
-                for m in models:
-                    run([LMS, "unload", m])
-                time.sleep(2)
-            else:
-                emit("=== no LLM currently loaded, skipping unload ===")
-
-            # Full-flow GPU stage: confirm the VRAM is actually free (unload settled, no parallel
-            # job) before art.py loads its model -- wait if not. See cache_env.ensure_gpu_free.
+            # Confirm the VRAM is actually free (no parallel GPU job) before art.py loads
+            # its model -- wait if not. See cache_env.ensure_gpu_free.
             emit("=== waiting for GPU to be free ===")
             try:
                 from music_channel import cache_env
@@ -244,20 +205,6 @@ def work(params_file: str) -> None:
             import traceback
             emit("=== EXCEPTION during generation ===")
             emit(traceback.format_exc())
-        finally:
-            # always reload, even if generation crashed -- this is the one step the
-            # user must get back no matter what, so they can keep chatting.
-            try:
-                if models:
-                    for m in models:
-                        emit(f"=== reloading {m} ===")
-                        run([LMS, "load", m, "--gpu", "max", "-y"])
-                else:
-                    emit("=== no LLM was loaded before, skipping reload ===")
-            except Exception:
-                import traceback
-                emit("=== EXCEPTION during reload ===")
-                emit(traceback.format_exc())
 
         for job in jobs:
             out = job["out"]

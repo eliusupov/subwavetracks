@@ -380,7 +380,7 @@ What belongs here is *why* the metric was chosen, so it isn't re-litigated:
   ace15's `--score-min` stdout (`Wrote <path> score=…`, path mid-line) parsed to 0 files and the loop
   kept nothing.
 
-The older "not broken" floor (`quality.py`, PQ ≥ 6.5 / CE ≥ 5.0) is a different job: 6.5/5.0
+The older "not broken" floor (`quality_gate.py`, PQ ≥ 6.5 / CE ≥ 5.0) is a different job: 6.5/5.0
 separates broken from working, the gate's floor separates good from decent. Its calibration anchors:
 pro DnB PQ 7.0–7.9 / CE 6.7–7.4 · SA3 instr 7.88/6.88 PASS · ACE-turbo vocal 8.13/7.47 PASS · broken
 ACE-SFT ~6.0/~3.7 FAIL · pure noise 4.76/2.06. **Step count is NOT a quality lever** (measured
@@ -475,7 +475,7 @@ the upscaler loads (can't co-reside in 16 GB). Upscaler default = `anime6b`
 photos. Key flags: `--square` (1024² covers), `--render-res WxH`, `--out-res WxH`, `--no-upscale`,
 `--input <path>` (upscale-only), `--upscale-batch N` (N=2 for frame sequences),
 `--init-image <path> --strength 0.35` (FLUX img2img). **Always call via `gen_image.py` from Claude
-Code** (handles the LM Studio detach). `cover_art.py` internally calls `art.py --square`.
+Code** (handles the detached Task Scheduler dispatch). `cover_art.py` internally calls `art.py --square`.
 
 ### Delivery resolutions + HiDiffusion above 720
 Locked output sizes (girl/genre/theme-agnostic):
@@ -694,6 +694,6 @@ fixed). Flex-start tracklist anchored to `REF_TRACKS=14`; outer BG pure black.
   SDXL) and "purple, violet, magenta, dark moody lighting, neon purple glow" were added to the
   negative. **If future renders drift purple/dark, suspect the prompt wording before the seed or
   model.**
-- `compose_frame` center-crops non-square art to square before resizing, and its fallback crop takes
-  the **RIGHT** side (`left = w - side`), not the center — candidate renders consistently frame their
-  subject right-of-center and a center crop cut into it.
+- The retired `compose_frame` box-art composer center-cropped non-square art from the **RIGHT**
+  (`left = w - side`), not the center — candidate renders consistently frame their subject
+  right-of-center and a center crop cut into it. Keep that in mind for any future crop.

@@ -11,7 +11,6 @@ changed the pipeline. CLAUDE.md points here for "metadata/growth". Live rules al
 | `GROWTH_LOG.md` | per-volume packaging + analytics loop (2026-07-08) | live |
 | `MONETIZATION.md` | YPP thresholds + passing the "Inauthentic Content" review | live playbook |
 | `MASTERING_TODO.md` | mastering backlog + what shipped//was reverted | live backlog |
-| `auto-master-upgrade/` | the 6-phase auto-master rebuild + bench logs | **executed**, history |
 | `PLAN_2026-07_MUSIC_VARIETY_YT_GROWTH/` | 6-phase music-variety + YT-growth plan (`00_OVERVIEW.md` first) | **executed 2026-07-08**, history |
 | `COVER_ANIMATION_FINDINGS.md` | 2026-06-21 animated-cover investigation | history — carries a superseded-by banner |
 | `DEPTHFLOW_ANIMATED_COVERS.md` | DepthFlow-vs-Wan research + build plan (2026-06-21) | **ARCHIVED** — the bake-off never ran; Wan 2.2 I2V is the shipped path (`docs/ANIMATION.md`) |

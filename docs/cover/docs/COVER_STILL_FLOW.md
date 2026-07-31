@@ -1,7 +1,8 @@
 # Cover-still flow — how we render + pick the cover image (hand-by-hand)
 
-The practical loop for producing a volume's cover *still* (before it goes into `cover_art.py`'s
-frame). Prototypes Component 2 of the overnight pipeline; today it's run by hand. Companion to
+The practical loop for producing a volume's cover *still* (before it goes into `cover_art.py`,
+which composites it at 4K, no frame). Prototypes Component 2 of the overnight pipeline; today
+it's run by hand. Companion to
 [`../IMAGE_SELECTION_RUBRIC.md`](../IMAGE_SELECTION_RUBRIC.md) (the scoring guide).
 
 ## The loop
@@ -63,7 +64,7 @@ frame). Prototypes Component 2 of the overnight pipeline; today it's run by hand
 - **Sexy at her dial, YouTube-safe** — cozy/covered (off-shoulder sweater, knee-socks, soft smile,
   inviting-but-not-posed gaze); keep the exposure/lingerie/butt negatives. No exposed
   underwear/thong/buttocks.
-- **Never overlay anything on the girl** — she's the brand; eye-catch comes from the frame/glow only.
+- **Never overlay anything on the girl** — she's the brand; the cover IS her image, no frame/text/badge.
 
 ## Cover vs Shorts
 
