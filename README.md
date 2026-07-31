@@ -23,9 +23,8 @@ pipeline code.
 
 Each volume is fronted by a **recurring, named character** with her own LoRA and a locked render
 recipe. Same face, every volume, out of a stochastic image model — that constraint drives a lot of
-the design. The cover frame, tracklist and runtime are generated too:
-
-<img src="docs/images/cover-frame-tracklist.jpg" alt="Generated box-art frame with embedded tracklist and runtime" width="300">
+the design. The cover is her image edge to edge, with no frame or overlay on top of it; the
+tracklist, timestamps and runtime are generated into the video description.
 
 ## How it works
 
