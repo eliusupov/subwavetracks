@@ -36,8 +36,8 @@ the pool and stops for their pick.
 Use her locked render recipe. For **Mira** (`characters/mira.md`):
 - Base **WAI-NSFW-Illustrious** (`art.py --engine wai`), LoRA `D:\ai-music\lora\bwtgirl\bwtgirl.safetensors`
   **loaded UNet-only**, **scale 1.5 (her sheet's `lora_scale`, set 2026-06-29; band 1.0–1.5 — green
-  pull is stronger at 1.5, so always green-ban via `--negative`), CFG 7**, 50 steps DPM++ 2M Karras, trigger `bwtgirl, 1girl, solo`,
-  always `detailed face`.
+  pull is stronger at 1.5, so always green-ban via `--negative`), CFG 7**, 50 steps DPM++ 2M Karras.
+  Her trigger `bwtgirl, 1girl, solo` + `detailed face` come from her `image_tags` (auto-prepended).
 - **Brightness control:** negatives `overexposed, blown out highlights, high key, washed out, bright`
   + positive `soft natural lighting`. **Bust (locked 2026-06-22):** `medium breasts, large breasts` blend in the POSITIVE — put NO breast tag in the negative (it shrinks her below the shipped cover).
   **No hard abs:** `slim stomach, slight tone` + negatives `six pack, defined abs, muscular`.
@@ -45,10 +45,12 @@ Use her locked render recipe. For **Mira** (`characters/mira.md`):
   unload/generate/reload dispatch — CLAUDE.md; it runs `art.py --character` underneath) — that path
   reads her sheet's recipe and loads HER LoRA **UNet-only at her `lora_scale`** (Mira: `bwtgirl` @
   1.5, CFG 7, 50 steps), not
-  just her text tags. The prompt still supplies her trigger + identity scaffold
-  (`bwtgirl, 1girl, solo, black hair, medium breasts, large breasts`, `detailed face`, her negatives);
-  `--character` adds her `image_tags` and her LoRA/CFG/steps on top. (Bare `--engine wai` *without*
-  `--character` is still off-recipe: CFG 8, no LoRA.)
+  just her text tags. **`--character` PREPENDS her `image_tags` identity scaffold** (Mira:
+  `bwtgirl, 1girl, solo, black hair, green eyes, medium breasts, large breasts, detailed face`;
+  Nadia: `nvgirl, auburn hair, russian braid, teal green eyes, …`) plus her LoRA/CFG/steps — so your
+  `--prompt` is **SCENE ONLY**: don't re-type her trigger/hair/eyes/bust/`detailed face`, duplicates
+  just burn the 77-token CLIP budget. Her negatives still go on `--negative`. (Bare `--engine wai`
+  *without* `--character` is off-recipe: CFG 8, no LoRA, no scaffold — that path types identity by hand.)
 
 ## The scenarios
 

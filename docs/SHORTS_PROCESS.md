@@ -89,10 +89,11 @@ Render Shorts heroes fresh, vertical, always.
   D:/ai-music/.venv/Scripts/python.exe -c "
   from transformers import CLIPTokenizer
   tok = CLIPTokenizer.from_pretrained('openai/clip-vit-base-patch32')
-  full = 'masterpiece, best quality, very aesthetic, absurdres, ' + SCENE + ', nvgirl, solo, <rest of her image_tags>'
+  full = 'masterpiece, best quality, very aesthetic, absurdres, ' + HER_IMAGE_TAGS + ', ' + SCENE
   print(len(tok(full)['input_ids']))"
   ```
-  Trim the SCENE (never the scaffold) until ≤77 total — a truncated scaffold ships off-identity.
+  (that order matches `art.py`: quality prefix, then her `image_tags`, then your `--prompt`.)
+  Trim the SCENE (never the scaffold) until ≤77 total — over budget, the scene tail is what ships lost.
 - **Don't reach for a long negative-prompt list to fight identity — the LoRA already carries it.** Keep
   negatives short and targeted at the ONE failure actually seen (e.g. `cleavage, deep neckline` for a
   wardrobe drift), not an exhaustive defensive list.

@@ -152,10 +152,10 @@ upscale-drafts) — keep only the winner (and its upscale once one is made).
   noun (yarn, a book, a stove) instead of the ACTION the ask names (knitting, reading, cooking) — she
   ends up sitting near the props, not doing the thing. Judge the actual body mechanics in frame against
   the ask's verb; a passive pose with the right props is not a pass.
-- **CLIP 77-token truncation is silent.** `art.py` prepends a ~10-token quality prefix and appends
-  her `image_tags` scaffold AFTER your scene text; anything past 77 tokens is dropped with only a log
-  warning, and what gets cut is usually the scaffold at the tail — the exact reinforcement that keeps
-  her on-identity. A word-count guess undercounts real BPE tokens by ~1.5–2×; verify with the actual
+- **CLIP 77-token truncation is silent.** `art.py` prepends a ~10-token quality prefix **and her
+  `image_tags` scaffold BEFORE your scene text**; anything past 77 tokens is dropped with only a log
+  warning, so what gets cut is the TAIL of your scene (pose/setting) — her identity is safe, the ask
+  is not. A word-count guess undercounts real BPE tokens by ~1.5–2×; verify with the actual
   tokenizer before blaming the model for drift.
 - **Color-bleed.** A strong/saturated color word placed near a hair/eye mention can bleed into hair
   color even when the hair color is stated correctly elsewhere (teal prop → teal hair; deep

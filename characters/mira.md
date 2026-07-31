@@ -10,9 +10,10 @@ Code pulls these values directly via `src/music_channel/characters.py`, so perso
 managed **here, in one place** — edit a value and every render / description updates:
 
 - `image_tags` → PREPENDED to **every** prompt by `art.py --character mira` (prepended, not
-  appended: CLIP truncates the tail). **Hers is intentionally EMPTY** — her identity scaffold is
-  typed into the `--prompt` per render (see § Prompt scaffold), unlike Nadia who carries hers here. (her personality on
-  every image). Keep it **short (~5–6 tags) & scene-agnostic** — the `wai` engine is SDXL with a
+  appended: CLIP truncates the tail, so her identity survives and a long scene loses its own tail).
+  Hers carries her **identity scaffold** — trigger + hair/eyes/bust + `detailed face` — so the
+  per-render `--prompt` is **scene only** and never re-types them (duplicates just burn budget).
+  Same shape as Nadia's. Keep it **short & scene-agnostic** — the `wai` engine is SDXL with a
   **77-token CLIP limit**, and these ride on top of identity + scene, so a long or scene-specific
   set gets truncated or fights the scene. Draw from the fuller menu in *"How her personality
   comes through in photos"* below per-render when a scene calls for it.
@@ -32,7 +33,7 @@ managed **here, in one place** — edit a value and every render / description u
 
 ```yaml
 name: Mira
-image_tags: ""
+image_tags: bwtgirl, 1girl, solo, black hair, green eyes, medium breasts, large breasts, detailed face
 dj_voice: calm, warm and grounded — soft-spoken, quietly confident, mellow and a little introspective; she sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious
 hashtags: mira, mirasmix, cozyvibes, lofivibes, dreamy
 lora_path: D:\ai-music\lora\bwtgirl\bwtgirl.safetensors
@@ -71,9 +72,9 @@ steps: 50
   the clothes (terracotta with a coral dress, soft pink with pastels, warm nude as the safe default),
   never a color that clashes. Pair the nail tag to the wardrobe color you named in the same prompt.
 
-These are **baked into the trigger** — you do NOT need to tag hair/eyes/build to get them
-(though adding `black hair, green eyes` reinforces identity and lets you use a lower LoRA
-scale; see playbook §"identity reinforcement").
+These are **baked into the trigger** — you do NOT need to tag hair/eyes/build to get them; the
+reinforcing tags (`black hair, green eyes`, her bust blend) ride in her `image_tags` scaffold on
+every `--character mira` render anyway (see playbook §"identity reinforcement").
 
 ## Personality
 
@@ -190,12 +191,12 @@ A fitted ribbed knit mini dress in a muted solid — dusty rose, warm ivory, sag
 
 ### How her personality comes through in photos
 
-> **This is the menu; the always-on subset lives in the `image_tags` profile field above.**
-> `art.py --character mira` appends `image_tags` (a short, scene-agnostic distillation of the
-> lists below) to every prompt. When a specific scene calls for more (a cozy café, golden hour),
-> add those tags to *that* render's prompt — don't put scene-specific tags in `image_tags`, since
-> it rides on every render (and the `wai` 77-token CLIP budget keeps it tight). Edit personality
-> in **one place** (the profile block above), not here and not in code.
+> **This is the menu; it goes in the PER-RENDER prompt.** Her `image_tags` carries **identity only**
+> (trigger + hair/eyes/bust + `detailed face`), prepended by `art.py --character mira` to every
+> prompt — mood/setting/pose come from the lists below, picked per scene and typed into that
+> render's `--prompt`. Don't put scene-specific tags in `image_tags` (it rides on every render, and
+> the `wai` 77-token CLIP budget keeps it tight). Edit identity in **one place** (the profile block
+> above), not here and not in code.
 
 Express the personality in the prompt — don't rely on the LoRA alone:
 
@@ -223,16 +224,24 @@ Express the personality in the prompt — don't rely on the LoRA alone:
 > ✅ **Render Mira with `art.py --character mira --engine wai`** — that path reads her recipe above
 > and loads her `bwtgirl` LoRA **UNet-only @ her `lora_scale` (1.5)** at **CFG 7 / 50 steps**, so she renders as
 > herself. From Claude Code, dispatch it through the detached LM-swap:
-> `gen_image.py --engine wai --character mira [--render-res 832x1216] [--count N]`. The prompt still
-> supplies her trigger + identity scaffold (`bwtgirl, 1girl, solo, black hair, medium breasts,
-> large breasts`, `detailed face`, her negatives). ⚠️ **Bare `art.py --engine wai` *without*
-> `--character`** is still off-recipe — it hardcodes **CFG 8** and loads **no LoRA**.
+> `gen_image.py --engine wai --character mira [--render-res 832x1216] [--count N]`. Her trigger +
+> identity scaffold now come from `image_tags` (prepended automatically) — **do NOT re-type them in
+> `--prompt`**; the prompt is scene only. Her negatives are still passed per render via `--negative`.
+> ⚠️ **Bare `art.py --engine wai` *without* `--character`** is off-recipe — it hardcodes **CFG 8**,
+> loads **no LoRA**, and gets **no scaffold**, so that path must still type the identity by hand.
+
+⚠️ **Pending re-validation (2026-07-31):** the scaffold move is a doc/data change made without a
+render. Her locked recipe is unchanged (LoRA 1.5 / CFG 7 / 50 steps) but the exact prompt every
+render receives now differs slightly (`solo` + `green eyes` are always-on, identity sits at the
+prompt HEAD instead of mid-prompt). **Re-validate against a candidate pool before the next volume
+ships.**
 
 **Prompt scaffold:**
 ```
-positive: masterpiece, best quality, very aesthetic, absurdres, soft natural lighting,
-          bwtgirl, 1girl, solo, black hair, medium breasts, large breasts,
-          <personality mood tags>, <outfit>, <scene>, <pose>, detailed face
+auto-prepended: masterpiece, best quality, very aesthetic, absurdres,   (art.py, ~10 tok)
+                bwtgirl, 1girl, solo, black hair, green eyes,
+                medium breasts, large breasts, detailed face            (her image_tags, ~21 tok)
+--prompt:       soft natural lighting, <personality mood tags>, <outfit>, <scene>, <pose>
 negative: overexposed, blown out highlights, high key, washed out, bright,
           child, loli, underage, baby face, chibi, multicolored hair, colored hair streaks,
           six pack, defined abs, muscular, lowres, bad anatomy, worst quality
@@ -243,18 +252,21 @@ negative: overexposed, blown out highlights, high key, washed out, bright,
   scaffold's negative is documentation; the SFW block is automatic. Wardrobe still matters: avoid
   "open shirt / off-shoulder button-down" (reads as undress even with the SFW negative) — use a
   closed cozy layer, color named.
-**CLIP token budget (WAI/SDXL):** CLIP truncates at 77 tokens. With `--character mira --engine wai`
-the pipeline prepends ~10 quality tokens and her `image_tags` — which for Mira is EMPTY, so the
-`--prompt` arg gets **~65 tokens**, and her identity scaffold below has to fit inside them.
-`art.py` prints the exact count (`[art][wai] prompt: N/77 tokens`) on every render. Keep the
-`--prompt` to ≤65 tokens or tail tags (usually scene/pose) get silently
-dropped. Count method: each word + each comma = 1 token (approximate; BPE may split rare words).
-- **Always add `detailed face`.**
-- **Bust = `medium breasts, large breasts` blend (positive)** — her locked canonical size.
-  Do NOT put any breast tag in the negative (it shrinks her below the published cover). Bra-size
-  tags (34C etc.) are a non-knob in this model — don't use them.
-- **`black hair`** in the positive locks her hair color (also baked into the trigger; the explicit
-  tag reinforces it).
+**CLIP token budget (WAI/SDXL):** CLIP truncates at 77 tokens (BOS + **75 content** + EOS). With
+`--character mira --engine wai` the pipeline prepends the quality prefix (**11** real CLIP tokens)
+and her `image_tags` scaffold (**24**, incl. the joining comma), so the `--prompt` arg gets
+**~40 tokens for SCENE ONLY** (75 − 11 − 24; measured with `CLIPTokenizer`, not a word count).
+That is ~the same scene budget as before — the identity tokens didn't grow, they moved out of
+`--prompt` into `image_tags` (only `green eyes` is new, ≈3 tokens) — and a typical scenario
+(mood + outfit-with-colors + setting/pose ≈ 32 measured) fits. `art.py` prints the exact count
+(`[art][wai] prompt: N/77 tokens`) on every render — trust it over this estimate. Count method:
+each word + each comma = 1 token (approximate; BPE may split rare words).
+- **`detailed face` is in her `image_tags`** — don't re-type it in `--prompt`.
+- **Bust = `medium breasts, large breasts` blend (positive)** — her locked canonical size, **carried
+  by `image_tags`**. Do NOT put any breast tag in the negative (it shrinks her below the published
+  cover). Bra-size tags (34C etc.) are a non-knob in this model — don't use them.
+- **`black hair` / `green eyes`** lock hair + eye color (also baked into the trigger; the explicit
+  tags reinforce them) — **carried by `image_tags`**, don't re-type.
 - **Always specify clothing COLOR** — the `bwtgirl` LoRA strongly **defaults clothes to green/teal**
   (left unspecified, almost every render comes back green). Name the color explicitly in the prompt
   (e.g. `white cropped tee`, `dusty rose mini dress`, `dark slim jeans`) to override it. Pick a color

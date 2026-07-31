@@ -534,9 +534,11 @@ CLIP ViT-L truncates the prompt silently at 77 tokens (BOS + 75 content + EOS); 
 dropped. For `--engine wai` with `--character <name>`: `_run_anime` prepends `masterpiece, best
 quality, very aesthetic, absurdres,` (~10 tokens) and `--character` **PREPENDS** her `image_tags`
 (prepended, not appended — CLIP truncates the TAIL, so her identity must survive). The remaining
-budget is therefore per-girl: **Nadia ~50** (her scaffold is ~15 tokens), **Mira ~65** — her
-`image_tags` is deliberately EMPTY, her identity scaffold (`bwtgirl, 1girl, solo, …`) is typed into
-the `--prompt` instead (`characters/mira.md` § Prompt scaffold). `art.py` prints `[art][wai]
+budget is therefore per-girl and covers **SCENE ONLY** (never re-type her identity in `--prompt` —
+the scaffold already carries it). Measured with `CLIPTokenizer` (quality prefix = 11 real tokens,
+75 content tokens available): **Nadia ~35** (her scaffold tokenizes to 29), **Mira ~40** (hers is 24:
+`bwtgirl, 1girl, solo, black hair, green eyes, medium breasts, large breasts, detailed face`).
+`art.py` prints `[art][wai]
 prompt: N/77 tokens` (or a WARNING if over) so you can see the exact count — trust that number over
 any estimate here.
 
@@ -545,7 +547,7 @@ the sum of these, so one of them has to give):
 
 | Chunk | ~tokens |
 |---|---|
-| Core identity (`bwtgirl, 1girl, black hair, medium breasts, large breasts`) | ~16 |
+| Core identity (her `image_tags`, auto-prepended — NOT spent from the scene budget) | ~15–21 |
 | Scene / action | ~8–10 |
 | Outfit with colors | ~10–12 |
 | Setting + gaze + detail | ~10–12 |

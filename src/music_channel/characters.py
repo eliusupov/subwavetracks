@@ -157,4 +157,7 @@ if __name__ == "__main__":
     # unknown persona falls back to base
     assert image_tags("nadia", "bogus") == image_tags("nadia"), "unknown persona should fall back"
     assert display_name("nadia", "bogus") == "Nadia", "unknown persona name should fall back"
+    # every girl carries her identity scaffold (trigger first) in image_tags -- see CHARACTER_PLAYBOOK
+    for who, trigger in (("mira", "bwtgirl"), ("nadia", "nvgirl")):
+        assert image_tags(who).startswith(trigger), f"{who} image_tags must lead with {trigger}"
     print("characters.py self-check OK")

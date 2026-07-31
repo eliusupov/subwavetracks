@@ -121,11 +121,15 @@ LoRA learns her *vibe*, not just a face.
 - **Character-profile block (SINGLE SOURCE OF TRUTH — code reads it).** Add a fenced ```yaml block
   near the top of `characters/<name>.md` with `name`, `image_tags`, `dj_voice`, `hashtags`. Code
   pulls these via `src/music_channel/characters.py`: `image_tags` → `art.py --character <name>`
-  appends them to every image prompt; `dj_voice` + `name` → the YouTube description, written by the
+  **PREPENDS** them to every image prompt (prepended, not appended — CLIP truncates the TAIL, so her
+  identity survives and a long scene loses its own tail); `dj_voice` + `name` → the YouTube description, written by the
   driving agent from the sheet and passed via `metadata.py --blurb-file`; `hashtags` →
   `metadata.py --character <name>` prepends them ahead of the genre tags. Manage personality in this
   ONE place — **nothing is duplicated in code**, edit the sheet and renders + descriptions update.
-  Keep `image_tags` **short (~5–6) & scene-agnostic** (`wai` = SDXL 77-token CLIP limit). **Images +
+  Keep `image_tags` **short (~5–8) & scene-agnostic** (`wai` = SDXL 77-token CLIP limit). **Every
+  girl carries her IDENTITY scaffold there** — trigger + hair/eyes/bust (+ `detailed face`) — so the
+  per-render `--prompt` is scene only and never re-types identity (Mira + Nadia both do this).
+  **Images +
   description text only — never music generation.**
 - **Her hashtags (the girl is the brand).** Every girl carries `hashtags: <slug>, <slug>smix`
   (e.g. Mira → `mira, mirasmix` → `#mira #mirasmix`). These brand each video to *her* and lead the
