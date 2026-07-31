@@ -90,7 +90,9 @@ Depth: engines/profiles/duration/quality → `docs/ENGINE_NOTES.md` · mastering
   nothing publishes before the user reviews it.
 - **Mix video = `compose-video` §A** (plain full-frame cover — the current standard, driven by the
   `video-compositor` agent); **`compile-video`/`build_idle_video.py` is ONLY the windowed-frame
-  variant**. Either way **NEVER `video.py`**. **Full mix videos are
+  variant**. Either way **NEVER `video.py`** for a shipping mix — it's the plain-still experiment
+  path, and `run_full_flow.py` reaches it ONLY behind an explicit `--still-video` (its `_finish`
+  otherwise stops at the cover and hands off). **Full mix videos are
   STATIC** — no zoom/EQ/overlays; the ONE exception is the `SUB WAVE TRACKS` brand intro over the
   first ~12 s (mix videos only, NEVER Shorts). **The cover is the full girl image, clean by default**
   — layered effects opt-in, never baked unprompted. **Every video folder MUST have a `BUILD_LOG.md`.**

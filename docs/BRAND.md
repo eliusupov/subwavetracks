@@ -43,9 +43,11 @@ where it sits in the flow live in `.claude/skills/compose-video/SKILL.md` step 6
   the beat**. The original bug was visibility riding the beat envelope, so a quiet bar (~3 s in) washed
   the cream text out over a bright background and it read as "faded then came back." If a render looks
   like it fades or flickers mid-intro, that floor regressed.
-- **Style: `chroma_glitch`** (RGB-split + beat slice-glitch + scanlines; user pick 2026-07-07).
+- **Style: `chroma_glitch`** (RGB-split + beat slice-glitch + scanlines; user pick 2026-07-07). It is
+  also `brand_intro.py`'s `--styles` DEFAULT, so a no-flag run emits only the accepted overlay.
   **Rejected — don't re-propose:** `chroma_bloom`, `chroma_shake`, and the earlier
-  `clean`/`neon`/`outline`/`underline` set (the user rejected neon outright).
+  `clean`/`neon`/`outline`/`underline` set (the user rejected neon outright) — they stay reachable
+  only by naming them explicitly in `--styles`.
 - **Prebuilt assets:** `assets/branding/intro/chroma_glitch_1080p.mov` and `chroma_glitch_4k.mov`
   (ProRes 4444, alpha). They're beat-keyed to *lost myself* and fine as a generic fallback; re-render per
   video for true beat-lock with `brand_intro.py --styles chroma_glitch --no-preview --res WxH`. **Run it

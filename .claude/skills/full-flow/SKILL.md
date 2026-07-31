@@ -1,6 +1,6 @@
 ---
 name: full-flow
-description: "Run the WHOLE pipeline from one input song to a private YouTube upload in one detached command (run_full_flow.py): generate → name → cover → frame → video → metadata → upload. Use to go end-to-end in one shot."
+description: "Run the whole pipeline in one detached command (run_full_flow.py): generate → name → master → cover → frame, then hand off to compose-video. Use to go end-to-end in one shot. The video/metadata/upload tail is opt-in via --still-video (experiments only)."
 disable-model-invocation: false
 ---
 
@@ -29,9 +29,13 @@ exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
    scanlines; the framed looks (`boxart`/`vaporwave`/`win98`) are opt-in and then carry the
    **adaptive palette derived from the candidate image's own pixels** (`--static-frame` for the old
    fixed colors).
-5. **Video** — `video.py` → 4K 3840×2160 H.265/AAC MP4 + tracklist sidecar (defaults since 2026-06-21).
-6. **Metadata** — `metadata.py` → `<mp4>.youtube.md` (blurb written by the driving agent via `--blurb-file`; the local-LLM call is the detached-run fallback only).
-7. **Upload** — `youtube_upload.py --privacy private` (parses the sidecar; uses `token.json`).
+5. **Video** — **the flow STOPS here** and hands off: the shipping mix video is built by the
+   **`compose-video` §A** path / `video-compositor` agent, never by `video.py` (`CLAUDE.md` hard rule),
+   and that path needs QC gates this unattended flow can't run. Pass **`--still-video`** to opt into
+   the old plain-still `video.py` compile (4K 3840×2160 H.265/AAC + tracklist sidecar) — experiments
+   or volumes deliberately without animation only — which then continues through 6–7.
+6. **Metadata** *(`--still-video` only)* — `metadata.py` → `<mp4>.youtube.md` (blurb written by the driving agent via `--blurb-file`; the local-LLM call is the detached-run fallback only).
+7. **Upload** *(`--still-video` only)* — `youtube_upload.py --privacy private` (parses the sidecar; uses `token.json`).
 
 Output lands in `output/<session>/` (tracks/, cover/, videos/). The session folder is named
 **`<girl>_vol<n>_<genre>`** (e.g. `mira_vol1_vaporware`) when both `--character` and `--genre` are
@@ -55,7 +59,8 @@ pick-your-own-volume path is two steps:
   image, then creates an empty **`<session>/tracklist/`** folder + `prepare.json` and STOPS.
 - The user copies their keepers into **`<session>/tracklist/`** (filename = play order).
 - **`--mode assemble --session output/<ts> --volume N`** → reads `tracklist/*.flac` (+ legacy `.wav`) + the
-  prepared cover → frame → video → metadata → upload (the same `_finish` stages).
+  prepared cover → master → frame, then stops (the same `_finish` stages); build the video via
+  `compose-video`. `--still-video` restores the old → video → metadata → upload tail.
 
 > **MANDATORY pre-video mastering.** Before ANY video is compiled from a tracklist, master every
 > track in place with **`src/music_channel/master_tracklist.py`** (multiband dynamic de-resonance +
@@ -83,7 +88,8 @@ drive the stages directly:
    position, so `run_full_flow`'s `(passed, rank_score)` sort preserves that order.
 3. **Assemble** — `run_full_flow.py --reuse-report <x.md> --tracks N --volume V --foreground
    --privacy private` (N = number of sources, so every winner is kept). Skips generation; runs
-   name → cover → frame → video → metadata → private upload.
+   name → cover → frame, then hands off to `compose-video` (add `--still-video` for the old
+   video → metadata → private-upload tail).
 
 Verified 2026-06-19 on the first 14 slices of a liquid-DnB mix: 28/28 takes passed the gate per run
 (PQ ~7.6–8.3).
@@ -151,6 +157,7 @@ Only notify the user at stage transitions, FLOW DONE, upload ID, or errors — n
 | `--volume N` | 0 | volume number for title/cover |
 | `--privacy` | private | `private`/`unlisted`/`public` |
 | `--no-upload` | — | stop after metadata; don't upload |
+| `--still-video` | — | EXPERIMENTS ONLY: compile the plain-still `video.py` MP4 (+ metadata + upload). Off = stop at the cover, build the video with `compose-video` |
 | `--foreground` | — | run inline with live logging (USE THIS, not detached) |
 | `--reuse-report <path>` | — | skip generation; reuse an existing remix report (.md/.json) — debug/resume |
 

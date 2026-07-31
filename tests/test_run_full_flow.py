@@ -137,3 +137,50 @@ class TestConfig:
 
     def test_upload_scopes_defined(self):
         assert hasattr(rff, "UPLOAD_SCOPES")
+
+
+# ---------------------------------------------------------------------------
+# _finish  — the video stage must NOT reach video.py unless --still-video
+# ---------------------------------------------------------------------------
+
+class TestFinishVideoStage:
+    """CLAUDE.md hard rule: a shipping mix video is built by the compose-video path, never by
+    video.py. _finish predates the rule and used to shell out to video.py on every assemble/remix
+    run; now it stops at the cover unless the caller explicitly opts into the still-image
+    experiment build."""
+
+    def _fake_run(self, calls):
+        """Stand-in for _run: records the command and materializes its --out file."""
+        def _run(cmd, emit, timeout):
+            calls.append([str(c) for c in cmd])
+            if "--out" in cmd:
+                out = Path(cmd[cmd.index("--out") + 1])
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(b"x")
+            return type("R", (), {"returncode": 0, "stdout": ""})()
+        return _run
+
+    def _finish(self, monkeypatch, tmp_path, params):
+        calls = []
+        monkeypatch.setattr(rff, "_run", self._fake_run(calls))
+        monkeypatch.setattr(rff, "token_ok", lambda emit: False)   # never touch the network
+        msgs = []
+        out = rff._finish(["a.flac"], tmp_path / "cover.png", tmp_path, 1, params, msgs.append)
+        return out, calls, msgs
+
+    def test_default_stops_before_video_py(self, monkeypatch, tmp_path):
+        out, calls, msgs = self._finish(monkeypatch, tmp_path, {"privacy": "private"})
+        scripts = [c[1] for c in calls]
+        assert not any(s.endswith("video.py") for s in scripts)      # the hard rule
+        assert not any(s.endswith("metadata.py") for s in scripts)   # needs the mp4
+        assert any(s.endswith("cover_art.py") for s in scripts)      # the frame IS still built
+        assert out == tmp_path / "videos" / "SubWaveTracks_Vol1_cover.png"
+        assert any("compose-video" in m for m in msgs)
+
+    def test_still_video_opts_into_the_experiment_build(self, monkeypatch, tmp_path):
+        out, calls, _ = self._finish(monkeypatch, tmp_path,
+                                     {"privacy": "private", "still_video": True})
+        scripts = [c[1] for c in calls]
+        assert any(s.endswith("video.py") for s in scripts)
+        assert any(s.endswith("metadata.py") for s in scripts)
+        assert out == tmp_path / "videos" / "SubWaveTracks_Vol1.mp4"

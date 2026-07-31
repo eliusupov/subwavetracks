@@ -16,7 +16,8 @@ stitched by ffmpeg. All scratch lives on D: (project rule: never C:).
 ponytail: one script, 8 styles behind --style (clean, neon, chroma, outline, underline,
 chroma_bloom, chroma_glitch, chroma_shake — grown one at a time from review asks; `--styles`
 renders whichever subset you name). Add the next one the same way — a branch in render(), not a
-new script.
+new script. `--styles` DEFAULTS to `chroma_glitch`, the only accepted style (docs/BRAND.md);
+the other seven are kept for comparison renders but were rejected — don't re-propose them.
 """
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ F_WORD = FONTS / "Orbitron-Black.ttf"      # brand wordmark
 F_HANDLE = FONTS / "ShareTechMono-Regular.ttf"
 BRAND = "SUB WAVE TRACKS"
 HANDLE = "@subwavetracks"
+DEFAULT_STYLE = "chroma_glitch"   # the user's pick (docs/BRAND.md 2026-07-07); the rest are rejected
 
 # palette (matches cover_art.py brand roles), rendered light for dark covers
 CREAM = (238, 233, 222)
@@ -292,7 +294,9 @@ def encode(style: str, frames_dir: Path, fps, out_dir: Path, cover: Path, audio:
     return mov, prev
 
 
-def main():
+def _build_parser() -> argparse.ArgumentParser:
+    """Split out from main() so tests can inspect real argparse defaults (e.g. --styles)
+    without running the render pipeline."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--audio", required=True, type=Path)
     ap.add_argument("--cover", required=True, type=Path)
@@ -303,10 +307,18 @@ def main():
     ap.add_argument("--bars", type=int, default=28)
     ap.add_argument("--preview-pad", type=float, default=5.0,
                     help="extra seconds of clean cover after the intro, in the preview")
-    ap.add_argument("--styles", default="clean,neon,chroma,outline,underline")
+    # Default = the ONE accepted style (docs/BRAND.md, user pick 2026-07-07). The old
+    # clean,neon,chroma,outline,underline batch is the explicitly REJECTED set — never default to it.
+    ap.add_argument("--styles", default=DEFAULT_STYLE,
+                    help=f"comma-separated styles to render (default {DEFAULT_STYLE}, the accepted "
+                         "brand style; the clean/neon/outline/underline set was rejected)")
     ap.add_argument("--no-preview", action="store_true",
                     help="production run: emit only the alpha .mov overlay, skip the preview mp4")
-    args = ap.parse_args()
+    return ap
+
+
+def main():
+    args = _build_parser().parse_args()
 
     W, H = (int(x) for x in args.res.lower().split("x"))
     size = (W, H)

@@ -16,7 +16,10 @@ window). The channel's **default** mix video is the plain full-frame cover built
 explicitly framed. **Never `video.py`, on either path.**
 
 - `build_idle_video.py` — animated idle cover (Wan wind + blinks + wink composited into the cover frame's art window).
-- `video.py` — plain still image background. Only for one-off experiments or volumes that deliberately have no animation.
+- `video.py` — plain still image background. Only for one-off experiments or volumes that deliberately
+  have no animation, and only via an explicit opt-in (`run_full_flow.py --still-video`); nothing
+  reaches it by default. `metadata.py`/`cover_art.py` still import its timestamp helpers, so the
+  module stays.
 
 ## H.265 always — every deliverable
 

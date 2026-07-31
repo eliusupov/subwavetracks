@@ -10,7 +10,9 @@ of candidates and the user hand-picks the tracklist:
             the cover image, then leaves an empty <session>/tracklist/ folder and STOPS. The user
             copies the keepers into tracklist/.
   assemble  reads <session>/tracklist/ (.flac + legacy .wav — the user's picks) + the prepared cover ->
-            frame -> video -> metadata -> upload (the shared _finish stages).
+            master -> frame, then STOPS (the shared _finish stages). The shipping mix video is
+            built by the compose-video path, NOT here (CLAUDE.md); --still-video opts into the old
+            plain-still video.py compile + metadata + upload for experiments.
   remix     the older one-URL "inspiration" flow (below): one source song -> N variations.
 
   $ ...run_full_flow.py --mode prepare --volume 5 --cover-prompt "<agent-written prompt>"
@@ -33,8 +35,11 @@ of candidates and the user hand-picks the tracklist:
   4. FRAME     - cover_art.py --art <candidate>: wrap it in the retro box-art frame with
                  this volume's tracklist; the frame's accents are derived from the candidate
                  image's own palette (adaptive, see cover_art.palette_from_image).
-  5. VIDEO     - video.py: tracks + the frame still -> 3840x2160 (4K) MP4 + tracklist sidecar.
-  6. METADATA  - metadata.py: title/description/tags -> <mp4>.youtube.md.
+  5. VIDEO     - STOPS here by default: the mix video is the compose-video path's job (CLAUDE.md
+                 forbids video.py for a shipping mix). --still-video compiles the plain-still
+                 video.py 3840x2160 MP4 + tracklist sidecar instead (experiments only) and
+                 continues through 6-7.
+  6. METADATA  - metadata.py: title/description/tags -> <mp4>.youtube.md.  (--still-video only)
   7. UPLOAD    - youtube_upload.py --privacy private (skipped + logged if token.json is
                  missing/expired, so the headless task never blocks on a browser consent).
 
@@ -212,9 +217,9 @@ def build_cover(out_dir: Path, prompt: str, emit, character: str | None = None) 
 
 def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
             params: dict, emit) -> Path | None:
-    """Frame -> video -> metadata -> upload, from a list of named track wavs + a cover
-    candidate image. Shared by the remix flow (run_flow) and the assemble phase
-    (run_assemble) so the two can't drift apart."""
+    """Frame, then (only with --still-video) video -> metadata -> upload, from a list of named
+    track wavs + a cover candidate image. Shared by the remix flow (run_flow) and the assemble
+    phase (run_assemble) so the two can't drift apart. Returns the frame when it stops there."""
     videos_dir = out_dir / "videos"
     slug = f"SubWaveTracks_Vol{volume}"
     frame = videos_dir / f"{slug}_cover.png"
@@ -239,7 +244,21 @@ def _finish(named: list[str], candidate: Path, out_dir: Path, volume: int,
         return None
 
     mp4 = videos_dir / f"{slug}.mp4"
-    emit("=== compile video ===")
+    # HARD RULE (CLAUDE.md, user 2026-06-28): the SHIPPING mix video is built by the compose-video
+    # path (agent-driven: QC'd Wan idle loop -> 60 fps -> Real-ESRGAN 4K -> loop to length), never by
+    # video.py's plain still. That path needs human/agent QC gates, so it can't run from this
+    # unattended flow — the flow therefore STOPS at the cover and hands off. `--still-video` opts
+    # into the plain-still compile, which compile-video/SKILL.md allows for "one-off experiments or
+    # volumes that deliberately have no animation", and then finishes metadata + upload as before.
+    if not params.get("still_video"):
+        emit("=== video: STOPPING before compile — mix videos are built by compose-video §A ===")
+        emit(f"  mastered tracks: {out_dir / 'tracklist'}")
+        emit(f"  cover:           {frame}")
+        emit("  >> build the video with the compose-video skill / video-compositor agent, then run")
+        emit(f'     {PYTHON} src/music_channel/metadata.py --out "{mp4}" --volume {volume} ...')
+        emit("  >> plain-still experiment build instead: re-run with --still-video")
+        return frame
+    emit("=== compile video (--still-video: plain still, EXPERIMENT path, not the shipping build) ===")
     _run([PYTHON, "src/music_channel/video.py", "--image", str(frame), "--out", str(mp4), *named],
          emit, timeout=3600)
     if not mp4.exists():
@@ -433,7 +452,9 @@ def master_tracklist_inplace(tracklist: Path, emit, genre=None) -> None:
 
 def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
     """ASSEMBLE phase: take the tracks the user copied into <session>/tracklist/ and finish the
-    volume — master -> frame -> video -> metadata -> upload — reusing the cover built in PREPARE."""
+    volume — master -> frame — reusing the cover built in PREPARE. The video itself is built by
+    the compose-video path (CLAUDE.md); --still-video restores the old video -> metadata -> upload
+    tail on video.py's plain still (experiments / deliberately un-animated volumes only)."""
     prep_path = out_dir / "prepare.json"
     if not prep_path.exists():
         emit(f"FAILED: {prep_path} not found — run --mode prepare on this session first")
@@ -482,7 +503,8 @@ def dispatch(args) -> None:
     params = {"mode": args.mode,
               "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
-              "no_upload": args.no_upload, "reuse_report": args.reuse_report,
+              "no_upload": args.no_upload, "still_video": args.still_video,
+              "reuse_report": args.reuse_report,
               "cover_strength": args.cover_strength, "character": args.character,
               "cover_style": args.cover_style, "cover_prompt": args.cover_prompt,
               "out_dir": str(out_dir.resolve()), "task_name": task_name,
@@ -573,7 +595,8 @@ def run_foreground(args) -> None:
     params = {"mode": args.mode,
               "url": args.url, "tracks": args.tracks, "gen_tracks": args.gen_tracks,
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
-              "no_upload": args.no_upload, "reuse_report": args.reuse_report,
+              "no_upload": args.no_upload, "still_video": args.still_video,
+              "reuse_report": args.reuse_report,
               "cover_strength": args.cover_strength, "character": args.character,
               "cover_style": args.cover_style, "cover_prompt": args.cover_prompt,
               "out_dir": str(out_dir.resolve()), "task_name": None,
@@ -602,6 +625,10 @@ def main() -> None:
     ap.add_argument("--volume", type=int, default=0, help="volume number for title/cover (default 0)")
     ap.add_argument("--privacy", choices=["private", "unlisted", "public"], default="private")
     ap.add_argument("--no-upload", action="store_true", help="stop after metadata; don't upload")
+    ap.add_argument("--still-video", action="store_true", dest="still_video",
+                    help="EXPERIMENTS ONLY: compile a plain-still video with video.py (+ metadata + "
+                         "upload). Default OFF — the shipping mix video is built by the compose-video "
+                         "path (CLAUDE.md), so the flow normally stops at the cover.")
     ap.add_argument("--foreground", action="store_true",
                     help="run synchronously in this process with live logging (no Task Scheduler)")
     ap.add_argument("--reuse-report", default=None,
