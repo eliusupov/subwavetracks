@@ -5,9 +5,14 @@
 **A YouTube music channel that runs itself, entirely on one desktop GPU.** Give it a genre; it
 generates the music, renders and animates a cover character, masters the audio to a measured
 target, compiles a 4K video, and uploads it. No paid APIs, no cloud inference — every model runs
-locally on an **RTX 4080 SUPER (16 GB)**.
+locally on an **RTX 4080 SUPER (16 GB)**: [ACE-Step 1.5](https://github.com/ace-step/ACE-Step) for
+music, SDXL for images, [Wan 2.2](https://github.com/Wan-Video/Wan2.2) for image-to-video, each
+steered by **LoRAs** — small adapters trained here, on top of those base models.
 
-Shipping output: **[@subwavetracks](https://youtube.com/@subwavetracks)**
+### ▶ Hear what it makes: **[youtube.com/@subwavetracks](https://youtube.com/@subwavetracks)**
+
+Every video on that channel — the music, the cover, the animation, the tracklist, the description —
+came out of this repo. That's the only honest demo; the rest of this README is how it works.
 
 <img src="docs/images/cover-hero.jpg" alt="Generated cover art — a recurring character rendered from her own LoRA" width="640">
 
@@ -16,10 +21,9 @@ one video. Today that means liquid drum & bass, city pop and progressive techno
 ([`config/genres/`](config/genres)); adding another is a config file plus a trained adapter, not
 pipeline code.
 
-Each volume is fronted by a **recurring, named character** with her own trained LoRA (a small
-fine-tuned adapter on top of the image model) and a locked render recipe. Same face, every volume,
-out of a stochastic image model — that constraint drives a lot of the design. The cover frame,
-tracklist and runtime are generated too:
+Each volume is fronted by a **recurring, named character** with her own LoRA and a locked render
+recipe. Same face, every volume, out of a stochastic image model — that constraint drives a lot of
+the design. The cover frame, tracklist and runtime are generated too:
 
 <img src="docs/images/cover-frame-tracklist.jpg" alt="Generated box-art frame with embedded tracklist and runtime" width="300">
 
@@ -78,6 +82,10 @@ flowchart TD
 - **Trained adapters, not prompt engineering.** Every genre and every character gets its own LoRA.
   A genre is a profile + an instrumental arc + a voice pool + a LoRA + a measured length range
   ([`config/genres/*.yaml`](config/genres)) — adding one changes no pipeline code.
+
+Everything published is AI-generated and labelled as such: uploads default to **private**,
+YouTube's synthetic-media disclosure defaults **on**, and a human reviews every video before it
+goes out — the one mandatory stop in an otherwise automated pipeline.
 
 ## The agent layer
 
