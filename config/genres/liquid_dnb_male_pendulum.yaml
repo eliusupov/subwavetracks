@@ -58,7 +58,7 @@ vocal:
   keyscale: "E minor"
   voice: "strictly male vocal in the style of Rob Swire of Pendulum, no female voices, a commanding melodic straight-sung tenor (not a screamer) with a high agile range reaching bright airy falsetto, clean and slightly nasal, Australian-accented (not American) with a polished processed sheen, heavy rock-infused drum and bass, emotive, powerful and double-tracked"
   language: en
-  # Lyric world (the genre's lyrical character) — distilled from lyrics/genres/pendulum.md and fed
+  # Lyric world (the genre's lyrical character) — distilled from docs/lyrics/genres/pendulum.md and fed
   # to the driving agent as `lyric_style`. NOT band-named. Craft rules
   # (real experience -> plain sense -> one thought) come from GUIDELINE_PROMPT.md; this carries the
   # WORLD + the genre-specific delivery (vocal-forward belted LEAD) + bans (no neon, no edgelord).

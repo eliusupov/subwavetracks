@@ -1,14 +1,12 @@
-"""Shared genre-profile loading + prompt building (engine-agnostic).
+"""Shared genre-profile loading + caption building.
 
 Kept dependency-light (pyyaml + stdlib only) so it imports cleanly under every
-engine venv — SA3 (`.venv`) and ACE-Step 1.5 (`.venv-ace15`).
-`music.py` (SA3) and `ace15.py` both build their prompts from here, so a
-single `config/genres/*.yaml` profile drives both engines.
+venv — the orchestrator's `.venv` and ACE-Step 1.5's `.venv-ace15`.
+`ace15.py` builds its captions from here, so one `config/genres/*.yaml` profile
+drives generation.
 
-- SA3 (instrumental) uses `build_prompt` (core prompt + BPM + sampled *_pool +
-  variations).
-- ACE-Step 1.5 (vocals) uses `build_caption` (the same prompt plus a sung-vocal
-  descriptor) and sources lyrics from the agent's `--lyrics-file` (see the engine scripts).
+`build_caption` produces the caption (with a sung-vocal descriptor when the take
+sings); lyrics come from the agent's `--lyrics-file` (see `ace15.py`).
 """
 import os
 import random
@@ -94,33 +92,6 @@ def load_genre(name: str) -> dict:
     return merged
 
 
-def build_prompt(genre: dict, rng: random.Random) -> str:
-    """Core prompt + random BPM + per-run musical variation, to fight sameness.
-
-    For every list-valued key named `*_pool` we sample ONE entry, so each run
-    gets a different tonality, lead instrument and atmosphere. Then a random
-    sample of `prompt_variations` layers on extra colour. Pools are inherited by
-    forks like any other field.
-    """
-    parts = [genre["music_prompt"]]
-    bpm_range = genre.get("bpm_range")
-    if bpm_range:
-        parts.append(f"{rng.randint(int(bpm_range[0]), int(bpm_range[1]))} bpm")
-    for key, val in genre.items():
-        # effects_pool is sampled separately (only *sometimes*), see pick_effects.
-        # music_prompt_pool is a full-caption pool for the ACE build_caption path, NOT an
-        # additive fragment — never append it onto SA3's build_prompt caption.
-        if key in ("effects_pool", "music_prompt_pool"):
-            continue
-        if key.endswith("_pool") and isinstance(val, list) and val:
-            parts.append(rng.choice(val))
-    variations = genre.get("prompt_variations") or []
-    if variations:
-        parts += rng.sample(variations, k=min(2, len(variations)))
-    parts += pick_effects(genre, rng)
-    return ", ".join(parts)
-
-
 def pick_effects(genre: dict, rng: random.Random, chance: float = 1.0) -> list[str]:
     """Pick DnB production effects from the profile's `effects_pool`.
 
@@ -159,8 +130,8 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
     * LEGACY (`ace_style` set — forks / other genres): the older, deliberately SHORT
       caption = display_name + compact `ace_style`, with the vocal/instrumental switch
       and voice appended here. ACE follows that focused caption well, so it is kept
-      unchanged. (The full instrument-laden SA3 prompt once pulled ACE off-genre via
-      the random `lead_pool`; a single curated `music_prompt` does not, which is why
+      unchanged. (A long instrument-laden prompt assembled from random `*_pool` picks
+      once pulled ACE off-genre; a single curated `music_prompt` does not, which is why
       the single-prompt path is safe.)
 
     Tempo is NEVER baked into the caption text (ACE tutorial: fix metadata in PARAMS,
@@ -208,8 +179,7 @@ def build_caption(genre: dict, rng: random.Random, style_override: str | None = 
     style = genre.get("display_name", genre["name"]).lower()
     parts = [style, ace_style]
     # `ace_style_pool` (optional): a SMALL set of distinct caption flavours, one sampled per
-    # run. This is the anti-sameness lever for ACE-driven instrumental genres — the *_pool /
-    # prompt_variations fields only feed SA3's build_prompt, so without this an ACE caption is
+    # run. This is the anti-sameness lever for instrumental genres — without it a caption is
     # identical every run (only the bpm/key params vary) and tracks sound the same.
     ace_variations = genre.get("ace_style_pool")
     if style_override is not None:
@@ -286,8 +256,8 @@ def lora_for(genre: dict) -> tuple[str | None, float | None]:
     so each genre selects its OWN trained adapter (the channel is single-LoRA per
     ACE call, so all profiles in one run must share a genre/LoRA). Returns (None,
     None) when the profile sets nothing — the caller (`ace15.py`) then falls back
-    to its channel-default `DEFAULT_LORA`/`DEFAULT_LORA_SCALE`. See the
-    genre-initiator playbook.
+    to its channel-default `DEFAULT_LORA`/`DEFAULT_LORA_SCALE`. See
+    `docs/NEW_GENRE_PLAYBOOK.md`.
     """
     lora = genre.get("lora") or {}
     return lora.get("path"), lora.get("scale")

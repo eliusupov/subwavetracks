@@ -11,7 +11,7 @@ Bandcamp / the distributor / streaming stores. She is the brand, so the cover is
 image** (no frame, no overlay — same rule as `create-cover-art`'s `plain`). This skill is the
 **fresh-square-render** path: render a pool → pick the best → upscale the winner.
 
-**READ `characters/<name>.md` FIRST** — her locked recipe (LoRA path/scale, CFG, steps, trigger),
+**READ `docs/characters/<name>.md` FIRST** — her locked recipe (LoRA path/scale, CFG, steps, trigger),
 her wardrobe-by-occasion, her flirt level, and her habitats are all load-bearing. Everything below
 assumes you've read her sheet.
 
@@ -95,8 +95,8 @@ $PY src/music_channel/gen_image.py --engine wai --character <name> \
 
 ### Option A — the `image-validator` agent (recommended, autonomous)
 
-Hand the **image-validator** agent the pool dir + `characters/<name>.md` + the **exact `--prompt`
-text you used** + `cover/IMAGE_SELECTION_RUBRIC.md`. It gates each take on request-fidelity /
+Hand the **image-validator** agent the pool dir + `docs/characters/<name>.md` + the **exact `--prompt`
+text you used** + `docs/cover/IMAGE_SELECTION_RUBRIC.md`. It gates each take on request-fidelity /
 identity / technical / SFW / scene-coherence, scores survivors, returns the **winner + a
 `VERDICT.md`**, and if an idea comes up empty it re-renders autonomously (corrected reroll, then a
 different scenario) within budget. It's a **non-blocker** — run it while other stages proceed.

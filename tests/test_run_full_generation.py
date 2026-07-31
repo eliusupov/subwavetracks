@@ -143,20 +143,16 @@ class TestWriteQcReport:
 
 class TestConstants:
     def test_default_engines(self):
-        assert rfg.DEFAULT_ENGINES == ["sa3", "ace15"]
+        assert rfg.DEFAULT_ENGINES == ["ace15"]
 
     def test_vocal_takes_is_two(self):
         assert rfg.VOCAL_TAKES == 2
 
-    def test_engines_table_has_both(self):
-        assert "sa3" in rfg.ENGINES
+    def test_engines_table_has_ace15(self):
         assert "ace15" in rfg.ENGINES
 
     def test_ace15_is_multi(self):
         assert rfg.ENGINES["ace15"]["multi"] is True
-
-    def test_sa3_is_not_multi(self):
-        assert rfg.ENGINES["sa3"]["multi"] is False
 
 
 # ---------------------------------------------------------------------------

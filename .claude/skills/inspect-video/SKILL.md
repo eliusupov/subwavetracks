@@ -101,7 +101,7 @@ w,h=ims[0].size; strip=Image.new("RGB",(w*len(ims),h))
 for k,im in enumerate(ims): strip.paste(im,(k*w,0))
 strip.save(os.path.join(scr,"strip.png"))   # then Read it and look
 ```
-Read the strip. Judge: **identity** (still reads as the character per `characters/<name>.md` — face,
+Read the strip. Judge: **identity** (still reads as the character per `docs/characters/<name>.md` — face,
 hair, wardrobe, props intact, no morph), **distortion** (no melting/warping/extra limbs), **subtlety**
 (motion fits the ask — subtle-only unless asked otherwise; no peak blow-up).
 

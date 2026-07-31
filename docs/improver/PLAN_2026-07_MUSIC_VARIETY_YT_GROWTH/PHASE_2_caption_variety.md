@@ -35,8 +35,10 @@ take: one sampled, LoRA-achievable flavour add-on per take, mirroring the legacy
    Name it `prompt_add_pool` (NOT `ace_style_pool` — that name is legacy-path-only in every doc;
    reusing it would silently change legacy-path behavior via `build_prompt`'s generic `*_pool`
    sampling is not a concern here since build_caption doesn't iterate pools, but doc-clarity is).
-   NOTE: `build_prompt` (SA3 path, profiles.py:109-114) samples EVERY `*_pool` key generically —
-   `prompt_add_pool` ends there too, which is fine/desirable for SA3 takes (same flavour lever).
+   NOTE (historical — SA3 and `build_prompt` were since removed; ACE-Step 1.5 is now the only
+   engine): `build_prompt` (SA3 path, then at profiles.py:109-114) sampled EVERY `*_pool` key
+   generically — `prompt_add_pool` ended there too, which was fine/desirable for SA3 takes (same
+   flavour lever).
 2. Docstring: one sentence in `build_caption`'s docstring documenting the new field.
 3. Runnable check (ponytail rule): a tiny `assert`-based check, e.g. extend an existing test file
    if one covers profiles, else `tests/test_profiles_caption.py` with:
@@ -74,7 +76,7 @@ The machinery exists unused (`profiles.py:311` `ace_keyscale_for`, parallel to `
    (soaring/melodic flavour) → brighter minors (e.g. E/F minor). Use only keys already justified
    by Phase 1 T1's histogram.
 2. Confirm the generation path actually calls `pick_ace_style` → `ace_keyscale_for` (grep
-   callers in `src/music_channel/ace15.py` / `music.py`); if the caller doesn't pass the paired
+   callers in `src/music_channel/ace15.py`); if the caller doesn't pass the paired
    key through, DON'T build new plumbing — drop this task and note why (YAGNI).
 
 ### T4 — Verify: A/B batch + ear review (GPU — ask user first if > ~30 min)

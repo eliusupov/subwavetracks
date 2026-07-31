@@ -70,7 +70,7 @@ pick-your-own-volume path is two steps:
 > ```bash
 > D:/ai-music/.venv/Scripts/python.exe src/music_channel/master_tracklist.py >   --src output/<ts>/tracklist --out output/<ts>/tracklist
 > ```
-> (The old HPF->limiter->loudnorm ffmpeg one-liner is SUPERSEDED - too weak for the ACE/SA3
+> (The old HPF->limiter->loudnorm ffmpeg one-liner is SUPERSEDED - too weak for the ACE-Step
 > resonance defect; never use it.)
 
 ## Multi-source volume — one DIFFERENT inspiration song per track
@@ -125,7 +125,7 @@ Status: the modular **parts exist as skills** (`character-scenarios`, `create-co
 `upscale-frames`, plus `loopify.py`, `cover_art.py --tagline`, `youtube_upload.py --thumbnail`). The
 `run_full_flow.py` wiring to emit these pools + run non-blocking is the **next integration step** —
 until then, drive the parts via their skills and assemble manually (the prepare/assemble tracklist
-flow already works this way). See `cover/docs/IDLE_ANIMATION.md`.
+flow already works this way). See `docs/cover/docs/IDLE_ANIMATION.md`.
 
 ## Run it
 

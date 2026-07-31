@@ -40,8 +40,9 @@ import features as feat
 import numpy as np
 import soundfile as sf
 
-# Engine interpreters (formerly profile_baker/engine_specs.py).
-PY_SA3 = r"D:\ai-music\.venv\Scripts\python.exe"
+# Interpreters (formerly profile_baker/engine_specs.py). PY_VENV is not an engine — it runs
+# the .venv-side helpers (quality.py); PY_ACE drives the ACE-Step engine itself.
+PY_VENV = r"D:\ai-music\.venv\Scripts\python.exe"
 PY_ACE = r"D:\ai-music\.venv-ace15\Scripts\python.exe"
 
 
@@ -253,7 +254,7 @@ def master(raw: Path) -> Path | None:
 
 
 def quality(wav: Path) -> dict | None:
-    proc = _run([PY_SA3, "src/music_channel/quality.py", str(wav), "--json"])
+    proc = _run([PY_VENV, "src/music_channel/quality.py", str(wav), "--json"])
     m = re.search(r"\{.*\}", proc.stdout, re.S)
     try:
         return json.loads(m.group()) if m else None

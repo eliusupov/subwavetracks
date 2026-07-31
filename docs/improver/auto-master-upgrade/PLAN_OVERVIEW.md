@@ -68,7 +68,7 @@ Run order: 1 → 2 → 3 → 4 → 5 → 6. Phase 4 depends on 1–3. Phase 5 is
 7. **Extend existing scripts with flags — never create a parallel script** (the standing rule, now in
    `CLAUDE.md` § Hard rules). The one new file allowed in this plan is a test/bench helper.
 8. **Venvs:** `MPY=D:/ai-music/.venv-matchering/Scripts/python.exe` runs everything under
-   `Mastering/scripts/`; `.venv` = perceptual/Audiobox; `.venv-demucs` = demucs; `.venv-ace15`
+   `src/music_channel/mastering/`; `.venv` = perceptual/Audiobox; `.venv-demucs` = demucs; `.venv-ace15`
    = extraction. Never cross-install.
 9. Preserve output-format contracts: `master_try` JSON keys (`score, worst, pass, recipe, out`),
    `*.grade.json` shape, the `*** STUDIO-QUALITY PASS ***` verdict strings — the agent doc and
@@ -78,7 +78,7 @@ Run order: 1 → 2 → 3 → 4 → 5 → 6. Phase 4 depends on 1–3. Phase 5 is
 
 ## Bench protocol (used by every phase's VERIFY)
 
-- **Bench tracks:** techno → `Mastering/work/techno_21d0e3da/src.wav` (exists, has a graded
+- **Bench tracks:** techno → `output/mastering-work/techno_21d0e3da/src.wav` (exists, has a graded
   reference master next to it). DnB → pick ONE raw take FLAC from
   `output/*/candidates/ace15/liquid_dnb_*.flac` (glob; pick the first that exists and note which
   in the phase VERIFY file). If none exists, ask the user for a raw DnB take.

@@ -1,6 +1,6 @@
 # Phase 3 — Close the documented quality gaps
 
-Four gaps, three of them already diagnosed in `Mastering/STUDIO_MASTER_PLAN.md` and never built
+Four gaps, three of them already diagnosed in `docs/mastering/STUDIO_MASTER_PLAN.md` and never built
 (1c, 1d) or built only for stems (tilt vocabulary). Plus one gate blind-spot (sharpness excerpt).
 
 Order inside the phase: 3.2 → 3.3 → 3.4 → 3.1 → 3.5 (loop fixes first so the grader change is
@@ -10,7 +10,7 @@ tested against a loop that can actually respond to it).
 
 ## Task 3.1 — 1c: curve-aware SHAPE lane in `master_grade.py`
 
-**Files:** `Mastering/scripts/master_grade.py` (+ read-only: `master_measure.py` for
+**Files:** `src/music_channel/mastering/master_grade.py` (+ read-only: `master_measure.py` for
 `avg_shape`/`CENTERS`/`extreme_top_rel`, `build_reference.py` for how `*_ref_curve.npy` is built)
 
 **Why:** the grader gates region AVERAGES inside wide ranges; the 2026-07-02 audit proved the
@@ -52,7 +52,7 @@ adds `brilliance`/`lowpass` to the loop's flag dict.)
 
 ### VERIFY
 - `master_grade.py <known-good master> --stats techno_ref_stats.json --score` on
-  `Mastering/work/techno_21d0e3da/src_MASTERED.wav`: score within 2 pts of its pre-change value,
+  `output/mastering-work/techno_21d0e3da/src_MASTERED.wav`: score within 2 pts of its pre-change value,
   no `shape/*` lane in `worst` (it matched the curve when built — if a shape lane DOES fire >1
   pt, investigate before shipping; the tilt chain built that master, so firing = a bug in the
   lane math, not the master).
@@ -65,7 +65,7 @@ adds `brilliance`/`lowpass` to the loop's flag dict.)
 
 ## Task 3.2 — 1d: start the gate loop from the measured tilt baseline
 
-**Files:** `Mastering/scripts/master_measure.py`, `Mastering/scripts/auto_master_loop.py`
+**Files:** `src/music_channel/mastering/master_measure.py`, `src/music_channel/mastering/auto_master_loop.py`
 
 **Why:** the loop starts FLAT and spends iterations rediscovering what one measurement already
 knows (proven: the 1b baseline lands ~80% of the tone). Fewer iterations = faster AND less risk
@@ -97,7 +97,7 @@ iteration count and grade equal-or-better (specifically: air/openness gates shou
 
 ## Task 3.3 — Teach the 2-buss `adjust()` the tilt vocabulary
 
-**File:** `Mastering/scripts/auto_master_loop.py`
+**File:** `src/music_channel/mastering/auto_master_loop.py`
 
 **Why:** `adjust()`'s `BALANCE/air` branch is the OLD blunt path — `--air` shelf then
 `--exciter`. The shape audit proved that lifts 16–20k fizz with the wanted presence;
@@ -127,7 +127,7 @@ master's `shape/xtop` (from 3.1) must NOT regress vs the pre-change loop output.
 
 ## Task 3.4 — Wire the two unwired gates (width, mono)
 
-**File:** `Mastering/scripts/auto_master_loop.py` (`adjust()`)
+**File:** `src/music_channel/mastering/auto_master_loop.py` (`adjust()`)
 
 `ozone_tune.py` already has the tools; the loop just never calls them.
 - `STEREO/width`: `v < lo` → `flags["widen"] = min(flags.get("widen",0)+10, 40)` (Imager band
@@ -148,7 +148,7 @@ still bounds). Record.
 
 ## Task 3.5 — Multi-window sharpness (kill the excerpt blind spot)
 
-**File:** `Mastering/scripts/perceptual.py`
+**File:** `src/music_channel/mastering/perceptual.py`
 
 **Why:** sharpness (the ONE perceptual gate) is measured on a single middle 45 s slice. A harsh
 intro/outro/drop outside that window passes the gate today.

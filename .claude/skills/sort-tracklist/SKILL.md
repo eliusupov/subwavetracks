@@ -75,7 +75,7 @@ D:/ai-music/.venv/Scripts/python.exe src/music_channel/master_tracklist.py \
   --src output/<session>/tracklist --out output/<session>/tracklist
 ```
 
-This fixes the harsh ACE/SA3 resonance defect (multiband dynamic de-resonance), applies a measured
+This fixes the harsh ACE-Step resonance defect (multiband dynamic de-resonance), applies a measured
 tone correction, and levels every track to −12 LUFS so the volume is matched. The `assemble` mode
 of `run_full_flow.py` runs it automatically. See the **`master-tracklist`** skill +
 **`docs/MASTERING_PLAYBOOK.md`** + CLAUDE.md "Pre-video mastering".

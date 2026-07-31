@@ -35,7 +35,7 @@ motion."
 - The clip pool (e.g. `<name>_0.mp4 … <name>_(N-1).mp4`) for one motion.
 - The **motion brief** from `animation-scout` — the ONE intended motion, the exact prompt + negative,
   the recommended settings, and **the QC region to score** (which region carries the beat).
-- `characters/<name>.md` — her locked identity (hair/eye color, build), for the identity gate.
+- `docs/characters/<name>.md` — her locked identity (hair/eye color, build), for the identity gate.
 - The still that was animated (to confirm identity didn't drift off the init).
 
 ## Procedure
@@ -59,7 +59,7 @@ playback**. Gate each take (a hard fail = don't score it):
   hand, then count fingers explicitly (5 incl. thumb, no fusion/extra/missing)** — a full-frame or
   normal-playback read misses finger fusion (confirmed 2026-07-05 on a still that read clean at full
   scale but failed on zoom). Check this at the motion peak AND on first/mid/last frames, not just one
-  glance mid-playback. See `cover/IMAGE_SELECTION_RUBRIC.md`.
+  glance mid-playback. See `docs/cover/IMAGE_SELECTION_RUBRIC.md`.
 - **Anime style** — clean 2D/cel-shaded, no realism bleed.
 - **Background shimmer / boil.** A detailed static background must NOT crawl/shimmer/flicker during
   motion (worst on busy backdrops). If it boils, that's a FAIL — note the cause (init wasn't

@@ -36,7 +36,7 @@ you; you never invoke it.
   (+ the exact frame windows) / REPURPOSE (+ the role it performs) / FAIL (+ the diagnosis).
 - The **motion brief** from `animation-scout` — the intended motion, exact prompt + negative,
   recommended settings, and the QC region.
-- `characters/<name>.md` + the still that was animated (identity reference for a re-roll).
+- `docs/characters/<name>.md` + the still that was animated (identity reference for a re-roll).
 
 ## Procedure — act on each verdict
 

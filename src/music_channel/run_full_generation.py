@@ -16,13 +16,12 @@ quality) + waveform sanity. "off"-sounding AI music is a generation problem mast
 fix, so the fix is generate-many -> score -> keep the best / regenerate the failures.
 
 Engines:
-  sa3    Stable Audio 3 — instrumental            (.venv)
-  ace15  ACE-Step 1.5  — full songs WITH vocals   (.venv-ace15)
+  ace15  ACE-Step 1.5 — full songs, instrumental or WITH vocals   (.venv-ace15)
 
 Usage:
-  # everything (default engines, all profiles), regenerate up to 3x per profile
+  # everything (all profiles), regenerate up to 3x per profile
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/run_full_generation.py
-  ... run_full_generation.py --engine sa3,ace15 --profile liquid_dnb --max-attempts 4
+  ... run_full_generation.py --profile liquid_dnb --max-attempts 4
   ... run_full_generation.py --min-pq 6.8 --min-ce 5.5     # tighten the gate
 """
 import argparse
@@ -41,20 +40,21 @@ from music_channel import cache_env, quality, session
 ROOT = Path(__file__).resolve().parents[2]
 GENRES = ROOT / "config" / "genres"
 
-PY_SA3 = r"D:\ai-music\.venv\Scripts\python.exe"
+# The orchestrator's own venv. Not an engine interpreter — it runs the .venv-side helpers
+# (name_tracks.py), which is why it outlives the engine table below.
+PY_VENV = r"D:\ai-music\.venv\Scripts\python.exe"
 PY_ACE = r"D:\ai-music\.venv-ace15\Scripts\python.exe"
 
 # multi=True -> the engine loads its model once and takes many profiles per call
 # (worth it for the heavy vocal models); multi=False -> one profile per call.
 ENGINES = {
-    "sa3":   {"py": PY_SA3, "script": "src/music_channel/music.py", "multi": False},
     "ace15": {"py": PY_ACE, "script": "src/music_channel/ace15.py", "multi": True},
 }
-# SA3 (instrumental) + ACE-Step 1.5 (vocals) both score at/above pro level on the TURBO
-# render (SA3 PQ~7.9/CE~6.9; ACE-turbo PQ~8.1/CE~7.5). NB: ACE must stay on turbo — a brief
-# experiment with the SFT/50-step DiT made its output "incomprehensible as music"; turbo +
-# pinned keyscale + warm-low voice is the working config (see ace15.py).
-DEFAULT_ENGINES = ["sa3", "ace15"]
+# ACE-Step 1.5 scores at/above pro level on the TURBO render (PQ~8.1/CE~7.5). NB: it must
+# stay on turbo — a brief experiment with the SFT/50-step DiT made its output
+# "incomprehensible as music"; turbo + pinned keyscale + warm-low voice is the working
+# config (see ace15.py).
+DEFAULT_ENGINES = ["ace15"]
 DEFAULT_MAX_ATTEMPTS = 3
 # How many of a profile's takes SING (ace15 only): the LAST N takes per profile are vocal,
 # the rest instrumental. 2 (user 2026-06-20: "generate 7 more vocal tracks per run") -> with
@@ -112,7 +112,7 @@ def generate(engine: str, profiles: list[str], out_dir: Path, seed: int | None,
     # with a parallel render). See cache_env.ensure_gpu_free.
     cache_env.ensure_gpu_free()
 
-    # ACE-Step-only knobs: the LoRA + the ALLOW_VOCALS escape hatch. sa3 ignores them.
+    # ACE-Step-only knobs: the LoRA + the ALLOW_VOCALS escape hatch.
     ace_args: list[str] = []
     env: dict | None = None
     if engine == "ace15":
@@ -400,7 +400,7 @@ def write_qc_report(out_dir: Path, rows: list[dict]) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", default="all",
-                    help="comma list of: sa3, ace15, or 'all' (default = sa3,ace15)")
+                    help="comma list of engines, or 'all' (default = ace15)")
     ap.add_argument("--profile", action="append", dest="profiles",
                     help="profile name (repeatable); default = every config/genres/*.yaml")
     ap.add_argument("--seed", type=int, default=None, help="base seed (varied per attempt; default: random)")
@@ -516,7 +516,7 @@ def main() -> None:
 
         if kept and not args.no_name:
             print(f"--- {engine}: naming {kept} track(s) ---")
-            subprocess.run([PY_SA3, "src/music_channel/name_tracks.py", str(sub)], cwd=ROOT)
+            subprocess.run([PY_VENV, "src/music_channel/name_tracks.py", str(sub)], cwd=ROOT)
         elif kept:
             print(f"--- {engine}: naming SKIPPED (--no-name); kept strain-tagged names ---")
         totals[engine] = kept

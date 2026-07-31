@@ -126,7 +126,7 @@ should be treated as a fallback, not the default, for a multi-track mastering re
   onto the GPU in its OWN subprocess — the ONLY GPU use in mastering (EQ/limiting is all CPU). With many
   parallel agents that means N model copies fighting for VRAM (proven to clog: 16 agents ≈ 10.5 GB, "always
   waiting"). Fix: the **caller loads ONE resident model** —
-  `D:/ai-music/.venv/Scripts/python.exe Mastering/scripts/perceptual.py --serve` (listens on
+  `D:/ai-music/.venv/Scripts/python.exe src/music_channel/mastering/perceptual.py --serve` (listens on
   127.0.0.1:8765) — and every `--cands` call **transparently routes to it** (falls back to a local load if
   the daemon is down). With the daemon up, GPU stays at ONE model (~1.8 GB) regardless of agent count — so
   the batch of 8 runs without N Audiobox copies fighting for VRAM and without the repeated ~30 s loads; the
@@ -137,7 +137,7 @@ should be treated as a fallback, not the default, for a multi-track mastering re
 ## Environment
 ```bash
 MPY=D:/ai-music/.venv-matchering/Scripts/python.exe
-S=Mastering/scripts
+S=src/music_channel/mastering
 # OUT = your per-track WORKING dir for ALL intermediates (_try candidates, OUT/master.wav …).
 # It MUST live on D:, NOT C:. Put it NEXT TO your deliverable FLAC (a sibling subdir), which lives under
 # output/ (junctioned to D:) — e.g. OUT="<dir of your deliverable>/_work_<tracknumber>".  mkdir -p "$OUT".
@@ -165,7 +165,7 @@ guts the bass). So nail the genre first:
    ```
 3. Map genre → reference and pass `--stats <slug>_ref_stats.json` to BOTH the loop AND the grader
    (and `--ref <slug>_ref_curve.npy` to any `master_measure.py` baseline). Available slugs = whatever
-   `Mastering/scripts/*_ref_stats.json` exist (today, all from REAL commercial tracks: `techno` n=360,
+   `src/music_channel/mastering/*_ref_stats.json` exist (today, all from REAL commercial tracks: `techno` n=360,
    `dnb` n=199 Liquicity, `citypop` n=43 remaster, `dnb_pendulum` n=12).
 4. **No reference for that genre yet?** `detect_genre.py` falls back to `dnb_ref_stats.json` — you MUST
    say so in your return (it's mastering to a DnB target), and offer to build one:
@@ -324,7 +324,7 @@ Grade the loser to see WHICH gate: `$MPY $S/master_grade.py "OUT/master.wav" --p
   Then run the loop on the rebalanced `voc.wav`. (Note: a forward vocal often measures "buried" by
   broadband ratio yet cuts through in the presence band — trust the human's note over the ratio.)
 - **Heavier escalation** (specialist Ozone/RX plugins, full candidate shortlist) lives in the older
-  engine `auto_master.py` (see `PLUGIN_TOOLBOX.md`) — use it only when the loop + demucs can't pass.
+  engine `auto_master.py` (see `docs/mastering/PLUGIN_TOOLBOX.md`) — use it only when the loop + demucs can't pass.
 
 ## Finalize (ONLY on a grader PASS — you may finalize, no ear-pick needed)
 Output is **FLAC + MP3 only** — no `_MASTERED.wav` deliverable (`OUT/master.wav` is an intermediate).
@@ -357,7 +357,7 @@ A candidate that clears EVERY gate (or "PASS (air at song ceiling)") is studio-q
 
 ## Per-genre envelope (pick the right reference — see Step 0)
 Resolve genre in Step 0, then pass the matched stats file via `--stats` to BOTH `auto_master_loop.py`
-and `master_grade.py`. Available references (`Mastering/scripts/*_ref_stats.json`):
+and `master_grade.py`. Available references (`src/music_channel/mastering/*_ref_stats.json`):
 - **techno / progressive house → `--stats techno_ref_stats.json`** (`--ref techno_ref_curve.npy`; built
   from 60 Progressive Collection masters, n=60: bass ~+19 over mid, dark top air ~−16 — do NOT chase
   DnB sub/air on these; the loop correctly accepts big bass + the woody knock as genre-normal).

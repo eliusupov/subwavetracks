@@ -1,0 +1,79 @@
+# ============================================================================
+#  GENRE PROFILE template -> config/genres/<genre>.yaml
+#  Compiled per-engine by profiles.py (see the craft-music-prompt skill).
+#  KEY RULE: rich != fixed. Keep music_prompt broad; put the specificity + variety
+#  in the caption pools ACE samples per run — `ace_style_pool`, or `music_prompt_pool` /
+#  `prompt_add_pool` on the single-prompt path (see profiles.build_caption).
+# ============================================================================
+name: my_genre
+display_name: "My Genre"            # ACE caption anchor + metadata fallback
+
+# Instrumental core prompt (broad, NOT over-prescriptive about energy).
+music_prompt: "the core genre sound, broadly; instrumentation, texture, fidelity cues"
+negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin, lifeless"
+
+# Vocal block.  (See docs/NEW_GENRE_PLAYBOOK.md §2 MANDATORY checklist: BPM, KEY, LYRIC FLAVOUR.)
+#   Fully instrumental genre -> `instrumental: true` (no sung vocals, no vocal takes).
+#   Genre that sings -> give a `voice` SOUND PROFILE (timbre/delivery — describe how it sounds, NEVER
+#   name artists) AND `lyric_style`. ALSO create `docs/lyrics/genres/<genre>.md` (sound+vocal role,
+#   emotional world, phrasing-vs-tempo, banned clichés, references, checklist — mirror liquid_dnb.md)
+#   and distil it into `lyric_style`. Both feed the driving agent so lyrics/titles/blurb match the genre
+#   instead of defaulting to liquid DnB. (Cross-song diversity + avoid-list are global — don't re-add.)
+#   KEY: for a SINGING genre where harmony matters / vocals must not drift, pin/pool a real key here
+#   (`keyscale: "<Note> minor|major"` or `keyscale_pool: [...]`, ACE-canonical). For a MODAL/instrumental
+#   genre (techno) leave it OFF (free key) and let the LoRA carry the harmony.
+vocal:
+  voice: "<timbre + delivery SOUND PROFILE, e.g. 'dreamy reverb-drenched female vocal, hazy retro 80s'>"
+  language: en
+  lyric_style: "<what the lyrics are LIKE for this genre — delivery, structure (sparse/looping?), and subject world (love/night/nostalgia/...). Research-backed; distilled from docs/lyrics/genres/<genre>.md.>"
+  # keyscale: "A minor"          # uncomment for a singing genre that needs a pinned/pooled key
+  # OR, for a no-vocals genre, replace the lines above with:  instrumental: true
+
+# Per-genre style LoRA (genre-initiator). path -> <lora_out>\final from the spec.
+lora:
+  path: 'D:\ai-music\lora\my_genre\final'
+  scale: 0.35
+
+# BPM — ALWAYS set the genre's real tempo. Use `bpm_range` (uniform) OR `bpm_pool` (discrete; repeat
+# a value to weight a cluster). GOTCHA: `bpm_pool` OVERRIDES `bpm_range`, and forks INHERIT the pool —
+# a fork wanting a different tempo must override the POOL, not just set bpm_range. Verify w/ pick_bpm.
+bpm_range: [90, 90]                 # canonical tempo for the genre (sampled into the prompt)
+# bpm_pool: [88, 90, 90, 92]        # alt: discrete/weighted tempo spread (takes priority over range)
+
+# --- per-run variation ------------------------------------------------------
+# The anti-sameness levers ACE actually samples are `ace_style_pool` (or `music_prompt_pool` /
+# `prompt_add_pool` on the single-prompt path) above — see profiles.build_caption.
+# effects_pool is OFF by default channel-wide (ENABLE_EFFECTS=False); keep for re-enable.
+effects_pool: []
+
+# Length per kind (instrumental vs sung-vocal). Instrumental-only genres only need length_range_sec.
+# Set from the genre's REAL track lengths, but CAP: instrumentals 4:45 (285s), vocals <=3:15 — ACE
+# can't hold a coherent song much past ~4 min (absolute DURATION_MAX is 600s; quality trained best
+# <=~240s). Duration (profiles.duration_for): instrumental = random leaning long within the range;
+# vocal = COUNTED from the agent's lyrics (~7s/sung line + ~18s/empty section). No structure pools —
+# instrumental takes render the bare "[Instrumental]" token and ACE self-arranges. (Vocal genres get a
+# `## 4.5 Structure pool` in docs/lyrics/genres/<genre>.md as a lyric-FORM variety aid — see the playbook §2.)
+length_range_sec: [150, 240]
+vocal_length_range_sec: [135, 195]
+
+# --- OPTIONAL: per-flavour pairing (advanced) -------------------------------
+# Only if the genre has 2+ distinct sub-styles you want sampled per track (like DnB modern↔classic).
+# Put the sub-styles in `ace_style_pool`, then add PARALLEL pools indexed the SAME way; they're
+# sampled TOGETHER (profiles.pick_ace_style picks one flavour idx; ace_keyscale_for/ace_voice_for/
+# ace_bpm_for key off it) so a take is coherent. `ace_flavour_lock: <idx>` pins/parks to one flavour
+# without deleting the others. `lm_temperature` + `lm_cfg_scale` are profile-readable. Worked
+# example: config/genres/liquid_dnb.yaml.
+# ace_style:        "<base flavour caption — REQUIRED for the pool to apply (legacy build_caption path)>"
+# ace_style_pool:   ["<flavour 0 ...>", "<flavour 1 ...>"]
+# ace_keyscale_pools: [["A minor","E minor"], ["D minor","F minor"]]   # parallel to ace_style_pool
+# ace_voice_pools:    [["<voice 0 sound profile>"], ["<voice 1 sound profile>"]]
+# ace_bpm_pools:      [[174], [165,167,170]]
+# ace_flavour_lock: 0       # park: generate only flavour 0; remove to re-enable random sampling
+
+# Module D — background art + metadata
+visual_prompt: "fitting still-background description for the genre"
+visual_negative_prompt: "text, watermark, blurry, low quality"
+title_template: "{{ theme }} | My Genre Mix | Vol {{ volume }}"
+moods: ["MoodA", "MoodB", "MoodC"]
+themes: ["ThemeA", "ThemeB", "ThemeC"]
+hashtags: ["tag1", "tag2", "tag3"]

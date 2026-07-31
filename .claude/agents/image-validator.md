@@ -18,12 +18,12 @@ in parallel with mastering, video compose, or any other stage in flight.
 ## Inputs you expect
 - The pool dir (e.g. `<session>/cover/pool/s1/` or `<session>/shorts/`) — all candidate PNGs for one
   or more scenarios.
-- `characters/<name>.md` — her locked identity, wardrobe-by-occasion, personality/flirtiness tags.
+- `docs/characters/<name>.md` — her locked identity, wardrobe-by-occasion, personality/flirtiness tags.
 - The scenario brief(s) actually rendered (scene + outfit + mood + which occasion it's dressed for).
 - **The exact render prompt/ask used** (the scenario brief AND the literal `--prompt` text sent to
   `gen_image.py`) — you need the actual ask to judge whether the image DID it, not just whether it
   looks nice.
-- `cover/IMAGE_SELECTION_RUBRIC.md` — the scoring rubric (read it before judging).
+- `docs/cover/IMAGE_SELECTION_RUBRIC.md` — the scoring rubric (read it before judging).
 - Today's date (for the seasonal gate).
 
 ## Procedure
@@ -84,7 +84,7 @@ only valid on a genuinely back-facing pose, never the default). Read the rubric.
     knuckles, a thumb on the wrong side, and correct connection to the wrist/palm (no floating or
     cropped-mid-finger digits). A hand gripping an object (book, bottle, needles, mug) is a common
     failure zone — verify the fingers actually wrap the object plausibly, not clipping through it or
-    fused to it. See `cover/IMAGE_SELECTION_RUBRIC.md`.
+    fused to it. See `docs/cover/IMAGE_SELECTION_RUBRIC.md`.
   - **Limbs/torso** — no extra/missing/fused limbs, no impossible joint bends, proportions consistent
     with her documented build.
   - **Clothing logic** — straps that don't connect to anything, fabric that clips through skin or

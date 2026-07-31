@@ -40,7 +40,7 @@ motion** — so your brief is *all* about motion + locks.
    happened 2026-07-02 — the files existed the whole time at the exact path given; the agent never
    called `Read` and reasoned its way to "not found" instead). Note the pose + what can plausibly move
    from what you actually see.
-2. **A personality** — **READ `characters/<name>.md` FIRST** (project rule). The motion, demeanor,
+2. **A personality** — **READ `docs/characters/<name>.md` FIRST** (project rule). The motion, demeanor,
    and expression you write MUST match her character. This is the single biggest quality lever and
    the thing people get wrong. Example — **Mira** is *calm, warm, grounded, soft-spoken, quietly
    confident, "effortlessly sexy, never trying."* So her motion = **gentle, unhurried, soft,

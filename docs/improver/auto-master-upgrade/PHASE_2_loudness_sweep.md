@@ -15,7 +15,7 @@ Loudness above the clamp must come from PRE-limiter level (maxdrive) and density
 
 ## Task 2.1 — `--sweep-lufs` in `master_try.py`
 
-**File:** `Mastering/scripts/master_try.py` (extends the Phase-1 in-process version; do Phase 1
+**File:** `src/music_channel/mastering/master_try.py` (extends the Phase-1 in-process version; do Phase 1
 first).
 
 ### Behavior
@@ -80,4 +80,4 @@ Re-read the edited section; no stale "render each rung by hand" instructions rem
 `--sweep-lufs` example command actually runs (copy-paste it against the bench track once).
 
 ## Rollback
-`git checkout -- Mastering/scripts/master_try.py .claude/agents/auto-master.md`.
+`git checkout -- src/music_channel/mastering/master_try.py .claude/agents/auto-master.md`.

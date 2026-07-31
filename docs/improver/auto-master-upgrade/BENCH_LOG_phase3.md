@@ -4,7 +4,7 @@ Executed in the phase file's stated order: **3.2 → 3.3 → 3.4 → 3.1 → 3.5
 `BENCH_LOG.md` per the executor brief (manager merges).
 
 **Bench tracks** (per PLAN_OVERVIEW protocol):
-- techno raw: `Mastering/work/techno_21d0e3da/src.wav` (known-good master next to it:
+- techno raw: `output/mastering-work/techno_21d0e3da/src.wav` (known-good master next to it:
   `src_MASTERED.wav`, stats `techno_ref_stats.json`, curve `techno_ref_curve.npy`)
 - DnB raw: `output/nadia_vol1_dnb/candidates/ace15/liquid_dnb_1003445507.flac` (first file in the
   glob per the plan's fallback rule; stats `dnb_ref_stats.json`, curve `dnb_ref_curve.npy`)
@@ -240,7 +240,7 @@ After all code + VERIFY work above, restarted the perceptual daemon so it serves
 windowed-sharpness code:
 ```
 taskkill /F /PID <old daemon PID>      # was serving pre-3.5 code on 127.0.0.1:8765
-D:/ai-music/.venv/Scripts/python.exe Mastering/scripts/perceptual.py --serve   # background, new code
+D:/ai-music/.venv/Scripts/python.exe src/music_channel/mastering/perceptual.py --serve   # background, new code
 ```
 Confirmed `perceptual daemon READY on 127.0.0.1:8765` printed and the port listening again before
 finishing. Left running for other concurrent sessions.

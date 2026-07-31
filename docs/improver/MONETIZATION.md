@@ -120,7 +120,7 @@ as personally putting you onto her mix.
 | **CTA text** | Mira's voice: "my Vol 1 is out 🎧 — full mix in bio" | This is the *advertising* — funnels to the long video |
 
 **Everything Mira-facing — captions, description, the images, AND the animation — derives from
-her personality in `characters/mira.md`** (calm, warm, grounded; cozy/golden-hour/café/dusk
+her personality in `docs/characters/mira.md`** (calm, warm, grounded; cozy/golden-hour/café/dusk
 habitats; soft reversible idle motion). No generic anything.
 
 ### Why NOT static images (the four stacked risks)

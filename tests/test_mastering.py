@@ -1,4 +1,4 @@
-"""Tests for the autonomous auto-master stack (Mastering/scripts/).
+"""Tests for the autonomous auto-master stack (src/music_channel/mastering/).
 
 Deterministic and MODEL-FREE: synthetic signals exercise the pure DSP/logic so the suite stays
 fast and GPU-free. The model-backed scorers (Audiobox/CLAP/demucs/spectrogram) are validated by
@@ -14,7 +14,7 @@ import pytest
 import soundfile as sf
 
 # the mastering scripts aren't a package — add their dir to the path (conftest adds src/)
-SCRIPTS = Path(__file__).resolve().parents[1] / "Mastering" / "scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "src" / "music_channel" / "mastering"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
@@ -142,7 +142,7 @@ class TestWiring:
         assert "demucs" in md          # the buried-vocal tool must be documented
 
     def test_plugin_toolbox_doc_exists(self):
-        doc = (Path(__file__).resolve().parents[1] / "Mastering" / "knowledge" / "PLUGIN_TOOLBOX.md")
+        doc = (Path(__file__).resolve().parents[1] / "docs" / "mastering" / "PLUGIN_TOOLBOX.md")
         assert doc.exists()
         assert "Master Rebalance" in doc.read_text(encoding="utf-8")  # documents why it's dropped
 

@@ -1,6 +1,6 @@
 """Single source of truth for a recurring character's personality, as consumed by CODE.
 
-Each girl's `characters/<name>.md` sheet carries a fenced ```yaml "character profile" block of
+Each girl's `docs/characters/<name>.md` sheet carries a fenced ```yaml "character profile" block of
 flat `key: value` lines. This module pulls those values so her personality is managed in ONE
 place (the .md) and reused everywhere:
   - `image_tags` -> appended to every image prompt by `art.py --character <name>`
@@ -19,7 +19,7 @@ import re
 from functools import cache
 from pathlib import Path
 
-CHARACTERS_DIR = Path(__file__).resolve().parents[2] / "characters"
+CHARACTERS_DIR = Path(__file__).resolve().parents[2] / "docs" / "characters"
 _BLOCK = re.compile(r"```yaml\s*\n(.*?)```", re.DOTALL)
 _SKIP = {"README.md", "CHARACTER_PLAYBOOK.md"}  # docs, not character sheets
 
@@ -42,7 +42,7 @@ def _parse(text: str) -> dict:
 
 @cache
 def profile(name: str) -> dict:
-    """Parsed character-profile block from `characters/<name>.md`. Raises KeyError if the
+    """Parsed character-profile block from `docs/characters/<name>.md`. Raises KeyError if the
     sheet or its profile block is missing."""
     path = CHARACTERS_DIR / f"{name}.md"
     if not path.exists():

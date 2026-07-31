@@ -4,9 +4,8 @@
 name: progressive_techno
 display_name: "Progressive Techno"        # ACE caption anchor (build_caption keys off this)
 
-# Module A — SA3 instrumental core. Broad + atmospheric, NOT prescriptive about energy/structure
-# (the pools carry that). Prog techno is ACE-only, so this is a fallback; the live ACE levers are
-# display_name + ace_style + ace_style_pool + bpm.
+# Instrumental core prompt — broad + atmospheric, kept as the genre's documented sonic target and
+# the no-rng fallback. The live ACE levers are display_name + ace_style + ace_style_pool + bpm.
 music_prompt: "progressive techno, driving four-on-the-floor kick and rolling sidechained bassline, hypnotic evolving synth arpeggios and sequencer patterns, layered analog pads and atmospheric textures, Roland 909 and 808 drum machines, deep melodic minor-key harmony, long gradual builds and stripped atmospheric breakdowns, spacious hall reverb and dub delays, propulsive hypnotic forward motion, warm analog production"
 # negative_prompt is centralized in profiles.NEGATIVE_PROMPT (one place, quality tags only).
 
@@ -77,7 +76,7 @@ vocal:
   # `mix` sets the caption's vocal PLACEMENT (build_caption default is now neutral "with a lead vocal").
   # Techno needs the voice explicitly SUBMERGED (user 2026-07-01: earlier takes sounded forward/poppy,
   # didn't fit — the old "mixed up front" default). Melodic techno = the voice is a half-submerged
-  # TEXTURE behind the groove, not a lead. Distilled from lyrics/genres/progressive_techno.md.
+  # TEXTURE behind the groove, not a lead. Distilled from docs/lyrics/genres/progressive_techno.md.
   mix: "vocals low and half-submerged in the mix, reverb-drenched and heavily processed, sitting behind the driving groove as a distant hypnotic texture, breathy and atmospheric, never a forward lead"
   voice: "warm sultry female vocal, classically trained, low rich timbre, organic and intimate"   # single-voice fallback (Evelynka); per-take variety is ace_voice_pools above
   lyric_style: "Melodic/progressive techno: the voice is a HYPNOTIC, ethereal accent — a short repeated mantra-like phrase, NOT a story. Atmospheric, nocturnal, introspective and a little cold; themes of surrender, motion and time dissolving in a 4am dark room, losing yourself, being pulled forward. Breathy, processed, half-submerged in the mix. Repetition and mood over narrative — one phrase, looped, that becomes a feeling. Sparse, vowel-forward, lots of space; never busy or wordy. NO neon, no cheesy-EDM phrasing."
@@ -93,42 +92,13 @@ lora:
 bpm_pool: [118, 120, 122, 123, 124, 125, 126, 128]
 bpm_range: [118, 128]  # capped at 128 (user 2026-07-01)
 
-# --- per-run variation pools (SA3 build_prompt; vestigial for ACE-only but kept) -------------
-key_pool:
-  - "in a deep emotional minor key, brooding and hypnotic"
-  - "in a wistful natural minor, melancholic and driving"
-  - "with dark Phrygian-tinged tension"
-  - "lifting to a euphoric major breakdown then back to minor"
-  - "with suspended dub-chord stabs, spacious and rolling"
-  - "in a hypnotic Dorian groove, rolling and modal"
-lead_pool:
-  - "led by a soaring detuned super-saw arpeggio"
-  - "led by a squelchy resonant 303 acid line"
-  - "led by a plucky analog sequencer riff"
-  - "led by lush sweeping pad swells"
-  - "led by a hypnotic bleepy modular sequence"
-  - "led by dubby reverb-soaked chord stabs"
-mood_pool:
-  - "dark, driving and hypnotic"
-  - "euphoric and emotional, festival uplift"
-  - "deep, narcotic and late-night"
-  - "brooding and cinematic"
-  - "organic, tribal and sun-soaked"
-  - "propulsive peak-time warehouse energy"
+# --- effects, sampled per run (see profiles.pick_effects) ------------------------------------
 effects_pool:
   - "long dub delays and tape feedback throws"
   - "slow-morphing filter sweeps across the bassline"
   - "vast hall reverb on the breakdown pads"
   - "sidechain pumping the pads to the kick"
   - "white-noise riser and impact into the drop"
-
-prompt_variations:
-  - "a long gradual build layering elements bar by bar"
-  - "a stripped atmospheric breakdown of just pads, then the kick rolls back in"
-  - "a filter slowly opening across thirty-two bars"
-  - "a euphoric key-lift in the final section"
-  - "a percussive tribal interlude"
-  - "an extended hypnotic outro that strips back to the bassline"
 
 # Song length [min, max] sec — enforced with ace15.py --bound-length. Instrumental duration is a
 # random length that LEANS LONG (no structure pool); techno wants the top of the range. From real

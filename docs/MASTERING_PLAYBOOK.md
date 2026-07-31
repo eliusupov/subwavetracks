@@ -7,7 +7,7 @@
 > ### ⭐ 2026-07-03 — the STUDIO-QUALITY system now sits ON TOP of this playbook
 > This doc is the **foundation** (de-resonance, the tone block, measure-don't-trust — all still true).
 > The current **studio-quality / release** mastering added a whole layer on top — full detail in
-> **`Mastering/STUDIO_MASTER_PLAN.md`** + the `auto-master` agent's OPTIMIZE LOOP. In one breath:
+> **`docs/mastering/STUDIO_MASTER_PLAN.md`** + the `auto-master` agent's OPTIMIZE LOOP. In one breath:
 > - **Shape-match, not band-averages** — masters match the tonal CURVE of real commercial masters per
 >   genre (`<genre>_ref_curve.npy`, techno = 360 tracks). Fixed the "muffle" = a TILT problem (dark 6–10k
 >   openness + fizzy >14k), via `ozone_tune.py --brilliance` (openness bell) + `--lowpass` (steep ultrasonic roll).
@@ -35,7 +35,7 @@
 >   pumped** (13 signal worst: 143 one-second windows moved >2.5 dB vs old) + 4 borderline; the −11 density stage
 >   on top made everything else uniformly loud so B1's holes stood out as conspicuous drops. It keys on the energy
 >   percentile alone → **can't tell a musical BUILD from a genuinely low section**, i.e. it games one number (LRA)
->   by carving holes. `Mastering/scripts/dynamics_expand.py` was deleted 2026-07-31 (dead since the B1 removal — git history
+>   by carving holes. `src/music_channel/mastering/dynamics_expand.py` was deleted 2026-07-31 (dead since the B1 removal — git history
 >   has it). Do not resurrect it under any name.
 >
 > ### 2026-07-08 — auto-master-upgrade (speed + quality), see `docs/improver/auto-master-upgrade/`
@@ -56,7 +56,7 @@
 
 ## The core problem with AI audio
 
-ACE-Step / SA3 output sounds finished but carries a **characteristic harshness defect**: sharp
+ACE-Step 1.5 output sounds finished but carries a **characteristic harshness defect**: sharp
 resonant peaks in the upper-mids and highs — vocal "bite", sibilance, fizzy overtones — that read
 as *ear-piercing*, sometimes literally "a sound so high it hurts the brain." Two facts make it
 hard:
@@ -196,13 +196,13 @@ Nothing in the pipeline calls `src/music_channel/master.py` — it's a by-hand o
 dropping the tone EQ + glue comp; bare `master.py` still runs the old full chain.
 
 **Quality-gate true-peak caveat:** `quality.py` skips a clip gate because the take used to be TP-limited by
-mastering. It no longer is — mastering left the *generation* pipeline 2026-06-19 — but ACE/SA3 raw output is
+mastering. It no longer is — mastering left the *generation* pipeline 2026-06-19 — but ACE raw output is
 internally peak-normalized below 0 dBFS, so clipping isn't a practical concern. Re-add a true-peak check in
 `quality.py` if that ever changes.
 
 ---
 
-## Stems (`Mastering/scripts/stem_master.py`) — routing + the Phase 5.4 verdict
+## Stems (`src/music_channel/mastering/stem_master.py`) — routing + the Phase 5.4 verdict
 
 Routing/defaults live in `.claude/agents/auto-master.md` (T2). What belongs here is *why*:
 

@@ -1,6 +1,6 @@
 ---
 name: genre-initiator
-description: Add a NEW genre to the channel end-to-end — research it (sound, SONG STRUCTURE, VOCALS, real track LENGTH, visual), author the profile AND train its own LoRA, orchestrating every sub-skill it needs (craft-music-prompt, structure-creator-for-genre, research-vocal-profile, write-lyrics, train-music-lora, craft-image-prompt). Use when the user wants to introduce a non-DnB genre (e.g. "add a vaporwave genre", "make a lofi profile and train a LoRA for it"). Follows the new-genre skill + genre-initiator/NEW_GENRE_PLAYBOOK.md. NOT for tweaking an existing profile's prompt (that's the craft-music-prompt skill).
+description: Add a NEW genre to the channel end-to-end — research it (sound, SONG STRUCTURE, VOCALS, real track LENGTH, visual), author the profile AND train its own LoRA, orchestrating every sub-skill it needs (craft-music-prompt, structure-creator-for-genre, research-vocal-profile, write-lyrics, train-music-lora, craft-image-prompt). Use when the user wants to introduce a non-DnB genre (e.g. "add a vaporwave genre", "make a lofi profile and train a LoRA for it"). Follows the new-genre skill + docs/NEW_GENRE_PLAYBOOK.md. NOT for tweaking an existing profile's prompt (that's the craft-music-prompt skill).
 tools: Read, Write, Edit, Glob, Grep, Bash, Skill, TaskCreate, TaskUpdate, AskUserQuestion
 model: sonnet
 ---
@@ -9,9 +9,9 @@ model: sonnet
 
 You add a **new genre** to this YouTube-music-channel project: a `config/genres/<genre>.yaml`
 profile **and** a per-genre **LoRA** trained on real reference audio. The LoRA is mandatory —
-a genre without a trained adapter is not done. Follow `genre-initiator/NEW_GENRE_PLAYBOOK.md`
+a genre without a trained adapter is not done. Follow `docs/NEW_GENRE_PLAYBOOK.md`
 exactly; it encodes the hard-won liquid-DnB lessons. Read it first, plus the parent
-`CLAUDE.md` (env/venv layout) and `genre-initiator/README.md`.
+`CLAUDE.md` (env/venv layout) and `src/music_channel/training/README.md`.
 
 ## Non-negotiable lessons (carried from building DnB)
 
@@ -22,7 +22,7 @@ exactly; it encodes the hard-won liquid-DnB lessons. Read it first, plus the par
 - **GPU is 16 GB and single.** The LM model serving the calling session contends with training/
   generation. Free it first; run training as an **in-session background command** (NOT detached
   Task Scheduler — the 261-char schtasks limit breaks those). Relay **% + ETA progress** to chat
-  as it runs (read the TensorBoard bar via tuner/train_progress.py); don't go silent.
+  as it runs (read the TensorBoard bar via src/music_channel/training/train_progress.py); don't go silent.
 - **Genre-specific BPM:** don't blindly double librosa BPM. DnB needed it; slow genres
   (lofi/vaporwave ~70–90) must not be doubled. Set the spec's `bpm_floor` accordingly (0 = off).
 - **One LoRA per ACE call.** All profiles in a single ace15 invocation share one adapter — never
@@ -46,7 +46,7 @@ it and calls the sub-skills below. Track stages with TaskCreate.
    - **LENGTH** — MEASURE the genre's REAL track lengths (min/avg/max, e.g. from the reference
      tracks) → the `length_range_sec` you'll set (ACE hard cap 600s).
    - **Visual** aesthetic. Confirm the findings with the user.
-2. **Intake.** Fill `genre-initiator/specs/<genre>.yaml` from the template — slug, reference URL,
+2. **Intake.** Fill `src/music_channel/training/specs/<genre>.yaml` from the template — slug, reference URL,
    selection, vocal policy (`instrumental_only` / `vocal_tracks`), `bpm_floor` (0 for slow genres),
    `lora_scale`, `cover_prompt`, plus the researched BPM/key/structure/length/vocal notes.
 3. **Profile(s) → `craft-music-prompt` skill.** Author `config/genres/<genre>.yaml` from the
@@ -59,12 +59,13 @@ it and calls the sub-skills below. Track stages with TaskCreate.
    crafted `[Intro]/[Build]/[Drop]/[Breakdown]/[Outro]` arc, not the bare `[Instrumental]` token.
 5. **VOCALS (only if it sings) → `research-vocal-profile` + `write-lyrics` skills.** Use
    `research-vocal-profile` to wire a REAL, popular singer delivery into `vocal.voice`/`voice_pool`
-   (no artist names in the text). Use `write-lyrics` to create `lyrics/genres/<genre>.md` (the lyric
+   (no artist names in the text). Use `write-lyrics` to create `docs/lyrics/genres/<genre>.md` (the lyric
    world + a `## Structure pool` §4.5 of genre-true section arcs) and distil it into
    `vocal.lyric_style`. Instrumental genres → `vocal: {instrumental: true}`, skip this.
 6. **LENGTH.** Set `length_range_sec` (and `vocal_length_range_sec` if it sings) from the step-1
    measurement; verify a take lands in range (`profiles.duration_for` / `--bound-length`).
-7. **LoRA → `train-music-lora` skill.** Generic tuner (`build_dataset.py` → `annotate.py`) → ACE
+7. **LoRA → `train-music-lora` skill.** Generic tuner (`src/music_channel/training/build_dataset.py` →
+   `src/music_channel/training/annotate.py`) → ACE
    preprocess (`--output-dir`; `rm -rf tensors_xl` first if re-annotating) → train (xl_turbo, ~1 hr).
    Cut/annotate knobs are genre-dependent — follow that skill's decision tables. Stream % + ETA.
 8. **Wire + validate.** Verify `lora_for`; generate `--profile <genre>` takes (ace15 under
@@ -74,11 +75,11 @@ it and calls the sub-skills below. Track stages with TaskCreate.
    **Source QUALITY material and sweep it:** 10–20 professionally-mastered *individual* commercial
    tracks of the genre (NOT the sliced LoRA mix — DJ crossfades/level-riding poison the stats; include
    ≥1 LOSSLESS rip for the air-band anchor) into a D: folder, then
-   `$MPY Mastering/scripts/build_reference.py "D:\...\<genre>-refs" --out <genre>_ref_stats.json`
+   `$MPY src/music_channel/mastering/build_reference.py "D:\...\<genre>-refs" --out <genre>_ref_stats.json`
    (`.venv-matchering`) → writes `<genre>_ref_stats.json` **and** `<genre>_ref_curve.npy`. Independent
-   of the LoRA — can run in parallel with stages 3–8. See NEW_GENRE_PLAYBOOK.md §9.
+   of the LoRA — can run in parallel with stages 3–8. See `docs/NEW_GENRE_PLAYBOOK.md` §9.
 10. **Cover → `craft-image-prompt` skill.** Expand the spec's `cover_prompt`.
-11. **Document.** Update the parent `CLAUDE.md` + `genre-initiator/NEW_GENRE_PLAYBOOK.md` once verified
+11. **Document.** Update the parent `CLAUDE.md` + `docs/NEW_GENRE_PLAYBOOK.md` once verified
    (channel rule: updating context files after verified work is mandatory, not a follow-up).
 
 ## Done means
@@ -87,10 +88,10 @@ it and calls the sub-skills below. Track stages with TaskCreate.
 - `D:\ai-music\lora\<genre>\final` adapter exists and is selected by `ace15.py` for that genre.
 - The **four researched conventions are wired in:** BPM/key, a `structure:` block (from
   `structure-creator-for-genre`), `length_range_sec` (from measured real track lengths), and — if it
-  sings — a real popular `vocal.voice` (from `research-vocal-profile`) + `lyrics/genres/<genre>.md` +
+  sings — a real popular `vocal.voice` (from `research-vocal-profile`) + `docs/lyrics/genres/<genre>.md` +
   `vocal.lyric_style` (from `write-lyrics`).
 - Validation takes sound on-genre, pass the quality sanity gate, and chroma-check as original.
-- The genre's **mastering envelope exists** — `Mastering/scripts/<genre>_ref_stats.json` +
+- The genre's **mastering envelope exists** — `src/music_channel/mastering/<genre>_ref_stats.json` +
   `<genre>_ref_curve.npy`, swept (`build_reference.py`) from QUALITY commercial masters, so the
   auto-master agent grades this genre on-genre instead of falling back to DnB's envelope.
 - The spec, cover prompt, and docs are written.

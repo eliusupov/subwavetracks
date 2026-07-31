@@ -1,6 +1,6 @@
 ---
 name: master-tracklist
-description: Master a folder of AI-generated tracks before a video — multiband de-resonance for the ACE/SA3 harsh-highs defect, tone correction, -12 LUFS. Use before assembling any volume/video, or when tracks sound harsh/bitey/screechy. The MANDATORY pre-video gate.
+description: Master a folder of AI-generated tracks before a video — multiband de-resonance for the ACE-Step harsh-highs defect, tone correction, -12 LUFS. Use before assembling any volume/video, or when tracks sound harsh/bitey/screechy. The MANDATORY pre-video gate.
 disable-model-invocation: false
 ---
 
@@ -11,7 +11,7 @@ The tool is **`src/music_channel/master_tracklist.py`**. This skill is the quick
 
 ## The defect you're fixing
 
-ACE-Step / SA3 tracks carry sharp, often **sweeping** resonant peaks in the upper-mids/highs
+ACE-Step tracks carry sharp, often **sweeping** resonant peaks in the upper-mids/highs
 (vocal bite, sibilance, fizz) that sound *ear-piercing*. You CANNOT fix this with a static notch
 (the peak moves) or a treble cut (the whole track goes dark). The fix is a **multiband dynamic
 de-resonator**: narrow independent bands across 2.2–12k, each ducking only when a resonance spikes

@@ -35,7 +35,7 @@ for the upload itself (`youtube-upload`).
   BPM, **and the sampled use-case phrase** — `"<genre> mix for <usecase>"` / `"music for <usecase>"`,
   appended AFTER the genre seeds so those survive the 25-tag cap) is for **manual paste into YouTube
   Studio's Tags field**.
-- **`--character <name>` — the girls are the brand.** Her personal hashtags from `characters/<name>.md`
+- **`--character <name>` — the girls are the brand.** Her personal hashtags from `docs/characters/<name>.md`
   (`mira` → `#mira #mirasmix` + personality-fit tags) are **prepended ahead of** the genre hashtags, so
   she leads and her tags survive the 12-tag cap. `run_full_flow.py --character <name>` passes this
   through. Her tags are **genre-neutral** (brand + mood) so a girl fronting multiple genres never

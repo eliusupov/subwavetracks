@@ -12,7 +12,7 @@ renders where applicable), candidate wall-time cut by at least half with the dae
 
 ## Task 1.1 — Lazy torch import in `perceptual.py`
 
-**File:** `Mastering/scripts/perceptual.py`
+**File:** `src/music_channel/mastering/perceptual.py`
 
 The client path (`--cands` with the daemon up) never runs the model locally, yet the module-top
 import `from music_channel.quality import score_take` (line ~37) drags in torch on every call.
@@ -36,7 +36,7 @@ functions — verify, don't change).
 `import perceptual` across the repo; `master_grade.py` only SHELLS it — confirm).
 
 ### VERIFY
-- Daemon DOWN: `D:/ai-music/.venv/Scripts/python.exe Mastering/scripts/perceptual.py --cands <bench wav> --json`
+- Daemon DOWN: `D:/ai-music/.venv/Scripts/python.exe src/music_channel/mastering/perceptual.py --cands <bench wav> --json`
   → same JSON fields/values as before the change (local fallback still works).
 - Daemon UP (`... perceptual.py --serve` in a separate background shell): time the same `--cands`
   call before vs after the change. After must be several seconds faster (no torch import). Record
@@ -47,7 +47,7 @@ functions — verify, don't change).
 
 ## Task 1.2 — `master_try.py`: in-process render + grade, and a batch mode
 
-**File:** `Mastering/scripts/master_try.py` (52 lines — small; rewrite is fine but keep the CLI
+**File:** `src/music_channel/mastering/master_try.py` (52 lines — small; rewrite is fine but keep the CLI
 and the output JSON contract EXACTLY: `{score, worst, pass, recipe, out}` printed as one line,
 plus the `master_search.log` append).
 
@@ -104,7 +104,7 @@ single-`--flags` path.
 
 ## Task 1.3 — Confirm `master_grade.perceptual()` subprocess is now cheap
 
-**File:** `Mastering/scripts/master_grade.py` (no code change expected)
+**File:** `src/music_channel/mastering/master_grade.py` (no code change expected)
 
 After 1.1, `mg.perceptual()`'s subprocess is a thin client when the daemon is up. Time
 `master_grade.py <bench master> --perceptual` daemon-up before/after Phase 1: the delta IS the

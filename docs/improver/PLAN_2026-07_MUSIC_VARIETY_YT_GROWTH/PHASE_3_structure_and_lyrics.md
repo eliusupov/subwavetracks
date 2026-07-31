@@ -20,7 +20,7 @@ plumbing to sing it (user-approved 2026-07-08).
 - Structure archetype pools exist (liquid 4, techno 2, mallsoft 3, citypop 1 fixed song-form) with
   a small modifier palette (`euphoric`/`dreamy`/`high energy`/`driving`). ACE reads
   `[Section - descriptor]` as an intensity/mood hint (validated by ear 2026-07-03,
-  `lyrics/LYRIC_CRAFT.md` §10). More palette = more distinct takes, IF each genre's palette rules
+  `docs/lyrics/LYRIC_CRAFT.md` §10). More palette = more distinct takes, IF each genre's palette rules
   are respected (liquid never aggressive; techno sustains, never "explosive"; city pop wants
   texture words, not energy).
 - Real city pop is Japanese; ours is English-only (`vocal.language: en`). Bilingual hooks are both
@@ -58,7 +58,7 @@ plumbing to sing it (user-approved 2026-07-08).
 4. Update each yaml's structure comment block (research source + date, matching existing style).
 
 ### T2 — City pop bilingual EN/JP lyric option
-1. **Lyric KB**: edit `lyrics/genres/citypop.md` — add a "Bilingual EN/JP found-phrases" section:
+1. **Lyric KB**: edit `docs/lyrics/genres/citypop.md` — add a "Bilingual EN/JP found-phrases" section:
    - Register: the same chopped, looped found-phrase style (Eccojams tradition, the file's
      existing rules), where SOME hook lines are short Japanese phrases (write in kana/kanji —
      ACE's ja tokenizer expects native script, NOT romaji; verify against ACE docs in
@@ -79,8 +79,8 @@ plumbing to sing it (user-approved 2026-07-08).
    citypop takes.
 
 ### T3 — Re-distill into the model-facing prompt files
-Per the sync rule at the top of `lyrics/LYRIC_CRAFT.md`: any change to LYRIC_CRAFT/genre files
-must be re-distilled into `lyrics/GUIDELINE_PROMPT.md` (the driving agent's lyric-writing prompt —
+Per the sync rule at the top of `docs/lyrics/LYRIC_CRAFT.md`: any change to LYRIC_CRAFT/genre files
+must be re-distilled into `docs/lyrics/GUIDELINE_PROMPT.md` (the driving agent's lyric-writing prompt —
 T1/T2 here touch genre files only, so likely just GUIDELINE_PROMPT if it embeds genre specifics;
 check it first, change nothing if it doesn't).
 

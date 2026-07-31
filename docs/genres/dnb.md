@@ -17,7 +17,7 @@ Overrides for `docs/FULL_PROCESS.md` when genre = `dnb`. Everything else = the b
     --batch 5` (count mode, NO `--vocal`, NO lyrics — renders the profile's `structure:` arc; ACE
     arranges to it). Each cleared against the **instrumental** `pq_floor` **7.95**.
   - Rejects deleted (both). See **`generate-tracks`** + **`write-lyrics`**.
-- **Lyric world:** DnB craft — `LYRIC_CRAFT.md` + `lyrics/` (agent writes **25 distinct** sets, one
+- **Lyric world:** DnB craft — `docs/lyrics/LYRIC_CRAFT.md` + `docs/lyrics/` (agent writes **25 distinct** sets, one
   per song, each to its own target duration).
 - **Mastering (Stage 3):** **`auto-master` agent** — the objective grader has a DnB reference.
 - **Cover scene:** the girl, on-recipe, in a DnB-appropriate scene (subtle/animatable, named clothing color).

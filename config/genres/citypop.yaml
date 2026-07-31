@@ -1,6 +1,6 @@
 # City Pop — primary profile (the channel genre). Self-contained base; city pop + mallsoft are
 # the two profiles. Rebranded from vaporwave 2026-06-29; the LoRA artifact is still the
-# vaporwave-trained adapter (branding != retraining). ACE-only genre (SA3 unused).
+# vaporwave-trained adapter (branding != retraining).
 name: citypop
 display_name: City Pop
 music_prompt: vaporwave, slowed-down chopped-and-screwed 80s and 90s sample-based music (sources slowed

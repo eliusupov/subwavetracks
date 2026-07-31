@@ -13,7 +13,7 @@ surface a music channel lives on: playlists, end screens, working chapters.
 ## Brand constraints (binding)
 - The thumbnail IS the clean full girl image — NO text, badges, scrims, overlays on her, ever
   (`dont-cover-the-cover-girl` memory). Variation comes from DIFFERENT RENDERS, not decoration.
-- Read her character sheet (`characters/<name>.md`) before any render; use
+- Read her character sheet (`docs/characters/<name>.md`) before any render; use
   `gen_image.py --engine wai --character <name>` (her locked recipe), never bare `art.py`.
 
 ## Tasks

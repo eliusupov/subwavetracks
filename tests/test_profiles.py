@@ -55,67 +55,6 @@ class TestLoadGenre:
 
 
 # ---------------------------------------------------------------------------
-# build_prompt
-# ---------------------------------------------------------------------------
-
-class TestBuildPrompt:
-    def test_includes_music_prompt(self, genre_dir):
-        g = profiles.load_genre("test_base")
-        rng = random.Random(42)
-        prompt = profiles.build_prompt(g, rng)
-        assert "a chill test beat" in prompt
-
-    def test_includes_bpm_in_range(self, genre_dir):
-        g = profiles.load_genre("test_base")
-        for seed in range(20):
-            rng = random.Random(seed)
-            prompt = profiles.build_prompt(g, rng)
-            # extract the bpm number
-            import re
-            m = re.search(r"(\d+) bpm", prompt)
-            assert m, f"No BPM in prompt: {prompt}"
-            bpm = int(m.group(1))
-            assert 100 <= bpm <= 120
-
-    def test_samples_pool_entries(self, genre_dir):
-        g = profiles.load_genre("test_base")
-        rng = random.Random(7)
-        prompt = profiles.build_prompt(g, rng)
-        all_pool_vals = (
-            g["key_pool"] + g["lead_pool"] + g["bass_pool"] + g["mood_pool"]
-        )
-        assert any(v in prompt for v in all_pool_vals)
-
-    def test_samples_prompt_variations(self, genre_dir):
-        g = profiles.load_genre("test_base")
-        all_variations = g["prompt_variations"]
-        # Over many seeds at least one variation should appear
-        found = False
-        for seed in range(30):
-            prompt = profiles.build_prompt(g, random.Random(seed))
-            if any(v in prompt for v in all_variations):
-                found = True
-                break
-        assert found
-
-    def test_no_effects_when_disabled(self, genre_dir, monkeypatch):
-        monkeypatch.delenv("EFFECTS", raising=False)
-        monkeypatch.delenv("NO_EFFECTS", raising=False)
-        monkeypatch.setattr(profiles, "ENABLE_EFFECTS", False)
-        g = profiles.load_genre("test_base")
-        rng = random.Random(0)
-        prompt = profiles.build_prompt(g, rng)
-        for eff in g["effects_pool"]:
-            assert eff not in prompt
-
-    def test_genre_without_bpm_omits_bpm_part(self, genre_dir):
-        g = profiles.load_genre("test_simple")
-        rng = random.Random(0)
-        prompt = profiles.build_prompt(g, rng)
-        assert "bpm" not in prompt
-
-
-# ---------------------------------------------------------------------------
 # pick_effects
 # ---------------------------------------------------------------------------
 

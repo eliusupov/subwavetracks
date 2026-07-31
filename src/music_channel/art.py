@@ -68,7 +68,7 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 from music_channel import (
     cache_env,  # noqa: E402, F401  pins HF cache to NVMe (import before model libs)
-    characters,  # noqa: E402  personality tags pulled from characters/<name>.md
+    characters,  # noqa: E402  personality tags pulled from docs/characters/<name>.md
 )
 
 MODEL_FLUX = "black-forest-labs/FLUX.1-dev"
@@ -776,7 +776,7 @@ def main() -> None:
     ap.add_argument("--character", choices=characters.available(),
                      help="append a recurring character's personality tags to every prompt, so "
                           "the render carries her documented personality, not just a generic "
-                          "scene. Tags are pulled live from her characters/<name>.md profile "
+                          "scene. Tags are pulled live from her docs/characters/<name>.md profile "
                           "(single source of truth). The standard way to render a channel girl "
                           "in-character (e.g. --character mira)")
     ap.add_argument("--persona",

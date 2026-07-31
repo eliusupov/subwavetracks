@@ -15,12 +15,12 @@ the pool and stops for their pick.
 
 - **4 candidates per scenario** (user 2026-06-29, reduced from ~10-scenarios-×-1): render `--count 4`
   per scenario, pick the best of the 4; re-roll a fresh 4 only if none fit. Cheaper/faster than a big
-  pool; applies to BOTH cover-hero and Shorts-hero scenarios. See `cover/docs/COVER_STILL_FLOW.md`.
+  pool; applies to BOTH cover-hero and Shorts-hero scenarios. See `docs/cover/docs/COVER_STILL_FLOW.md`.
 - **The user picks the cover image** from the pool (same as picking songs in the flow) — surface the
   candidates and **stop for their choice**. Don't auto-pick.
 - **Non-blocking**: if they haven't picked yet, continue other pipeline work and ask for the pick.
 - **Personality must come through — use her EXACT documented tags, don't paraphrase.** READ
-  `characters/<name>.md` first; pull mood/expression, setting/lighting, and pose tags **verbatim** from
+  `docs/characters/<name>.md` first; pull mood/expression, setting/lighting, and pose tags **verbatim** from
   her `### How her personality comes through in photos` menu + her `### Flirtiness` block. Don't invent
   generic synonyms (e.g. Nadia's flirty beat = her documented `alluring gaze, slight smile, looking at
   viewer`, NOT an invented `confident alluring gaze`). Her **default expression** is her sheet's default
@@ -31,9 +31,9 @@ the pool and stops for their pick.
   (`inviting gaze`, `looking at viewer`, soft smile) — restrained, never overt; a bolder girl can lean
   more playful/teasing. Don't make the whole pool flirty, and don't strip it out.
 
-## Recipe (per character — read `characters/<name>.md`)
+## Recipe (per character — read `docs/characters/<name>.md`)
 
-Use her locked render recipe. For **Mira** (`characters/mira.md`):
+Use her locked render recipe. For **Mira** (`docs/characters/mira.md`):
 - Base **WAI-NSFW-Illustrious** (`art.py --engine wai`), LoRA `D:\ai-music\lora\bwtgirl\bwtgirl.safetensors`
   **loaded UNet-only**, **scale 1.5 (her sheet's `lora_scale`, set 2026-06-29; band 1.0–1.5 — green
   pull is stronger at 1.5, so always green-ban via `--negative`), CFG 7**, 50 steps DPM++ 2M Karras.
@@ -93,7 +93,7 @@ scenario name.
 Diffusion models generate a mirror's reflection independently of the actual subject, so it can show a
 different pose/angle than her real body (missed 2026-07-02 on a Nadia ballet-studio pick — shipped a
 candidate whose mirror reflection didn't match her pose). See the mirror-reflection gate in
-`cover/IMAGE_SELECTION_RUBRIC.md`.
+`docs/cover/IMAGE_SELECTION_RUBRIC.md`.
 
 ## Process
 
@@ -120,4 +120,4 @@ chosen image (and its upscaled version). Don't leave the pool lying around once 
 ## Notes
 - Same seed + same dims + same prompt = same image; vary the prompt per scenario for variety.
 - Related: `create-character` (training), `create-cover-art` (framing the pick), `create-cover-animation`
-  (animating it), and `characters/CHARACTER_PLAYBOOK.md`.
+  (animating it), and `docs/characters/CHARACTER_PLAYBOOK.md`.

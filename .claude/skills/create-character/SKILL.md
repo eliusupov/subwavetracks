@@ -11,8 +11,8 @@ personality**, backed by a **trained per-character LoRA** so she renders *as her
 pose/scene/outfit. All local on the RTX 4080 (16 GB). This is the image analogue of the
 `new-genre` skill.
 
-**Full process + every gotcha lives in [`characters/CHARACTER_PLAYBOOK.md`](../../../characters/CHARACTER_PLAYBOOK.md). Read it before starting.**
-Per-girl character sheets live in `characters/<name>.md` (template: `characters/mira.md`).
+**Full process + every gotcha lives in [`docs/characters/CHARACTER_PLAYBOOK.md`](../../../docs/characters/CHARACTER_PLAYBOOK.md). Read it before starting.**
+Per-girl character sheets live in `docs/characters/<name>.md` (template: `docs/characters/mira.md`).
 
 ## Hard rules (user)
 
@@ -20,7 +20,7 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    in photos" BEFORE generating the dataset — the personality shapes the dataset so the LoRA
    learns her *vibe*, not just a face. (Mira was built backwards — dataset first, personality
    inferred after — don't repeat that.)
-2. **Every girl gets a name and a distinct personality**, documented in `characters/<name>.md`.
+2. **Every girl gets a name and a distinct personality**, documented in `docs/characters/<name>.md`.
    The girl also **names the cover series**: the retro frame's left-edge vertical tagline is
    `<GIRL> SOUND SERIES` (e.g. `MIRA SOUND SERIES`), passed via `cover_art.py --tagline`
    (default stays the generic constant; set it per cover to the active girl).
@@ -28,13 +28,13 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
      as a built-in, **SUBTLE stage-vs-real contrast** — the difference is her *guard / how open she
      is*, **not** a personality flip (keep both selves the same temperament; never bubbly-on-stage /
      ice-cold-off). The **stage name is the channel-facing brand** (cover tagline, hashtags, the
-     `name` field used in copy + DJ voice) and the **file name** (`characters/<stage>.md`,
+     `name` field used in copy + DJ voice) and the **file name** (`docs/characters/<stage>.md`,
      `--character <stage>`); the **real name** adds backstory/depth and can be the *source* of a core
      trait. (**Kira Vale** = stage / **Nadia** = real, Russian — on the decks the guard's down
-     (magnetic Kira), off it the wall's up (reserved Nadia); see `characters/kira.md`.)
+     (magnetic Kira), off it the wall's up (reserved Nadia); see `docs/characters/kira.md`.)
 3. **The personality must come through in the photos** — encode it in the prompt's expression /
    pose / setting / lighting tags, every render (not just at training). **Wire this in via the
-   sheet, not code:** her `characters/<name>.md` carries a fenced ```yaml **character-profile
+   sheet, not code:** her `docs/characters/<name>.md` carries a fenced ```yaml **character-profile
    block** (single source of truth) with an `image_tags` field; `art.py --character <name>` pulls
    it live (`src/music_channel/characters.py`) and appends it to every prompt. **No tag string
    lives in `art.py`** — edit the sheet and renders update. Keep `image_tags` **short (~5–6) &
@@ -49,7 +49,7 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    Frame the genre as **how she expresses herself** — making mixes is her outlet, the music is
    her personality made audible, not a hobby bolted on. (Mira: liquid DnB = "lo-fi with a
    heartbeat" — the emotion her calm surface usually holds down, finally allowed to move; a Mira
-   mix is her saying the thing she won't say out loud. See `characters/mira.md` → "Why she
+   mix is her saying the thing she won't say out loud. See `docs/characters/mira.md` → "Why she
    likes DnB".)
 5. **Every girl needs documented hobbies and everyday life texture — she's a person, not a mood
    board.** The sheet must include two things under `### Pastimes` in the Personality section:
@@ -59,7 +59,7 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    Both must be *derived from her personality* — consistent with who she already is, not bolted
    on. Avoid generic-cozy filler ("she likes sunsets"). The test: would a real person with her
    temperament plausibly do this? (Mira: film photography + vinyl collecting — both private and
-   analog, matching her introspective, unhurried nature.) Use `characters/mira.md → Pastimes` as
+   analog, matching her introspective, unhurried nature.) Use `docs/characters/mira.md → Pastimes` as
    the format template.
 6. **Every girl's wardrobe is documented in three distinct looks** — home, going out, and social
    occasions. Write all three under `### Wardrobe` in her sheet (right after `### Pastimes`). Each
@@ -69,7 +69,7 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
      sexiness comes from her confidence and silhouette, not from the outfit's intention.
    - Described with **specific prompt tags** so renders can draw from it directly.
    Include variants per look where the scene calls for it (e.g. lazy morning vs. post-run at
-   home; cooler weather vs. summer going out). Use `characters/mira.md → Wardrobe` as the
+   home; cooler weather vs. summer going out). Use `docs/characters/mira.md → Wardrobe` as the
    format template.
 7. **The personality must come through in written copy too** — via the **same profile block**,
    not code. The character-profile block carries a `dj_voice` field (+ `name`); when a character
@@ -96,7 +96,7 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
      hashtag at the first non-alphanumeric char, so "Mira's Mix" must be `mirasmix`).
 9. **Lock & SAVE the tuned render recipe — mandatory.** Once validation settles her LoRA
    **scale** and **CFG** (+ steps/sampler, trigger, UNet-only load), you MUST write them into her
-   `characters/<name>.md` **locked recipe table** AND the `characters/README.md` row, in Mira's
+   `docs/characters/<name>.md` **locked recipe table** AND the `docs/characters/README.md` row, in Mira's
    format. The recipe is per-character and load-bearing — it differs per girl, and an un-saved
    recipe is a lost recipe (you'll re-tune from scratch). Also record there that
    `art.py --engine wai` is **off-recipe** (hardcodes CFG 8, loads no LoRA) so future renders use
@@ -125,14 +125,14 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
       local foods**, both derived from her origin + personality — plus a small **guilty-pleasure soft
       spot** if it fits. (Kira: babushka's pelmeni/borscht/syrniki + American late-night diner food,
       secret pancakes-drowned-in-syrup. Mira, American: cozy homemade, café brunch, baking.) See
-      `characters/kira.md → ### Food & home` and `characters/mira.md → Pastimes`.
+      `docs/characters/kira.md → ### Food & home` and `docs/characters/mira.md → Pastimes`.
 
 ## The stages (see playbook for detail)
 
 0. **Concept** — name(s) (stage + real if she has both — Rule 2), personality,
    **origin/nationality + where she lives now (Rule 11)**, appearance booru-tag lock, the
    expression/setting/pose tags that express her, **her pastimes** (hobbies + everyday life — Rule 5),
-   **her food** (Rule 11), wardrobe (Rule 6) and flirtiness (Rule 10). Write `characters/<name>.md`
+   **her food** (Rule 11), wardrobe (Rule 6) and flirtiness (Rule 10). Write `docs/characters/<name>.md`
    (file under the stage/brand name). Include **height (cm) and measurements (bust/waist/hips cm)**
    under `## Identity / appearance` — derive from her build and a cover precedent (Mira: 166 cm,
    90/60/90; Kira: ~172 cm, 86/61/90 medium bust).
@@ -145,8 +145,8 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
 4. **Train** — kohya `sd-scripts`, SDXL LoRA, **`PYTHONUTF8=1`** (else cp1252 crash).
 5. **Validate** — unseen-scene test + LoRA-scale sweep (keeper band 1.0–1.5) + CFG sweep
    (5 soft / 7 balanced / 8 vivid) + brightness control; lock the recipe.
-6. **Document** — fill in `characters/<name>.md` (**including the locked render recipe: LoRA
-   scale/CFG/steps/sampler/trigger — Hard Rule 7**) + add a row to `characters/README.md`.
+6. **Document** — fill in `docs/characters/<name>.md` (**including the locked render recipe: LoRA
+   scale/CFG/steps/sampler/trigger — Hard Rule 7**) + add a row to `docs/characters/README.md`.
 
 ## Top gotchas (full list in the playbook)
 
@@ -161,8 +161,8 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
 
 ## Reusable assets
 
-- Playbook: `characters/CHARACTER_PLAYBOOK.md`
-- Per-girl sheet template: `characters/mira.md`
-- Test/sweep/validator scripts: `characters/_test/`
+- Playbook: `docs/characters/CHARACTER_PLAYBOOK.md`
+- Per-girl sheet template: `docs/characters/mira.md`
+- Test/sweep/validator scripts: `src/music_channel/character_tools/`
 - Training launch template: `D:\ai-music\train_bwtgirl.sh`
 - Train venv: `D:\ai-music\.venv-sdtrain`; kohya: `D:\ai-music\sd-scripts`

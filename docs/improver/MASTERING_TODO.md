@@ -1,7 +1,7 @@
 # Mastering — What's Left To Do (session 2026-07-03)
 
 Quick reference for picking this back up. The **full build log + design detail** lives in
-`Mastering/STUDIO_MASTER_PLAN.md`. This file is
+`docs/mastering/STUDIO_MASTER_PLAN.md`. This file is
 just the **remaining work**, ranked by value. **2026-07-08: 1c/1d (below) + evaluator speed +
 `--optimize` + stem speedups all shipped — see `docs/improver/auto-master-upgrade/` (PLAN_OVERVIEW.md
 + per-phase BENCH_LOG*.md) for the full record.
@@ -115,4 +115,4 @@ add macro-dynamics** (compression can't, but riding levels per section can). Two
 - [x] **5.4 DECIDED 2026-07-10 (supersedes the "user pending" note this line used to carry): stems
       are the DEFAULT for VOCAL tracks**, opt-in for instrumentals (matched-loudness bench showed no
       gain on instrumental broadband-harsh tracks). Live in `.claude/agents/auto-master.md` +
-      `Mastering/README.md`.
+      `docs/mastering/README.md`.

@@ -19,7 +19,7 @@ Overrides for `docs/FULL_PROCESS.md` when genre = `techno`. Everything else = th
   DnB's vocal-trained LoRA fits, this one can't. The vocal groundwork (2 validated voices, submerged
   `vocal.mix`, mantra `lyric_style`, `pq_floor_vocal` slot) sits DORMANT in the profile, ready for a
   future vocal-techno LoRA.
-- **Lyric world:** none (instrumental). The hypnotic-mantra craft (`lyrics/genres/progressive_techno.md`
+- **Lyric world:** none (instrumental). The hypnotic-mantra craft (`docs/lyrics/genres/progressive_techno.md`
   + `vocal.lyric_style`) is kept for the eventual vocal LoRA.
 - **Mastering (Stage 3):** **`auto-master` agent** — the objective grader has a techno reference.
 - **Cover scene:** the girl, on-recipe, in a techno-appropriate scene (subtle/animatable, named clothing color).

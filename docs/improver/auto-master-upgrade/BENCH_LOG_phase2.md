@@ -1,6 +1,6 @@
 # Bench Log — Phase 2 (loudness sweep)
 
-Bench track: `Mastering/work/techno_21d0e3da/src.wav` (techno, `techno_ref_stats.json`).
+Bench track: `output/mastering-work/techno_21d0e3da/src.wav` (techno, `techno_ref_stats.json`).
 Bench dir: `D:\ai-music\tmp\am_upgrade_bench\phase2\`.
 Perceptual daemon: **UP** throughout (127.0.0.1:8765, PID 53724, verified via `netstat` before starting;
 left running per instructions — shared with other agents, not killed). All `perceptual()` calls in this
@@ -28,7 +28,7 @@ only pre-limiter drive (`--maxdrive`) can — which the old workflow never coupl
 
 Command:
 ```
-$MPY master_try.py "../work/techno_21d0e3da/src.wav" --stats techno_ref_stats.json \
+$MPY master_try.py "output/mastering-work/techno_21d0e3da/src.wav" --stats techno_ref_stats.json \
   --flags "--bass -2 --brilliance 3 --lowpass 16000 --comp 3 --tape 2 --lufs -14 --maxdrive 2" \
   --sweep-lufs="-14,-12,-11,-10" --out "D:/ai-music/tmp/am_upgrade_bench/phase2/sweep" \
   --log "D:/ai-music/tmp/am_upgrade_bench/phase2/master_search.log"
@@ -59,7 +59,7 @@ caught and fixed the same undershoot the "before" evidence exposes, on the very 
 ## `--dry-run` check (Task 2.1.3)
 
 ```
-$MPY master_try.py "../work/techno_21d0e3da/src.wav" --stats techno_ref_stats.json \
+$MPY master_try.py "output/mastering-work/techno_21d0e3da/src.wav" --stats techno_ref_stats.json \
   --flags "--bass -2 --brilliance 3 --lowpass 16000 --comp 3 --tape 2 --lufs -14 --maxdrive 2" \
   --sweep-lufs="-14,-12,-11,-10" --dry-run
 ```
@@ -87,7 +87,7 @@ The edited `.claude/agents/auto-master.md` example was run verbatim against the 
 (`--flags` = the same mid-density base recipe standing in for "the winning recipe from T5",
 `$OUT=D:/ai-music/tmp/am_upgrade_bench/phase2/doc_verify`):
 ```
-$MPY $S/master_try.py "../work/techno_21d0e3da/src.wav" --stats $STATS \
+$MPY $S/master_try.py "output/mastering-work/techno_21d0e3da/src.wav" --stats $STATS \
      --flags "--bass -2 --brilliance 3 --lowpass 16000 --comp 3 --tape 2 --lufs -14 --maxdrive 2" \
      --sweep-lufs="-14,-12,-11,-10,-9" --out "$OUT/sweep"
 ```

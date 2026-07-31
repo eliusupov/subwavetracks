@@ -13,7 +13,7 @@ LoRA: it works on an already-rendered mix without our trained sound, because the
 pulls apart already carries it. That's why base-without-LoRA is fine here (it would be
 "alien noise" for *generation*, but extract isn't generating — it's separating).
 
-This is an ALTERNATIVE separator to `Mastering/scripts/demucs_tool.py` (htdemucs). Use it
+This is an ALTERNATIVE separator to `src/music_channel/mastering/demucs_tool.py` (htdemucs). Use it
 where ACE's own VAE-domain separation is cleaner than demucs for the vocal level-seat or a
 gated vocal-stem master fix. It is NOT a generation engine — text2music stays on `ace15.py`
 (turbo) / `ace15_base.py` (base CFG).
@@ -22,7 +22,7 @@ Valid tracks (ACE `constants.TRACK_NAMES`): woodwinds brass fx synth strings per
 keyboard guitar bass drums backing_vocals vocals.
 
 Stems are emitted at TRUE level (`enable_normalization=False`) by default so they sum back toward
-the source for stem mastering (`Mastering/scripts/stem_master.py`). `--normalize` peak-normalizes
+the source for stem mastering (`src/music_channel/mastering/stem_master.py`). `--normalize` peak-normalizes
 each stem to -1 dB instead (nicer for auditioning a single stem on its own).
 
 Runs under D:\\ai-music\\.venv-ace15 (same env as ace15.py / ace15_base.py):

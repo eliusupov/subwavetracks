@@ -11,12 +11,12 @@ This skill adds a whole new genre to the channel: a `config/genres/<genre>.yaml`
 made the liquid-DnB sound actually land. Everything is local on the RTX 4080 (16 GB); no
 paid APIs.
 
-**The full process lives in `genre-initiator/NEW_GENRE_PLAYBOOK.md` — read it and follow it.**
+**The full process lives in `docs/NEW_GENRE_PLAYBOOK.md` — read it and follow it.**
 This skill is the entry point + the guardrails.
 
 ## What you do
 
-1. **Read** `genre-initiator/NEW_GENRE_PLAYBOOK.md` (the stages) and the parent `CLAUDE.md`
+1. **Read** `docs/NEW_GENRE_PLAYBOOK.md` (the stages) and the parent `CLAUDE.md`
    (venv/GPU/D:-drive layout). Track the stages with TaskCreate.
 2. **RESEARCH the genre FIRST (mandatory, user rule)** — `WebSearch`/`WebFetch` and **look up the
    genre's actual conventions, then fill them in** (don't default): **tempo** (canonical BPM
@@ -29,20 +29,20 @@ This skill is the entry point + the guardrails.
    `length_range_sec` to fit; ACE hard cap is 600s), and **visual** aesthetic. Confirm with the user — don't assume from the name
    (vaporwave burned us twice: "no vocals" then "more jazz"; truth = mostly instrumental, chopped
    smooth-jazz/city-pop samples). **Everything must make sense for THIS genre — nothing inherited blindly.**
-3. **Intake** — fill `genre-initiator/specs/<genre>.yaml` from the template using the research:
+3. **Intake** — fill `src/music_channel/training/specs/<genre>.yaml` from the template using the research:
    slug, reference URL, selection, vocal policy (`instrumental_only` / `vocal_tracks` if known by
    ear), `bpm_floor` (0 for slow genres), `lora_scale`, `cover_prompt`.
 4. **Author profile(s)** — invoke **`craft-music-prompt`** to write `config/genres/<genre>.yaml`
-   from `genre-initiator/templates/genre_profile.template.yaml` (incl. the `lora:` block). **Settle
-   BPM, KEY, and LYRIC FLAVOUR per the playbook's MANDATORY checklist** (`NEW_GENRE_PLAYBOOK.md` §2):
+   from `src/music_channel/training/templates/genre_profile.template.yaml` (incl. the `lora:` block). **Settle
+   BPM, KEY, and LYRIC FLAVOUR per the playbook's MANDATORY checklist** (`docs/NEW_GENRE_PLAYBOOK.md` §2):
    set the BPM (`bpm_pool`/`bpm_range`; pool overrides range, forks override the pool); align the KEY
    (pin/pool a real key for singing genres, or free + chord-text `key_pool` for modal/instrumental —
    techno = no key needed); and if it sings, **flavour the lyrics with the `write-lyrics` skill** —
-   create `lyrics/genres/<genre>.md` AND set `vocal.lyric_style`, and **wire a real popular singer
+   create `docs/lyrics/genres/<genre>.md` AND set `vocal.lyric_style`, and **wire a real popular singer
    delivery with the `research-vocal-profile` skill** (`vocal.voice`/`voice_pool`, no artist names). **Also settle SONG
    STRUCTURE — as a POOL, never one fixed skeleton** (a fixed format is a documented diversity-collapse
    driver that temperature can't fix; verified ACE responds to instrumental arrangement tags):
-   - **Vocal forms** (if it sings) → a `## Structure pool` (§4.5) in `lyrics/genres/<genre>.md`: 4–6
+   - **Vocal forms** (if it sings) → a `## Structure pool` (§4.5) in `docs/lyrics/genres/<genre>.md`: 4–6
      genre-true section arcs the agent picks from and ROTATES across same-style siblings (`LYRIC_CRAFT.md`
      §14 lever 5). Look at the genre uniquely — DnB rearranges verse/chorus/drop; techno varies *where
      the mantra surfaces*; vaporwave varies *how the loop decays*.
@@ -52,7 +52,8 @@ This skill is the entry point + the guardrails.
      so instrumental takes carry a crafted [Intro]/[Build]/[Drop]/[Breakdown]/[Outro] arc instead of
      the bare `[Instrumental]` token.
    **Also make 2–3 forks** (base + `prompt_add` + deltas), kept inside the tempo/feel the LoRA learned.
-5. **Build the LoRA** — generic tuner (`build_dataset.py` → `annotate.py`) → ACE preprocess
+5. **Build the LoRA** — generic tuner (`src/music_channel/training/build_dataset.py` →
+   `src/music_channel/training/annotate.py`) → ACE preprocess
    (`rm -rf tensors_xl` first if re-annotating) → train (xl_turbo, ~1 hr). May delegate the long
    run to the **`genre-initiator` agent**. The cut/annotate knobs are **genre-dependent**
    (peak-centered window for drop genres, `bpm_floor`, vocal policy, epochs-by-size) — see the
@@ -64,12 +65,12 @@ This skill is the entry point + the guardrails.
    commercial-master envelope; a new genre has none → it falls back to DnB's (wrong target). **Source
    QUALITY material and sweep it:** 10–20 professionally-mastered *individual* commercial tracks of the
    genre (NOT the sliced LoRA mix — crossfades/level-riding poison the stats; include ≥1 LOSSLESS rip
-   for the air-band anchor) → `build_reference.py "D:\...\<genre>-refs" --out <genre>_ref_stats.json`
+   for the air-band anchor) → `src/music_channel/mastering/build_reference.py "D:\...\<genre>-refs" --out <genre>_ref_stats.json`
    (`.venv-matchering`), which writes `<genre>_ref_stats.json` + `<genre>_ref_curve.npy`. Independent
-   of the LoRA — runs in parallel. See `NEW_GENRE_PLAYBOOK.md` §9.
+   of the LoRA — runs in parallel. See `docs/NEW_GENRE_PLAYBOOK.md` §9.
 8. **Cover** — expand the spec's `cover_prompt` with **`craft-image-prompt`** (channel/frame/
    upload stay on SUB WAVE TRACKS; only the illustration changes).
-9. **Document** — update the parent `CLAUDE.md` + `genre-initiator/NEW_GENRE_PLAYBOOK.md` once verified.
+9. **Document** — update the parent `CLAUDE.md` + `docs/NEW_GENRE_PLAYBOOK.md` once verified.
 
 ## Guardrails (the DnB lessons — do not skip)
 
@@ -91,11 +92,11 @@ exists and is selected by `ace15.py` for that genre, validation takes sound on-g
 quality gate + chroma-check as original, and the spec/cover/docs are written. **AND the three
 researched conventions are filled in:** BPM (`bpm_pool`/`bpm_range`, verified via `pick_bpm`), KEY
 (researched genre standard — pinned/pooled `vocal.keyscale` for singing genres, or free + chord-text
-`key_pool` for modal/instrumental), and — if it sings — LYRIC FLAVOUR (`lyrics/genres/<genre>.md`
+`key_pool` for modal/instrumental), and — if it sings — LYRIC FLAVOUR (`docs/lyrics/genres/<genre>.md`
 authored + distilled into `vocal.lyric_style` + a real popular `vocal.voice` from `research-vocal-profile`).
 **SONG STRUCTURE:** an instrumental genre has a `structure:` block (from `structure-creator-for-genre`)
 so takes carry a crafted arc, not the bare `[Instrumental]`; a singing genre also gets a vocal
-`## Structure pool` in `lyrics/genres/<genre>.md` §4.5 as a lyric-form variety aid. **LENGTH:**
+`## Structure pool` in `docs/lyrics/genres/<genre>.md` §4.5 as a lyric-form variety aid. **LENGTH:**
 `length_range_sec` set from the genre's MEASURED real track lengths. **MASTERING ENVELOPE:**
-`Mastering/scripts/<genre>_ref_stats.json` + `<genre>_ref_curve.npy` swept from quality commercial
+`src/music_channel/mastering/<genre>_ref_stats.json` + `<genre>_ref_curve.npy` swept from quality commercial
 masters (`build_reference.py`), so the auto-master agent grades the genre on-genre, not off DnB's.

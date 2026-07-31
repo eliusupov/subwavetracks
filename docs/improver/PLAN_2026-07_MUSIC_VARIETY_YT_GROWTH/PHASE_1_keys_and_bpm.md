@@ -13,7 +13,7 @@ variation around its canonical 174.
 - `config/genres/citypop.yaml` → **no `vocal.keyscale_pool` / `keyscale` at all** →
   `profiles.vocal_keyscale` falls back to `DEFAULT_KEYSCALE = ""` (`src/music_channel/profiles.py:63`)
   = ACE auto-detects the key, uncontrolled (the exact drift the pin was added to prevent).
-  `citypop.key_pool` (text) only feeds SA3's `build_prompt` — vestigial, citypop is ACE-only.
+  `citypop.key_pool` (text) only fed the since-removed SA3 `build_prompt` path — vestigial, citypop is ACE-only.
 - `liquid_dnb.bpm_range: [174, 174]` — zero tempo variety.
 - Keys must be ACE canonical `"<Note> minor"` / `"<Note> major"` — validate against
   `VALID_KEYSCALES` in the ACE checkout (`D:\ai-music\ACE-Step-1.5\acestep\constants.py`).
@@ -22,7 +22,7 @@ variation around its canonical 174.
 
 ### T1 — Measure real key/BPM distributions from the LoRA training datasets (no GPU)
 The training datasets were already annotated — per-clip `keyscale` + `bpm` live in each
-workspace's `dataset/dataset.json` (written by `genre-initiator/tuner/annotate.py`).
+workspace's `dataset/dataset.json` (written by `src/music_channel/training/annotate.py`).
 1. Locate the dataset.json files: `Get-ChildItem D:\ai-music\*workspace*\dataset\dataset.json`
    (known: liquid v3 = `D:\ai-music\liquicity-tuner-workspace\dataset\dataset.json`; techno and
    vaporwave workspaces are siblings under `D:\ai-music\` — find them the same way).
@@ -30,7 +30,7 @@ workspace's `dataset/dataset.json` (written by `genre-initiator/tuner/annotate.p
    prints the keyscale histogram and bpm histogram (samples[].keyscale / samples[].bpm — check the
    actual field names in the file first). Any venv with stdlib json works; no GPU.
    - Caveat: liquid v3 was annotated with `fixed_bpm: 174` (see
-     `genre-initiator/specs/liquid_dnb_v3.yaml`), so its BPM column is useless — for liquid BPM use
+     `src/music_channel/training/specs/liquid_dnb_v3.yaml`), so its BPM column is useless — for liquid BPM use
      research instead (T3). Its KEY column is real (librosa key detection ran).
    - If a genre's dataset.json is missing or lacks keys, fall back: run key detection over its
      source FLACs with a small librosa script in `.venv-baker`
@@ -98,7 +98,7 @@ Weight by repetition (a pool is sampled uniformly — repeat an entry to weight 
 only `liquicity-tuner-workspace\dataset\dataset.json` (liquid_dnb_v3, 511 samples) exists.
 `progtech-tuner-workspace/` and `vaporwave-tuner-workspace/` were cleaned post-training (only a
 stray yt-dlp `mix.info.json` remains in each — no dataset.json, no source audio for vaporwave).
-Progressive techno's *original* source FLACs (120 tracks, per `genre-initiator/specs/
+Progressive techno's *original* source FLACs (120 tracks, per `src/music_channel/training/specs/
 progressive_techno.yaml`) still exist under `D:\Downloads\VA - Progressive Collection [Forward
 Music] FLAC\...\Vol. 18-2025` and `...\Vol. 19-2026` — used those directly. Vaporwave/citypop has
 no local audio left anywhere → fell back to WebSearch research for its key pool (T2.4).

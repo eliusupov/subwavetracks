@@ -1,9 +1,9 @@
 # ENGINE_NOTES.md
 
-Deep reference for the music engines, sound profiles, and image generation. CLAUDE.md keeps
+Deep reference for the music engine, sound profiles, and image generation. CLAUDE.md keeps
 the lean map + hard rules; the parameter rationale lives here. (Mastering → `docs/MASTERING_PLAYBOOK.md`
-+ `Mastering/README.md`; Shorts → `docs/SHORTS_ANIMATION_PLAYBOOK.md`; character animation →
-`animation-scout` + `animation-validator` agents + `docs/ANIMATION.md`; new genres → `genre-initiator/NEW_GENRE_PLAYBOOK.md`.)
++ `docs/mastering/README.md`; Shorts → `docs/SHORTS_ANIMATION_PLAYBOOK.md`; character animation →
+`animation-scout` + `animation-validator` agents + `docs/ANIMATION.md`; new genres → `docs/NEW_GENRE_PLAYBOOK.md`.)
 
 ---
 
@@ -17,7 +17,7 @@ the seed stay random (`docs/FULL_PROCESS.md` § the standing seedless rule). The
 a debugging escape hatch for reproducing one specific reported take. `--target N` regenerates each
 round on a fresh seed so passers are genuinely distinct songs, not near-duplicates.
 
-## ACE-Step 1.5 (vocals) — `ace15.py`, `.venv-ace15`
+## ACE-Step 1.5 (instrumental + vocal) — `ace15.py`, `.venv-ace15`
 
 XL turbo (4B `acestep-v15-xl-turbo`), **8 steps** (`main()` default; the module `STEPS=20` is only
 the slider ceiling — every CLI/orchestrator run uses 8, matching ACE's own UI). **Stay on turbo —
@@ -98,7 +98,7 @@ CoT-language OFF (we keep it ON — we pass `vocal_language` explicitly anyway).
   **ACE's other lyric levers are deliberately NOT wired** — UPPERCASE-for-intensity, `(parens)` backing
   vocals and `[Section - descriptor]` performance tags all exist in ACE, and the user chose **bare
   canonical tags** instead. Don't "improve" the lyric format by re-adding them. The one lever we DID
-  take from the tutorial is the syllable rule in `lyrics/LYRIC_CRAFT.md` §9 (~6–10 syllables/line,
+  take from the tutorial is the syllable rule in `docs/lyrics/LYRIC_CRAFT.md` §9 (~6–10 syllables/line,
   same position ±1–2 — ACE aligns syllables to the beat grid).
 - **Flash attention ON** (`use_flash_attention=True` in `init_models`; flash_attn installed + 4080S
   is Ada → FlashAttn-2, SDPA fallback).
@@ -142,8 +142,8 @@ rules; the constants it omits:
   hand-listed whole arrangements picked at random with no cap; these are per-genre, researched,
   capped variants of the same canonical arc. Author them via the **structure-creator-for-genre**
   skill. ACE reads tags as HINTS — tune by ear.
-- The vocal lyric FORM is still a pool (`lyrics/genres/<g>.md §4.5`, rotated for variety —
-  `lyrics/LYRIC_CRAFT.md §14`), but form no longer drives duration. ACE's absolute `DURATION_MAX` is
+- The vocal lyric FORM is still a pool (`docs/lyrics/genres/<g>.md §4.5`, rotated for variety —
+  `docs/lyrics/LYRIC_CRAFT.md §14`), but form no longer drives duration. ACE's absolute `DURATION_MAX` is
   600 s (8-min tracks confirmed working with CPU-offload); trained best ≤~240 s, so judge long tracks
   by ear.
 
@@ -204,29 +204,28 @@ D:/ai-music/.venv-ace15/Scripts/python.exe src/music_channel/ace15_base.py liqui
 
 ---
 
-## Two engines, one orchestrator
+## One engine, one orchestrator
 
-`run_full_generation.py --engine sa3,ace15` (or `--engine all`) drives both; output lands per engine at
-**`output/<timestamp>/<engine>/`**, so takes from the two engines never collide and a run is inspectable
-by engine. The orchestrator **shells out to a separate venv per engine** rather than importing both —
-their dependency sets genuinely conflict (`.venv` torch cu126 vs `.venv-ace15` cu128, see the
-never-cross-install rule). `profiles.py` is deliberately dependency-light (stdlib + yaml) precisely so it
-can be imported under BOTH venvs and stay the single source of profile truth.
+`run_full_generation.py --engine ace15` (or `--engine all`, `DEFAULT_ENGINES = ["ace15"]`) drives
+generation; output lands at **`output/<timestamp>/ace15/`**. The SA3 (Stable Audio 3) engine — this
+project's old instrumental engine — was deleted; ACE-Step 1.5 now generates both instrumental and
+vocal takes alone, so `run_full_generation.py` shells out to just the one `.venv-ace15` venv.
+`profiles.py` is deliberately dependency-light (stdlib + yaml) and stays the single source of profile
+truth.
 
 ## Sound Profiles — `config/genres/*.yaml`
 
 Inheritance: `base: <name>` + delta (`prompt_add` appended, other keys override). Fields:
 `music_prompt`, `negative_prompt`, `bpm_range`, `prompt_variations`, `length_range_sec`,
-`vocal_length_range_sec`, `*_pool` lists. One profile drives both engines: SA3 → `build_prompt`;
-ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` block (`voice`,
-`language`, `lyrics`) — SA3 ignores it.
+`vocal_length_range_sec`, `*_pool` lists. The profile drives ACE-Step 1.5 via `build_caption`
+(caption + voice descriptor). Optional `vocal:` block (`voice`, `language`, `lyrics`).
 
-- **Pools** (`key_pool`, `lead_pool`, `mood_pool`): one sampled per run so tracks don't all sound
-  the same. ⚠️ **These (and `prompt_variations`) only feed SA3's `build_prompt` — `build_caption`
-  (ACE) ignores them.** So an ACE-only genre on the legacy `ace_style` caption path is otherwise
-  **identical every run** (only the bpm/key params vary) → it sounds same-y. The ACE-side
-  anti-sameness levers are separate, all sampled per run in
-  `build_caption`/`pick_bpm`/`vocal_keyscale`:
+- **Pools** (`key_pool`, `lead_pool`, `mood_pool`, `prompt_variations`): fed the now-deleted SA3
+  `build_prompt`. SA3 is gone and `build_caption` never read them, so any of these still sitting in
+  a yaml are dead fields — harmless, just ignored by the ACE-only pipeline. A genre on the legacy
+  `ace_style` caption path is otherwise **identical every run** (only the bpm/key params vary) unless
+  it uses one of the LIVE anti-sameness levers below → it sounds same-y. The live levers, all sampled
+  per run in `build_caption`/`pick_bpm`/`vocal_keyscale`:
   - **`ace_style_pool`** — a SMALL set (2–3) of distinct caption flavours appended to `ace_style`;
     the real fix for an instrumental genre repeating itself. Keep textural (a big lead *menu* pulls
     ACE off-genre; name at most the genre's OWN signature leads). Vaporwave has 3.
@@ -237,16 +236,16 @@ ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` bl
     vocal-claim language, avoid re-using `music_prompt`'s own vocabulary). Absent → caption
     unchanged (byte-identical) from before this field existed; profiles without it (citypop,
     progressive_techno, any legacy-`ace_style` profile) are untouched — they never enter that
-    branch. Also read generically by SA3's `build_prompt` (every `*_pool` key), so it doubles as
-    the SA3 flavour lever too.
+    branch.
   - **`bpm_pool`** (discrete list) — takes priority over `bpm_range`; use it for a NON-uniform /
     multi-modal tempo spread a flat range can't express (vaporwave's bimodal ~70–96 + ~129–162).
     ⚠️ **FORK-INHERITANCE GOTCHA: `bpm_pool` OVERRIDES `bpm_range` in `pick_bpm`, and forks INHERIT
     the pool.** A fork wanting a different tempo must override the **pool**, not just set
     `bpm_range` (the inherited pool shadows it → dead key). This bit `citypop_mallsoft`
     (user 2026-06-30): it set `bpm_range: [60,72]` but inherited citypop's `bpm_pool` 70–162 and
-    generated at 70–162 until given its OWN `bpm_pool: [60..72]`. (Note `key_pool` is a pool of
-    CHORD-DESCRIPTION TEXT for SA3's `build_prompt`, NOT the ACE keyscale param.)
+    generated at 70–162 until given its OWN `bpm_pool: [60..72]`. (Note `key_pool`, where still
+    present in a yaml, was a pool of CHORD-DESCRIPTION TEXT for the now-deleted SA3 `build_prompt` —
+    dead, and NOT the ACE keyscale param.)
   - **`ace_flavour_lock: <idx>`** — PARK a flavour: pins `pick_ace_style` to one index instead of
     sampling, keeping the whole pool set (style/key/voice/bpm) intact for later. `liquid_dnb` sets
     `ace_flavour_lock: 0` → MODERN only; the classic flavour [1] returns when it gets its own LoRA.
@@ -266,16 +265,16 @@ ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` bl
   `length_range_sec`/`vocal_length_range_sec` bind — see "Duration + instrumental structure" above.
   Hard cap 600 s.
 - **Lyric arc is a per-genre POOL, not one fixed arc** (was "one standard arc" — superseded 2026-06-30):
-  vocal takes pick + rotate a section form from `lyrics/genres/<g>.md §4.5`; instrumental takes render
+  vocal takes pick + rotate a section form from `docs/lyrics/genres/<g>.md §4.5`; instrumental takes render
   the bare `[Instrumental]` token (no structure pool — ACE self-arranges). `_select_lyrics` pulls the
   `"lyrics"` key from the dict `write_lyrics` returns. ACE only.
 - **Lyric craft is track-driven** (not mood/theme): the driving agent writes from a craft-based
   guideline (the old `lyrics_llm` local-LLM path is dead — CLAUDE.md: no local text LLM) — show-don't-tell, coherence, sparse half-time phrasing, hook
   discipline, explicit cliché bans; the genre's emotional world lives in `lyric_style`. Full
-  knowledge base + model-facing prompt: **`lyrics/`** (`LYRIC_CRAFT.md`, `genres/<g>.md`,
+  knowledge base + model-facing prompt: **`docs/lyrics/`** (`LYRIC_CRAFT.md`, `genres/<g>.md`,
   `TRACK_TO_BRIEF.md`, `GUIDELINE_PROMPT.md`); skill: **`write-lyrics`**.
 - **Vocal track names come from the agent's lyric titles.** A `--lyrics-file`/`--lyrics-files` file
-  may carry the `=== TITLES === / === LYRICS ===` contract (`lyrics/GUIDELINE_PROMPT.md`);
+  may carry the `=== TITLES === / === LYRICS ===` contract (`docs/lyrics/GUIDELINE_PROMPT.md`);
   `ace15.parse_lyrics_text` splits it into the `{"lyrics":…, "titles":[…]}` dict `generate_one`
   reads — so the marker/title lines never reach the singer, `generate_one` drops the candidates in
   `<profile>_<seed>.lyrictitle` beside the track, and `name_tracks._resolve_names` takes the first
@@ -514,9 +513,9 @@ subtle — no bombastic, no clutter**:
 - The idle motion needs three **stable** things: a prominent face (blink), one hand+prop (the action,
   e.g. pen+notebook), and a background that doesn't move.
 - **Always name the clothing color** — the character LoRA may default it (Mira's `bwtgirl` → green);
-  see `characters/mira.md`.
+  see `docs/characters/mira.md`.
 
-Both a **generation** rule (compose it right) and a **selection** rule (`cover/IMAGE_SELECTION_RUBRIC.md`
+Both a **generation** rule (compose it right) and a **selection** rule (`docs/cover/IMAGE_SELECTION_RUBRIC.md`
 penalizes cluttered/bombastic frames for any hero that gets animated).
 
 **SUBTLE ≠ TIMID — the COVER hero must also be CATCHY.** Clean/uncluttered is about the BACKGROUND
@@ -565,7 +564,7 @@ by default — no per-prompt nsfw tag needed. A test pins the value.
 - History worth not repeating: it began as a long enumeration (`nude, topless, exposed breasts, open
   shirt, …`), was cut to `child, loli` alone for cap headroom (2026-06-29) — which **silently dropped
   the `nsfw` guarantee the docs still claimed for a month** — and `nsfw` was restored 2026-07-30.
-- The per-character negative scaffold in `characters/<name>.md` is **documentation only; code does
+- The per-character negative scaffold in `docs/characters/<name>.md` is **documentation only; code does
   NOT read it.** The real wai negative is `NEGATIVE_SFW + NEGATIVE_SDXL` (+ any `--negative`).
 - Wardrobe still matters: "open button-down / off-shoulder shirt" reads as undress on this model even
   with the SFW negative. Prefer a closed cozy layer (knit sweater / cropped tee, color named). Bare

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "genre-initiator" / "tuner"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "music_channel" / "training"))
 from build_dataset import pick_window, pick_windows  # noqa: E402
 
 

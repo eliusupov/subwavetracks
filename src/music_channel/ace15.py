@@ -19,7 +19,7 @@ agent's track-name candidates reach `name_tracks.py` (via a `.lyrictitle` sideca
 Usage (one or more profiles in a single process = models load once):
   D:/ai-music/.venv-ace15/Scripts/python.exe src/music_channel/ace15.py \
       liquid_dnb [more_profiles...] [--seed N] [--out-dir output/<session>]
-Prints `Wrote <path>` per track (same contract as music.py).
+Prints `Wrote <path>` per track (the same output contract every engine script follows).
 
 Input-based remix (audio-to-audio): pass `--cover <src.wav>` to run ACE's `cover`
 task instead of text2music — it VAE-encodes the source as structural context and
@@ -196,7 +196,7 @@ LYRICS_MARKS = ("=== LYRICS ===", "=== LONG ===")
 
 
 def parse_lyrics_text(text: str):
-    """Parse the agent's lyric-file output contract (`lyrics/GUIDELINE_PROMPT.md`).
+    """Parse the agent's lyric-file output contract (`docs/lyrics/GUIDELINE_PROMPT.md`).
 
         === TITLES ===
         <one title candidate per line, best first>

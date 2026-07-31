@@ -75,14 +75,14 @@ when relevant); it doesn't call `animate_cover.py`.
 - **Subtle beats big** for quality, always — but subtle has a **floor** (rule 2). Aim for the visible
   middle. If the user asks for something energetic (dancing, spinning, big gestures), warn that the 5B
   will likely distort it and offer the subtle version.
-- **Flirtiness scales to her `### Flirtiness` level** in `characters/<name>.md` — every girl is a little
+- **Flirtiness scales to her `### Flirtiness` level** in `docs/characters/<name>.md` — every girl is a little
   flirty (the brand), but *how much* is hers, and it lives in the gaze/smile, never in bigger gestures.
 
 ## Cover-idle presets
 
 For the alive-cover loops (`.claude/skills/create-cover-animation/SKILL.md`), don't write a new prompt —
 use the four VALIDATED preset texts (wind / blink / flirty wink / gaze glance) with their frame counts,
-loop modes and flirtiness scaling: **`cover/docs/IDLE_ANIMATION.md` § Validated idle motion prompts.**
+loop modes and flirtiness scaling: **`docs/cover/docs/IDLE_ANIMATION.md` § Validated idle motion prompts.**
 
 ## Base 5B (CFG) vs the negative prompt
 

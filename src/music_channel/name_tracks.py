@@ -85,7 +85,7 @@ def _resolve_names(
     Why a LIST of candidates and not one title: `name_registry` rejects any name already used
     on a past track, so a single suggestion would collide often enough to drop good vocal
     tracks onto vibe+seed fallback names. FOUR is the number the lyric output contract asks
-    for (`lyrics/GUIDELINE_PROMPT.md`) — enough headroom that a real collision is rare."""
+    for (`docs/lyrics/GUIDELINE_PROMPT.md`) — enough headroom that a real collision is rare."""
     accepted: list[str] = []
     in_batch: set[str] = set()
     for cands, (profile, seed, _path) in zip(candidates, tracks, strict=False):

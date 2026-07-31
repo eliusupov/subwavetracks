@@ -27,7 +27,7 @@ the per-stage how-to lives in the skills/agents this points to. Un-parked 2026-0
 ## Inputs (set at kickoff, then hands-off)
 - **Genre** — `dnb`, `citypop`, or `techno`. Each genre's LoRA/params are already dialed in
   `config/genres/*.yaml`. Choosing the genre **loads its addon** (`docs/genres/<genre>.md`).
-- **Girl** — the recurring character who fronts it (`characters/<name>.md`). **Read her sheet first** —
+- **Girl** — the recurring character who fronts it (`docs/characters/<name>.md`). **Read her sheet first** —
   render recipe, `dj_voice`, hashtags, flirtiness. Genre is chosen first, girl second.
 
 ## Kickoff — break the run into tasks + sub-tasks BEFORE generating anything
@@ -166,8 +166,8 @@ See `docs/ENGINE_NOTES.md` (why PQ won, and § Duration).
 **Guides:** `generate-tracks` + `write-lyrics` skills · engine params/profiles → `docs/ENGINE_NOTES.md`
 · per-genre gen spec → `docs/genres/<genre>.md` · structure authoring → `structure-creator-for-genre`
 · **lyrics are ALWAYS written through the `write-lyrics` skill — never free-written**; the skill's
-procedure drives `lyrics/LYRIC_CRAFT.md` + `lyrics/genres/<genre>.md` (genre file OVERRIDES the
-universal craft) + `lyrics/GUIDELINE_PROMPT.md` + diversity/avoid-list → `lyrics/LYRIC_CRAFT.md §14`
+procedure drives `docs/lyrics/LYRIC_CRAFT.md` + `docs/lyrics/genres/<genre>.md` (genre file OVERRIDES the
+universal craft) + `docs/lyrics/GUIDELINE_PROMPT.md` + diversity/avoid-list → `docs/lyrics/LYRIC_CRAFT.md §14`
 · vocal duration sizing → `docs/ENGINE_NOTES.md` § Duration · run discipline (check GPU
 first, background + live progress) → `docs/ENGINE_NOTES.md` § GPU serialization + § Running long jobs
 + `CLAUDE.md` § Environment.
@@ -177,9 +177,9 @@ On generation done the flow splits:
 
 **Lane A — girl visuals (runs WHILE you pick; needs the girl, not the tracklist):**
 - **Cover — a SCENARIO POOL, then the user PICKS (never one auto-picked headshot).** Covers follow the
-  **`character-scenarios` skill** + `cover/docs/COVER_STILL_FLOW.md`: pick a **few** character-true
+  **`character-scenarios` skill** + `docs/cover/docs/COVER_STILL_FLOW.md`: pick a **few** character-true
   scenarios (scene × outfit × pose × time-of-day, each expressing HER personality per
-  `characters/<name>.md`) and render **4 candidates per scenario** (`--count 4`) — pick the best of the
+  `docs/characters/<name>.md`) and render **4 candidates per scenario** (`--count 4`) — pick the best of the
   4, re-roll a fresh 4 only if none fit (user 2026-06-29, reduced from ~10-scenarios-×-1). **This does
   NOT halt Lane A** (user 2026-07-03: the flow keeps running without you): the mandatory `image-validator`
   agent picks the **working cover** autonomously so idle animation + downstream proceed to completion, and
@@ -192,7 +192,7 @@ On generation done the flow splits:
     somewhere, texting on the couch, just existing in her space) are equally valid**, not every
     scenario needs a named hobby or job (the same "her life, not the video's genre" rule as the Shorts
     heroes, `.claude/skills/character-scenarios/SKILL.md`). *Guide:* her sheet's `### Habitats` / `### Pastimes` /
-    `### Work` + `characters/CHARACTER_PLAYBOOK.md` — plus just picturing her in an everyday moment
+    `### Work` + `docs/characters/CHARACTER_PLAYBOOK.md` — plus just picturing her in an everyday moment
     consistent with her habitats even when it's not on those lists.
   - **MANDATORY, and the FIRST Lane-A step: dispatch the `scenario-scout` agent to invent the 1 cover +
     3 Shorts scenario briefs** (all 4 together, so they're mutually distinct by construction) — it reads
@@ -267,8 +267,8 @@ On generation done the flow splits:
   `craft-image-prompt` skills · render mechanism (detached unload-LLM/generate/reload) → `generate-image`
   skill (`gen_image.py`) · compose the pick full-frame → `create-cover-art` skill (`cover_art.py --style
   plain`) · judging → **`image-validator` agent** +
-  `cover/IMAGE_SELECTION_RUBRIC.md` + the loop/logging (incl. the green-leak negatives + the
-  render-1080-hidiffusion→downscale rationale) → `cover/docs/COVER_STILL_FLOW.md` · identity gate →
+  `docs/cover/IMAGE_SELECTION_RUBRIC.md` + the loop/logging (incl. the green-leak negatives + the
+  render-1080-hidiffusion→downscale rationale) → `docs/cover/docs/COVER_STILL_FLOW.md` · identity gate →
   `.claude/agents/image-validator.md` · animatability (uncluttered bg, one prop, still catchy —
   **subtle ≠ timid**, the cover still has to be catchy) → `docs/ENGINE_NOTES.md` · YouTube-safe: WAI is
   NSFW-trained and will render explicit output from a tame prompt, and the nudity terms are **not**
@@ -294,7 +294,7 @@ On generation done the flow splits:
   skill's "user picks the clips" rule is the HAND-DRIVEN path — in this autonomous flow the QC loop
   picks the keepers; gates 1 and 2 are the only human touchpoints.)
   - **WHICH motions to render is not a free choice** — derive them per the choreography brief
-    **`cover/docs/IDLE_ANIMATION.md`**: ANALYZE the chosen still and pick 2–3 small motions that fit
+    **`docs/cover/docs/IDLE_ANIMATION.md`**: ANALYZE the chosen still and pick 2–3 small motions that fit
     what's actually in frame, **+ a blink always**; near-static, many small layered beats, never big.
   - **The motion prompt MUST be built by the `animation-scout` agent's rules — they are BINDING, not
     reference** (violated 2026-07-02: a "dancing, arms swaying, braid drifting, chest moving" prompt
@@ -306,7 +306,7 @@ On generation done the flow splits:
     detailed background (pre-resize init to the exact render bucket + environment lock + steps 50).
     Use `craft-motion-prompt` to turn a motion idea into the prompt when in doubt.
   *Guides (BINDING for the prompt):* `animation-scout` agent · `craft-motion-prompt` skill ·
-  `docs/ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md` · choreography → `cover/docs/IDLE_ANIMATION.md`
+  `docs/ANIMATION.md` · motion craft → `docs/ANIMATION_PRINCIPLES.md` · choreography → `docs/cover/docs/IDLE_ANIMATION.md`
   · QC-verdict → `animation-validator` agent; salvage/repurpose + budget (no re-rolls) → `animation-fixer` agent /
   `docs/ANIMATION.md` (verdicts incl. **REPURPOSE** — `.claude/skills/inspect-video/SKILL.md` +
   `.claude/skills/salvage-clip/SKILL.md` §0: a clean
@@ -377,7 +377,7 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   for all N, ~60s saved per additional source) before forking the per-track agents, so each vocal agent
   just runs `stem_master.py --no-extract` against its own cached stems. Instrumental tracks skip this.
 
-**The 2026-07-03 studio-quality system (full detail → `Mastering/STUDIO_MASTER_PLAN.md`):**
+**The 2026-07-03 studio-quality system (full detail → `docs/mastering/STUDIO_MASTER_PLAN.md`):**
 - **SHAPE-MATCH, not band-averages** — match the genre's tonal CURVE (`*_ref_curve.npy`). Fixed the "muffle"
   (openness bell + steep low-pass). Tilt knobs in `ozone_tune.py` (`--brilliance/--lowpass/--narrow-high`).
 - **GUARDRAILS not targets** (`master_grade.py --score`, 0-100 + `worst`) — each song is UNIQUE: tone/width
@@ -419,8 +419,8 @@ n=43 / pendulum n=12 — all REAL commercial tracks), never a foreign curve.
   REGENERATION problem. See `docs/MASTERING_PLAYBOOK.md` / `docs/improver/MASTERING_TODO.md`.
 - **`master_tracklist.py`** — genre-agnostic de-resonance + tone + −12 LUFS (fallback only, no grader envelope).
 
-**Guides:** `auto-master` agent + `master-tracklist` skill · `docs/MASTERING_PLAYBOOK.md` · `Mastering/README.md`
-· `Mastering/STUDIO_MASTER_PLAN.md` (the shape-match/release plan — B1 macro-dynamics, the warm
+**Guides:** `auto-master` agent + `master-tracklist` skill · `docs/MASTERING_PLAYBOOK.md` · `docs/mastering/README.md`
+· `docs/mastering/STUDIO_MASTER_PLAN.md` (the shape-match/release plan — B1 macro-dynamics, the warm
 live-tuning session and the multi-metric guardian were all built and REVERSED; none are active) ·
 genre-aware grading → `.claude/agents/auto-master.md`.
 
@@ -428,7 +428,7 @@ genre-aware grading → `.claude/agents/auto-master.md`.
 **Hard-gated on Stage 3 finishing — do NOT start until every track in `tracklist/` carries its
 `.mastered` sentinel (a clean PASS or an accepted best-effort). Two independent reasons, not just one:**
 1. **Data dependency** — the mix audio + mix length for this stage IS the mastered tracklist, not the
-   raw picked tracks. Compositing against unmastered audio bakes in the harsh ACE/SA3 resonance Stage 3
+   raw picked tracks. Compositing against unmastered audio bakes in the harsh ACE resonance Stage 3
    exists to fix, and would force re-rendering the video after mastering catches up.
 2. **GPU contention** — this stage isn't all CPU. `interpolate.py` (the 60fps step) runs RIFE on the GPU
    via Vulkan, and the 4K upscale step is GPU too; meanwhile Stage 3's mastering loop calls into
@@ -646,9 +646,9 @@ distribution (flat fee, no downside); late-added stores just miss launch-day mom
 Shorts → **`docs/SHORTS_PROCESS.md`** (the split-out Shorts runbook) ·
 Engines/params → `docs/ENGINE_NOTES.md` · Mastering → **`auto-master` agent**, `docs/MASTERING_PLAYBOOK.md`
 · Animation → `docs/ANIMATION.md`, `docs/SHORTS_ANIMATION_PLAYBOOK.md`, `docs/SHORTS_CAMERA_SCENARIOS.md`,
-`docs/ANIMATION_PRINCIPLES.md`, `cover/docs/IDLE_ANIMATION.md` · Lyrics → `lyrics/LYRIC_CRAFT.md` +
-`lyrics/genres/` · Cover judging → `cover/IMAGE_SELECTION_RUBRIC.md` + `cover/docs/COVER_STILL_FLOW.md`
-· Characters → `characters/CHARACTER_PLAYBOOK.md` · Wardrobe/outfit rules → `docs/WARDROBE_GUIDELINES.md`
+`docs/ANIMATION_PRINCIPLES.md`, `docs/cover/docs/IDLE_ANIMATION.md` · Lyrics → `docs/lyrics/LYRIC_CRAFT.md` +
+`docs/lyrics/genres/` · Cover judging → `docs/cover/IMAGE_SELECTION_RUBRIC.md` + `docs/cover/docs/COVER_STILL_FLOW.md`
+· Characters → `docs/characters/CHARACTER_PLAYBOOK.md` · Wardrobe/outfit rules → `docs/WARDROBE_GUIDELINES.md`
 · Gaps log → `docs/PROCESS_GAPS.md` · Genre addons → `docs/genres/`.
 
 **Standing rule — the per-stage *Guides* lines are BINDING, not optional reading** (user 2026-07-02):

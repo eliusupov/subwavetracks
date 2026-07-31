@@ -1,8 +1,8 @@
 # Auto-Master Upgrade — Bench Log
 
-Bench dir: `D:\ai-music\tmp\am_upgrade_bench\phase<N>\`. Bench track (techno): `Mastering/work/techno_21d0e3da/src.wav`
+Bench dir: `D:\ai-music\tmp\am_upgrade_bench\phase<N>\`. Bench track (techno): `output/mastering-work/techno_21d0e3da/src.wav`
 (raw) / `src_MASTERED.wav` (graded reference, has `.grade.json`). Perceptual daemon: `D:/ai-music/.venv/Scripts/python.exe
-Mastering/scripts/perceptual.py --serve` (127.0.0.1:8765).
+src/music_channel/mastering/perceptual.py --serve` (127.0.0.1:8765).
 
 ## FINAL before/after (Phase 6, 2026-07-08) — the project's VERIFY
 
@@ -58,12 +58,12 @@ GPU at bench start: 1.4/16 GB used, 22% util (free enough to run foreground).
 
 Change: moved `from music_channel.quality import score_take` out of module top into `score_one()`.
 `_sharpness`/`_librosa_feats` were already lazy (verified, no change needed). Grepped the repo for
-`from perceptual import` / `import perceptual` — only `Mastering/scripts/perceptual.py` itself imports
+`from perceptual import` / `import perceptual` — only `src/music_channel/mastering/perceptual.py` itself imports
 `score_take`; `master_grade.py` only shells the script, never imports it directly.
 
 **Correctness — daemon DOWN (local-fallback path unchanged):**
 ```
-$ D:/ai-music/.venv/Scripts/python.exe Mastering/scripts/perceptual.py --cands src_MASTERED.wav --json
+$ D:/ai-music/.venv/Scripts/python.exe src/music_channel/mastering/perceptual.py --cands src_MASTERED.wav --json
 [{"file": "src_MASTERED.wav", "PQ": 8.38, "CE": 7.43, "CU": 8.15, "PC": 5.74,
   "sharp_mean": 1.535, "sharp_p95": 1.853, "centroid_hz": 2703.9, "onset": 1.837}]
 ```
@@ -163,7 +163,7 @@ No score/gate regression: every OLD/NEW pair above matches exactly; no PASS flip
 No code change to `master_grade.py` (as expected — its own module-top imports are `numpy`/`soundfile`/
 `master_measure`/`build_reference`, no torch). Timed `master_grade.py src_MASTERED.wav --stats
 techno_ref_stats.json --perceptual --json`, daemon UP, by temporarily swapping the OLD `perceptual.py`
-back into `Mastering/scripts/` (restored immediately after, verified byte-identical to the pre-swap file
+back into `src/music_channel/mastering/` (restored immediately after, verified byte-identical to the pre-swap file
 via diff):
 
 | | run1 | run2 | run3 | avg |
@@ -192,8 +192,8 @@ tuple from the last JSON line). No further lazy-import needed in `master_grade.p
 
 ### Files changed
 
-- `Mastering/scripts/perceptual.py` — lazy `score_take` import (Task 1.1).
-- `Mastering/scripts/master_try.py` — in-process render+grade via warm `_CACHE`, `--recipes` batch mode,
+- `src/music_channel/mastering/perceptual.py` — lazy `score_take` import (Task 1.1).
+- `src/music_channel/mastering/master_try.py` — in-process render+grade via warm `_CACHE`, `--recipes` batch mode,
   explicit `--score-lufs` for scoring parity (Task 1.2). Output JSON contract (`score, worst, pass, recipe,
   out`) and `master_search.log` append format unchanged.
-- `Mastering/scripts/master_grade.py` — unchanged (Task 1.3 confirmed no lazy-import fix needed).
+- `src/music_channel/mastering/master_grade.py` — unchanged (Task 1.3 confirmed no lazy-import fix needed).

@@ -2,13 +2,13 @@
 
 Lean map — depth lives in the linked docs/skills. Follow the link, don't guess.
 
-Fully-local pipeline: generate music → AI cover art → compile MP4 → upload YouTube. SA3 drives
-instrumentals, ACE-Step 1.5 drives vocals, behind one orchestrator. **RTX 4080 SUPER 16 GB**, no
-paid APIs, audio is **FLAC** end to end.
+Fully-local pipeline: generate music → AI cover art → compile MP4 → upload YouTube. ACE-Step 1.5
+drives both instrumentals and vocals, behind one orchestrator. **RTX 4080 SUPER 16 GB**, no paid
+APIs, audio is **FLAC** end to end.
 
 **The brand is the cover girls + the music.** Each volume is fronted by a recurring, named girl: the
 music is the product, she's how people find and return to it — optimize every decision for *both*.
-Her sheet `characters/<name>.md` is the single source of truth for tags, voice, flirtiness, hashtags
+Her sheet `docs/characters/<name>.md` is the single source of truth for tags, voice, flirtiness, hashtags
 and her **locked render recipe** — **read it before rendering, animating, or writing copy.**
 
 **Anything end-to-end starts at `docs/FULL_PROCESS.md`** (+ `docs/genres/<genre>.md` addons,
@@ -29,14 +29,14 @@ and her **locked render recipe** — **read it before rendering, animating, or w
 
 | venv | Interpreter | Purpose |
 |------|-------------|---------|
-| `D:\ai-music\.venv` | `…\.venv\Scripts\python.exe` | SA3 instrumental + naming + image gen |
-| `D:\ai-music\.venv-ace15` | `…\.venv-ace15\Scripts\python.exe` | ACE-Step 1.5 vocals (`pt` backend) |
+| `D:\ai-music\.venv` | `…\.venv\Scripts\python.exe` | Orchestrator + naming + image gen |
+| `D:\ai-music\.venv-ace15` | `…\.venv-ace15\Scripts\python.exe` | ACE-Step 1.5 — the music engine (`pt` backend) |
 | `D:\ai-music\.venv-baker` | `…\.venv-baker\Scripts\python.exe` | CLAP/librosa (remix, CLAP, annotation) |
 
 Also `.venv-matchering` (per-song Ozone/RX mastering), `.venv-demucs` (stem rebalance).
 
 - **CRITICAL — never cross-install:** `.venv` torch 2.7.1+cu126; `.venv-ace15` torch 2.7.1+cu128.
-- Caches: SA3 → `D:\ai-music\hf-cache`; ACE 1.5 → `D:\ai-music\ACE-Step-1.5\checkpoints`.
+- Caches: HF / image models → `D:\ai-music\hf-cache`; ACE 1.5 → `D:\ai-music\ACE-Step-1.5\checkpoints`.
 - `.env` (gitignored): `HF_TOKEN`, `HF_HOME`, `PIP_CACHE_DIR=D:\ai-music\pip-cache`.
 
 ## Pipeline map
@@ -47,22 +47,22 @@ is the full index** of all 30 skills, 8 agents and 2 hooks and how work routes b
 
 | Stage | Script | Skill / agent |
 |---|---|---|
-| Generation | `run_full_generation.py`, `music.py`, `ace15.py` (`.venv-ace15`), `name_tracks.py` | **`generate-tracks`**, **`write-lyrics`**, **`craft-music-prompt`** |
+| Generation | `run_full_generation.py`, `ace15.py` (`.venv-ace15`), `name_tracks.py` | **`generate-tracks`**, **`write-lyrics`**, **`craft-music-prompt`** |
 | Quality gate | `quality.py`, `quality_gate.py` — per-genre `pq_floor`, `--target N` loop; **the CODE is authoritative** | **`generate-tracks`** |
 | Remix / inspiration | `remix.py` (`.venv-baker`) | **`remix-songs`** |
-| New genre | `genre-initiator/` | **`new-genre`**, `genre-initiator` agent |
+| New genre | `training/` — dataset build + LoRA train | **`new-genre`**, `genre-initiator` agent |
 | Image / cover | `gen_image.py` → `art.py`, `cover_art.py` | **`generate-image`**, **`create-cover-art`**, **`character-scenarios`**, **`craft-image-prompt`** |
 | Characters | — | **`create-character`**, `scenario-scout` + `image-validator` agents |
-| Mastering | `master_tracklist.py` | **`master-tracklist`**, `auto-master` agent |
+| Mastering | `master_tracklist.py`, `mastering/` — grader + auto loop | **`master-tracklist`**, `auto-master` agent |
 | Animation | `animate_cover.py`, `clip_to_short.py`, `interpolate.py` | `animation-scout`/`-validator`/`-fixer` agents, **`inspect-video`**, **`salvage-clip`**, **`animate-dance-short`** |
 | Video compile | `build_idle_video.py`, `brand_intro.py` | **`compose-video`**, **`compile-video`**, **`pick-short-music`**, `video-compositor` agent |
 | Metadata + upload | `metadata.py`, `youtube_upload.py` | **`youtube-metadata`**, **`youtube-upload`**, **`caption-character-short`** |
 | Full flow | `run_full_flow.py` (`--mode prepare` / `--mode assemble`) | **`full-flow`** |
 
 Depth: engines/profiles/duration/quality → `docs/ENGINE_NOTES.md` · mastering →
-`docs/MASTERING_PLAYBOOK.md`, `Mastering/STUDIO_MASTER_PLAN.md` · animation → `docs/ANIMATION.md`,
+`docs/MASTERING_PLAYBOOK.md`, `docs/mastering/STUDIO_MASTER_PLAN.md` · animation → `docs/ANIMATION.md`,
 `docs/ANIMATION_PRINCIPLES.md`, `docs/SHORTS_ANIMATION_PLAYBOOK.md` · brand identity → `docs/BRAND.md`
-· characters → `characters/CHARACTER_PLAYBOOK.md` · genres → `genre-initiator/NEW_GENRE_PLAYBOOK.md`
+· characters → `docs/characters/CHARACTER_PLAYBOOK.md` · genres → `docs/NEW_GENRE_PLAYBOOK.md`
 · metadata/growth → `docs/improver/`.
 
 ## Hard rules

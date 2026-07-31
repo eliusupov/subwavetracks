@@ -15,7 +15,7 @@ mix's mastered music, not the other way round.
 
 ## Inputs (set at kickoff, then hands-off)
 - **Genre** — `dnb`, `citypop`, or `techno`; loads its addon (`docs/genres/<genre>.md`).
-- **Girl** — the recurring character who fronts it (`characters/<name>.md`). **Read her sheet first** —
+- **Girl** — the recurring character who fronts it (`docs/characters/<name>.md`). **Read her sheet first** —
   render recipe, `dj_voice`, hashtags, flirtiness.
 - **Mastered tracklist** — the volume's finished `output/<ts>/tracklist/` (Stage 3 of FULL_PROCESS done;
   every track carries its `.mastered` sentinel). The Short's music is picked FROM this — a Short cannot
@@ -104,7 +104,7 @@ Render Shorts heroes fresh, vertical, always.
 
 **Guides:** `scenario-scout` agent · `craft-image-prompt` + `character-scenarios` skills · render →
 `generate-image` skill (`gen_image.py`) · **`image-validator` agent (MANDATORY)** +
-`cover/IMAGE_SELECTION_RUBRIC.md` · identity gate → `.claude/agents/image-validator.md` · animatability
+`docs/cover/IMAGE_SELECTION_RUBRIC.md` · identity gate → `.claude/agents/image-validator.md` · animatability
 → `docs/ENGINE_NOTES.md` · **SFW** → WAI is NSFW-trained and will render explicit output from tame
 prompts; `art.py` force-applies `NEGATIVE_SFW = "nsfw, child, loli"`, deliberately SHORT (`_fit_negative`
 front-loads it and trims the TAIL, so a long list would push her per-character negatives off the 77-token

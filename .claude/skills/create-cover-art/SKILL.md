@@ -120,7 +120,7 @@ $PY src/music_channel/cover_art.py --style win98 --flair auto \
 ```
 All volumes now default to `--cover-style plain` (full image) / `crt` (vaporwave); the framed styles are opt-in. The `--tagline` is only drawn by the framed styles (plain has no chrome).
 
-**Vaporwave default look = the dark `bios`+`thumb` preset** (PS1-like, dark/grey — user, 2026-06-28). Force it (`--win98-theme bios --flair thumb`), *don't* use `--flair auto` for vaporwave: auto picks the light `classic`+`clean` ("fixed") look for bright art (e.g. a sunny-beach girl), but vaporwave wants the dark player regardless of how bright the girl render is. Reference renders + full spec: **`cover/`** (`cover/reference/win98_1_fixed.png` light vs `win98_3_thumb.png` dark; `cover/docs/WIN98_PLAYER_COVER.md`).
+**Vaporwave default look = the dark `bios`+`thumb` preset** (PS1-like, dark/grey — user, 2026-06-28). Force it (`--win98-theme bios --flair thumb`), *don't* use `--flair auto` for vaporwave: auto picks the light `classic`+`clean` ("fixed") look for bright art (e.g. a sunny-beach girl), but vaporwave wants the dark player regardless of how bright the girl render is. Reference renders + full spec: **`docs/cover/`** (`docs/cover/reference/win98_1_fixed.png` light vs `win98_3_thumb.png` dark; `docs/cover/docs/WIN98_PLAYER_COVER.md`).
 
 ## Now-playing highlight — the selection bar tracks the playing song (win98)
 
@@ -141,7 +141,7 @@ $PY src/music_channel/cover_art.py \
     --art-prompt "a lone figure on a rain-slick rooftop, neon city below" \
     --title "Neon Reflections" --volume 2 --seed 42 --out output/<session>/videos/vol2_cover.png \
     --engine flux \
-    "output/<session>/sa3/Track A [...].wav" "output/<session>/ace15/Track B [...].wav" ...
+    "output/<session>/ace15/Track A [...].wav" "output/<session>/ace15/Track B [...].wav" ...
 
 # Plain still (no frame/tracklist) — only for one-off / non-series use
 $PY src/music_channel/art.py --prompt "..." --out output/<session>/videos/bg.png --seed 7 --engine sdxl

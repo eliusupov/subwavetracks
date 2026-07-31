@@ -126,4 +126,4 @@ The agent writes this and feeds it in via `metadata.py --blurb-file` (all projec
 (comments are an engagement signal), e.g. `Which track should I stretch into a full one next volume? 🌸`.
 The API can't pin a comment — report the text back for the user to paste after publish.
 
-Full mechanics: the `youtube-metadata` skill. Cover-frame template that consumes the brand text: `docs/ENGINE_NOTES.md` + `cover/`.
+Full mechanics: the `youtube-metadata` skill. Cover-frame template that consumes the brand text: `docs/ENGINE_NOTES.md` + `docs/cover/`.

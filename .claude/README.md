@@ -74,7 +74,7 @@ Music before pixels, and **no re-rolls after the initial render batch** (2026-07
 budget is ~2 h for 3 Shorts, so the system buys more shots on goal up front instead of an unbounded
 re-render loop.
 
-### 3. A new genre — `genre-initiator/NEW_GENRE_PLAYBOOK.md`
+### 3. A new genre — `docs/NEW_GENRE_PLAYBOOK.md`
 
 ```
 new-genre  (or the genre-initiator AGENT, which orchestrates the whole thing)
@@ -89,10 +89,10 @@ new-genre  (or the genre-initiator AGENT, which orchestrates the whole thing)
 A genre is not a prompt string — it's a profile, an arc, a voice pool, a LoRA, a length range and an
 addon doc. The addon is the only thing the volume runbook reads, so **adding a genre changes no flow**.
 
-### 4. A new cover girl — `characters/CHARACTER_PLAYBOOK.md`
+### 4. A new cover girl — `docs/characters/CHARACTER_PLAYBOOK.md`
 
 ```
-create-character → characters/<name>.md (tags, dj_voice, flirtiness, hashtags, LOCKED render recipe)
+create-character → docs/characters/<name>.md (tags, dj_voice, flirtiness, hashtags, LOCKED render recipe)
                  → her own WAI/Illustrious LoRA
    ▼
 scenario-scout AGENT → character-scenarios → generate-image → image-validator AGENT

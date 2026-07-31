@@ -1,6 +1,6 @@
 ---
 name: craft-music-prompt
-description: Write or improve a genre profile's generation prompt for the local music engines (SA3 / ACE-Step 1.5). Use to author a new config/genres profile, make one richer/more varied, fix a same-y/off-genre profile, or translate a reference track.
+description: Write or improve a genre profile's generation prompt for the local music engine (ACE-Step 1.5). Use to author a new config/genres profile, make one richer/more varied, fix a same-y/off-genre profile, or translate a reference track.
 disable-model-invocation: false
 ---
 
@@ -16,9 +16,11 @@ anti-sameness design. Read this before touching a profile.
 
 The instinct from a Suno-style "style box" is to write ONE long, maximally-specific
 prompt. Our system does the opposite on purpose (`music_prompt` is "deliberately NOT
-prescriptive about energy" — see `liquid_dnb.yaml`). Each run, `build_prompt` samples
-**one entry from every `*_pool`** plus **two** `prompt_variations`, so the elaborate,
-specific prompt is *assembled fresh per run* and differs every time. That variety is
+prescriptive about energy" — see `liquid_dnb.yaml`). Each run, `build_caption` samples
+the pools your profile sets: single-prompt profiles pull a whole caption from
+`music_prompt_pool` (or a per-take voice from `vocal.voice_pool`, plus one
+`prompt_add_pool` accent); legacy `ace_style` profiles pull one flavour from
+`ace_style_pool`. Either way the assembled caption differs every run. That variety is
 the documented fix for "everything sounds the same."
 
 So "make the prompt more elaborate/better" almost always means **enrich the base +
@@ -27,8 +29,8 @@ fixed prompt usually makes a profile *worse* (every track rolls the same way).
 
 ## How a profile actually becomes a prompt (`profiles.py`)
 
-Two engines, two assembly paths — they do NOT read the same fields. And ACE has TWO
-wirings, chosen by whether the profile sets `ace_style`:
+ACE-Step 1.5 is the only engine, but `build_caption` has TWO wirings — they do NOT
+read the same fields — chosen by whether the profile sets `ace_style`:
 
 - **Single-prompt (the norm now — no `ace_style`):** `build_caption` uses
   `music_prompt` **VERBATIM** as the caption (+ `instrumental, no vocals` for an
@@ -41,37 +43,36 @@ wirings, chosen by whether the profile sets `ace_style`:
   appended `vocal.voice`. Here `music_prompt` is IGNORED by ACE. Kept for any profile
   that still wants the curated-short caption, but it is no longer the default shape.
 
-| field | SA3 `build_prompt` (instrumental) | ACE `build_caption` (vocal) |
+| field | single-prompt (no `ace_style`) | legacy (`ace_style` set) |
 |---|---|---|
-| `music_prompt` | **core of the prompt** | **the caption** (single-prompt) / IGNORED (legacy) |
-| `bpm_range` | sampled → "`N bpm`" | sampled → "`N bpm`" |
-| every `*_pool` (except effects) | one sampled per run | **only `bass_pool`** is used |
-| `prompt_variations` | 2 sampled per run | **IGNORED** |
-| `effects_pool` | ~1 in 3 runs, 1–2 picked | same |
-| `display_name` | — | genre anchor (legacy path only) |
-| `vocal.voice` | ignored | appended (legacy path) / carried by `music_prompt` (single-prompt) |
-| `vocal.keyscale_pool` | — | sampled per run → the pinned key (single-prompt variety) |
-| `prompt_add_pool` | one sampled per run (generic `*_pool`) | one sampled per run, appended (single-prompt only, 2026-07-08) |
-| `negative_prompt` | used by SA3 | not part of the caption |
+| `music_prompt` | **the caption, used verbatim** (or swapped whole via `music_prompt_pool`) | ignored — caption is built from `display_name` + `ace_style` instead |
+| `bpm_range` / `bpm_pool` | sampled → passed as the `bpm` generation param (never baked into caption text) | same |
+| `music_prompt_pool` | optional: samples a WHOLE alternate caption in place of `music_prompt` | — |
+| `ace_style_pool` | — | one flavour sampled per run, paired to key/voice/bpm via `ace_keyscale_pools`/`ace_voice_pools`/`ace_bpm_pools` |
+| `vocal.voice_pool` | optional: one singer sampled per vocal take, appended | — (per-flavour voice comes from `ace_voice_pools` instead) |
+| `prompt_add_pool` | one short flavour add-on sampled per run, appended | — |
+| `effects_pool` | 0–3 picked (opt-in via `EFFECTS=1`) | same |
+| `display_name` | not read for the caption | genre anchor for the caption |
+| `vocal.voice` | fallback singer when no `voice_pool`/override | fallback singer when no per-flavour voice |
+| `vocal.keyscale_pool` | sampled per run → the pinned key (a generation param, not caption text) | same, or per-flavour via `ace_keyscale_pools` |
+| `negative_prompt` | ignored per-yaml — every genre gets the shared `NEGATIVE_PROMPT` constant, passed to ACE as `lm_negative_prompt` (not baked into the caption) | same |
 
 
 Consequences you must respect:
-- **To improve the SA3 sound:** edit `music_prompt`, the `*_pool` lists, and
-  `prompt_variations`. This is where "elaborate, layered, specific" pays off.
-- **To improve the ACE vocal sound (single-prompt profiles):** edit `music_prompt`
-  directly — it IS the caption. Keep it curated and on-genre (do NOT pull in random
-  SA3 `lead_pool` instruments like sax/grand piano/strings — those pull ACE off-genre).
-  Per-track variety comes from the agent-written lyrics + sampled `vocal.keyscale_pool`
-  + bpm + effects + (2026-07-08) an optional `prompt_add_pool` — a small set of short
-  LoRA-achievable flavour add-ons, one sampled per take and appended to `music_prompt`
-  (mirrors `ace_style_pool` on the legacy path; see `liquid_dnb.yaml`). Absent = no
-  change to the caption. Word choice must avoid re-using `music_prompt`'s own vocabulary.
+- **To improve the ACE sound (single-prompt profiles — the default now):** edit
+  `music_prompt` directly — it IS the caption. Keep it curated and on-genre; this is
+  where "elaborate, layered, specific" pays off. Per-track variety comes from the
+  agent-written lyrics + sampled `vocal.keyscale_pool` + bpm + effects + an optional
+  `prompt_add_pool` — a small set of short LoRA-achievable flavour add-ons, one sampled
+  per take and appended to `music_prompt` (mirrors `ace_style_pool` on the legacy path;
+  see `liquid_dnb.yaml`). Absent = no change to the caption. Word choice must avoid
+  re-using `music_prompt`'s own vocabulary.
 - **(Legacy `ace_style` profiles only):** editing `music_prompt` does nothing for ACE;
-  the levers are `display_name`, `ace_style`(`_pool`), `vocal.voice`, `bass_pool`.
+  the levers are `display_name`, `ace_style`(`_pool`), `vocal.voice`.
 - A fork inherits everything; it states only its **delta**. `prompt_add` is appended to
-  the parent `music_prompt`; any other key (e.g. its own `prompt_variations`,
-  `length_range_sec`) overrides. Keep forks tiny — that's what keeps them unique
-  *and* recognizably the same family.
+  the parent `music_prompt`; any other key (e.g. `length_range_sec`, `bpm_range`)
+  overrides. Keep forks tiny — that's what keeps them unique *and* recognizably the
+  same family.
 
 ## The method (how the good prompt was built)
 
@@ -80,17 +81,19 @@ rather than writing prose:
 
 1. **Anchor genre + tempo first.** Genre name, BPM, and the one or two non-negotiable
    structural descriptors (e.g. "rolling breakbeats", "half-time → double-time"). Goes
-   in `music_prompt` (SA3) and is implied by `display_name`+`bpm_range` (ACE).
+   in `music_prompt` (single-prompt path) or is implied by `display_name`+`bpm_range`
+   (legacy path).
 2. **Layer by role, one specific choice per role.** Harmony, lead instrument, bass,
    pads/atmosphere, FX, mood. In a fixed prompt you'd pick one of each; here you put
    the *menu* of each role into its own `*_pool` so the system picks per run. Specific
    beats generic ("warm Rhodes electric-piano melodies" > "nice melody").
 3. **Push variety into pools, not adjectives.** If two tracks sound identical, the fix
    is a wider/more contrasting pool, not a longer sentence. Each pool entry should be a
-   genuinely distinct flavor (the `bass_pool` spans sub → reese → wobble → plucky).
-4. **Structure via `prompt_variations`.** Arrangement moves ("stripped-back breakdown
-   then the beat rolls back in", "a key change that lifts the final section") are
-   sampled colour, not fixed — this is our equivalent of Suno's `[Breakdown]` tags.
+   genuinely distinct flavor (`music_prompt_pool` spans several whole, internally-coherent
+   captions rather than one fixed DNA).
+4. **Arrangement comes from the genre's `structure:` block**, not `prompt_variations` —
+   that field was consumed only by the retired SA3 `build_prompt` and is no longer read
+   by `build_caption`. See the **`structure-creator-for-genre`** skill for authoring the arc.
 5. **Negatives mirror the failure modes** (`negative_prompt`): translate "what went
    wrong last time" into exclusions (`harsh, muddy, thin weak bass, clipping`).
 6. **Vocals: match the genre's role for voice, and keep it sparse for DnB.** Liquid DnB
@@ -117,15 +120,15 @@ rather than writing prose:
       set (forks inherit these unless they need to differ).
 - [ ] **No structure pools** (removed 2026-06-30) — instrumental takes render the bare `[Instrumental]`
       token and ACE self-arranges; duration = random-lean-long (instr) / lyric-count (vocal).
-- [ ] It loads: `load_genre("<name>")` resolves; preview both compiled prompts before
+- [ ] It loads: `load_genre("<name>")` resolves; preview the compiled caption before
       a full run (cheap sanity check):
       ```bash
       D:/ai-music/.venv/Scripts/python.exe -c "import random, sys; sys.path.insert(0,'src'); \
-      from music_channel import profiles as p; g=p.load_genre('<name>'); r=random.Random(0); \
-      print('SA3 :', p.build_prompt(g, r)); print('ACE :', p.build_caption(g, random.Random(0)))"
+      from music_channel import profiles as p; g=p.load_genre('<name>'); \
+      print('ACE :', p.build_caption(g, random.Random(0)))"
       ```
-      Run it a few times (vary the seed) and confirm the two engines get *different,
-      on-genre* prompts and that variety actually shows across seeds.
+      Run it a few times (vary the seed) and confirm the caption is *different,
+      on-genre* each time and that variety actually shows across seeds.
 
 ## Verify it worked (don't trust the prompt — score the audio)
 

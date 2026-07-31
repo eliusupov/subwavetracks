@@ -4,8 +4,8 @@ display_name: "Liquid Drum & Bass"
 
 # --- The one prompt -----------------------------------------------------------
 # ONE self-contained caption drives the model. `profiles.build_caption` uses this
-# `music_prompt` VERBATIM as the ACE caption (single-prompt path — no `ace_style`), and
-# `build_prompt` uses it for the SA3 instrumental takes. For an INSTRUMENTAL take
+# `music_prompt` VERBATIM as the ACE caption (single-prompt path — no `ace_style`).
+# For an INSTRUMENTAL take
 # build_caption appends "instrumental, no vocals" so the prompt's vocal line is dropped
 # (the `instrumental=` param is the real driver; this reinforces it). For a VOCAL take the
 # singer is appended from `vocal.voice_pool` (sampled per run) — `music_prompt` itself is now
@@ -28,7 +28,7 @@ music_prompt: "modern melodic liquid drum and bass in the bright euphoric Liquic
 # above was ALL production adjectives (bright/punchy/polished) with ZERO musical IDEAS, so ACE
 # played the safest average melody every take (the caption drives ~70% of ACE's output —
 # ACE-Step docs/community). build_caption samples ONE whole entry per take (music_prompt stays the
-# SA3 + no-rng fallback). Each entry = ONE dominant, internally-coherent aesthetic (research: never
+# no-rng fallback). Each entry = ONE dominant, internally-coherent aesthetic (research: never
 # mix clashing aesthetics IN a caption — vary ACROSS takes) that names a NAMED reference + a concrete
 # instrument palette (C: texture range) + an emotion (D: mood range) + a specific MELODIC GESTURE
 # (A: melody — rising arpeggio / looping refrain / call-and-response / descending motif). All stay
@@ -88,7 +88,7 @@ vocal:
     # warmer/lower (ACE-safer) than pure breathy-high.
     - "a powerful gritty-sweet modern female vocal, dynamic and vigorous with full-chested club energy, festival-anthem-ready, balancing raw power with melodic warmth"
   # lyric_style = MODERN register: the lift — anthemic, euphoric, crowd-singalong (Liquicity).
-  # Full distinction: lyrics/genres/liquid_dnb.md §2.5. The driving agent writes the lyrics.
+  # Full distinction: docs/lyrics/genres/liquid_dnb.md §2.5. The driving agent writes the lyrics.
   lyric_style: "Modern festival liquid drum and bass: the same intimate love/longing world, but pointed UP and OUT — anthemic, euphoric, hopeful and cathartic (euphoria with a tear in it). The female vocal is a clear, soaring topline; build a fuller, plainer HOOK made to be sung back by a crowd — open, vowel-forward, the emotional release landing on the drop. Still ONE real, relatable moment, plain and true, a little vulnerable under the uplift — lifted, never whispered. Keep it coherent and grounded in one concrete detail."
 
 # Per-genre style LoRA (ace15.py loads the FIRST profile's adapter; forks inherit this).

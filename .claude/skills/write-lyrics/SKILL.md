@@ -6,13 +6,13 @@ disable-model-invocation: false
 
 # Write fitting lyrics (track-driven)
 
-The knowledge base is the **`lyrics/`** folder; this skill is the operating procedure. Read the docs
+The knowledge base is the **`docs/lyrics/`** folder; this skill is the operating procedure. Read the docs
 before writing — they are the source of truth:
 
-- **`lyrics/LYRIC_CRAFT.md`** — universal craft & rules (the "under" file). The quality bar.
-- **`lyrics/genres/<genre>.md`** — genre-specific world + banned clichés (today: `liquid_dnb.md`).
-- **`lyrics/TRACK_TO_BRIEF.md`** — turn the track's measured audio into a per-track brief.
-- **`lyrics/GUIDELINE_PROMPT.md`** — the distilled writer-facing prompt (with the brief filled in) — the agent writes TO it.
+- **`docs/lyrics/LYRIC_CRAFT.md`** — universal craft & rules (the "under" file). The quality bar.
+- **`docs/lyrics/genres/<genre>.md`** — genre-specific world + banned clichés (today: `liquid_dnb.md`).
+- **`docs/lyrics/TRACK_TO_BRIEF.md`** — turn the track's measured audio into a per-track brief.
+- **`docs/lyrics/GUIDELINE_PROMPT.md`** — the distilled writer-facing prompt (with the brief filled in) — the agent writes TO it.
 
 ## The core idea
 
@@ -73,7 +73,7 @@ differs. The writer is the **driving agent** — all project text (lyrics, track
 step 1 (detect from the profile/filenames, or ask). Then **read that genre's
 `config/genres/<profile>.yaml` → `vocal.lyric_style` (+ `vocal.voice`) and write to it** — that field
 IS the genre's lyric directive (delivery, stance, subject world, key bans). Apply it on top of
-`LYRIC_CRAFT.md`, with the matching `lyrics/genres/<genre>.md` as the deep craft (structure, phrasing,
+`LYRIC_CRAFT.md`, with the matching `docs/lyrics/genres/<genre>.md` as the deep craft (structure, phrasing,
 section feel, full ban list). If a profile sets no `vocal.lyric_style`, fall back to the genre `.md` /
 the under-file default. The current genres:
 
@@ -109,7 +109,7 @@ model-facing prompt stays in sync. That file is what the driving agent reads at 
   can't know if its track renders modern or classic. Fixing it = pre-assign a flavour per track and
   thread it into both `write_lyrics` and `generate_one` (deferred follow-up). Until then, hand-drive
   the register per §2.5.
-- **Knowledge base + prompt: done** (`lyrics/`).
+- **Knowledge base + prompt: done** (`docs/lyrics/`).
 - **Code wiring: `profiles.vocal_guideline` is GONE** (removed 2026-06-24 — grep confirms no
   `vocal_guideline` anywhere in `src/` or `config/`; the `Mood: X. Theme: Y.` driver is dead).
   Remaining follow-up: feeding the per-track brief into the lyric writer after track selection, and

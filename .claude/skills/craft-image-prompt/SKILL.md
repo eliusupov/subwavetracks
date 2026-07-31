@@ -73,7 +73,7 @@ above):
      composition with one clear focal motion, not a bland one.
    - Full detail + the "why" → `docs/ENGINE_NOTES.md` → *Compose for animatability*;
      the rubric's composition axis in
-     `cover/IMAGE_SELECTION_RUBRIC.md` penalizes exactly the cluttered/tangled failure mode
+     `docs/cover/IMAGE_SELECTION_RUBRIC.md` penalizes exactly the cluttered/tangled failure mode
      described above.
 7. **Medium/style** — plain `art.py` stills only (see above for why `cover_art.py` is
    excluded). **Always use a drawn/illustrated style** — hand-drawn illustration,
@@ -86,7 +86,7 @@ never leave a garment color unstated. The `bwtgirl` character LoRA defaults unst
 GREEN and at her locked scale (1.5) can even override a weakly-named color (cream/beige/sage all came back
 green); pick a strong saturated anti-green color and, on character renders, also negate green via
 `gen_image.py --negative "green shirt, green top, green clothes, green nails"`. Name bottoms too —
-a top with no named bottom can render pantless. See `cover/docs/COVER_STILL_FLOW.md`.
+a top with no named bottom can render pantless. See `docs/cover/docs/COVER_STILL_FLOW.md`.
 
 **For a full outfit, follow the combination rules in `docs/WARDROBE_GUIDELINES.md`** — dress the
 occasion, ≤3 colors (60/30/10, neutrals count), pair fitted with loose (never a 50/50 blocky split),
@@ -104,7 +104,7 @@ dead weight (roughly 2-4 sentences).
 
 ## Rendering a character girl? Dial in her flirtiness (per her sheet)
 
-When the subject is a recurring character (Mira or any girl), read `characters/<name>.md` first and
+When the subject is a recurring character (Mira or any girl), read `docs/characters/<name>.md` first and
 layer in her personality — including her **`### Flirtiness` level**. Every girl is a little flirty
 (it's the brand), but **scaled to her personality**: a calm "comfort" girl gets a *subtle* cue
 (`soft smile`, `inviting gaze`, `looking at viewer`, rare `coy`/`faint blush`) — one, not a stack,

@@ -11,7 +11,7 @@ subset of `new-genre` — use it when the genre/profile already exists and you j
 better adapter from real audio (e.g. `liquid_dnb_v3` from the Liquicity catalog vs v2's
 mix-slices). Everything local on the RTX 4080 (16 GB); no paid APIs.
 
-**Mechanics live in `genre-initiator/NEW_GENRE_PLAYBOOK.md` (stages 3–8) — read it.** This
+**Mechanics live in `docs/NEW_GENRE_PLAYBOOK.md` (stages 3–8) — read it.** This
 skill adds the one thing it doesn't spell out: **the cut/annotate knobs are GENRE-DEPENDENT.**
 Reuse the existing scripts (`build_dataset.py`, `annotate.py`, ACE `train.py`) — do NOT write
 new cut code (we already shipped a worse energy-max-sum cutter once; the canonical
@@ -98,11 +98,11 @@ PYA=D:/ai-music/.venv-ace15/Scripts/python.exe       # preprocess + train
 WS=D:\ai-music\<genre>-tuner-workspace
 
 # 1. CUT — genre-aware window per song (local-files mode)
-$PYB genre-initiator/tuner/build_dataset.py --audio-dir "<src folder(s)>" \
+$PYB src/music_channel/training/build_dataset.py --audio-dir "<src folder(s)>" \
      --out "$WS\dataset" --window-sec 220 --min-sec 90 --max-sec 1200
 
 # 2. ANNOTATE — BPM/key/caption (+ Whisper vocal-detect unless instrumental_only)
-$PYB genre-initiator/tuner/annotate.py --spec genre-initiator/specs/<genre>.yaml
+$PYB src/music_channel/training/annotate.py --spec src/music_channel/training/specs/<genre>.yaml
 
 # 3. PREPROCESS — audio+annotations -> tensors (EXITS; rm -rf tensors_xl first if re-annotating)
 PYTHONUTF8=1 $PYA D:\ai-music\ACE-Step-1.5\train.py --yes --plain fixed --preprocess \
@@ -121,7 +121,7 @@ PYTHONUTF8=1 $PYA D:\ai-music\ACE-Step-1.5\train.py --yes --plain fixed \
 ```
 
 ## Steps
-1. **Spec** — `genre-initiator/specs/<genre>.yaml`: `genre`, `workspace`, `base_style`
+1. **Spec** — `src/music_channel/training/specs/<genre>.yaml`: `genre`, `workspace`, `base_style`
    (genre-true caption stem), `bpm_floor` (table 2), vocal policy (table 3), `language`.
 2. **Cut** (baker) — pick window approach by table 1; set `--window-sec` + exclusions (table 4).
    Verify the count and spot-check 2–3 window placements look like build→drop→breakdown.

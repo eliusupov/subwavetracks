@@ -97,9 +97,9 @@ call, foreground, one job at a time.
 
 **New artifacts:** `D:\ai-music\tmp\am_upgrade_bench\phase54\techno_stem_master.wav` (+`.grade.json`,
 `techno_stem_run.log`) and cached stems at `D:\ai-music\tmp\am_upgrade_bench\phase54\techno_stems\`
-(moved there from the default sibling location under the repo's `Mastering/work/techno_21d0e3da/` —
+(moved there from the default sibling location under the repo's `output/mastering-work/techno_21d0e3da/` —
 `stem_master.py`'s stems-dir default lands next to the source, which is on C:; relocated post-hoc to
-honor the D:-only rule. `Mastering/work/techno_21d0e3da/master_search.log` is a **pre-existing,
+honor the D:-only rule. `output/mastering-work/techno_21d0e3da/master_search.log` is a **pre-existing,
 not-mine** untracked file from a concurrent session sharing this bench source — left untouched).
 DnB reuses Phase 5's existing `a_parallel.wav` (reduced-set, parallel-rendered — the track that
 matches Phase 4's DnB bench file `liquid_dnb_1003445507`) under `D:\ai-music\tmp\am_upgrade_bench\phase5\`.

@@ -55,6 +55,10 @@ sidestep.log
 # Large prebuilt brand-intro overlays (regenerable via brand_intro.py)
 assets/branding/intro/*.mov
 
-# Mastering bench audio outputs (Mastering/work/<track>/) — local-only, not deliverables
-Mastering/work/**/*.flac
-Mastering/work/**/*.mp3
+# Mastering bench audio outputs (output/mastering-work/<track>/) — local-only, not deliverables
+output/mastering-work/**/*.flac
+output/mastering-work/**/*.mp3
+
+# README/doc images are deliverables — exempt them from the blanket *.png/*.jpg ignores above
+!docs/images/
+!docs/images/**

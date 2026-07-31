@@ -12,7 +12,7 @@ is the girls (see CLAUDE.md's brand paragraph); a caption written in generic cre
 
 ## The core rule: derive the caption from her character sheet, not from promo habit
 
-Read `characters/<name>.md` FIRST (`dj_voice`, Personality, `hashtags`). Then let her personality
+Read `docs/characters/<name>.md` FIRST (`dj_voice`, Personality, `hashtags`). Then let her personality
 set **every** dimension of the caption — this is the part that's easy to get wrong:
 
 - **Voice/wording** — match `dj_voice` exactly. A soft-spoken girl doesn't hype or hard-sell.
@@ -25,7 +25,7 @@ set **every** dimension of the caption — this is the part that's easy to get w
   "Go listen now!". Match the pressure level to her personality.
 - **Emoji — a personality-derived prompt like any other, INFERRED, never hardcoded.** Treat the
   emoji exactly like her image tags / `dj_voice` / flirtiness / caption voice: **it comes from WHO
-  SHE IS** (her `characters/<name>.md` "Emoji voice" palette is the source of truth), applied to the
+  SHE IS** (her `docs/characters/<name>.md` "Emoji voice" palette is the source of truth), applied to the
   mood the watched clip shows. Personality picks the emoji; the clip only supplies the context/mood
   (read it off the sampled frames — see "Tie it to the actual short"). So: read her sheet → take the
   clip's mood → choose the ONE emoji from her palette that *she* would use for *this* moment. Fresh
@@ -159,7 +159,7 @@ Tell the user to do this after every character-Short upload.
 
 ## Process
 
-1. **Read `characters/<name>.md`** — voice, personality, hashtags.
+1. **Read `docs/characters/<name>.md`** — voice, personality, hashtags.
 2. **WATCH the short** — sample ~5 frames across its full length and read where she is, what she's
    doing, and her expression/mood across the clip (NOT one frame — it misleads).
 3. **Confirm the live mix id** to link (don't reuse a stale one).
@@ -176,5 +176,5 @@ Tell the user to do this after every character-Short upload.
 
 - `animate-dance-short` / `animation-scout` + `animation-fixer` (build the Short video itself)
 - `youtube-metadata` (full-mix title/description/tracklist) · `youtube-upload` (the upload script)
-- `characters/<name>.md` + `characters/CHARACTER_PLAYBOOK.md` (the girl is the brand; per-girl hashtags)
+- `docs/characters/<name>.md` + `docs/characters/CHARACTER_PLAYBOOK.md` (the girl is the brand; per-girl hashtags)
 - `.claude/skills/youtube-upload/SKILL.md` (the tappable on-player Short→mix link; Studio-only)

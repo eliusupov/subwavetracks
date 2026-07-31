@@ -41,7 +41,7 @@ vocal:
   voice: "a ghostly distant mall-PA announcement voice, muffled and far-off, slowed and hyper-reverbed, swallowed by cavernous empty-atrium echo, eerie and serene, barely a melody"
   mix: "the voice drifts in from three floors away, drowned in plate reverb and lowpass haze, half-remembered and barely intelligible — a diegetic closing-time announcement under the muzak, never a forward lead"
   # Mallsoft lyric flavour (user 2026-06-30) — City Pop's chopped found-phrase inversion, pushed
-  # further into the diegetic/empty-mall register. Covered by lyrics/genres/citypop.md.
+  # further into the diegetic/empty-mall register. Covered by docs/lyrics/genres/citypop.md.
   lyric_style: 'Mallsoft vaporwave: the "voice" is a ghostly, half-heard mall-PA fragment or a distant muzak vocal drifting across an empty atrium — diegetic, far-off, barely intelligible, NEVER a lead. Write EXTREMELY sparse and repetitive: a SINGLE short found phrase (a closing-time announcement, a faded ad jingle, a muzak refrain), looped and decayed, more atmosphere than meaning. World: deserted late-night malls, escalators and fountains, fluorescent emptiness, faded consumerism and nostalgia — eerie, serene, lonely. Hazy, abstract, time-dissolved; a feeling, not a story.'
 # Slowest end of the genre. NOTE: mallsoft inherits citypop's fast `bpm_pool` (70-162), and
 # `bpm_pool` OVERRIDES `bpm_range` in pick_bpm — so a bpm_range alone was DEAD (mallsoft was

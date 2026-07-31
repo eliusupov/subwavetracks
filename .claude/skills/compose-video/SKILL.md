@@ -26,7 +26,7 @@ author a 74-minute randomized schedule — that's wasteful and hard to QC. Compo
 from all the keepers, prove it's clean, then loop that one segment to fill the mix length.
 
 **1. Build the master idle loop** (choreography + the validated idle motion set →
-`cover/docs/IDLE_ANIMATION.md`; the motion set is NOT fixed — read what the keepers do; the cover should
+`docs/cover/docs/IDLE_ANIMATION.md`; the motion set is NOT fixed — read what the keepers do; the cover should
 be **alive but near-static**):
 - **Frame 1 = the cover photo** — the loop opens on the static cover still (`COVER.png`), then eases
   into motion, so the video starts on the clean hero.
@@ -84,7 +84,7 @@ or letterbox. **Default = clean** (the 4K loop IS the finished video stream). NV
 grain, colour overlay are **opt-in, not a default and not banned** — apply one only when asked, and
 **this is the stage**: a single overlay pass on the upscaled loop, after 5 and before the stream-loop (7).
 Skip it for a clean deliverable (`CLAUDE.md`). **Bake recipe + why this stage →
-`cover/docs/IDLE_ANIMATION.md` § Scanlines go LAST.**
+`docs/cover/docs/IDLE_ANIMATION.md` § Scanlines go LAST.**
 
 **7. Loop the 4K loop to length + audio** — one pass: `-stream_loop -1` with **`-c:v copy`** (already
 H.265 60 fps, no 74-min re-encode) + the mastered audio crossfaded per the `compile-video` recipe
@@ -116,7 +116,7 @@ The end-to-end Shorts runbook (hero pool rules, scenario briefs, animate, captio
 - **Decide:** which keeper hero, the motion treatment (dance for DnB; gentle/ambient for City Pop —
   writing/sway/look-up/CRT-flicker, NOT wind-up/thrust), which music section, and density.
 - **Scenarios are CHARACTER-driven, NOT the video's genre/theme** — a Short scenario only has to fit the
-  girl (her hobbies / everyday life, from `characters/<name>.md`). Heroes are **fresh vertical gens**,
+  girl (her hobbies / everyday life, from `docs/characters/<name>.md`). Heroes are **fresh vertical gens**,
   rendered at 1080×1920 + HiDiffusion and downscaled to 720×1280 for Wan; 4 candidates per scenario.
   Full hero rules (season, SFW negative, token budget, green-clothes trap, `image-validator` gate) →
   `docs/SHORTS_PROCESS.md` Stage 2.
@@ -163,7 +163,7 @@ The end-to-end Shorts runbook (hero pool rules, scenario briefs, animate, captio
   + BUILD_LOG + `.youtube.md` + every source/intermediate clip.
 - **Do NOT upload** — present for review (`docs/FULL_PROCESS.md`).
 
-Deep reference: `cover/docs/IDLE_ANIMATION.md` (choreography + validated idle prompts + scanlines-last),
+Deep reference: `docs/cover/docs/IDLE_ANIMATION.md` (choreography + validated idle prompts + scanlines-last),
 `docs/ANIMATION_PRINCIPLES.md` (realism/retime), `docs/BRAND.md` (brand intro), `docs/SHORTS_PROCESS.md`
 (Shorts runbook), `compile-video` (mix audio/encode mechanics + path traps), `animate-dance-short`
 (Short editor), `docs/ANIMATION.md`.

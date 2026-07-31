@@ -8,7 +8,7 @@ then a USER decision gate.
 
 ## Task 5.1 — Parallel per-stem renders in `stem_master.build_master`
 
-**File:** `Mastering/scripts/stem_master.py`
+**File:** `src/music_channel/mastering/stem_master.py`
 
 Changed-stem renders are independent `ozone_tune.py` subprocesses run serially today (the loop in
 `build_master`, ~lines 194–207). Launch them concurrently:
@@ -28,7 +28,7 @@ the parallel factor — record in `BENCH_LOG.md`.
 
 ## Task 5.2 — Genre-aware reduced default stem set
 
-**File:** `Mastering/scripts/stem_master.py`
+**File:** `src/music_channel/mastering/stem_master.py`
 
 ACE separation on electronic material leaves the beat/synth body in the residual anyway
 (documented in MASTERING_TODO §2/B2 notes), and reassembly is lossless by construction for ANY
@@ -79,7 +79,7 @@ default for release masters. Only edit the docs after their call.
 
 > **✅ ANSWERED 2026-07-10 — stems are the DEFAULT for VOCAL tracks**, opt-in for INSTRUMENTAL ones
 > (which stay on the 2-buss `--optimize` loop; the matched-loudness bench found no gain there).
-> Live in `.claude/agents/auto-master.md` + `Mastering/README.md`. This phase doc is history.
+> Live in `.claude/agents/auto-master.md` + `docs/mastering/README.md`. This phase doc is history.
 
 ---
 

@@ -13,7 +13,7 @@ collapses per-track agent work to ~1 call + a read.
 
 ## Task 4.1 — `--optimize` mode in `auto_master_loop.py`
 
-**File:** `Mastering/scripts/auto_master_loop.py`
+**File:** `src/music_channel/mastering/auto_master_loop.py`
 
 Sequence when `--optimize` is passed (all in-process, warm `_CACHE`, perceptual via daemon):
 

@@ -416,9 +416,6 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
     return out_dir
 
 
-MASTERING_SCRIPTS = REPO_ROOT / "Mastering" / "scripts"
-
-
 def _genre_from_folder(name: str) -> str | None:
     """'<girl>_vol<n>_<genre>' -> '<genre>' (the assemble folder encodes it)."""
     i = name.find("_vol")
@@ -638,7 +635,7 @@ def main() -> None:
                          "default None = pure text2music inspiration mode")
     ap.add_argument("--character", default=None,
                     help="featured cover girl (e.g. 'mira') — the girls are the brand: her personal "
-                         "hashtags (#mira #mirasmix) lead the video's tags. See characters/<name>.md")
+                         "hashtags (#mira #mirasmix) lead the video's tags. See docs/characters/<name>.md")
     ap.add_argument("--genre", default=None,
                     help="genre label for the session folder name. With --character, prepare/remix "
                          "creates an informative '<girl>_vol<n>_<genre>' folder (e.g. "

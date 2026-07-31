@@ -25,7 +25,7 @@ prepare engine. Text2music only; audio-to-audio/remix stays on turbo `ace15.py`.
 Runs under `D:\\ai-music\\.venv-ace15` (same env as ace15.py):
   D:/ai-music/.venv-ace15/Scripts/python.exe src/music_channel/ace15_base.py \
       liquid_dnb [more_profiles...] [--seed N] [--out-dir output/<session>]
-Prints `Wrote <path>` per track (same contract as ace15.py / music.py).
+Prints `Wrote <path>` per track (same contract as ace15.py).
 """
 import argparse
 import os

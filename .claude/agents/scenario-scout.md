@@ -17,7 +17,7 @@ briefs to `character-scenarios` / `craft-image-prompt` (prompt-writing) and, lat
 
 ## 1. Read her sheet first
 
-`characters/<name>.md` — identity (locked features, never to be paraphrased away), personality,
+`docs/characters/<name>.md` — identity (locked features, never to be paraphrased away), personality,
 flirtiness dial, wardrobe-by-occasion table, habitats, hobbies/work, default expression. Every
 scenario you propose must **read as her**, not a generic girl or the video's genre.
 
@@ -111,7 +111,7 @@ each brief must name:
 
 ## 5. The cover scenario gets a different ceiling than the 3 Shorts
 
-Per `cover/IMAGE_SELECTION_RUBRIC.md`'s catchy-cover reference: the **cover** is the front-door catch —
+Per `docs/cover/IMAGE_SELECTION_RUBRIC.md`'s catchy-cover reference: the **cover** is the front-door catch —
 lean further into her confident/sexy end (still cozy, never crude), full/¾-body pose, one warm prop,
 clean low-frequency background, negative space on one side for the tracklist panel. The **3 Shorts**
 scenarios stay at her sheet's normal documented flirtiness dial — don't push all 4 to the cover's

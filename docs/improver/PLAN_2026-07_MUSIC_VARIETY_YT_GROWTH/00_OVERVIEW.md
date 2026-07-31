@@ -65,7 +65,7 @@ Mark progress by editing the `Status:` line at the top of each phase file
 
 ## Ground rules for the executing agent (digest — CLAUDE.md is authoritative)
 
-- **Venvs:** SA3/img/metadata `D:\ai-music\.venv\Scripts\python.exe` · ACE vocals
+- **Venvs:** naming/img/metadata `D:\ai-music\.venv\Scripts\python.exe` · ACE vocals
   `D:\ai-music\.venv-ace15\Scripts\python.exe` · librosa/CLAP `D:\ai-music\.venv-baker\Scripts\python.exe`.
   NEVER cross-install between them.
 - **Never use C: for project I/O** — temp/scratch under `D:\ai-music\tmp`.
@@ -77,7 +77,7 @@ Mark progress by editing the `Status:` line at the top of each phase file
   rejected — never to admit "decent". "Off"/harsh output = regenerate, don't master.
 - **No upload without user review; uploads default `--privacy private`.**
 - **Brand rules:** the cover IS the clean full girl image — no text/overlay/badge on her, ever.
-  Every girl's sheet (`characters/<name>.md`) is read BEFORE rendering/writing copy for her.
+  Every girl's sheet (`docs/characters/<name>.md`) is read BEFORE rendering/writing copy for her.
 - **No duplicate scripts** — extend an existing script with a flag, never write a parallel one.
 - **Doc sync after verified work is mandatory** (CLAUDE.md / skills / lyrics KB that the change touches).
 - **Housekeeping:** delete stage intermediates; keep only deliverables.

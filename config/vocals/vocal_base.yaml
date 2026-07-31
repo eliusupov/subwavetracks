@@ -1,4 +1,4 @@
-# VOCAL-ONLY stem profile (for overlay onto an SA3 instrumental).
+# VOCAL-ONLY stem profile (for overlay onto an instrumental).
 # Acapella tags tell ACE-Step to render voice only, no backing music.
 # Voice persona: soft, intimate, breathy — close and warm, girlfriend-like.
 name: vocal_base

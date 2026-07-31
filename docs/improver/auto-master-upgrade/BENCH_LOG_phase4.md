@@ -3,7 +3,7 @@
 Separate file per the executor brief (manager merges into `BENCH_LOG.md`).
 
 **Bench tracks** (per PLAN_OVERVIEW protocol, same pair as Phase 3):
-- techno raw: `Mastering/work/techno_21d0e3da/src.wav` (3.7 min; stats `techno_ref_stats.json`, curve `techno_ref_curve.npy`)
+- techno raw: `output/mastering-work/techno_21d0e3da/src.wav` (3.7 min; stats `techno_ref_stats.json`, curve `techno_ref_curve.npy`)
 - DnB raw: `output/nadia_vol1_dnb/candidates/ace15/liquid_dnb_1003445507.flac` (4.6 min; stats `dnb_ref_stats.json`, curve `dnb_ref_curve.npy`)
 
 **Bench dir:** `D:\ai-music\tmp\am_upgrade_bench\phase4\`. All runs `--instrumental` (both tracks
@@ -131,7 +131,7 @@ probing still binds you" — foreground + budget rules retained verbatim in spir
 batch/daemon section, stem path, finalize, NEVER list: untouched.
 
 **Copy-paste VERIFY:** the doc's T5 command run verbatim from the repo root
-(`$MPY $S/auto_master_loop.py "Mastering/work/techno_21d0e3da/src.wav" --out "$OUT/master.wav"
+(`$MPY $S/auto_master_loop.py "output/mastering-work/techno_21d0e3da/src.wav" --out "$OUT/master.wav"
 --stats $STATS --optimize --instrumental`, with `--budget 4` appended to avoid a second ~25-min
 default-budget run — the full default-budget form is the techno (c) row above, identical flags):
 exit 0 in 3m6s, printed `VERDICT: BEST EFFORT -> PERCEPT/sharp`, `candidates 4 best_score 78.1
