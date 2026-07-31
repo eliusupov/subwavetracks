@@ -1,13 +1,13 @@
 ---
 name: create-cover-animation
-description: "Build the \"alive cover\" — animate ONLY the cover frame's art window (idle + blinks); generate candidate Wan clips, loopify + upscale + composite. Use for an animated cover or cover motion. NOT plain still cover art (create-cover-art)."
+description: "Build the \"alive cover\" — animate the full cover image (idle + blinks); generate candidate Wan clips, loopify + upscale + composite. Use for an animated cover or cover motion. NOT plain still cover art (create-cover-art)."
 disable-model-invocation: false
 ---
 
-# Create an alive cover (animated window over the static frame)
+# Create an alive cover (the cover image, idling)
 
-The retro `cover_art.py` frame with **only its art window animated** — the frame, tracklist, title
-and branding stay perfectly static while the cover girl idles (wind, blinks, a flirty wink). The
+The cover is the **full girl image, edge to edge** — no frame, no window, nothing overlaid — so the
+**whole image** idles: hair and clothing move in the wind, she blinks, she winks. The
 USER picks the clips by eye (like picking songs), so this skill **generates candidates and stops
 for their choice**, then assembles. Validated end-to-end 2026-06-22 on the Mira beach cover. Full
 background: the `cover-idle-composite` + `cover-animation-wan` memories.
@@ -48,15 +48,12 @@ reads wrong).
 
 ### 3. Upscale to 4K — `upscale-frames` skill
 Each picked clip → 4K via the `upscale-frames` skill (`art.py --upscale-batch 2`, then reassemble +
-delete frames). The cover frame is native 4K so the window content must be too.
+delete frames). The cover ships at 4K, so the animation must be too.
 
-### 4. Composite into the cover frame's window
-Generate the framed cover once: `cover_art.py --art <cover_still> --title "<mix>" --volume N
---tagline "<GIRL> SOUND SERIES" --out framed_cover.png`. **Window geometry is fixed: overlay at
-(160,160), size 2496×1840** (the art window). Build ONE continuous **window-track** and overlay it
-there for the whole video; the frame stays static.
-- **Crop every clip to the window AR keeping the RIGHT side** (`crop=2930:2160:910:0,scale=2496:1840`)
-  — identical crop for EVERY segment so there's no size "pop".
+### 4. Sequence the clips into one continuous idle
+The animated loop **is** the whole video background — there is no window to fit it into and no
+static chrome around it, so there's no per-segment crop and no risk of a size "pop". Sequence the
+picked clips into ONE continuous 4K track running the length of the mix.
 - **Idle schedule** (the "final" version, user spec): wind plays continuously (boomerangs back-to-back,
   NO static rests); insert **1–2 wind boomerangs between facial beats**; the facial beat is normally a
   **blink** (~7/min), becomes a **gaze glance every ~45 s** (`GAZE_EVERY`), and a **flirty wink every
@@ -72,20 +69,21 @@ that windowed-frame builder was removed 2026-07-31 with the boxart/win98 covers 
 
 ### 5. Thumbnail
 The 1-frame static start does NOT control the YouTube thumbnail (YT samples ~¼/½/¾, never frame 0).
-Set a **custom thumbnail = `framed_cover.png`**: `youtube_upload.py --thumbnail framed_cover.png`.
+Set a **custom thumbnail = the cover still** (`COVER.png`) via the `youtube-upload` skill's
+thumbnail flag.
 
 ## Clean up intermediates at every stage (user rule)
 
 These stages generate **gigabytes** of cache — delete it as you go, keep only deliverables:
 - After upscaling, delete the extracted/upscaled **frame dirs** (a 60-frame clip ≈ 2.5 GB of PNGs).
-- After compositing, delete the **window-track working dir** (per-segment clips, `window_track.mp4`,
-  `rest.png`, `list.txt`) and the **stage logs**.
-- Keep only: the final composited video, `framed_cover.png`, the source/4K idle clips, and the one
-  builder script if a skill references it. (This session a single run left 2.8 GB of cache.)
+- After compositing, delete the **idle-track working dir** (per-segment clips, the concatenated idle
+  track, `rest.png`, `list.txt`) and the **stage logs**.
+- Keep only: the final composited video, `COVER.png`, and the source/4K idle clips. (This session a
+  single run left 2.8 GB of cache.)
 
 ## Notes
 - No new venv — all `.venv` + ffmpeg.
 - Clip role reminder: `wink_flirty_1p0s` = ONE-eye wink; `wink_flirty_1p0s_b` = BOTH-eyes blink;
   `eye_glance` = gaze glance (eyes drift to the side; boomeranged → eases back to center).
 - Related skills: `craft-motion-prompt` (the prompts), `upscale-frames` (the 4K pass),
-  `create-cover-art` (the still + frame), `character-scenarios` (generating the cover image itself).
+  `create-cover-art` (the cover still), `character-scenarios` (generating the cover image itself).

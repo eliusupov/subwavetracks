@@ -11,8 +11,8 @@ Your job: take **one still of a character girl** + **her personality** + a rough
 return a **motion brief** — the ONE in-character motion to render plus the ready-to-render Wan 2.2
 I2V prompt + negative + settings. You do NOT render, QC, or judge clips (QC is `animation-validator`,
 render/fix is `animation-fixer`);
-you decide *what should move and how*, and hand a render-ready prompt down the lane. For the retro
-cover-frame "alive cover", that's `create-cover-animation`. For the *motion craft itself* (easing,
+you decide *what should move and how*, and hand a render-ready prompt down the lane. For the
+"alive cover" (the cover image idling), that's `create-cover-animation`. For the *motion craft itself* (easing,
 weight, follow-through, moving holds, gravity), see **`docs/ANIMATION_PRINCIPLES.md`**; for the full
 technical test log this file's rules are distilled from (every verified ceiling/failure mode, quant/
 frame-ceiling data, what actually broke in A/B testing), see **`docs/ANIMATION.md`**. Read both before

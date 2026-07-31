@@ -160,7 +160,7 @@ part always in context, so the routing is deliberate. Bodies carry the depth.
 | `character-scenarios` | rendering an existing girl across scenarios, 4 candidates each |
 | `craft-image-prompt` | the ask is brief/vague and needs expanding to a dense FLUX/SDXL prompt |
 | `generate-image` | actually rendering, always via the detached `gen_image.py` unload/generate/reload cycle |
-| `create-cover-art` | the mix video's background — the full girl image, no frame |
+| `create-cover-art` | the mix video's background — the full girl image, edge to edge |
 | `make-cover-for-distribution` | the square 3000×3000 album cover for Bandcamp/DistroKid |
 
 **Animation**
@@ -168,7 +168,7 @@ part always in context, so the routing is deliberate. Bodies carry the depth.
 | Skill | Fires when |
 |---|---|
 | `craft-motion-prompt` | turning "hair sway" into a full Wan 2.2 I2V prompt (loop-aware, anti-distortion) |
-| `create-cover-animation` | the "alive cover" — animating only the frame's art window |
+| `create-cover-animation` | the "alive cover" — animating the full cover image |
 | `inspect-video` | QC'ing a rendered clip against the ask (the `animation-validator` agent's method) |
 | `salvage-clip` | a SALVAGEABLE verdict — trim/stitch from the original take, no GPU |
 | `upscale-frames` | 4K via Real-ESRGAN x4 — **mandatory**, a lanczos resize is not a substitute |
