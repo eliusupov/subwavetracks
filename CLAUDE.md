@@ -81,7 +81,8 @@ Depth: engines/profiles/duration/quality → `docs/ENGINE_NOTES.md` · mastering
   → `docs/ENGINE_NOTES.md` § GPU serialization + running long jobs
 - **Text is written by the agent (Claude Code) — no local text LLM.** Lyrics, track names and the
   YouTube blurb come from the driving agent: lyrics via `ace15.py --lyrics-file`, blurb via
-  `metadata.py --blurb-file`, names from the agent's lyric titles (else `name_tracks.py` fallback).
+  `metadata.py --blurb-file`, names from the agent's lyric titles — put a `=== TITLES ===` block
+  above `=== LYRICS ===` in the lyrics file and they flow to `name_tracks.py` (else its fallback).
 - **Pre-video mastering is MANDATORY** — master every tracklist track in place before compiling ANY
   video (`master_tracklist.py`, wired into `--mode assemble`). **Mastering is polish, not repair:**
   a harsh/"off" take is a GENERATION problem — regenerate, don't master.

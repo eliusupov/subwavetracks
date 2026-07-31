@@ -267,13 +267,15 @@ ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` bl
   discipline, explicit cliché bans; the genre's emotional world lives in `lyric_style`. Full
   knowledge base + model-facing prompt: **`lyrics/`** (`LYRIC_CRAFT.md`, `genres/<g>.md`,
   `TRACK_TO_BRIEF.md`, `GUIDELINE_PROMPT.md`); skill: **`write-lyrics`**.
-- **Vocal track names from the lyrics — plumbing present, NOT reachable today.** `generate_one`
-  writes title candidates to `<profile>_<seed>.lyrictitle` beside the wav and
-  `name_tracks._resolve_names` takes the first still free in the registry+batch — but that only fires
-  when `lyrics` arrives as a `{"lyrics":…, "titles":[…]}` dict, and no live path produces one (the
-  `--lyrics-file` path passes the file's raw text through as a plain string). So **every track,
-  vocal included, is named by the deterministic vibe+seed fallback.** The agent renames files itself
-  when it wants lyric-derived titles.
+- **Vocal track names come from the agent's lyric titles.** A `--lyrics-file`/`--lyrics-files` file
+  may carry the `=== TITLES === / === LYRICS ===` contract (`lyrics/GUIDELINE_PROMPT.md`);
+  `ace15.parse_lyrics_text` splits it into the `{"lyrics":…, "titles":[…]}` dict `generate_one`
+  reads — so the marker/title lines never reach the singer, `generate_one` drops the candidates in
+  `<profile>_<seed>.lyrictitle` beside the track, and `name_tracks._resolve_names` takes the first
+  still free in the registry+batch. Same parse in `ace15_base.py`. **A file with no markers is
+  unchanged** (lyrics only), and instrumentals — plus any slot whose candidates all collide — keep
+  the deterministic vibe+seed fallback name. A `=== TITLES ===` block with no `=== LYRICS ===`
+  after it exits the run rather than guess.
 
 ### Active profiles
 `baked_*` profiles (remix's per-song inspiration profiles, written to `output/remix/profiles/`) are

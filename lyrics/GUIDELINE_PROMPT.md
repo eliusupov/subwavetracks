@@ -10,9 +10,11 @@
 > `{...}` fields filled from the TRACK BRIEF (`TRACK_TO_BRIEF.md`).
 >
 > **Compatibility:** the OUTPUT CONTRACT below (`=== TITLES === / === LYRICS ===`, section tags)
-> is the format the title plumbing was built for. ⚠️ **Nothing parses it on the live
-> `ace15.py --lyrics-file` path yet** — feed that file the LYRICS ONLY, or the marker block gets
-> sung. Wiring the titles through is tracked separately.
+> is parsed LIVE by `ace15.parse_lyrics_text` on the `--lyrics-file` / `--lyrics-files` path (and by
+> `ace15_base.py --lyrics-file`): write the whole block straight into the lyrics file — the titles
+> become the track's name candidates (`.lyrictitle` sidecar → `name_tracks.py`) and the marker lines
+> never reach the singer. A file with NO markers is still valid (lyrics only, vibe+seed name). A
+> `=== TITLES ===` block with no `=== LYRICS ===` after it is an ERROR (the run exits).
 > (The old dual `LONG`/`SHORT` arc was dropped 2026-06-30 — the long arc is now the single standard;
 > the parser still accepts a bare `=== LONG ===` as a legacy alias of `=== LYRICS ===`.)
 
@@ -234,4 +236,5 @@ short and vowel-forward, no banned clichés.)
 - **Explicit craft rules** (show-don't-tell, coherence, one image-world, sparse phrasing) raise the
   floor on a model that otherwise drifts to image-salad.
 - **Explicit cliché bans** kill the failure modes (neon, rave tropes, cliché rhymes) at the source.
-- **Same output contract** ⇒ the existing parser and downstream naming are untouched.
+- **Same output contract** ⇒ `ace15.parse_lyrics_text` reads it on the live `--lyrics-file` path, so
+  the titles flow to `name_tracks.py` and downstream naming is untouched.

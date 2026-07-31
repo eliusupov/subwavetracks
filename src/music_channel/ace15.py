@@ -12,7 +12,9 @@ into ACE_ROOT's `checkpoints/` (~9.4 GB) — budget the disk, it is not a hang. 
 `config/genres/*.yaml` profiles that drive SA3 drive this engine: the caption is
 the profile prompt + a sung-vocal descriptor (`profiles.build_caption`), and
 vocal lyrics are supplied by the driving agent (Claude Code) via `--lyrics-file`
-(instrumental runs need none). No local LLM is involved.
+(instrumental runs need none). No local LLM is involved. Those files may carry the
+`=== TITLES === / === LYRICS ===` contract (`parse_lyrics_text`), which is how the
+agent's track-name candidates reach `name_tracks.py` (via a `.lyrictitle` sidecar).
 
 Usage (one or more profiles in a single process = models load once):
   D:/ai-music/.venv-ace15/Scripts/python.exe src/music_channel/ace15.py \
@@ -186,6 +188,54 @@ def parse_lyrics_files(spec: str) -> list[str]:
     """Split a --lyrics-files spec (comma-separated paths) into an ordered, de-blanked list.
     One path per track; order is preserved (track i sings file i)."""
     return [f.strip() for f in spec.split(",") if f.strip()]
+
+
+TITLES_MARK = "=== TITLES ==="
+# "=== LONG ===" is the legacy alias kept from the old dual LONG/SHORT arc contract.
+LYRICS_MARKS = ("=== LYRICS ===", "=== LONG ===")
+
+
+def parse_lyrics_text(text: str):
+    """Parse the agent's lyric-file output contract (`lyrics/GUIDELINE_PROMPT.md`).
+
+        === TITLES ===
+        <one title candidate per line, best first>
+        === LYRICS ===
+        <the lyrics>
+
+    Returns `{"lyrics": ..., "titles": [...]}` when the TITLES block is present (the shape
+    `generate_one` already reads for the `.lyrictitle` sidecar → `name_tracks`), else a plain
+    string. A file with NO markers is returned unchanged — that is still a valid lyrics file.
+    Marker lines are never part of the returned lyrics, so they can't get sung. Marker match is
+    case-insensitive — a miscased marker (e.g. "=== titles ===") must still be recognized as a
+    marker rather than silently sung as a lyric line."""
+    lines = text.splitlines()
+    ti = next((i for i, ln in enumerate(lines) if ln.strip().upper() == TITLES_MARK), None)
+    li = next((i for i, ln in enumerate(lines) if ln.strip().upper() in LYRICS_MARKS), None)
+    if ti is None and li is None:
+        return text                                   # plain lyrics file — unchanged behaviour
+    if li is None or (ti is not None and li < ti):
+        # Half a contract: we can't tell titles from lyrics, and guessing would either sing the
+        # marker block or silently drop the song's words. Fail loudly instead.
+        raise SystemExit(f"lyrics file has '{TITLES_MARK}' but no following "
+                         f"'{LYRICS_MARKS[0]}' — fix the file or drop the markers")
+    body = "\n".join(lines[li + 1:]).strip("\n")
+    if ti is None:
+        return body                                   # lyrics marker only, no titles
+    return {"lyrics": body,
+            "titles": [ln.strip() for ln in lines[ti + 1:li] if ln.strip()]}
+
+
+def load_lyrics_file(path: str):
+    """Read one agent-written lyrics file through the TITLES/LYRICS contract."""
+    return parse_lyrics_text(Path(path).read_text(encoding="utf-8"))
+
+
+def for_profile(genre: dict, lyrics):
+    """Instrumental profiles must NOT sing the agent's words: `instrumental=` alone does not stop
+    ACE singing non-empty lyrics, so a mixed run needs the token swapped in here (user 2026-06-28).
+    Drops any title candidates with them — an instrumental gets a vibe+seed name."""
+    return lyrics if not is_instrumental(genre) else "[Instrumental]"
 
 
 def write_lyrics(genres: dict, seeds: dict, count: int = 1,
@@ -413,13 +463,16 @@ def main() -> None:
                     help="re-enable the 5Hz LM's CoT caption rewrite (default OFF: the DiT receives "
                          "our tuned caption verbatim). For A/B experiments only.")
     ap.add_argument("--lyrics-file", default=None,
-                    help="use these fixed lyrics for ALL profiles (skip the lyric LLM). For A/B "
-                         "tests that must hold lyrics constant while varying another knob.")
+                    help="agent-written lyrics file used for ALL profiles. For A/B tests that must "
+                         "hold lyrics constant while varying another knob. May carry the "
+                         "'=== TITLES === / === LYRICS ===' contract (see parse_lyrics_text) — the "
+                         "titles become the track's name candidates; a bare lyrics file also works.")
     ap.add_argument("--lyrics-files", default=None,
                     help="comma-separated list of lyrics files, ONE PER TRACK — renders all of them "
                          "in a single invocation so the model loads ONCE (no per-track remount). "
                          "Sets count = number of files; track i sings file i. The agent-driven "
-                         "multi-song vocal path (vs per-song processes that reload every time).")
+                         "multi-song vocal path (vs per-song processes that reload every time). "
+                         "Each file may carry its own '=== TITLES ===' block (see --lyrics-file).")
     ap.add_argument("--lm-temperature", type=float, default=None,
                     help="Override the 5Hz LM temperature (default: 0.4, or the profile's own). "
                          "Lower = tighter caption execution; higher = more variation.")
@@ -490,11 +543,7 @@ def main() -> None:
     if args.lyrics_files and args.lyrics_file:
         raise SystemExit("pass --lyrics-files OR --lyrics-file, not both")
     # is_instrumental honours ALLOW_VOCALS, so on a non-vocal take every profile correctly gets
-    # the "[Instrumental]" token instead of the lyrics. The instrumental= param alone does NOT
-    # stop ACE singing non-empty lyrics, so without this a mixed run makes instrumental tracks
-    # sing the words (user, 2026-06-28).
-    def _for_profile(p, text):
-        return text if not is_instrumental(genres[p]) else "[Instrumental]"
+    # the "[Instrumental]" token instead of the lyrics (see for_profile).
     if args.lyrics_files:
         # ONE FILE PER TRACK, single invocation → model loads once (no per-track remount). This is
         # the multi-song vocal path: track i sings file i; count is derived from the file list.
@@ -502,12 +551,12 @@ def main() -> None:
         if not files:
             raise SystemExit("--lyrics-files was empty")
         args.count = len(files)
-        contents = [Path(f).read_text(encoding="utf-8") for f in files]
-        lyrics = {p: [_for_profile(p, c) for c in contents] for p in args.profiles}
+        contents = [load_lyrics_file(f) for f in files]
+        lyrics = {p: [for_profile(genres[p], c) for c in contents] for p in args.profiles}
     elif args.lyrics_file:
         # Same fixed lyrics across the whole count (A/B: hold lyrics constant, vary another knob).
-        fixed = Path(args.lyrics_file).read_text(encoding="utf-8")
-        lyrics = {p: ([_for_profile(p, fixed)] * args.count) for p in args.profiles}
+        fixed = load_lyrics_file(args.lyrics_file)
+        lyrics = {p: ([for_profile(genres[p], fixed)] * args.count) for p in args.profiles}
     else:
         lyrics = write_lyrics(genres, seeds, args.count, force_instrumental=args.instrumental)  # LLM loaded then unloaded
     # Invariant: one lyric set per track (a --count N run is N independent songs).

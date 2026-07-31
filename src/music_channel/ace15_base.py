@@ -50,7 +50,13 @@ from music_channel import (
 )
 
 # Reuse the turbo engine's lyric pre-compute + helpers verbatim (no turbo-global coupling).
-from music_channel.ace15 import _dcw_kwargs, _select_lyrics, write_lyrics
+from music_channel.ace15 import (
+    _dcw_kwargs,
+    _select_lyrics,
+    for_profile,
+    load_lyrics_file,
+    write_lyrics,
+)
 from music_channel.profiles import (
     ace_bpm_for,
     ace_keyscale_for,
@@ -196,7 +202,8 @@ def main() -> None:
     ap.add_argument("--instrumental", action="store_true",
                     help="force instrumental (no sung vocals).")
     ap.add_argument("--lyrics-file", default=None,
-                    help="agent-written lyrics file, used for ALL profiles — for A/B.")
+                    help="agent-written lyrics file, used for ALL profiles — for A/B. May carry "
+                         "the '=== TITLES === / === LYRICS ===' contract (ace15.parse_lyrics_text).")
     ap.add_argument("--lora", default=None,
                     help="OPT-IN base-targeted LoRA adapter dir. Default: none (LoRA-free base). "
                          "Do NOT pass the turbo liquid_dnb LoRA here — it targets the turbo DiT.")
@@ -218,8 +225,10 @@ def main() -> None:
              for p in args.profiles}
 
     if args.lyrics_file:
-        fixed = Path(args.lyrics_file).read_text(encoding="utf-8")
-        lyrics = {p: fixed for p in args.profiles}   # fixed lyrics for all -> no lyric LLM
+        # Same TITLES/LYRICS contract as ace15.py: titles (when present) ride along as name
+        # candidates; an instrumental profile still gets the token, never the agent's words.
+        fixed = load_lyrics_file(args.lyrics_file)
+        lyrics = {p: for_profile(genres[p], fixed) for p in args.profiles}
     else:
         lyrics = write_lyrics(genres, seeds, force_instrumental=args.instrumental)  # LLM loaded then unloaded
     dit, llm = init_models_base(lora_path=args.lora, lora_scale=args.lora_scale)

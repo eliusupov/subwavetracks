@@ -43,9 +43,12 @@ differs. The writer is the **driving agent** — all project text (lyrics, track
    sibling songs in this batch, **plus `{structure}` = one form picked from the genre file's structure
    pool** (`genres/<g>.md` §4.5), leaned on the track's brief and **rotated across the batch** so no two
    consecutive songs share a form (`LYRIC_CRAFT.md` §14, lever 5 — vary the FORM, not just the words).
-   Keep the output contract (`=== TITLES === / === LYRICS ===`, tags, lines < 8 words).
+   Keep the output contract (`=== TITLES === / === LYRICS ===`, tags, lines < 8 words) — write the
+   whole block into the lyrics file: `ace15.parse_lyrics_text` splits it, so the titles become the
+   track's NAME candidates and the markers never get sung.
 5. **Write the lyrics — the DRIVING AGENT writes them** (to the filled guideline prompt; feed the
-   result via `ace15.py --lyrics-file` / `--lyrics-files`). There is no local-LLM fallback — a fully
+   result — titles block included, one file per track for `--lyrics-files` — via
+   `ace15.py --lyrics-file` / `--lyrics-files`). There is no local-LLM fallback — a fully
    detached run with no agent in the loop has no lyrics path. Writing a whole batch: thread the avoid-list — feed each new song the `first_hook()` of
    every prior one so no two songs share a situation/hook/opening line.
 6. **Review against the checklists** — `LYRIC_CRAFT.md` §13 (per-lyric) + §14 (diversity across songs) +
