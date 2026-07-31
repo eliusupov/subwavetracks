@@ -14,11 +14,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -ExecutionPolicy Bypass -File \"C:\\Users\\elius\\Documents\\projects\\youtube-music-channel\\.claude\\hooks\\log-launch.ps1\""
+            "command": "/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR\\.claude\\hooks\\log-launch.ps1\""
           },
           {
             "type": "command",
-            "command": "/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -ExecutionPolicy Bypass -File \"C:\\Users\\elius\\Documents\\projects\\youtube-music-channel\\.claude\\hooks\\remind.ps1\""
+            "command": "/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR\\.claude\\hooks\\remind.ps1\""
           }
         ]
       }
