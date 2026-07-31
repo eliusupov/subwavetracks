@@ -19,7 +19,6 @@ Cover-specific:
 | script | what it does |
 |---|---|
 | `cover_art.py` | composites the FRAME (boxart / vaporwave / win98 player) around a still + tracklist |
-| `auto_cover.py` | the QC'd cover-STILL pipeline (LLM writes prompt + vision-screens renders) |
 | `loopify.py` | boomerang loop for the alive-cover idle animation |
 | `cover_depth.py` | DepthFlow parallax (explored, rejected — kept for reference) |
 | `branding.py` | channel avatar/banner (reuses `cover_art.py`'s palette/fonts) |

@@ -40,9 +40,8 @@ accumulate), **not** a tuning problem.
 3. **`--chain-first`** (re-condition every segment on the cover so drift can't compound). It *is*
    clean, but the motion **resets to the cover each segment** → not fluid/continuous. **User
    rejected it.**
-4. **QWOPUS vision** (the strong deformity detector, already used by `auto_cover.py`). It's a
-   ~15 GB GPU LLM and **cannot coexist with Wan on the 16 GB 4080** — per-seam unload/reload of Wan
-   is the cost the whole chaining design exists to avoid. **Off the table while Wan holds the GPU.**
+4. **Agent vision** (`Read` the frame, the strong deformity detector). Unlike a local vision LLM this
+   doesn't load onto the 16 GB 4080, so it doesn't compete with Wan for VRAM — viable per-seam.
 5. **turbo / fastwan distills** — **trash quality** per user. Use **base**.
 6. **Step count is not the reliability lever.** base @ 25 steps was no visibly cleaner than @ 8
    steps and ~3× slower; bad takes are a **seed lottery**, not a step-count problem.

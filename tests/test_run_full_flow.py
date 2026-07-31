@@ -1,8 +1,9 @@
 """Tests for src/music_channel/run_full_flow.py pure helpers.
 
-pick_title (deterministic theme pick) and token_ok (non-interactive token check).
-No subprocess dispatch, no GPU, no browser.
+pick_title (deterministic theme pick), token_ok (non-interactive token check) and build_cover
+(agent-written prompt → gen_image.py). No subprocess dispatch, no GPU, no browser, no LM Studio.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -59,6 +60,70 @@ class TestTokenOk:
         result = rff.token_ok(msgs.append)
         assert result is False
         assert any("token check failed" in m for m in msgs)
+
+
+# ---------------------------------------------------------------------------
+# build_cover  — agent-written prompt -> gen_image.py (no LM Studio, no GPU)
+# ---------------------------------------------------------------------------
+
+class TestBuildCover:
+    """The cover stage must render the CALLER's prompt through gen_image.py. It used to call a
+    local text LLM (QWOPUS on LM Studio) to write the prompt and vision-QC the renders, which
+    aborted the whole flow since no such server exists (CLAUDE.md: no local text LLM)."""
+
+    def _fake_run(self, calls, make_image=True):
+        def _run(cmd, emit, timeout):
+            calls.append(cmd)
+            params = json.loads(Path(cmd[cmd.index("--params-file") + 1]).read_text(encoding="utf-8"))
+            if make_image:
+                Path(params["jobs"][0]["out"]).write_bytes(b"png")
+            return None
+        return _run
+
+    def test_dispatches_through_gen_image_with_the_given_prompt(self, monkeypatch, tmp_path):
+        calls = []
+        monkeypatch.setattr(rff, "_run", self._fake_run(calls))
+        out = rff.build_cover(tmp_path / "cover", "one anime girl, neon rain", print)
+
+        assert out == tmp_path / "cover" / "candidate.png"
+        assert out.exists()
+        assert len(calls) == 1
+        assert calls[0][1].endswith("gen_image.py")   # the mandated image entry point
+        params = json.loads((tmp_path / "cover" / "gen_image_params.json").read_text(encoding="utf-8"))
+        assert params["jobs"][0]["prompt"] == "one anime girl, neon rain"
+        assert params["render_res"] == f"{rff.COVER_W}x{rff.COVER_H}"
+        # the prompt is archived next to the render for reproducibility
+        assert (tmp_path / "cover" / "prompt.txt").read_text(encoding="utf-8").strip() == \
+            "one anime girl, neon rain"
+
+    def test_character_renders_on_her_locked_recipe(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(rff, "_run", self._fake_run([]))
+        rff.build_cover(tmp_path / "cover", "she leans on the rail", print, character="mira")
+        params = json.loads((tmp_path / "cover" / "gen_image_params.json").read_text(encoding="utf-8"))
+        assert params["character"] == "mira"
+        assert params["engine"] == "wai"   # her LoRA engine, not the generic sdxl
+
+    def test_returns_none_when_no_image_lands(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(rff, "_run", self._fake_run([], make_image=False))
+        msgs = []
+        assert rff.build_cover(tmp_path / "cover", "p", msgs.append) is None
+        assert any("FAILED: cover image" in m for m in msgs)
+
+    def test_refuses_an_empty_prompt_instead_of_writing_one(self, monkeypatch, tmp_path):
+        # a params file from before --cover-prompt existed: fail loudly, never invent the prompt
+        calls = []
+        monkeypatch.setattr(rff, "_run", self._fake_run(calls))
+        msgs = []
+        assert rff.build_cover(tmp_path / "cover", None, msgs.append) is None
+        assert calls == []
+        assert any("no cover prompt" in m for m in msgs)
+
+    def test_no_lm_studio_text_llm_chain_left(self):
+        # the dead QWOPUS prompt/vision modules are gone; nothing may import them back
+        assert not hasattr(rff, "auto_cover")
+        assert not hasattr(rff, "lyrics_llm")
+        assert not (Path(rff.__file__).parent / "auto_cover.py").exists()
+        assert not (Path(rff.__file__).parent / "lyrics_llm.py").exists()
 
 
 # ---------------------------------------------------------------------------

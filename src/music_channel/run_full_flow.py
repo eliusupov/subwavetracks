@@ -13,7 +13,7 @@ of candidates and the user hand-picks the tracklist:
             frame -> video -> metadata -> upload (the shared _finish stages).
   remix     the older one-URL "inspiration" flow (below): one source song -> N variations.
 
-  $ ...run_full_flow.py --mode prepare --volume 5
+  $ ...run_full_flow.py --mode prepare --volume 5 --cover-prompt "<agent-written prompt>"
   # ...pick tracks into output/<ts>/tracklist/, then:
   $ ...run_full_flow.py --mode assemble --session output/<ts> --volume 5 --privacy private
 
@@ -28,8 +28,8 @@ of candidates and the user hand-picks the tracklist:
                  profile they're derived from) only as a METADATA source -- it carries the
                  title template, moods/themes and hashtags the baked remix profile lacks;
                  the audio is the original inspired output.
-  3. COVER     - auto_cover.build_cover (inline): QC'd anime-girl + JDM-car still
-                 (SDXL x5 -> vision QC -> FLUX img2img x3 -> pick -> upscale winner).
+  3. COVER     - build_cover (inline): renders --cover-prompt (written by the DRIVING AGENT,
+                 CLAUDE.md: no local text LLM) through gen_image.py -> candidate.png.
   4. FRAME     - cover_art.py --art <candidate>: wrap it in the retro box-art frame with
                  this volume's tracklist; the frame's accents are derived from the candidate
                  image's own palette (adaptive, see cover_art.palette_from_image).
@@ -38,15 +38,16 @@ of candidates and the user hand-picks the tracklist:
   7. UPLOAD    - youtube_upload.py --privacy private (skipped + logged if token.json is
                  missing/expired, so the headless task never blocks on a browser consent).
 
-Detached for the SAME reason as auto_cover.py / gen_image.py: local Claude Code is powered
-by the LM Studio model, and the generation/QC stages must UNLOAD it (which kills the calling
-session) while the job-object sandbox kills attached subprocesses. So the whole flow hands off
+Detached for the SAME reason as gen_image.py: if an LM Studio model happens to be resident,
+the generation stages must UNLOAD it (which kills the calling session) while the job-object
+sandbox kills attached subprocesses. So the whole flow hands off
 to one detached Windows Task Scheduler task that snapshots/restores the loaded model(s), logs
 to output/full_flow_logs/<task>.log, and self-deletes. The dispatching call returns at once.
 
 Usage:
   D:/ai-music/.venv/Scripts/python.exe src/music_channel/run_full_flow.py \
-      --url "https://www.youtube.com/watch?v=XXXX" --tracks 2 --volume 0 --privacy private
+      --url "https://www.youtube.com/watch?v=XXXX" --tracks 2 --volume 0 --privacy private \
+      --cover-prompt "<the cover prompt the AGENT wrote -- required for prepare/remix>"
 
   # internal -- invoked BY the scheduled task, do not call directly:
   run_full_flow.py --params-file <json>
@@ -65,7 +66,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from music_channel.auto_cover import build_cover, loaded_models, restore_models  # noqa: E402
+from music_channel.gen_image import loaded_models  # noqa: E402
 
 LMS = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 PYTHON = r"D:\ai-music\.venv\Scripts\python.exe"      # .venv: master/quality/cover/video/meta/upload
@@ -78,6 +79,7 @@ GENRES = REPO_ROOT / "config" / "genres"
 TOKEN_FILE = REPO_ROOT / "token.json"
 META_PROFILE = "liquid_dnb"   # metadata source for the inspired tracks (see module docstring)
 UPLOAD_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+COVER_W, COVER_H = 1216, 896   # cover aspect, mirrors art.py's --cover (importing art.py pulls torch)
 DEFAULT_TAKES = 4   # prepare mode: takes per profile (6 default profiles x 4 = 24 candidates; pendulum benched)
 
 _WROTE_MD = re.compile(r"\[remix\] wrote (.+\.md)\s*$")
@@ -150,6 +152,58 @@ def token_ok(emit) -> bool:
     except Exception as e:  # noqa: BLE001  expired refresh token, revoked grant, etc.
         emit(f"[full_flow] token check failed ({e})")
         return False
+
+
+# ----------------------------------------------------------------------------- cover still
+
+
+def restore_models(restore: list[str], emit=print) -> None:
+    """Reload whatever LM Studio model(s) were loaded at dispatch -- the same courtesy contract
+    as gen_image.py, so the user's chat session resumes. A no-op when nothing was loaded (the
+    normal case: the pipeline uses no local text LLM)."""
+    for m in restore:
+        emit(f"=== restoring {m} ===")
+        try:
+            subprocess.run([LMS, "load", m, "--gpu", "max", "-y"],
+                           capture_output=True, encoding="utf-8",
+                           errors="replace", timeout=300)
+        except (OSError, subprocess.SubprocessError) as e:
+            emit(f"WARNING: could not restore {m} ({e})")
+
+
+def build_cover(out_dir: Path, prompt: str, emit, character: str | None = None) -> Path | None:
+    """Render the volume's cover still from the AGENT-WRITTEN prompt and return candidate.png.
+
+    The prompt comes from the caller (CLAUDE.md: text is written by the agent, there is no local
+    text LLM) and the render dispatches through gen_image.py, the mandated image entry point.
+    It's invoked in `--params-file` mode -- the SAME code path the detached task runs (unload ->
+    ensure_gpu_free -> art.py -> reload), just synchronously, since we're already inside our own
+    detached task and can't wait on a nested scheduled one.
+
+    ONE candidate, no automatic pick: choosing between renders is a judgement call and belongs to
+    the image-validator agent / character-scenarios pool (see .claude/README.md Lane A), not to an
+    unattended flow. `--character` renders her on her locked recipe via the wai engine."""
+    if not prompt:   # a params file written before --cover-prompt existed, or an empty one
+        emit('FAILED: no cover prompt — rerun with --cover-prompt "..." (the agent writes it)')
+        return None
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "prompt.txt").write_text(prompt + "\n", encoding="utf-8")
+    candidate = out_dir / "candidate.png"
+    params_path = out_dir / "gen_image_params.json"
+    params_path.write_text(json.dumps({
+        "jobs": [{"prompt": prompt, "out": str(candidate), "seed": None}],
+        "task_name": None, "log": str(out_dir / "gen_image.log"),
+        "engine": "wai" if character else "sdxl",
+        "character": character, "render_res": f"{COVER_W}x{COVER_H}",
+    }), encoding="utf-8")
+
+    emit(f"cover prompt: {prompt}")
+    _run([PYTHON, "src/music_channel/gen_image.py", "--params-file", str(params_path)],
+         emit, timeout=3600)
+    if not candidate.exists():
+        emit("FAILED: cover image")
+        return None
+    return candidate
 
 
 # --------------------------------------------------------------------------- shared finish
@@ -275,11 +329,11 @@ def run_flow(params: dict, out_dir: Path, emit) -> Path | None:
         return None
     emit(f"tracks: {[Path(p).name for p in named]}")
 
-    # STAGE 3 -- cover still (inline: QWOPUS writes the anime/JDM prompt + vision-QCs the renders)
+    # STAGE 3 -- cover still (inline: the agent's --cover-prompt rendered via gen_image.py)
     emit("=== stage 3: cover image ===")
-    candidate = build_cover(out_dir / "cover", None, None, emit)
+    candidate = build_cover(out_dir / "cover", params.get("cover_prompt"), emit,
+                            params.get("character"))
     if not candidate:
-        emit("FAILED: cover image")
         return None
 
     # STAGE 4-7 -- frame -> video -> metadata -> upload (shared with the assemble phase)
@@ -318,9 +372,9 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
 
     # STAGE 2 -- cover image (independent of the tracklist, so it's prepared now)
     emit("=== stage 2: cover image ===")
-    candidate = build_cover(out_dir / "cover", None, None, emit)
+    candidate = build_cover(out_dir / "cover", params.get("cover_prompt"), emit,
+                            params.get("character"))
     if not candidate:
-        emit("FAILED: cover image")
         return None
 
     # STAGE 3 -- the empty tracklist folder + a manifest the assemble phase reads back
@@ -429,7 +483,7 @@ def dispatch(args) -> None:
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
               "no_upload": args.no_upload, "reuse_report": args.reuse_report,
               "cover_strength": args.cover_strength, "character": args.character,
-              "cover_style": args.cover_style,
+              "cover_style": args.cover_style, "cover_prompt": args.cover_prompt,
               "out_dir": str(out_dir.resolve()), "task_name": task_name,
               "log": str(log_path), "restore_models": loaded_models()}
     params_path.write_text(json.dumps(params), encoding="utf-8")
@@ -520,7 +574,7 @@ def run_foreground(args) -> None:
               "takes": args.takes, "volume": args.volume, "privacy": args.privacy,
               "no_upload": args.no_upload, "reuse_report": args.reuse_report,
               "cover_strength": args.cover_strength, "character": args.character,
-              "cover_style": args.cover_style,
+              "cover_style": args.cover_style, "cover_prompt": args.cover_prompt,
               "out_dir": str(out_dir.resolve()), "task_name": None,
               "log": str(LOG_DIR / f"FullFlow_fg_{ts}.log"), "restore_models": loaded_models()}
     params_path = LOG_DIR / f"FullFlow_fg_{ts}.json"
@@ -567,6 +621,11 @@ def main() -> None:
                          "brand). 'crt' = full image + CRT scanlines (vaporwave). The framed looks "
                          "(boxart/vaporwave/win98) stay available but the flow no longer defaults to "
                          "them.")
+    ap.add_argument("--cover-prompt", dest="cover_prompt", default=None,
+                    help="prepare/remix: the cover still's image prompt, WRITTEN BY THE DRIVING "
+                         "AGENT (there is no local text LLM — CLAUDE.md). Rendered through "
+                         "gen_image.py; with --character she renders on her locked recipe. "
+                         "Required for prepare/remix; use the craft-image-prompt skill to write it.")
     ap.add_argument("--params-file", help="internal: invoked by the scheduled task")
     args = ap.parse_args()
 
@@ -576,10 +635,15 @@ def main() -> None:
     if args.mode == "assemble":
         if not args.session or not Path(args.session).exists():
             sys.exit("--mode assemble needs --session <output/timestamp> (the prepare session dir)")
-    elif args.mode == "remix":
-        if not args.url and not args.reuse_report:
+    else:
+        # Checked up front, not at the cover stage: prepare/remix spend hours generating BEFORE
+        # the cover, and a missing prompt used to surface only then (as an LLM call that can't run).
+        if not args.cover_prompt:
+            sys.exit(f"--mode {args.mode} needs --cover-prompt \"...\" (the agent writes it; "
+                     "see the craft-image-prompt skill)")
+        if args.mode == "remix" and not args.url and not args.reuse_report:
             sys.exit("--mode remix needs --url (or --reuse-report to skip generation)")
-    # prepare needs nothing beyond --volume (defaulted)
+    # prepare needs nothing else beyond --volume (defaulted)
     if args.foreground:
         run_foreground(args)
     else:

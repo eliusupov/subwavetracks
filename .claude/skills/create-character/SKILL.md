@@ -73,13 +73,13 @@ Per-girl character sheets live in `characters/<name>.md` (template: `characters/
    format template.
 7. **The personality must come through in written copy too** — via the **same profile block**,
    not code. The character-profile block carries a `dj_voice` field (+ `name`); when a character
-   is the channel's DJ voice, `lyrics_llm._blurb_system()` pulls `dj_voice` + `name` live (set the
-   active girl with `lyrics_llm.DJ_CHARACTER`). The voice must be derived from her documented
+   is the channel's DJ voice, the driving agent reads `dj_voice` + `name` from her sheet and writes
+   the description in that voice, passed via `metadata.py --blurb-file`. The voice must be derived from her documented
    personality — specific adjectives, NOT generic ("slightly mysterious" ≠ Mira; her actual voice
    is "calm, warm, grounded, soft-spoken, quietly confident, mellow, a little introspective —
    sounds like a close friend sharing something she loves, never dramatic, flashy or mysterious").
    Do NOT reuse one girl's voice for another; each gets her own `dj_voice`. Edit the sheet and the
-   description voice updates — no voice string is hardcoded in `lyrics_llm`.
+   description voice updates — no voice string is hardcoded in code, the agent reads it live.
 8. **Every girl gets her own hashtags — the girls ARE the brand.** This is how the channel is
    different from every other AI-music channel: each volume is fronted by a recurring named girl,
    so her hashtags brand the video to *her*. The profile block carries a `hashtags` field that

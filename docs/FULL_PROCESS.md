@@ -115,8 +115,8 @@ only ever ACE or the image model. The five task-points and their injection hooks
 | Lyrics (vocal takes) | agent writes → `ace15.py --lyrics-file <f>`, or `run_full_generation.py --lyrics-file <f>` for batch passthrough (vocal profiles only). **Ceiling:** one `--lyrics-file` = the SAME lyrics for every vocal take in the batch — for distinct per-take lyrics, call `ace15.py` per take. |
 | Track naming | agent renames the files directly (skip `name_tracks.py`'s LLM path) |
 | Metadata / description | agent writes → `metadata.py --blurb-file <f>`, or hand-write the `<mp4>.youtube.md` sidecar |
-| Cover prompt | agent writes → `gen_image.py`/`auto_cover` `--prompt "…"` |
-| Cover vision-QC | agent `Read`s the rendered PNGs and judges (replaces `auto_cover.inspect_image`) |
+| Cover prompt | agent writes → `gen_image.py --prompt "…"`, or `run_full_flow.py --cover-prompt "…"` |
+| Cover vision-QC | agent `Read`s the rendered PNGs and judges (the `image-validator` agent) |
 
 ## Genre addon
 Choosing a genre loads `docs/genres/<genre>.md`, which overrides ONLY these slots — everything else
@@ -489,7 +489,7 @@ late night focus | Mira's Mix Vol 5`) — `render_title` samples one `usecase_po
 crash on un-migrated genres). **The DESCRIPTION must be FIRST-PERSON, in HER voice** — a quiet
 self-intro ("It's Mira." / "It's Nadia.", optionally folding in the release: "It's Nadia — Vol 1 is
 out."), NOT third-person copy describing her/the mix from outside, and the genre name is now woven
-naturally into the first two lines (`lyrics_llm._blurb_system`, T3) so the description also carries
+naturally into the first two lines (T3) so the description also carries
 search intent — never a bolted-on SEO sentence. **This has been gotten wrong more than once**
 (recurred on Nadia Vol 1, 2026-07-02, despite being documented since 2026-06-22) — before finalizing
 ANY description, explicitly re-read **`docs/BRAND.md` § Description blurb voice** (the canonical rules;

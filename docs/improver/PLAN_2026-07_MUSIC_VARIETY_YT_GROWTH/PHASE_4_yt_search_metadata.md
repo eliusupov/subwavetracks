@@ -56,7 +56,7 @@ Format: `<Genre> Mix — <use-case phrase> | <Girl>'s Mix Vol <N>`
    the `youtube-metadata` skill.
 
 ### T3 — Description first-line SEO, still in her voice
-1. Edit `_blurb_system` in `src/music_channel/lyrics_llm.py` (the blurb voice rules) + the
+1. Edit the blurb voice rules the driving agent follows (fed via `metadata.py --blurb-file`) + the
    `youtube-metadata` skill: add ONE rule — the genre name (e.g. "liquid drum & bass") must
    appear naturally within the first two lines, in her voice, lowercase-casual is fine
    ("...put this liquid drum & bass mix on and...").

@@ -13,8 +13,9 @@ the keepers into a `tracklist/`.
 
 ```bash
 PY=D:/ai-music/.venv/Scripts/python.exe   # orchestrator runs in .venv; it shells ace15 into .venv-ace15
-# usual entry — prepare half of the full flow (24 candidates + cover, no score):
-$PY src/music_channel/run_full_flow.py --mode prepare --volume 5
+# usual entry — prepare half of the full flow (24 candidates + cover, no score).
+# --cover-prompt is REQUIRED and YOU write it (no local text LLM) — see craft-image-prompt:
+$PY src/music_channel/run_full_flow.py --mode prepare --volume 5 --cover-prompt "…"
 # direct, if you only want the pool:
 $PY src/music_channel/run_full_generation.py --engine ace15 --takes 4 --no-score --out-dir output/vol5
 ```

@@ -32,7 +32,7 @@ Real-ESRGAN upscale pass:
   denoisers" pipeline. Faster, smaller download, ungated. Good general-purpose photorealistic
   / cinematic style.
 - **wai** -- WAI-Illustrious-SDXL v17 (`frankjoshua/waiIllustriousSDXL_v170`).
-  Tuned for the "sexy" style; best for auto_cover.py's cover-art QC loop.
+  Tuned for the "sexy" style; best for cover-art renders.
 
 It's a single-stage SDXL fine-tune (no refiner -- the generic SDXL refiner
 degrades quality on fine-tuned checkpoints) with the UNet **4-bit NF4** quantized via
@@ -115,7 +115,7 @@ ANIME_STEPS = 50            # wai: DPM++ 2M Karras, 50 steps per user
 WAI_GUIDANCE = 8.0          # wai-specific CFG (kept separate so sdxl/DreamShaper stays at SDXL_GUIDANCE)
 # Set by main() when --character names a girl whose sheet carries a render recipe (lora_path[+
 # lora_scale]); read by _load_wai() to attach her LoRA UNet-only. Empty => plain wai (default,
-# unchanged for cover_art/auto_cover). cfg/steps from the recipe override WAI_GUIDANCE/ANIME_STEPS.
+# unchanged for cover_art). cfg/steps from the recipe override WAI_GUIDANCE/ANIME_STEPS.
 _CHAR_RECIPE: dict = {}
 # Set True by main() for --hidiffusion: _load_wai() then patches the UNet (HiDiffusion RAU-Net)
 # so wai renders DIRECTLY at --render-res (e.g. 1080x1920) in one pass without duplication --

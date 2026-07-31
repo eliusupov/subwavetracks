@@ -86,11 +86,10 @@ tempo/feel range the LoRA actually learned** (e.g. don't make a 115-BPM fork off
 only on slow tracks — it'll fight the adapter). Vaporwave shipped 4: base + `mallsoft`,
 `slushwave`, `citypop`.
 
-**Vocals + lyrics are GENRE-AWARE (fixed 2026-06-21):** `lyrics_llm` was hardcoded to liquid
-DnB (lyrics, track naming, and the YouTube blurb). It now takes a `style` (the `display_name`)
-and the profile's `vocal.voice` + **`vocal.lyric_style`** (the lyric character/subject world from
-your research) — wired through `ace15.write_lyrics`, `name_tracks.style_for`, and
-`metadata`'s blurb. So set `vocal.lyric_style` for any genre that sings, or its lyrics/titles
+**Vocals + lyrics are GENRE-AWARE:** the driving agent reads a `style` (the `display_name`) and the
+profile's `vocal.voice` + **`vocal.lyric_style`** (the lyric character/subject world from your
+research) when writing lyrics/titles/blurb — wired through `ace15.write_lyrics`, `name_tracks.style_for`,
+and `metadata`'s blurb. So set `vocal.lyric_style` for any genre that sings, or its lyrics/titles
 come out as DnB.
 
 **LESSONS baked in:**
@@ -118,7 +117,7 @@ Every new genre (and each fork) MUST settle these or it generates off-genre / dr
    mirror `liquid_dnb.md`) AND distil it into the profile's **`vocal.lyric_style`** (+ a `vocal.voice`
    **sound profile** — describe how it SOUNDS, never name artists). Forks inherit it; give a fork its
    OWN `lyric_style` only if its world differs (e.g. `citypop_mallsoft`). The cross-song diversity
-   directive + avoid-list are global (`lyrics_llm` / `LYRIC_CRAFT.md §14`) — you don't re-add them.
+   directive + avoid-list are global (`LYRIC_CRAFT.md §14`) — you don't re-add them.
 4. **SONG STRUCTURE — vocal lyric-form variety only (NO yaml structure pools).** Instrumental takes
    render the bare `[Instrumental]` token and ACE self-arranges — there is NO `instrumental_structures`
    pool (removed 2026-06-30). If the genre sings, author a `## 4.5 Structure pool` in
@@ -306,7 +305,7 @@ demucs vocal probe).
 ### Cover art (per-genre, girl/subject + genre aesthetic)
 
 The retro frame + upload stay on SUB WAVE TRACKS; only the inner illustration changes. Pass
-the spec's `cover_prompt` to `auto_cover.py --prompt "..."` (or `build_cover(prompt=...)`).
+the spec's `cover_prompt` through `gen_image.py` (or `run_full_flow.py --cover-prompt "..."`).
 Use the `craft-image-prompt` skill to expand the genre's cover idea. Keep whatever recurring
 subject the channel wants across genres.
 

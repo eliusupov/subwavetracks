@@ -48,7 +48,7 @@ profiles unless converting). So adding a voice = add a `voice_pool` entry; the r
 4. **Wire it.** Add the descriptor to `config/genres/<genre>.yaml` under `vocal.voice_pool` (create
    the list if absent, seeding it with the current `vocal.voice` as the first entry, and STRIP any
    baked voice clause out of `music_prompt` so it's production-only). Comment each entry with its
-   real-world reference. Leave `vocal.voice` as the single no-rng fallback + lyrics_llm reference.
+   real-world reference. Leave `vocal.voice` as the single no-rng fallback.
 
 5. **Verify (preview, don't trust the YAML).** Confirm both voices appear across seeds on vocal
    takes and the instrumental caption has NO voice clause:

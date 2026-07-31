@@ -20,8 +20,10 @@ exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
    `<Title> [liquid_dnb_<seed>].wav`. Tagged `liquid_dnb` **only as a metadata source** — it
    carries the title template (`... | Vol N`), moods/themes and hashtags the baked remix
    profile lacks; the audio is the original inspired output.
-3. **Cover still** — `auto_cover.build_cover` inline: QC'd anime-girl + JDM-car still
-   (SDXL ×5 → vision QC → FLUX img2img ×3 → vision pick → upscale winner → `candidate.png`).
+3. **Cover still** — `build_cover` inline: renders **`--cover-prompt "…"`, which YOU (the driving
+   agent) write** — there is no local text LLM (CLAUDE.md) — through `gen_image.py` →
+   `<session>/cover/candidate.png`. With `--character <name>` she renders on her locked recipe.
+   ONE candidate, no auto-pick; for a pickable pool use `character-scenarios` + `image-validator`.
 4. **Cover frame** — `cover_art.py --art candidate.png` → retro frame with **adaptive
    palette derived from the candidate image's own pixels** (default; `--static-frame` for the
    old fixed colors).
@@ -39,6 +41,10 @@ e.g. the brand spelling `vaporware`); it does NOT select profiles. `assemble` re
 
 `--mode` defaults to **`prepare`** (the remix/`--url` flow below is `--mode remix`). The
 pick-your-own-volume path is two steps:
+
+> **`--cover-prompt "…"` is REQUIRED for `prepare` and `remix`** — the agent writes the cover prompt
+> (use `craft-image-prompt`), the flow only renders it. Omitting it exits immediately, before the
+> hours of generation, instead of failing at the cover stage.
 
 - **`--mode prepare --volume N`** → generates **24 candidates** (6 ENABLED profiles × 4 takes —
   pendulum is `disabled: true`, benched; the **last 2 takes of each profile SING**, so 12
@@ -99,7 +105,7 @@ parts SEPARATELY (each is its own skill) and assemble once the picks land:
 - **Songs** — already the prepare/assemble model (copy keepers into `tracklist/`).
 - **Cover image** — generate a pool of the recurring girl in ~10 scenarios (`character-scenarios`
   skill) into `<session>/cover_candidates/`; the user copies their pick to `<session>/cover.png`.
-  (Replaces auto_cover's single auto-built still when a recurring character is the cover.)
+  (Replaces `build_cover`'s single auto-built still when a recurring character is the cover.)
 - **Cover animations** — generate **4–6 candidate idle clips** per type (`create-cover-animation`
   skill) into `<session>/anim_candidates/`; the user picks → loopify + `upscale-frames` → composite
   the alive cover.
@@ -123,6 +129,7 @@ immediately start a Monitor on the log so the user gets stage-by-stage updates.
 # Step 1 — start the pipeline in background (Bash tool, run_in_background: true)
 D:/ai-music/.venv/Scripts/python.exe src/music_channel/run_full_flow.py \
     --url "https://www.youtube.com/watch?v=XXXX" \
+    --cover-prompt "<the cover prompt YOU wrote — craft-image-prompt>" \
     --tracks 2 --volume N --privacy private --foreground
 
 # Step 2 — find the log (ls output/full_flow_logs/ to get FullFlow_fg_<ts>.log)

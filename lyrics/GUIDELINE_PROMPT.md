@@ -1,19 +1,18 @@
-# GUIDELINE_PROMPT.md — the QWOPUS-facing lyric prompt
+# GUIDELINE_PROMPT.md — the agent-facing lyric prompt
 
-> **What this is.** The actual prompt the local LLM (**QWOPUS**) receives when it writes lyrics. It is
-> a *distillation* of `LYRIC_CRAFT.md` + the genre file + the per-track brief into tight, directive
-> instructions a 35B model will reliably follow. The markdown docs are the *knowledge*; this is the
+> **What this is.** The actual prompt the driving agent (Claude Code) follows when it writes lyrics. It
+> is a *distillation* of `LYRIC_CRAFT.md` + the genre file + the per-track brief into tight, directive
+> instructions the agent will reliably follow. The markdown docs are the *knowledge*; this is the
 > *operational* version.
 >
 > **Authoring rule:** when you change a craft rule or a genre rule, **re-distill the relevant lines
-> here.** This file is the bridge to code: at wiring time these strings replace the mood/theme
-> prompt in `src/music_channel/lyrics_llm.py` (`_variants_system` / the user message), with the
+> here.** This file is what the agent reads when writing lyrics for `ace15.py --lyrics-file`, with the
 > `{...}` fields filled from the TRACK BRIEF (`TRACK_TO_BRIEF.md`).
 >
-> **Compatibility:** the OUTPUT CONTRACT below matches the current
-> `generate_lyrics_variants` format (`=== TITLES === / === LYRICS ===`, section tags),
-> so the existing parser keeps working and wiring is minimal. What changes is the *quality* of the
-> instructions and the *brief* (track-derived) replacing `Mood: X. Theme: Y.`
+> **Compatibility:** the OUTPUT CONTRACT below (`=== TITLES === / === LYRICS ===`, section tags)
+> is the format the title plumbing was built for. ⚠️ **Nothing parses it on the live
+> `ace15.py --lyrics-file` path yet** — feed that file the LYRICS ONLY, or the marker block gets
+> sung. Wiring the titles through is tracked separately.
 > (The old dual `LONG`/`SHORT` arc was dropped 2026-06-30 — the long arc is now the single standard;
 > the parser still accepts a bare `=== LONG ===` as a legacy alias of `=== LYRICS ===`.)
 
@@ -179,9 +178,8 @@ resolved by the feature→decision mapping in `TRACK_TO_BRIEF.md` §3. `{avoid}`
 sibling hooks/themes (cross-song diversity, `LYRIC_CRAFT.md` §14), assembled by the `write_lyrics`
 loop from `first_hook()` of each prior song. `{structure}` = **one form drawn from the genre's
 structure pool** (`genres/<g>.md` §4.5), leaned on the track's brief and **rotated across the batch**
-so no two consecutive songs share a form (`LYRIC_CRAFT.md` §14, lever 5). The legacy code path samples
-it with `lyrics_llm.pick_structure(seed)` from the DnB-default `LYRIC_STRUCTURES` pool; the agent path
-picks from the genre file.
+so no two consecutive songs share a form (`LYRIC_CRAFT.md` §14, lever 5). The agent picks the form from
+the genre file.
 
 ---
 

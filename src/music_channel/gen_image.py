@@ -67,12 +67,15 @@ def loaded_models() -> list[str]:
 
     Queried fresh each time (never hardcoded) -- the model serving Claude Code's own
     session has changed before without this script being updated to match.
+
+    Returns [] when LM Studio isn't installed/running at all (the normal case now that no
+    local text LLM is used) -- run_full_flow.py calls this at dispatch and must not crash.
     """
-    r = subprocess.run([LMS, "ps", "--json"], capture_output=True,
-                        encoding="utf-8", errors="replace", timeout=30)
     try:
+        r = subprocess.run([LMS, "ps", "--json"], capture_output=True,
+                            encoding="utf-8", errors="replace", timeout=30)
         return [m["identifier"] for m in json.loads(r.stdout)]
-    except (json.JSONDecodeError, KeyError, TypeError):
+    except (json.JSONDecodeError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         return []
 
 

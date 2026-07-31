@@ -80,9 +80,9 @@ plumbing to sing it (user-approved 2026-07-08).
 
 ### T3 — Re-distill into the model-facing prompt files
 Per the sync rule at the top of `lyrics/LYRIC_CRAFT.md`: any change to LYRIC_CRAFT/genre files
-must be re-distilled into `lyrics/GUIDELINE_PROMPT.md` (and `lyrics_llm._variants_system` if the
-change touches universal rules — T1/T2 here touch genre files only, so likely just
-GUIDELINE_PROMPT if it embeds genre specifics; check it first, change nothing if it doesn't).
+must be re-distilled into `lyrics/GUIDELINE_PROMPT.md` (the driving agent's lyric-writing prompt —
+T1/T2 here touch genre files only, so likely just GUIDELINE_PROMPT if it embeds genre specifics;
+check it first, change nothing if it doesn't).
 
 ### T4 — Verify (GPU — ask user first if > ~30 min)
 1. GPU check. Generate 1-2 citypop VOCAL takes with a bilingual lyric (agent writes it per the

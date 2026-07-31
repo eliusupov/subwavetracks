@@ -267,11 +267,13 @@ ACE-Step 1.5 → `build_caption` (same + voice descriptor). Optional `vocal:` bl
   discipline, explicit cliché bans; the genre's emotional world lives in `lyric_style`. Full
   knowledge base + model-facing prompt: **`lyrics/`** (`LYRIC_CRAFT.md`, `genres/<g>.md`,
   `TRACK_TO_BRIEF.md`, `GUIDELINE_PROMPT.md`); skill: **`write-lyrics`**.
-- **Vocal track names are inferred from the lyrics:** the same `generate_lyrics_variants` call
-  returns FOUR evocative title candidates; `generate_one` drops them in `<profile>_<seed>.lyrictitle`
-  beside the wav; `name_tracks._resolve_names` takes the first still free in the registry+batch,
-  falling back to vibe-based `generate_names` (instrumentals always use the fallback). Sidecars
-  deleted after naming.
+- **Vocal track names from the lyrics — plumbing present, NOT reachable today.** `generate_one`
+  writes title candidates to `<profile>_<seed>.lyrictitle` beside the wav and
+  `name_tracks._resolve_names` takes the first still free in the registry+batch — but that only fires
+  when `lyrics` arrives as a `{"lyrics":…, "titles":[…]}` dict, and no live path produces one (the
+  `--lyrics-file` path passes the file's raw text through as a plain string). So **every track,
+  vocal included, is named by the deterministic vibe+seed fallback.** The agent renames files itself
+  when it wants lyric-derived titles.
 
 ### Active profiles
 `baked_*` profiles (remix's per-song inspiration profiles, written to `output/remix/profiles/`) are
@@ -619,29 +621,26 @@ procedure**:
 5. **Co-residence freeze at ~15.7 GB** — see the two-phase design above; the symptom is a hang with
    no crash and no log.
 
-### Auto Cover — `auto_cover.py` (`.venv`) — SUPERSEDED, history only
+### Cover still in the flow — `run_full_flow.py --cover-prompt` (`.venv`)
 
-The generic "anime girl in heels + named Japanese sports car" cover flow. **Superseded by the
-brand mandate** (covers are a named girl rendered from her own LoRA via `gen_image.py --character`)
-**and its QC judge was QWOPUS, which is dead.** `run_full_flow.py` still imports `build_cover` and
-calls it — that call graph is unresolved, so the design is retained as history:
+`run_full_flow.py --mode prepare|remix` renders the volume's cover still itself: the DRIVING AGENT
+writes the prompt (`--cover-prompt "…"`, `craft-image-prompt` skill) and `build_cover` dispatches it
+through `gen_image.py` in `--params-file` mode — the same unload → `ensure_gpu_free` → `art.py` →
+reload path the detached task runs, just synchronously (the flow is already inside its own detached
+task and can't wait on a nested one). `--character <name>` renders her on her locked recipe (wai +
+her LoRA); output is `<session>/cover/candidate.png` alongside `prompt.txt` and `gen_image.log`.
+**One candidate, no automatic pick** — choosing between renders is a judgement call and belongs to
+the `image-validator` agent over a `character-scenarios` pool (`.claude/README.md` Lane A).
 
-Six stages, all detached in one Task-Scheduler task (`output/cover_logs/`, self-deleting), model
-snapshot at dispatch restored in `finally`: (1) prompt — `--prompt` verbatim else the vision model
-writes one from a meta-prompt (fit figure, heels always, car ≈1.3–1.5× the girl's height);
-(2) base engine ×10 raw 1024² via `art.py --no-upscale --square`; (3) **vision QC** → strict JSON
-`{anatomy_ok, car_ok, pose_ok, defects, sexy_score, score}`, prompt-aware (the expected car model is
-extracted from the prompt and injected into the instruction), with score post-processing so defects
-always rank below clean images (`anatomy_ok`/`car_ok` false caps ≤4.0, `pose_ok` false caps ≤6.0,
-each defect −0.5); (4) FLUX img2img ×3 `--strength 0.3` on the winner; (5) vision picks; (6) upscale
-ONLY the winner → `output/covers/<ts>/candidate.png`. Stages 2+3 retry up to `MAX_SDXL_ROUNDS=3`
-(fresh 10 each round, global best tracked, early exit at `SDXL_SCORE_FLOOR=5.0`; below floor after 3
-rounds, FLUX is skipped and the best raw goes straight to upscale). `--images-only` stops after
-stage 2.
+`auto_cover.py` was the predecessor: a generic "anime girl + named Japanese sports car" flow whose
+prompt-writer and vision QC judge were both QWOPUS on LM Studio. It was **DELETED 2026-07-31** along
+with `lyrics_llm.py` — the local text LLM does not exist (CLAUDE.md), so with no `--prompt` supplied
+the stage failed at prompt generation and aborted the whole flow. Design + full stage list in git
+history (`git show c6481aa:src/music_channel/auto_cover.py`).
 
-**Durable finding:** the vision judge **intermittently burned its whole token budget "thinking" and
-returned empty content on ~40 % of vision calls** — `inspect_image(attempts=3)` retries to re-roll
-that. Any future vision-QC judge needs the same retry.
+**Durable finding from it:** the vision judge **intermittently burned its whole token budget
+"thinking" and returned empty content on ~40 % of vision calls** — it retried 3× to re-roll that. Any
+future vision-QC judge needs the same retry.
 
 ### Cover frame — `cover_art.py`
 Retro HUD frame (white/blue/red/yellow, chamfered, Gundam-influenced), rendered 4K natively

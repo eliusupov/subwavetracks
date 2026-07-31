@@ -392,14 +392,14 @@ eye, so re-implement the measurement (ffmpeg extract + PIL/numpy, ~20 lines) if 
   negatives. `--negative` overrides `DEFAULT_NEG` per run for exactly this.
 
 **Ideas to improve prompts further (TODO / experiment):**
-- **Auto-derive the character sheet via vision** — run a QWOPUS vision call on the cover (like
-  `auto_cover.py` does) → blonde/amber/outfit/car description → auto-inject into every motion prompt.
-  Removes the manual describe step and scales to any cover. **Highest-value automation for accuracy.**
+- **Auto-derive the character sheet via vision** — have the driving agent `Read` the cover PNG →
+  blonde/amber/outfit/car description → auto-inject into every motion prompt. Removes the manual
+  describe step and scales to any cover. **Highest-value automation for accuracy.**
 - **LLM-authored motion prompts** — ✅ BUILT as the `craft-motion-prompt` skill
   (`.claude/skills/craft-motion-prompt/`): short idea → full motion-first prompt encoding all
   the learnings below (subtle>big, hands down, loop-return, frame-lock, anti-distortion in the
-  positive, CFG-negative split). Same pattern as `craft-image-prompt`. Optional QWOPUS vision
-  character-sheet step folded in for turns/spins.
+  positive, CFG-negative split). Same pattern as `craft-image-prompt`. Optional agent-vision (`Read`
+  the cover PNG) character-sheet step folded in for turns/spins.
 - **Describe the back explicitly** for turn tests ("from behind: same long blonde hair and the back
   of the navy/white bodysuit") to guide the unseen-side rendering.
 - **Anchor the background** ("same garage, same white sports car behind her") to hold the bg.
@@ -506,8 +506,8 @@ spill won't threaten a RAM freeze the way the 14B's two experts do.
 
 - **Option 1 (prevention, chosen):** subtle/returning motion, hands down, enough steps (50 / real
   distill), strong negatives, 720p. This is the cheap, effective lever.
-- **Option 2 (QC loop, later):** reuse **`auto_cover.py`'s QWOPUS vision QC** (`inspect_image` →
-  anatomy/defects) on **sampled animation frames** (esp. any frame with a hand up) + a **Laplacian
+- **Option 2 (QC loop, later):** have the driving agent `Read` **sampled animation frames** for
+  anatomy/defects (esp. any frame with a hand up) + a **Laplacian
   sharpness** gate + a **frame-0 identity-consistency** check → score the take → **best-of-N +
   regenerate** failures (the same pattern as the music `quality.py` gate). + optional Real-ESRGAN
   sharpen of kept frames *after* QC. Build around whichever engine wins (base vs turbo) — don't wire
@@ -644,7 +644,7 @@ nodes)" — note it and stop.
   user reviews `output/animate_test/{int8_full,bf16_chain}/` and decides quality-vs-length.
 - Same 4-motion test on **base 5B @ 50 steps** (NF4 to make 121 frames viable) as the quality bar,
   then **14B** (A14B base + Lightning 4-step LoRAs + anime LoRA) for the likely best-quality path.
-- Wire `animate()` into `auto_cover.py` / `run_full_flow.py` at the **raw cover** stage; teach
+- Wire `animate()` into `run_full_flow.py` at the **raw cover** stage; teach
   `video.py` to loop the MP4 instead of a still image.
 - QC loop (option 2) once the engine is locked.
 

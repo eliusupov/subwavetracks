@@ -16,7 +16,7 @@ negative_prompt: "harsh, distorted, muddy, off-beat, noisy, clipping, thin, life
 #   Genre that sings -> give a `voice` SOUND PROFILE (timbre/delivery — describe how it sounds, NEVER
 #   name artists) AND `lyric_style`. ALSO create `lyrics/genres/<genre>.md` (sound+vocal role,
 #   emotional world, phrasing-vs-tempo, banned clichés, references, checklist — mirror liquid_dnb.md)
-#   and distil it into `lyric_style`. Both feed lyrics_llm so lyrics/titles/blurb match the genre
+#   and distil it into `lyric_style`. Both feed the driving agent so lyrics/titles/blurb match the genre
 #   instead of defaulting to liquid DnB. (Cross-song diversity + avoid-list are global — don't re-add.)
 #   KEY: for a SINGING genre where harmony matters / vocals must not drift, pin/pool a real key here
 #   (`keyscale: "<Note> minor|major"` or `keyscale_pool: [...]`, ACE-canonical). For a MODAL/instrumental

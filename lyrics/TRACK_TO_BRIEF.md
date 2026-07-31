@@ -95,7 +95,7 @@ model of musical emotion.)
 
 ### **Duration** → arc length
 - Keep the existing rule: **≥154 s (2:34) → long arc** (extra verse + chorus repeat); **< 154 s →
-  short arc** (one verse + one repeated hook). See `lyrics_llm.LONG_STRUCTURE_MIN_SEC`.
+  short arc** (one verse + one repeated hook).
 
 ---
 
@@ -131,7 +131,7 @@ The user's extension: **all the YouTube text should be inferred from the chosen 
 from YAML moods/themes. The same analysis powers it:
 
 - **Per-track,** we already get the song's **valence, brightness, energy, and its sung lyric theme**
-  (the lyrics QWOPUS writes, plus the lyrics-derived title candidates the pipeline already produces).
+  (the lyrics the driving agent writes, plus the lyrics-derived title candidates the pipeline already produces).
 - **Across the mix,** aggregate those: the dominant valence + brightness + energy + the recurring
   lyric themes describe the **mix's overall feel** (e.g. *"warm, nocturnal, bittersweet, intimate"*).
 - **Title** → inferred from that aggregate feel + the strongest track themes (evocative, fitting),
@@ -143,7 +143,7 @@ from YAML moods/themes. The same analysis powers it:
 > **Status:**
 > - **Description — WIRED (simple form).** `metadata.generate_description_blurb` now infers the
 >   YouTube description from the finished mix's **song titles** (each already lyric-derived) + genre +
->   runtime, via QWOPUS — not the YAML `moods`/`themes`. Song titles are already per-song
+>   runtime, via the driving agent (`metadata.py --blurb-file`) — not the YAML `moods`/`themes`. Song titles are already per-song
 >   lyrics-derived (`name_tracks`).
 > - **Audio-feel aggregation — deferred (richer form).** Folding the *measured* aggregate feel
 >   (dominant key-mode → valence, mean brightness → texture, energy → intensity) into the
@@ -159,7 +159,7 @@ from YAML moods/themes. The same analysis powers it:
 OLD:  profile YAML  ──(random Mood:X. Theme:Y.)──►  lyrics written BEFORE audio  ──►  ACE sings
 NEW:  generate pool ──► user picks X tracks for the mix
                           └─ per track: librosa analysis ──► TRACK BRIEF (this doc)
-                                                              └─► GUIDELINE_PROMPT ──► QWOPUS ──► lyrics that FIT the track
+                                                              └─► GUIDELINE_PROMPT ──► agent ──► lyrics that FIT the track
                           └─ aggregate briefs + lyric themes ──► mix title / description / tags (§5)
 ```
 

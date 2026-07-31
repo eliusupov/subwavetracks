@@ -20,7 +20,8 @@
 
 Code pulls these via `src/music_channel/characters.py` — manage personality **here, one place**:
 `image_tags` → appended to every `art.py --character` prompt; `dj_voice` + `name` → the YouTube
-**description** voice (`lyrics_llm._blurb_system`); `hashtags` → `metadata.py --character`
+**description** voice, written by the driving agent from this sheet and passed via
+`metadata.py --blurb-file`; `hashtags` → `metadata.py --character`
 prepends them ahead of the genre tags (**the girl is the brand**). Keep `image_tags` **short (~5–6)
 & scene-agnostic** (`wai` = SDXL, 77-token CLIP limit). **Keep `hashtags` genre-NEUTRAL** (brand +
 mood only) so she can front more than one genre without a wrong-genre tag leaking (the Mira lesson).

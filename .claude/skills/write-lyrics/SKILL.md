@@ -45,9 +45,8 @@ differs. The writer is the **driving agent** — all project text (lyrics, track
    consecutive songs share a form (`LYRIC_CRAFT.md` §14, lever 5 — vary the FORM, not just the words).
    Keep the output contract (`=== TITLES === / === LYRICS ===`, tags, lines < 8 words).
 5. **Write the lyrics — the DRIVING AGENT writes them** (to the filled guideline prompt; feed the
-   result via `ace15.py --lyrics-file` / `--lyrics-files`). Only a fully detached run with no agent in
-   the loop falls back to the local LLM path (`lyrics_llm.generate_lyrics_variants`, which takes
-   `avoid=`). Writing a whole batch: thread the avoid-list — feed each new song the `first_hook()` of
+   result via `ace15.py --lyrics-file` / `--lyrics-files`). There is no local-LLM fallback — a fully
+   detached run with no agent in the loop has no lyrics path. Writing a whole batch: thread the avoid-list — feed each new song the `first_hook()` of
    every prior one so no two songs share a situation/hook/opening line.
 6. **Review against the checklists** — `LYRIC_CRAFT.md` §13 (per-lyric) + §14 (diversity across songs) +
    the genre file's §8. Per lyric: one voice / one "you" / one moment; verses *show* (action+image+detail);
@@ -95,7 +94,7 @@ back to its genre `.md`.
 
 The markdown docs are the knowledge; `GUIDELINE_PROMPT.md` is the operational distillation. If you
 change a rule (craft or genre), **re-distill the affected lines in `GUIDELINE_PROMPT.md`** so the
-model-facing prompt stays in sync. That file is what gets baked into `lyrics_llm.py` at wiring time.
+model-facing prompt stays in sync. That file is what the driving agent reads at generation time.
 
 ## Status / wiring
 

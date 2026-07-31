@@ -6,7 +6,7 @@
 > relatability / paraphrase gate (§1–§2) for chopped found-phrase loops. **The genre file wins where
 > it conflicts.** The per-track
 > brief (`lyrics/TRACK_TO_BRIEF.md`) adapts to one song; the model-facing prompt
-> (`lyrics/GUIDELINE_PROMPT.md`) distills all three into instructions QWOPUS can act on. **Change a
+> (`lyrics/GUIDELINE_PROMPT.md`) distills all three into instructions the driving agent can act on. **Change a
 > rule here → re-distill the prompt.**
 >
 > **The order of these rules is the priority order.** Get §1–§3 right (a real human experience, said
@@ -276,8 +276,7 @@ That mix changes what "siblings" means:
 - **Instrumental tracks sit out** — no lyrics (`[Instrumental]`), so they aren't part of any sibling set.
 
 The fix is structural, not a vibe — **make the model leave its default and differ from its same-style
-siblings.** Five levers (mirror them whenever you hand-write or re-prompt; the legacy
-`lyrics_llm.generate_lyrics_variants` path uses levers 1–4):
+siblings.** Five levers (mirror them whenever you hand-write or re-prompt):
 
 1. **Divergent → converge (brainstorm, then commit).** Before writing, the model brainstorms FIVE
    genuinely different premises — each a different *situation, concrete object, POV angle, setting,
@@ -317,5 +316,5 @@ shape, an opening line, a controlling image, **or the same section structure** �
 *feeling* is fine (it's the genre); same *song* is not. The genre file's emotional world is the soil;
 each track must be a different plant — and not every plant the same height.
 
-> Re-distill any change here into `GUIDELINE_PROMPT.md` and `lyrics_llm._variants_system` so the
-> model-facing prompt stays in sync (the docs are the knowledge; the prompt is the distillation).
+> Re-distill any change here into `GUIDELINE_PROMPT.md` so the agent-facing prompt stays in sync
+> (the docs are the knowledge; the prompt is the distillation).

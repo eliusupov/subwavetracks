@@ -95,9 +95,9 @@ The production engine is the **base 5B @ 50 steps**, which uses CFG + a negative
 
 ## Optional: auto-derive the character sheet
 
-For turns/spins (where the back must be described) you can run a QWOPUS vision call on the cover (the
-same `inspect_image` path `auto_cover.py` uses) to read hair/eyes/outfit/car, then inject that into the
-back-description. Skip for subtle front-facing motion — the image already carries it.
+For turns/spins (where the back must be described) you can `Read` the cover PNG directly (agent vision)
+to read hair/eyes/outfit/car, then inject that into the back-description. Skip for subtle front-facing
+motion — the image already carries it.
 
 ## Output format
 

@@ -72,7 +72,7 @@ vocal:
   # appended at caption time. `voice_pool` (sampled per VOCAL take by build_caption) gives the
   # volume two real, contrasting female deliveries chosen at random — airy festival topline vs a
   # grittier modern festival-powerhouse delivery (researched, not invented; see the
-  # research-vocal-profile skill). `voice` is the single no-rng fallback + the lyrics_llm reference.
+  # research-vocal-profile skill). `voice` is the single no-rng fallback + the agent's lyric-writing reference.
   voice: "a bright airy soaring female topline vocal, clear light and breathy, heartfelt and emotive"
   voice_pool:
     # Modern Liquicity/Maduk festival topline (the original baked voice). Archetype = the bright

@@ -14,7 +14,8 @@ managed **here, in one place** — edit a value and every render / description u
   **77-token CLIP limit**, and these ride on top of identity + scene, so a long or scene-specific
   set gets truncated or fights the scene. Draw from the fuller menu in *"How her personality
   comes through in photos"* below per-render when a scene calls for it.
-- `dj_voice` + `name` → the YouTube **description** voice (`lyrics_llm._blurb_system`).
+- `dj_voice` + `name` → the YouTube **description** voice, written by the driving agent from this
+  sheet and passed via `metadata.py --blurb-file`.
 - `hashtags` → her **personal** YouTube hashtags, prepended (ahead of the genre tags) on every
   video she fronts via `metadata.py --character mira`. **The girl is the brand**, so her tags lead
   — `#mira` brands her, `#mirasmix` brands her series. Comma-separated, slug form (lowercase,

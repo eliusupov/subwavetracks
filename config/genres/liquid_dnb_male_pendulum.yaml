@@ -59,8 +59,8 @@ vocal:
   voice: "strictly male vocal in the style of Rob Swire of Pendulum, no female voices, a commanding melodic straight-sung tenor (not a screamer) with a high agile range reaching bright airy falsetto, clean and slightly nasal, Australian-accented (not American) with a polished processed sheen, heavy rock-infused drum and bass, emotive, powerful and double-tracked"
   language: en
   # Lyric world (the genre's lyrical character) — distilled from lyrics/genres/pendulum.md and fed
-  # to lyrics_llm.generate_lyrics_variants as `lyric_style`. NOT band-named. Craft rules
-  # (real experience -> plain sense -> one thought) come from _variants_system; this carries the
+  # to the driving agent as `lyric_style`. NOT band-named. Craft rules
+  # (real experience -> plain sense -> one thought) come from GUIDELINE_PROMPT.md; this carries the
   # WORLD + the genre-specific delivery (vocal-forward belted LEAD) + bans (no neon, no edgelord).
   lyric_style: "Dark, defiant ANTHEMS of inner conflict and survival, carried by a commanding male voice that rides ON TOP as a belted, anthemic LEAD (not an intimate whisper-accent): the war between two sides of the self, refusing someone or something that tries to control or crush you, alienation turned to resolve, escape and transformation, going under and coming back up for air. Defiant, powerful and restless, with real vulnerability under the bravado — earned, never whiny or emo. Anchor every song in ONE specific, recognizable real fight, shown plainly in the verses, then a short vowel-forward hook belted like a battle cry. Imagery is elemental, dystopian and nocturnal — storms, fire, deep water, a flooded street, a locked door, the edge of an apocalypse — but NEVER neon, and no edgelord stock phrases ('demons inside me', 'my own worst enemy', 'burn it all down'). Never name the artist or band."
 # Own Pendulum-trained LoRA (rank 64, In Silico + 4 Immersion, epoch 400 / loss 0.7746,

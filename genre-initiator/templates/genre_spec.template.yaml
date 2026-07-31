@@ -52,7 +52,7 @@ bpm_floor: 0
 # --- inference wiring (written into config/genres/<genre>.yaml `lora:` block) -
 lora_scale: 0.35                    # default LoRA strength at generation time
 
-# --- cover art (per-genre theme; auto_cover.py --prompt / build_cover) -------
+# --- cover art (per-genre theme; gen_image.py / run_full_flow.py --cover-prompt) ---
 # The retro frame + upload stay on the SUB WAVE TRACKS channel; only the inner
 # illustration changes per genre. Keep whatever subject the channel wants.
 cover_prompt: >-
