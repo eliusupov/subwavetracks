@@ -109,7 +109,11 @@ Only the frame's **art window** moves; frame, tracklist, title, branding stay pe
   `overlay=160:160` for the whole video. Every segment uses the **identical** crop
   (`crop=2930:2160:910:0,scale=2496:1840`, keeping the RIGHT side) so there's no size "pop" between
   segments. Audio = the songs `acrossfade`d, `-shortest` trims video to audio.
-- Delete the `_idle_work/` intermediate (~1.6 GB window track) after the encode.
+- **60 fps / 10-bit, same standard as `compose-video` §A:** each short segment is RIFE'd 24→60
+  (`interpolate.py`) *before* the concat — never interpolate the full-length window track — and the
+  delivery encode is `libx265 -tag:v hvc1 -pix_fmt yuv420p10le -r 60 -g 120`.
+- Delete the `_idle_work/` intermediate (~1.6 GB window track) after the encode — by hand; the script
+  does not clean up.
 
 ### Idle schedule (Vol 1 reference set — wind + blink + gaze + wink)
 

@@ -449,8 +449,9 @@ an acceptable substitute for the deliverable** (it hits the 3840×2160 pixel cou
 source's native detail, smoothed — shipped once by mistake 2026-07-02, user caught it from the visible
 softness), then stream-loop to mix length + crossfaded audio (the **mastered** tracks) → **static**
 full mix (no zoom/EQ/overlays), 4K H.265 + AAC 320k. **`compile-video` / `build_idle_video.py` is ONLY the windowed-frame variant** (retro/win98
-cover with an animated art window — and it's hardcoded to `output/mira_vol1/`; update its `S =` path
-for a new session). Write `BUILD_LOG.md` in the video folder either way.
+cover with an animated art window — pass `--session output/<session>`; it defaults to
+`output/mira_vol1/`). Both paths now ship the same **60 fps / 10-bit** encode: the windowed builder
+RIFEs each short idle segment to 60 before concatenating. Write `BUILD_LOG.md` in the video folder either way.
 
 **Then the brand intro — LAST, after 4K (STANDARD on every mix video, NOT Shorts).** Burn the
 semi-transparent, beat-synced `SUB WAVE TRACKS` wordmark over the first ~12 s (fades in → dances to the

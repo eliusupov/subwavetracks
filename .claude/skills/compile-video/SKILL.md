@@ -34,11 +34,11 @@ roughly **halves** the ~850 MB 4K upload at equal quality with **zero audio impa
 separate AAC 320k stream the video codec never touches, and the delivered audio tier is
 **resolution**-driven, not codec-driven. So a stray libx264 final ships below spec for size, not sound.
 
-- Mix video: `libx265 -tag:v hvc1`, `-pix_fmt yuv420p10le` on the `compose-video` §A path.
-  **`build_idle_video.py` (this windowed variant) ships 8-bit `yuv420p` at `-r 24`** and has no RIFE
-  step — it concatenates native-24 fps Wan segments, so the 60 fps / 10-bit standard
-  (`.claude/agents/video-compositor.md`) applies to the compose-video path, not this one. Raising it
-  means adding an `interpolate.py` pass here first; don't claim 60 fps for a file this script built.
+- Mix video: `libx265 -tag:v hvc1`, `-pix_fmt yuv420p10le`, `-r 60 -g 120` — **the same on BOTH paths**
+  (`compose-video` §A and `build_idle_video.py`, since 2026-07-31). The windowed variant RIFEs each
+  short Wan segment 24→60 fps ONCE (`interpolate.py`, `--intermediate`-equivalent) *before* the
+  schedule concatenates them, so RIFE never touches the full-length window track. Override with
+  `--fps` if you ever need the old 24.
 - Shorts 4K finish: `hevc_nvenc` (`shorts/upscale_4k.py` — already HEVC).
 - `libx264` is acceptable ONLY for throwaway native intermediates (the loop QC pass, `clip_to_short`
   edit steps) that get re-encoded to HEVC before delivery — never for the file that ships.
@@ -67,10 +67,11 @@ If the animation clips don't exist yet, run the `create-cover-animation` skill f
 ```bash
 PY="D:/ai-music/.venv/Scripts/python.exe"
 
-# BOTH --songs and --out are RELATIVE TO output/<session>/ (the script's `S` dir), NOT the repo root.
+# BOTH --songs and --out are RELATIVE TO --session, NOT the repo root.
 # Pass "video/Name.mp4", NOT "output/mira_vol1/video/Name.mp4" — the latter DOUBLES the path
 # (-> output/mira_vol1/output/mira_vol1/video/Name.mp4). Or pass an ABSOLUTE --out.
 $PY src/music_channel/build_idle_video.py \
+  --session "output/<session>" \
   --songs "tracklist/mastered" \
   --out "video/<VideoTitle>.mp4"
 ```
@@ -82,18 +83,19 @@ $PY src/music_channel/build_idle_video.py \
    ("Device or resource busy"); if the `mv` fails and an unguarded `rm -rf` runs next, it deletes the
    render. Always `mv … && rm …` (guarded), or verify the move landed before removing anything.
 
-`build_idle_video.py` is hardcoded to `output/mira_vol1/` (the `S =` path at the top) — for a new
-volume, update `S` first.
+`--session` defaults to `output/mira_vol1/` (legacy default) — **pass `--session` for any other
+volume**; no source edit needed any more.
 
 ## What it does internally
 
 1. Crops every animation clip to the art-window aspect ratio (keeps right side)
-2. Builds a schedule: wind continuous, blink ~7/min, wink every 3 min, gaze every 45 s
-3. Concatenates all segments into `_idle_work/window_track.mp4` (2496×1840)
-4. Composites `window_track.mp4` over `framed_cover.png` at position (160,160)
-5. Muxes crossfaded audio from mastered WAVs (0.25 s equal-power crossfade)
-6. Encodes 4K H.265 (`libx265 -tag:v hvc1`) + AAC 320k
-7. Deletes `_idle_work/` intermediates when done
+2. **RIFEs each short segment 24→60 fps** (`interpolate.py`, in place, x264 mid-pipeline encode) —
+   the static 1-frame open is skipped
+3. Builds a schedule: wind continuous, blink ~7/min, wink every 3 min, gaze every 45 s
+4. Concatenates all segments into `_idle_work/window_track.mp4` (2496×1840, `-r 60`)
+5. Composites `window_track.mp4` over `framed_cover.png` at position (160,160)
+6. Muxes crossfaded audio from the mastered tracklist (0.25 s equal-power crossfade)
+7. Encodes 4K H.265 (`libx265 -tag:v hvc1 -pix_fmt yuv420p10le -r 60 -g 120`) + AAC 320k
 
 ## After the render — BUILD_LOG.md (mandatory)
 
@@ -135,7 +137,8 @@ Paste into the `.youtube.md` description before uploading.
 
 ## Clean up
 
-Delete `_idle_work/` (auto-deleted by the script) and any stale intermediates. Keep only:
+Delete `_idle_work/` **by hand — the script does NOT clean it up** (it's ~1.6 GB) and any stale
+intermediates. Keep only:
 - Final `.mp4`
 - `BUILD_LOG.md`
 - `.youtube.md` sidecar
