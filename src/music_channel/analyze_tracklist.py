@@ -2,12 +2,16 @@
 
 Usage: python analyze_tracklist.py <folder>
 """
-import glob
 import os
 import sys
 
 import librosa
 import numpy as np
+
+try:
+    from music_channel.session import audio_files
+except ImportError:                                       # run as a bare script
+    from session import audio_files
 
 # src/music_channel/ -> repo root (script moved into the package 2026-07-02)
 _REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -50,7 +54,7 @@ def analyze(path):
         "key": key,
     }
 
-files = sorted(glob.glob(os.path.join(TRACKLIST, "*.wav")) + glob.glob(os.path.join(TRACKLIST, "*.flac")))
+files = [str(p) for p in audio_files(TRACKLIST)]
 print(f"{'File':<55} {'BPM':>6} {'RMS':>7} {'RMS_std':>8} {'Brightness':>11} {'Key'}")
 print("-" * 100)
 results = []

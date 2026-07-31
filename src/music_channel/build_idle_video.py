@@ -11,6 +11,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:
+    from music_channel.session import audio_files
+except ImportError:                                       # run as a bare script
+    from session import audio_files
+
 os.environ["PYTHONUTF8"] = "1"
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -33,7 +38,7 @@ _songs_dir = Path(_args.songs); _songs_dir = _songs_dir if _songs_dir.is_absolut
 OUT = Path(_args.out); OUT = OUT if OUT.is_absolute() else S / _args.out
 OUT.parent.mkdir(parents=True, exist_ok=True)
 WORK = S / "video/_idle_work"; WORK.mkdir(parents=True, exist_ok=True)
-SONGS = sorted(_songs_dir.glob("*.wav"))                 # all 14, NN-prefix order
+SONGS = audio_files(_songs_dir)                          # flac + legacy wav, NN-prefix order
 XF = 0.25
 random.seed(7)
 

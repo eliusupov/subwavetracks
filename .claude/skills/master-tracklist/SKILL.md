@@ -1,6 +1,6 @@
 ---
 name: master-tracklist
-description: Master a folder of AI .wav tracks before a video — multiband de-resonance for the ACE/SA3 harsh-highs defect, tone correction, -12 LUFS. Use before assembling any volume/video, or when tracks sound harsh/bitey/screechy. The MANDATORY pre-video gate.
+description: Master a folder of AI-generated tracks before a video — multiband de-resonance for the ACE/SA3 harsh-highs defect, tone correction, -12 LUFS. Use before assembling any volume/video, or when tracks sound harsh/bitey/screechy. The MANDATORY pre-video gate.
 disable-model-invocation: false
 ---
 
@@ -56,7 +56,7 @@ not more EQ — mastering is polish, not repair.
 
 ## Pipeline wiring
 
-`run_full_flow.py --mode assemble` runs this **automatically** in place on `tracklist/*.wav`
+`run_full_flow.py --mode assemble` runs this **automatically** in place on `tracklist/*.flac` (+ legacy `.wav`)
 before the video build (guarded by a `.mastered` sentinel so re-running assemble won't
 double-process). When assembling via the orchestrator you don't call this by hand — it's the
 mandatory gate. Call it manually only for ad-hoc mastering or when not using the orchestrator.

@@ -12,7 +12,9 @@ frame). Prototypes Component 2 of the overnight pipeline; today it's run by hand
 2. **Render a batch** — **4 candidates per scenario** (user 2026-06-29, reduced from ~10; pick the
    best of the 4, re-roll a fresh 4 only if none fit — applies to cover AND Shorts heroes),
    **seedless**, on her locked recipe:
-   `art.py --engine wai --character <name> --render-res 1920x1080 --hidiffusion --steps 50 --no-upscale --count 4 --prompt "..." --negative "..." --out <pool>/s1/<name>.png`
+   `gen_image.py --engine wai --character <name> --render-res 1920x1080 --hidiffusion --no-upscale --count 4 --prompt "..." --negative "..." --out <pool>/s1/<name>.png`
+   (**always via `gen_image.py`**, never bare `art.py` — CLAUDE.md's unload/generate/reload rule;
+   steps/CFG come from her sheet)
    (cover = landscape 1920×1080; downscaled to 720 for video. `--hidiffusion --no-upscale` because
    we render above 720 native.)
    **Why 1080 + HiDiffusion → downscale, never a native-720 render or a low-res draft:** HiDiffusion

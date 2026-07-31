@@ -261,11 +261,13 @@ validator executes the render + concat.)
 ## Recommended render settings (hand these to the validator/driver)
 
 ```bash
---gguf --max-side 1280 --frames 65 --steps 30 --cfg 6 --count 1   # no --interpolate (RIFE in post)
+--gguf --max-side 1280 --frames 65 --steps 50 --cfg 6 --count 1   # no --interpolate (RIFE in post)
 ```
 - `--gguf` Q8_0 base 5B; `--max-side 1280` = 720p vertical **704×1280** (9:16 Shorts + native bucket) —
-  feed a 9:16 init; `--frames 65` (code default; 73+ thrashes; 49 fine for a short loop); `--steps 30`
-  (raise to **50** for a busy background to tame temporal boil); `--cfg 6`; loop by default, `--no-loop`
+  feed a 9:16 init; `--frames 65` (code default; 73+ thrashes; 49 fine for a short loop); **`--steps 50`
+  = the production bar** (`animate_cover.STEPS`, `docs/ANIMATION.md`: 50 = sharp, 18 = soft/degraded on
+  the base 5B). 30 was only ever a speed experiment — and it does NOT fix over-motion either (see the
+  "steps 30 vs 50 made no difference" note above), so don't drop to it to save time; `--cfg 6`; loop by default, `--no-loop`
   for a one-way reveal that ends in a new pose.
 - **`--count 1` per motion is the default** (2026-07-02) — a Short's hero gets **4 animations TOTAL**
   (4 distinct motions — 3 slow + 1 medium, one render each), not a full seed-sweep per motion;

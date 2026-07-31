@@ -13,7 +13,7 @@ skill is the decision layer + the full-frame mix-video assembly.
 ## Inputs
 - **Keeper clips** — every clip that passed `inspect-video`, **as-rendered OR after `salvage-clip`**
   (a trimmed/stitched clip that re-inspected to PASS is a keeper). Only PASS clips compose, never a FAIL.
-- **Mastered tracklist** `output/<session>/tracklist/*.wav` (mix) / the chosen track (Short).
+- **Mastered tracklist** `output/<session>/tracklist/*.flac` (mix; legacy `.wav` also read) / the chosen track (Short).
 - **The cover** (plain `COVER.png`) for the mix video.
 
 ---

@@ -18,8 +18,14 @@ tonal-balance curve is saved as `scripts/ref_curve.npy`.
   - Streaming delivery: **−1.0 dBTP**
   - Content going to AAC/Opus encoding (YouTube, Spotify): **−1.0 to −1.5 dBTP** (inter-sample peaks overshoot 0 dBFS after codec reconstruction → subtle clipping)
   - Club / DJ pool master: −0.1 dBTP
-  - We default to **−14 LUFS / −1 dBTP**.
-- **LRA** (loudness range) ≈ 4–8 LU for electronic. Lower = crushed; higher = inconsistent.
+  - True-peak ceiling everywhere in this rig: **−1.0 dBTP** (`master_grade.MAX_TP`).
+  - Loudness is **NOT a fixed default**: `auto_master_loop` OPTIMIZES to each song's clean knee
+    (`SWEEP_RUNGS = [-14, -12, -11, -10, -9]`, starting at −14), and the batch pre-video gate
+    `master_tracklist.py` levels to **−12** (`--lufs` default, user preference). −14 is the streaming
+    reference point above. See `docs/MASTERING_PLAYBOOK.md` — it is the source of truth.
+- **LRA** (loudness range) ≈ 4–8 LU is the typical electronic *reference* window. The rig's actual
+  PASS gate is wider — **4.9–18.5 LU** (`.claude/agents/auto-master.md`; a dynamic take above 8 is
+  not a defect). Below ~4.9 = crushed, and that's a generation/arrangement problem, not a post fix.
 - **Dual master strategy** (when needed): streaming master at −14 LUFS for YouTube; club master at −6 to −8 LUFS for DJ pools. Never submit the club master to streaming — normalization will pull it −8 dB and the flattened dynamics will sound worse than the streaming version.
 
 ## 1b. Streaming codec behavior (why true peak matters)

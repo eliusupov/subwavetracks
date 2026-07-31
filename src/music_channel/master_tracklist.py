@@ -44,7 +44,6 @@ USAGE
   $PY ... --lufs -14                     # project-standard loudness instead of -12
 """
 import argparse
-import glob
 import json
 import os
 import re
@@ -52,6 +51,11 @@ import subprocess
 
 import numpy as np
 import soundfile as sf
+
+try:
+    from music_channel.session import audio_files
+except ImportError:                                       # run as a bare script
+    from session import audio_files
 
 # B1 macro-dynamics (dynamics_expand) REMOVED 2026-07-03 — it pumped 9/16 techno masters (flattened
 # builds it mistook for low sections). Dynamics come from the arrangement + not over-limiting, not a
@@ -133,7 +137,7 @@ def render_one(f, dst, tflag, fade, tone, lufs):
 
 def main():
     ap = argparse.ArgumentParser(description="Pre-video master AI tracks (de-resonance + tone + level).")
-    ap.add_argument("--src", required=True, help="folder of input .wav (never modified unless --out == --src)")
+    ap.add_argument("--src", required=True, help="folder of input tracks, .flac + legacy .wav (never modified unless --out == --src)")
     ap.add_argument("--out", required=True, help="output folder (may equal --src for in-place)")
     ap.add_argument("--lufs", type=float, default=-12.0, help="integrated loudness target (default -12)")
     ap.add_argument("--no-tone", action="store_true", help="skip tone bells (de-resonance + leveling only)")
@@ -148,7 +152,7 @@ def main():
 
     print(f"src={a.src} out={a.out} lufs={a.lufs} tone={'off' if a.no_tone else 'on'}")
     print(f"{'track':<13}{'harshIN':>9}{'@Hz':>7}{'harshOUT':>9}{'@Hz':>7}{'dAir':>7}")
-    for f in sorted(glob.glob(os.path.join(a.src, "*.flac")) + glob.glob(os.path.join(a.src, "*.wav"))):
+    for f in (str(p) for p in audio_files(a.src)):
         base = os.path.basename(f); tflag, fade = [], ""
         for name, (cut, fd) in trims.items():
             if base.startswith(name):

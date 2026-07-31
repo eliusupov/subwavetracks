@@ -173,8 +173,10 @@ loudness. A 15–20 dB deviation from the curve = generation gap; EQ cannot brid
 - **IRC modes**: Classic / Modern / **Transient** (best for DnB punch preservation)
 - IRC 5 (Ozone 12) is **multiband** — applies different gain reduction per frequency zone;
   better than IRC 4 for DnB where sub and high end behave very differently
-- Ceiling: −0.3 dBTP (with dither, 24-bit); **−1.0 dBTP (streaming)**; −0.6 to −0.8 dBTP
-  (when content will be encoded to AAC/MP3)
+- Ceiling (general Ozone practice): −0.3 dBTP (with dither, 24-bit); **−1.0 dBTP (streaming)**;
+  −0.6 to −0.8 dBTP (when content will be encoded to AAC/MP3). **THIS RIG ALWAYS USES −1.0 dBTP** —
+  everything we ship is AAC/Opus-encoded (`master_grade.MAX_TP = -1.0`, `master_tracklist.TP = -1`);
+  −0.3 is reference reading, never our setting.
 - Add drive in 0.5 dB increments; if kicks flatten or hats smear, pull back
 
 ### Dynamic EQ

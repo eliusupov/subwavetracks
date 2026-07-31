@@ -187,7 +187,7 @@ $PY ... --lufs -14         # project-standard loudness
 ```
 
 **Wired into the pipeline:** `run_full_flow.py --mode assemble` calls this automatically in place
-on `tracklist/*.wav` before building the video, guarded by a `.mastered` sentinel (won't
+on `tracklist/*.flac` (+ legacy `.wav`) before building the video, guarded by a `.mastered` sentinel (won't
 double-process on re-run). It is the **mandatory pre-video mastering gate**.
 
 ### Legacy standalone: `master.py --light`

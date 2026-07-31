@@ -1,6 +1,6 @@
 ---
 name: sort-tracklist
-description: Analyze .wav tracks with librosa and suggest a coherent DJ mix order by energy arc, key compatibility, and spectral brightness. Use to order tracks for a mix/volume before the assemble step.
+description: Analyze a folder of tracks with librosa and suggest a coherent DJ mix order by energy arc, key compatibility, and spectral brightness. Use to order tracks for a mix/volume before the assemble step.
 disable-model-invocation: false
 ---
 
@@ -15,7 +15,7 @@ drive the ordering decision.
 ```bash
 PY=D:/ai-music/.venv-baker/Scripts/python.exe
 $PY src/music_channel/analyze_tracklist.py output/<session>/tracklist
-# or any folder of .wavs
+# or any folder of tracks (.flac / legacy .wav)
 $PY src/music_channel/analyze_tracklist.py output/mira_vol1/tracklist
 ```
 
@@ -65,7 +65,7 @@ The `video.py._title` strip removes the `NN ` prefix from display names automati
 
 ## After ordering: master before building the video
 
-Once the order is locked, **master every `tracklist/*.wav` in place** with
+Once the order is locked, **master every track in `tracklist/` in place** (`.flac`; legacy `.wav` too) with
 `src/music_channel/master_tracklist.py` — a MANDATORY step before any video is compiled (standing
 user rule). Do it after renaming (so the `NN ` prefixes are already set) and before the
 assemble/`video.py` step:

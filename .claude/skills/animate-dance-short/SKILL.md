@@ -24,14 +24,20 @@ $PY src/music_channel/clip_to_short.py \
 ```
 
 Defaults = the locked file: 15 s, **60 fps**, density **30**, **mycall** phrasing, **1.0×**,
-**pushin** camera, 864×1280. Knobs: `--duration --fps --density {0,20,25,30,40}
---sequence {mycall,random} --seed --speed --camera {pushin,drift,none} --drift-px --push-in
---audio-start {auto,SEC} --keep-work`.
+**pushin** camera, 864×1280. ⚠️ **864×1280 is the 27:40 SOURCE aspect of the legacy Wan clips, NOT
+9:16** — it is the default only so an existing clip is neither cropped nor stretched. For a
+true-9:16 deliverable pass **`--width 720 --height 1280`**: the camera pass cover-CROPS
+(`force_original_aspect_ratio=increase` + `crop`), so the wide source is centre-cropped, never
+squashed (check the widest pose for a clipped hand). Knobs: `--duration --fps --density
+{0,20,25,30,40} --sequence {mycall,random} --seed --speed --camera {pushin,drift,none} --drift-px
+--push-in --interp-mode {blend,mci} --audio-start {auto,SEC} --keep-work`.
 
 ## The five ideas that make it work (don't break these)
 
-1. **Interpolate BEFORE you speed up.** Raw clip → 96 fps (`minterpolate=blend`) is the frame bank
-   that keeps fast motion smooth. Blend (safe on Wan), not mci (warps edges).
+1. **Interpolate BEFORE you speed up.** Raw clip → 96 fps (`minterpolate`) is the frame bank that
+   keeps fast motion smooth. **Mode follows the CLIP's motion** (`--interp-mode`, playbook rule):
+   slow clip → `blend` (the default, safe on Wan, never warps); fast/dynamic clip → `mci` (sharper —
+   blend ghosts a double image on fast motion, most visible when a fast move is then lingered on).
 2. **Move = ease-in → slow bloom OUT → accelerating SHARP thrust IN → hard stop ("hit").** The
    *sharp finish* (velocity peaks right before the end) is what makes motion read as powerful, not
    floaty. The ease-in smooths the seam from the previous move. Forward ≠ reverse (no robotic mirror).

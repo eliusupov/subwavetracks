@@ -8,6 +8,14 @@ Engine = Wan 2.2 TI2V-5B via `animate_cover.py` (see root `CLAUDE.md` + `docs/AN
 `animate_cover.py` + a `loop_assemble.py` stitcher) was **reverted, not committed** — this doc is
 the durable record so it can be rebuilt cleanly. Nothing here is wired into the live pipeline yet.
 
+> ⚠️ **HISTORICAL — two of its recommendations are SUPERSEDED; do not follow them:**
+> - **"QC-reroll until pristine"** → **no re-rolls after the initial render batch** (user policy
+>   2026-07-02). A FAIL with no salvage/repurpose path is dropped and reported
+>   (`.claude/agents/animation-fixer.md`, `docs/ANIMATION.md`).
+> - **8-step renders / "step count is not the reliability lever"** → the production bar is
+>   **50 steps** (`animate_cover.STEPS`, `docs/ANIMATION.md`).
+> Everything else (seed lottery, loop mechanics, ping-pong seam) still reads true.
+
 ---
 
 ## The core problem (proven, not theoretical)

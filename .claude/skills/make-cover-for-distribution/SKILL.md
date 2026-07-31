@@ -37,7 +37,8 @@ register, not this one.)
 
 ```bash
 PY=D:/ai-music/.venv/Scripts/python.exe
-$PY src/music_channel/art.py --engine wai --character <name> \
+# always via gen_image.py (the detached unload/generate/reload dispatch — CLAUDE.md), never bare art.py
+$PY src/music_channel/gen_image.py --engine wai --character <name> \
     --prompt "<scene prompt — see prompt rules below>" \
     --out output/<session>/cover_v2/<idea>.png \
     --count 10 --render-res 1080x1080 --hidiffusion --no-upscale \

@@ -1,8 +1,12 @@
 # Mastering
 
 The channel's music-mastering system — knowledge, scripts, and the skill, all in one place.
-Built 2026-06-25 from a full day of hands-on testing. **Workflow: every song picked for a
-mix is mastered manually, by ear, from a measured baseline.**
+Built 2026-06-25 from a full day of hands-on testing. **Workflow (current): mastering is
+AUTONOMOUS and objective** — the `auto-master` agent optimizes each track against
+`master_grade.py`'s commercial-master envelope (stems by default on VOCAL tracks, 2026-07-10), and
+`master_tracklist.py` is the mandatory batch pre-video gate. The original manual-by-ear workflow
+this file was written around is **retired**; the by-ear knowledge below is still the reference for
+*why* each move exists.
 
 ## What's here
 ```
@@ -46,7 +50,7 @@ Mastering/
   + `learn_vocal_balance.py`) IS the reference — zero input song. Escalate to `auto_master.py` only when the
   loop can't pass. Truths it encodes: DnB bass +14..+20 is CORRECT; woody 1-4k to +7.5 is NORMAL; punch/stereo/
   sub are already commercial-grade (measure-first — only the dull-top needed fixing). See `.claude/agents/auto-master.md`.
-- **Autonomous + STEM (studio, opt-in)** — `stem_master.py` for the highest-quality master: ACE-Step's
+- **Autonomous + STEM (studio; DEFAULT for VOCAL tracks since 2026-07-10, opt-in for instrumentals)** — `stem_master.py` for the highest-quality master: ACE-Step's
   native `extract` splits the track into every stem, each is fixed **in isolation** (de-ess the vocal
   without dulling cymbals, mono the sub at the source, punch the drums without pumping bass, tame the
   synth sweep alone), then reassembled **losslessly** (a `residual = source − Σ stems` stem guarantees

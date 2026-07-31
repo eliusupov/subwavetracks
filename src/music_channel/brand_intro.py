@@ -13,7 +13,10 @@ stitched by ffmpeg. All scratch lives on D: (project rule: never C:).
         --cover "output/singles/pendulum_1409339570/lost myself - cover 4k.png" \
         --out   assets/branding/intro
 
-ponytail: one script, 3 styles behind --style; add a 4th style when a review asks for it.
+ponytail: one script, 8 styles behind --style (clean, neon, chroma, outline, underline,
+chroma_bloom, chroma_glitch, chroma_shake — grown one at a time from review asks; `--styles`
+renders whichever subset you name). Add the next one the same way — a branch in render(), not a
+new script.
 """
 from __future__ import annotations
 

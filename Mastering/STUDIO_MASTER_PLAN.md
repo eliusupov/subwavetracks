@@ -202,9 +202,13 @@ loudness EMERGES from the brake, it is NOT imposed.
 **Release context (2026-07-03):** user releasing on **Bandcamp/distributor** (paid, lossless), wants best
 quality/value — not just YouTube. Bandcamp does NOT normalize (loud plays loud), values dynamics. So:
 deliver **lossless FLAC/WAV 24-bit** and let the **optimizer maximize the quality-weighted score** per song.
-**Loudness (updated 2026-07-03): the YouTube/streaming master targets −14** (platforms normalize to ~−14, so
-a −11 loud-war buys nothing and CRUSHES the LRA — proven on nadia_vol1_techno, LRA fell to 3.9); a hotter −11
-push is reserved for a download-only Bandcamp master, if used at all. **LRA (macro-dynamics) stays the one
+**Loudness: the optimizer OPTIMIZES to each song's clean KNEE — not a fixed target** (`docs/MASTERING_PLAYBOOK.md`
+is the source of truth; `auto_master_loop.SWEEP_RUNGS = [-14, -12, -11, -10, -9]` sweeps from −14 upward and
+keeps the loudest rung that still passes the crest/detail guardian, so some songs land −14 and some −11).
+**−14 is the STARTING rung and the streaming reference point, not a cap**: platforms normalize playback to
+~−14, so pushing past the knee buys nothing and CRUSHES the LRA (nadia_vol1_techno fell to 3.9 — that is what
+the guardian exists to prevent). The separate batch pre-video gate `master_tracklist.py` is a fixed
+**−12** by user preference (its own `--lufs` default). **LRA (macro-dynamics) stays the one
 generation-limited lane — it is NOT fixable in post** (the B1 downward-expansion tried it and pumped 9/16
 masters → REMOVED; see `docs/MASTERING_PLAYBOOK.md`). Get it from dynamic takes + the `structure:` arc.
 

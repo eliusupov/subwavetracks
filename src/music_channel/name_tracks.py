@@ -108,7 +108,7 @@ def find_tracks(out_dir: Path, baked_only: bool) -> list[tuple[str, str, Path]]:
     `baked_only` partitions the folder: in baker mode we name ONLY `baked_*`
     profiles; in the normal (orchestrator) mode we name everything EXCEPT them."""
     tracks = []
-    for f in sorted([*out_dir.glob("*.flac"), *out_dir.glob("*.wav")]):   # flac (new) + wav (legacy)
+    for f in session.audio_files(out_dir):                  # flac (new) + wav (legacy)
         m = re.match(r"(.+)_(\d+)_master\.(?:wav|flac)$", f.name)  # fresh master
         if not m:
             continue

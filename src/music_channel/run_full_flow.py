@@ -9,7 +9,7 @@ of candidates and the user hand-picks the tracklist:
             lora.scale; ALL kept, kind logged to qc_report.md) + builds
             the cover image, then leaves an empty <session>/tracklist/ folder and STOPS. The user
             copies the keepers into tracklist/.
-  assemble  reads <session>/tracklist/*.wav (the user's picks) + the prepared cover ->
+  assemble  reads <session>/tracklist/ (.flac + legacy .wav — the user's picks) + the prepared cover ->
             frame -> video -> metadata -> upload (the shared _finish stages).
   remix     the older one-URL "inspiration" flow (below): one source song -> N variations.
 
@@ -67,6 +67,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from music_channel.gen_image import loaded_models  # noqa: E402
+from music_channel.session import audio_files  # noqa: E402
 
 LMS = r"C:\Users\elius\.lmstudio\bin\lms.exe"
 PYTHON = r"D:\ai-music\.venv\Scripts\python.exe"      # .venv: master/quality/cover/video/meta/upload
@@ -319,7 +320,7 @@ def run_flow(params: dict, out_dir: Path, emit) -> Path | None:
     # the AI-generated title: name_tracks renames to "<Title> [liquid_dnb_<seed>].wav", so
     # map seed -> final path and emit in chosen order. (sorted(glob) would reorder by title.)
     by_seed: dict[str, Path] = {}
-    for p in [*tracks_dir.glob("*.flac"), *tracks_dir.glob("*.wav")]:
+    for p in audio_files(tracks_dir):
         m = re.search(r"\[.+_(\d+)\]\.(?:wav|flac)$", p.name)
         if m:
             by_seed[m.group(1)] = p
@@ -364,7 +365,7 @@ def run_prepare(params: dict, out_dir: Path, emit) -> Path | None:
           "--engine", "ace15", "--takes", str(takes), "--no-score", "--out-dir", str(cand_dir)],
          emit, timeout=3600 * 6)
     ace_dir = cand_dir / "ace15"
-    cands = sorted([*ace_dir.glob("*.flac"), *ace_dir.glob("*.wav")]) if ace_dir.exists() else []
+    cands = audio_files(ace_dir) if ace_dir.exists() else []
     if not cands:
         emit("FAILED: generation produced no candidate tracks")
         return None
@@ -410,7 +411,7 @@ def _genre_from_folder(name: str) -> str | None:
 
 def master_tracklist_inplace(tracklist: Path, emit, genre=None) -> None:
     """MANDATORY pre-video master (de-resonance + measured tone + -12 LUFS leveling), replacing each
-    tracklist/*.wav in place. Idempotent via a `.mastered` sentinel so re-running assemble can't
+    track in tracklist/ in place. Idempotent via a `.mastered` sentinel so re-running assemble can't
     double-process. See master_tracklist.py + docs/MASTERING_PLAYBOOK.md.
 
     B1 macro-dynamics (dynamics_expand) is REMOVED (2026-07-03): its envelope-percentile downward
@@ -447,7 +448,7 @@ def run_assemble(params: dict, out_dir: Path, emit) -> Path | None:
     # then plays them in that order, and video.py/metadata.py's _title strips the "NN " prefix so
     # the displayed/spoken titles stay clean. Without prefixes it falls back to alphabetical.
     tracklist = out_dir / "tracklist"
-    named = [str(p) for p in sorted([*tracklist.glob("*.flac"), *tracklist.glob("*.wav")])]
+    named = [str(p) for p in audio_files(tracklist)]
     if not named:
         emit(f"FAILED: no audio files in {tracklist} — copy your chosen tracks there first")
         return None
@@ -501,7 +502,7 @@ def dispatch(args) -> None:
               f"|  Vol {args.volume}  ->  then COPY your picks into <session>/tracklist/ and "
               f"run --mode assemble")
     elif args.mode == "assemble":
-        print(f"[full_flow] plan:   assemble <session>/tracklist/*.wav  |  Vol {args.volume}  |  "
+        print(f"[full_flow] plan:   assemble <session>/tracklist/  |  Vol {args.volume}  |  "
               f"privacy {args.privacy}" + ("  |  upload OFF" if args.no_upload else ""))
     else:
         print(f"[full_flow] input:  {args.url}")

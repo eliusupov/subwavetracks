@@ -1,5 +1,10 @@
 # Animated Covers — DepthFlow research + build plan (2026-06-21)
 
+> **ARCHIVED — research only, never built.** The DepthFlow-vs-Wan bake-off this doc holds open was
+> never run: the channel shipped on **Wan 2.2 I2V** (`docs/ANIMATION.md`, `animate_cover.py`) and the
+> alive-cover flow is `create-cover-animation` + the animation agents. Kept for the parallax
+> reasoning; **don't take build instructions from it.**
+
 **Goal (user):** loops that fit a YouTube video — make the cover image look *animated* while staying
 **"almost handcrafted quality"**. This is the channel's intended differentiator. User is willing to
 use Google Colab / bigger models / cloud if it helps. GPU was busy during research (~2 h), so this is

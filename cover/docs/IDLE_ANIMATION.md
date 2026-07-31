@@ -13,8 +13,11 @@ what to animate and how much.
   **videography + choreography with what we have**: layer several subtle loops so the frame is always
   gently moving without any single motion drawing the eye. It's a mix backdrop, not a performance.
 - **Motion is subtle→moderate ONLY** (Wan hard limit — aggressive distorts at the peak).
-- **If a clip is bad / broken / off-character / doesn't fit → remake it.** Animations are cheap to
-  reject; a broken loop poisons the whole video.
+- **If a clip is bad / broken / off-character / doesn't fit → DROP it** (salvage by trim/stitch
+  first if it's a near-miss). A broken loop poisons the whole video — but **animations are NOT cheap
+  to reject**: that stills-era line was the exact regression logged in
+  `.claude/agents/animation-fixer.md`. **No re-rolls after the initial render batch** (user policy
+  2026-07-02) — Wan is seedless and a re-render costs ~10 min of the 2 h budget.
 
 ## How to choose the motions: ANALYZE THE IMAGE FIRST
 

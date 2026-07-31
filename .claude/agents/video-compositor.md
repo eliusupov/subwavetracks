@@ -68,11 +68,13 @@ output-QC verdict with the objective checks, and any honest flag. If you couldn'
 with the defect — don't claim a false PASS.
 
 ## Rules
-- **4K upscale is the LAST step, on the FINISHED deliverable ONLY.** Do all editing, the 60-fps RIFE
-  pass, and output-QC at the **720p working resolution**; lock the Short/mix video on a QC PASS, *then*
-  upscale **once** to 4K (step 4b). NEVER 4K-upscale intermediates, candidate takes, or a composite that
-  hasn't passed final QC — the 4K upscale is the most expensive GPU step, so spending it on anything but
-  the locked deliverable is wasted work.
+- **4K upscale runs ONCE, on the LOCKED UNIQUE SOURCE — never on the composed full-length timeline**
+  (user 2026-07-04; the exact procedure is `.claude/skills/compose-video/SKILL.md` — §A step 5 upscales
+  the master idle LOOP, §B upscales the unique keeper CLIPS, and the runtime is then built from
+  already-4K material with `-c:v copy`). Do all editing, the 60-fps RIFE pass and output-QC at the
+  **720p working resolution**, and upscale only what has PASSED QC — never candidate takes or a cut
+  that hasn't passed. The 4K upscale is the most expensive GPU step: spending it on the repeated
+  runtime, or on anything not locked, is wasted work.
 - **Never upload** (`docs/FULL_PROCESS.md`) — you build + validate, then present for review.
 - **Ship 60 fps** — YouTube serves up to 60; every deliverable targets 60 fps (mix loop normalized via
   `interpolate.py`/RIFE before upscale; Shorts already 60 in `clip_to_short.py`). Never exceed 60.

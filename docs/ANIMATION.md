@@ -523,7 +523,7 @@ spill won't threaten a RAM freeze the way the 14B's two experts do.
 --prompt "..."    motion description (default = subtle living-portrait)
 --seed N
 --max-side N      long-side render res (default 1280 = 720p; lower = faster/softer)
---frames N        4n+1 (49/81/121…); default 81
+--frames N        4n+1 (49/65/81/121…); default 65 (animate_cover.NUM_FRAMES, user 2026-06-29)
 --steps N         denoise steps (default 50 = quality bar; turbo uses 4 — do NOT raise to 8, artifacts)
 --nf4             4-bit quant (~3 GB) → 121 frames resident; most loss
 --int8            8-bit quant (~5 GB) → ~121 frames resident; higher fidelity than nf4 (sweet spot for 5 s)

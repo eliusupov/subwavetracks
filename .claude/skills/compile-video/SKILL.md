@@ -10,9 +10,12 @@ Combines **mastered tracks + animated cover** into the final 4K H.265 MP4 for Yo
 
 ## The golden rule
 
-**Always use `build_idle_video.py`, never `video.py` for a full mix video.**
+**This skill is the WINDOWED-FRAME variant only** (retro/win98/box-art cover with an animated art
+window). The channel's **default** mix video is the plain full-frame cover built by
+**`compose-video` §A** (`docs/FULL_PROCESS.md` Stage 4) — reach for that unless the volume is
+explicitly framed. **Never `video.py`, on either path.**
 
-- `build_idle_video.py` — animated idle cover (Wan wind + blinks + wink composited into the cover frame's art window). This is the channel's format.
+- `build_idle_video.py` — animated idle cover (Wan wind + blinks + wink composited into the cover frame's art window).
 - `video.py` — plain still image background. Only for one-off experiments or volumes that deliberately have no animation.
 
 ## H.265 always — every deliverable
@@ -28,7 +31,11 @@ roughly **halves** the ~850 MB 4K upload at equal quality with **zero audio impa
 separate AAC 320k stream the video codec never touches, and the delivered audio tier is
 **resolution**-driven, not codec-driven. So a stray libx264 final ships below spec for size, not sound.
 
-- Mix video: `libx265 -tag:v hvc1 -pix_fmt yuv420p10le`.
+- Mix video: `libx265 -tag:v hvc1`, `-pix_fmt yuv420p10le` on the `compose-video` §A path.
+  **`build_idle_video.py` (this windowed variant) ships 8-bit `yuv420p` at `-r 24`** and has no RIFE
+  step — it concatenates native-24 fps Wan segments, so the 60 fps / 10-bit standard
+  (`.claude/agents/video-compositor.md`) applies to the compose-video path, not this one. Raising it
+  means adding an `interpolate.py` pass here first; don't claim 60 fps for a file this script built.
 - Shorts 4K finish: `hevc_nvenc` (`shorts/upscale_4k.py` — already HEVC).
 - `libx264` is acceptable ONLY for throwaway native intermediates (the loop QC pass, `clip_to_short`
   edit steps) that get re-encoded to HEVC before delivery — never for the file that ships.
@@ -41,7 +48,8 @@ separate AAC 320k stream the video codec never touches, and the delivered audio 
 
 ## Inputs required before running
 
-1. **Mastered tracks** in `output/<session>/tracklist/mastered/*.wav` (NN-prefixed, sorted order)
+1. **Mastered tracks** in `output/<session>/tracklist/` (`.flac`, mastered in place; NN-prefixed,
+   sorted order — legacy `.wav` is still picked up)
 2. **Framed cover** at `output/<session>/cover/framed_cover.png` (4K, native from `cover_art.py`)
 3. **Animation clips** in `output/<session>/animation/` — at minimum:
    - `wind_rand_1_4k.mp4` + `wind_rand_2_4k.mp4` (boomeranged wind loops)

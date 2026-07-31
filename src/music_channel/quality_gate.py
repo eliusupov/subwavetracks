@@ -22,7 +22,6 @@ CLI:
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import math
 import os
@@ -31,6 +30,7 @@ import numpy as np
 import soundfile as sf
 
 from . import quality  # Audiobox PQ/CE/CU/PC (same venv)
+from .session import audio_files
 
 # Per-genre gate params. `pq_floor` is the taste threshold. It was SEEDED for techno from 2 labels
 # (good takes at PQ 8.00/8.20, nearest reject 7.93) and has been re-calibrated by ear since — the
@@ -133,7 +133,7 @@ def gate(paths: list[str], genre: str | None = None, keep_frac: float | None = N
 
 def _collect(target: str) -> list[str]:
     if os.path.isdir(target):
-        return sorted(glob.glob(os.path.join(target, "*.flac")) + glob.glob(os.path.join(target, "*.wav")))
+        return [str(p) for p in audio_files(target)]
     return [target]
 
 

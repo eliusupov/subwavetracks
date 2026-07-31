@@ -8,6 +8,16 @@ from pathlib import Path
 
 OUTPUT = Path(__file__).resolve().parents[2] / "output"
 
+# The pipeline is FLAC end to end (CLAUDE.md); .wav is legacy/hand-dropped. EVERY tracklist
+# scan goes through audio_files() -- a bare glob("*.wav") silently yields an empty tracklist.
+AUDIO_EXTS = ("*.flac", "*.wav")
+
+
+def audio_files(d) -> list[Path]:
+    """Every audio track in `d`, filename-sorted (NN-prefix order). Empty if `d` has none."""
+    d = Path(d)
+    return sorted(p for ext in AUDIO_EXTS for p in d.glob(ext))
+
 
 def new_session_dir() -> Path:
     d = OUTPUT / datetime.now().strftime("%Y%m%d_%H%M%S")

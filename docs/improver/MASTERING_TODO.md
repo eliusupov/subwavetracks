@@ -63,7 +63,12 @@ add macro-dynamics** (compression can't, but riding levels per section can). Two
 - **B2 = stem re-arrangement** (duck drums/perc in breakdowns → sparse). Reconstruction is lossless via
   `stem_master.fit_stems` (null −144 dB), BUT **adds nothing on ELECTRONIC** — ACE stem separation fails on
   synth/techno (the beat lives in the residual, not the named stems). B2 only helps VOCAL/ACOUSTIC (city pop).
-- [x] **B1 built + wired DEFAULT (2026-07-03):** `dynamics_expand.py` — adaptive (expands toward the genre
+- [x] ~~**B1 built + wired DEFAULT (2026-07-03)**~~ — **REMOVED the same day (2026-07-03), later
+      call:** the envelope-percentile downward expansion can't tell a musical BUILD from a low
+      section, so it flattened builds and pumped the level (broke 9/16 techno masters). The
+      `--dynamics-stats` flag no longer exists (`master_tracklist.py` records the removal;
+      `docs/MASTERING_PLAYBOOK.md` § macro-dynamics). Macro-dynamics come from the arrangement + not
+      over-limiting. Kept below as the audit trail of what was tried: `dynamics_expand.py` — adaptive (expands toward the genre
       `lra` stat, no-op if already dynamic, bidirectional tune so it lands ON target, gentle max-ratio 0.8,
       length-preserving). Wired into `master_tracklist.py` (`--dynamics-stats`) and `run_full_flow --mode
       assemble` (resolves genre → passes it AUTOMATICALLY = default-on). Proven on the techno album: 6/16
@@ -106,4 +111,8 @@ add macro-dynamics** (compression can't, but riding levels per section can). Two
 - [x] `auto_master_loop.py --optimize` — scripted density × sweep × refinement ladder, budget +
       deadlock guard, now the per-track default (Phase 4).
 - [x] Stem path: parallel per-stem renders, genre-aware reduced stem set, batch extraction
-      (Phase 5.1–5.3). Stems-by-default decision (5.4) still USER PENDING — stays opt-in.
+      (Phase 5.1–5.3).
+- [x] **5.4 DECIDED 2026-07-10 (supersedes the "user pending" note this line used to carry): stems
+      are the DEFAULT for VOCAL tracks**, opt-in for instrumentals (matched-loudness bench showed no
+      gain on instrumental broadband-harsh tracks). Live in `.claude/agents/auto-master.md` +
+      `Mastering/README.md`.

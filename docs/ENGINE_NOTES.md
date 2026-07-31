@@ -131,10 +131,17 @@ rules; the constants it omits:
 - **Length does NOT add stages.** The killed design (`total_bars = dur*bpm/240`, one breakdown per
   ~minute of macro-cycle) was the "too many stages" bug — a breakdown is a rare emotional event, not
   a metronome. Length is carried by the duration PARAM.
-- Distinct from the **deleted structure POOLS** (`instrumental_structures` /
-  `pick_instrumental_structure`, hand-listed arrangements picked at random, removed 2026-06-30):
-  today's `structure:` block is ONE canonical arc, length-gated. Author one per genre via the
-  **structure-creator-for-genre** skill. ACE reads tags as HINTS — tune by ear.
+- **`structure.sections_pool` / `long_extra_pool`** (PHASE 3, 2026-07-08 — `docs/improver/
+  PLAN_2026-07_MUSIC_VARIETY_YT_GROWTH/PHASE_3_structure_and_lyrics.md`): a genre may carry SEVERAL
+  archetypes of its one lane instead of a single `sections` list; `instrumental_structure` samples ONE
+  per take (`rng`), index-paired with `long_extra_pool` (like `ace_style_pool`/`ace_voice_pools`).
+  Pool wins over `sections`. Live: **liquid_dnb 4, progressive_techno 2, citypop_mallsoft 3**.
+  Every archetype still obeys the hard cap of **2 breakdowns ever** — that's what `long_extra_pool[i]`
+  is for (an archetype already at 2 earns only an extra Build→Drop). This SUPERSEDES the old
+  `instrumental_structures`/`pick_instrumental_structure` pools deleted 2026-06-30: those were
+  hand-listed whole arrangements picked at random with no cap; these are per-genre, researched,
+  capped variants of the same canonical arc. Author them via the **structure-creator-for-genre**
+  skill. ACE reads tags as HINTS — tune by ear.
 - The vocal lyric FORM is still a pool (`lyrics/genres/<g>.md §4.5`, rotated for variety —
   `lyrics/LYRIC_CRAFT.md §14`), but form no longer drives duration. ACE's absolute `DURATION_MAX` is
   600 s (8-min tracks confirmed working with CPU-offload); trained best ≤~240 s, so judge long tracks
@@ -481,8 +488,9 @@ straight at 1920×1080 / 1080×1920 duplicates subjects. `--hidiffusion` patches
 render **directly at `--render-res` in one pass without duplication** — so render at the final size and
 add `--no-upscale` (the raw IS final; no x4 needed). At/below ~720 native, skip HiDiffusion and use the
 small-bucket + `--out-res` x4 path instead. `--hidiffusion` is wai-only and mutually exclusive with
-`--hires`. Pool render = `art.py --engine wai --character mira --render-res <WxH> --hidiffusion --steps
-50 --no-upscale --count 4` (**4 per scenario**, reduced from 10 on 2026-06-29; landscape for S1 cover,
+`--hires`. Pool render (always dispatched through `gen_image.py` — CLAUDE.md; it wraps `art.py` in the
+unload/generate/reload cycle) = `gen_image.py --engine wai --character mira --render-res <WxH>
+--hidiffusion --no-upscale --count 4` (steps/CFG come from her sheet) (**4 per scenario**, reduced from 10 on 2026-06-29; landscape for S1 cover,
 portrait for S2/S3 Shorts — two invocations since
 `--render-res` is fixed per run).
 
@@ -524,12 +532,15 @@ Vol-1 pose/energy + a dim, clean, single-prop background.
 ### WAI/SDXL CLIP token budget — 77 tokens hard limit
 CLIP ViT-L truncates the prompt silently at 77 tokens (BOS + 75 content + EOS); anything beyond is
 dropped. For `--engine wai` with `--character <name>`: `_run_anime` prepends `masterpiece, best
-quality, very aesthetic, absurdres,` (~10 tokens) and `--character` appends her `image_tags` (~15
-tokens for Mira) — leaving **~52 tokens** for the `--prompt` arg. `art.py` prints `[art][wai]
-prompt: N/77 tokens` (or a WARNING if over) so you can see the exact count. Budget the `--prompt`
-to ≤52 tokens when using `--character mira --engine wai`.
+quality, very aesthetic, absurdres,` (~10 tokens) and `--character` **PREPENDS** her `image_tags`
+(prepended, not appended — CLIP truncates the TAIL, so her identity must survive). The remaining
+budget is therefore per-girl: **Nadia ~50** (her scaffold is ~15 tokens), **Mira ~65** — her
+`image_tags` is deliberately EMPTY, her identity scaffold (`bwtgirl, 1girl, solo, …`) is typed into
+the `--prompt` instead (`characters/mira.md` § Prompt scaffold). `art.py` prints `[art][wai]
+prompt: N/77 tokens` (or a WARNING if over) so you can see the exact count — trust that number over
+any estimate here.
 
-**Rule of thumb for spending those 52** (what makes the budget actionable — a full prompt is roughly
+**Rule of thumb for spending the scene budget** (what makes the budget actionable — a full prompt is roughly
 the sum of these, so one of them has to give):
 
 | Chunk | ~tokens |

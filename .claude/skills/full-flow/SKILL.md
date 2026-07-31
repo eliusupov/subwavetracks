@@ -24,9 +24,11 @@ exists standalone (see `remix-songs`, `create-cover-art`, `youtube-metadata`,
    agent) write** — there is no local text LLM (CLAUDE.md) — through `gen_image.py` →
    `<session>/cover/candidate.png`. With `--character <name>` she renders on her locked recipe.
    ONE candidate, no auto-pick; for a pickable pool use `character-scenarios` + `image-validator`.
-4. **Cover frame** — `cover_art.py --art candidate.png` → retro frame with **adaptive
-   palette derived from the candidate image's own pixels** (default; `--static-frame` for the
-   old fixed colors).
+4. **Cover compose** — `cover_art.py --art candidate.png`, **`--style plain` by default: the cover IS
+   the full girl image, no frame** (CLAUDE.md; `run_full_flow.py --cover-style`). `crt` adds CRT
+   scanlines; the framed looks (`boxart`/`vaporwave`/`win98`) are opt-in and then carry the
+   **adaptive palette derived from the candidate image's own pixels** (`--static-frame` for the old
+   fixed colors).
 5. **Video** — `video.py` → 4K 3840×2160 H.265/AAC MP4 + tracklist sidecar (defaults since 2026-06-21).
 6. **Metadata** — `metadata.py` → `<mp4>.youtube.md` (blurb written by the driving agent via `--blurb-file`; the local-LLM call is the detached-run fallback only).
 7. **Upload** — `youtube_upload.py --privacy private` (parses the sidecar; uses `token.json`).
@@ -52,7 +54,7 @@ pick-your-own-volume path is two steps:
   `qc_report.md` tags each `kind` instr/vocal), builds the cover
   image, then creates an empty **`<session>/tracklist/`** folder + `prepare.json` and STOPS.
 - The user copies their keepers into **`<session>/tracklist/`** (filename = play order).
-- **`--mode assemble --session output/<ts> --volume N`** → reads `tracklist/*.wav` + the
+- **`--mode assemble --session output/<ts> --volume N`** → reads `tracklist/*.flac` (+ legacy `.wav`) + the
   prepared cover → frame → video → metadata → upload (the same `_finish` stages).
 
 > **MANDATORY pre-video mastering.** Before ANY video is compiled from a tracklist, master every

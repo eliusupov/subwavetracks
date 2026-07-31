@@ -9,7 +9,9 @@
 Code pulls these values directly via `src/music_channel/characters.py`, so personality is
 managed **here, in one place** — edit a value and every render / description updates:
 
-- `image_tags` → appended to **every** prompt by `art.py --character mira` (her personality on
+- `image_tags` → PREPENDED to **every** prompt by `art.py --character mira` (prepended, not
+  appended: CLIP truncates the tail). **Hers is intentionally EMPTY** — her identity scaffold is
+  typed into the `--prompt` per render (see § Prompt scaffold), unlike Nadia who carries hers here. (her personality on
   every image). Keep it **short (~5–6 tags) & scene-agnostic** — the `wai` engine is SDXL with a
   **77-token CLIP limit**, and these ride on top of identity + scene, so a long or scene-specific
   set gets truncated or fights the scene. Draw from the fuller menu in *"How her personality
@@ -219,7 +221,7 @@ Express the personality in the prompt — don't rely on the LoRA alone:
 | Cover tagline | **`MIRA SOUND SERIES`** (the girl names the series — `cover_art.py --tagline`) |
 
 > ✅ **Render Mira with `art.py --character mira --engine wai`** — that path reads her recipe above
-> and loads her `bwtgirl` LoRA **UNet-only @ 1.0** at **CFG 7 / 50 steps**, so she renders as
+> and loads her `bwtgirl` LoRA **UNet-only @ her `lora_scale` (1.5)** at **CFG 7 / 50 steps**, so she renders as
 > herself. From Claude Code, dispatch it through the detached LM-swap:
 > `gen_image.py --engine wai --character mira [--render-res 832x1216] [--count N]`. The prompt still
 > supplies her trigger + identity scaffold (`bwtgirl, 1girl, solo, black hair, medium breasts,
@@ -242,9 +244,10 @@ negative: overexposed, blown out highlights, high key, washed out, bright,
   "open shirt / off-shoulder button-down" (reads as undress even with the SFW negative) — use a
   closed cozy layer, color named.
 **CLIP token budget (WAI/SDXL):** CLIP truncates at 77 tokens. With `--character mira --engine wai`
-the pipeline prepends ~10 quality tokens and appends her ~15 `image_tags` tokens — leaving **~52
-tokens** for the `--prompt` arg. `art.py` prints the exact count (`[art][wai] prompt: N/77 tokens`)
-on every render. Keep the `--prompt` to ≤52 tokens or tail tags (usually scene/pose) get silently
+the pipeline prepends ~10 quality tokens and her `image_tags` — which for Mira is EMPTY, so the
+`--prompt` arg gets **~65 tokens**, and her identity scaffold below has to fit inside them.
+`art.py` prints the exact count (`[art][wai] prompt: N/77 tokens`) on every render. Keep the
+`--prompt` to ≤65 tokens or tail tags (usually scene/pose) get silently
 dropped. Count method: each word + each comma = 1 token (approximate; BPE may split rare words).
 - **Always add `detailed face`.**
 - **Bust = `medium breasts, large breasts` blend (positive)** — her locked canonical size.

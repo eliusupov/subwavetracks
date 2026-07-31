@@ -41,7 +41,10 @@ the 4K video target. For a **single still**, skip this — use `art.py --input <
 3. **Reassemble to 4K** — `ffmpeg -framerate <fps> -i up/%04d.png -vf
    "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,setsar=1" -c:v libx265
    -crf 16 -pix_fmt yuv420p -tag:v hvc1 clip_4k.mp4` (cover-crop to 16:9, no distortion). Match
-   the source fps (`ffprobe -show_entries stream=r_frame_rate`).
+   the source fps (`ffprobe -show_entries stream=r_frame_rate`). **Note the deliberate difference from
+   the piped `upscale_4k.py`:** that one (and `compose-video` §A) does a **straight `scale` to the 4K
+   target, no crop** — Wan 720p is 1280×704 = 1.82:1 and the ~2% stretch to 16:9 is invisible, whereas
+   this fallback crops. Either is acceptable; don't mix them within one deliverable.
 4. **DELETE the intermediate frames** — remove the extract/upscale working dir when done (a 60-frame
    clip's raws are ~2.5 GB of PNGs). Always clean up; keep only the `*_4k.mp4`.
 

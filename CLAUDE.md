@@ -88,7 +88,9 @@ Depth: engines/profiles/duration/quality → `docs/ENGINE_NOTES.md` · mastering
   a harsh/"off" take is a GENERATION problem — regenerate, don't master.
 - **YouTube uploads default to `--privacy private`**, synthetic-media disclosure defaults **ON**, and
   nothing publishes before the user reviews it.
-- **Video = `build_idle_video.py`** via **`compile-video`**, NOT `video.py`. **Full mix videos are
+- **Mix video = `compose-video` §A** (plain full-frame cover — the current standard, driven by the
+  `video-compositor` agent); **`compile-video`/`build_idle_video.py` is ONLY the windowed-frame
+  variant**. Either way **NEVER `video.py`**. **Full mix videos are
   STATIC** — no zoom/EQ/overlays; the ONE exception is the `SUB WAVE TRACKS` brand intro over the
   first ~12 s (mix videos only, NEVER Shorts). **The cover is the full girl image, clean by default**
   — layered effects opt-in, never baked unprompted. **Every video folder MUST have a `BUILD_LOG.md`.**

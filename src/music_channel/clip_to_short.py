@@ -52,7 +52,9 @@ from pathlib import Path
 # THE LOCKED RECIPE (see docs/SHORTS_ANIMATION_PLAYBOOK.md for the derivation of every number)
 # ---------------------------------------------------------------------------
 INTERP_FPS = 96            # interpolate the raw clip to this before cutting (the "frame bank")
-INTERP_MODE = "blend"      # blend = safe on Wan's smooth output; mci is sharper but can warp edges
+INTERP_MODE = "blend"      # DEFAULT. blend = safe on Wan's SLOW output; a FAST/dynamic clip ghosts
+                           # (double image) on blend -> pass --interp-mode mci (sharper, can warp
+                           # edges). Rule + evidence: docs/SHORTS_ANIMATION_PLAYBOOK.md.
 
 # Moves are cut from the 96 fps source. Frame numbers are in 96 fps space (= orig_frame * 4).
 # Peaks are expressed as a FRACTION of the interpolated frame count so the recipe transfers to
@@ -230,7 +232,7 @@ def camera_pass(seq: Path, work: Path, *, camera: str, w: int, h: int, fps: int,
     if camera == "pushin":
         # zoompan supports float zoom + sub-pixel pan; 'on' = output frame index.
         vf = (
-            f"{pre}scale={ow}:{oh},"
+            f"{pre}scale={ow}:{oh}:force_original_aspect_ratio=increase,crop={ow}:{oh},"
             f"zoompan=z='min({ZOOM_BASE}+{push_in}*on/{total:.0f},{ZOOM_BASE + push_in})':"
             f"x='iw/2-(iw/zoom/2)+{ampx}*sin(2*PI*on/{DRIFT_PERIOD_X * fps:.0f})':"
             f"y='ih/2-(ih/zoom/2)+{ampy}*sin(2*PI*on/{DRIFT_PERIOD_Y * fps:.0f})':"
@@ -241,13 +243,14 @@ def camera_pass(seq: Path, work: Path, *, camera: str, w: int, h: int, fps: int,
         mw, mh = ow + 72, oh + 108            # margin to pan within
         bx, by = (mw - ow) / 2, (mh - oh) / 2
         vf = (
-            f"{pre}scale={mw}:{mh},"
+            f"{pre}scale={mw}:{mh}:force_original_aspect_ratio=increase,crop={mw}:{mh},"
             f"crop={ow}:{oh}:'{bx}+{ampx*0.83}*sin(2*PI*t/{DRIFT_PERIOD_X})':"
             f"'{by}+{ampy*0.89}*sin(2*PI*t/{DRIFT_PERIOD_Y})',"
             f"scale={w}:{h},fps={fps},trim=duration={duration},setpts=PTS-STARTPTS"
         )
     else:  # none
-        vf = f"{pre}scale={w}:{h},fps={fps},trim=duration={duration},setpts=PTS-STARTPTS"
+        vf = (f"{pre}scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
+              f"fps={fps},trim=duration={duration},setpts=PTS-STARTPTS")
 
     out = work / "video.mp4"
     # -stream_loop -1 guarantees we can always fill the duration (and is required when speed>1
@@ -314,6 +317,12 @@ def main() -> None:
     ap.add_argument("--camera", choices=["pushin", "drift", "none"], default="pushin")
     ap.add_argument("--drift-px", type=float, default=DRIFT_PX, help="handheld drift amplitude (effective px)")
     ap.add_argument("--push-in", type=float, default=PUSH_IN, help="zoom growth over the clip (pushin camera)")
+    ap.add_argument("--interp-mode", choices=["blend", "mci"], default=INTERP_MODE,
+                    help="96fps frame-bank mode: blend (slow clips, default) | mci (fast/dynamic "
+                         "clips — sharper, no ghosting). See SHORTS_ANIMATION_PLAYBOOK.md.")
+    # Output size. Default = the 27:40 source aspect of the legacy Wan clips (no crop, no stretch).
+    # For a TRUE 9:16 Short pass --width 720 --height 1280: the camera pass cover-CROPS, so a
+    # 27:40 source is centre-cropped, never squashed (playbook: "render the source at true 9:16").
     ap.add_argument("--width", type=int, default=864)
     ap.add_argument("--height", type=int, default=1280)
     ap.add_argument("--audio-start", default="auto", help="'auto' (energy pick) or a start time in seconds")
@@ -325,7 +334,7 @@ def main() -> None:
     work.mkdir(parents=True, exist_ok=True)
 
     print("1/6 interpolate ->", INTERP_FPS, "fps")
-    src = interpolate(args.clip, work, INTERP_FPS, INTERP_MODE)
+    src = interpolate(args.clip, work, INTERP_FPS, args.interp_mode)
     print("2/6 build moves (density", args.density, "-> wind-up BM", round(bm_for_density(args.density), 3), ")")
     moves = build_move_set(src, work, density=args.density, fps=args.fps)
     print("3/6 sequence (", args.sequence, ")")

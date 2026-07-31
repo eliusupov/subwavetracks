@@ -12,7 +12,7 @@ FLUX.1-dev and SDXL — are already installed there — no new venv):
 | script | what it makes | use when |
 |---|---|---|
 | `src/music_channel/art.py` | one plain still (`--engine flux\|sdxl`), no text/frame | a quick background with no tracklist/branding needed |
-| `src/music_channel/cover_art.py` | retro box-art **frame** (brand wordmark, tracklist, runtime) wrapping a square still (`--engine flux\|sdxl`) | the default for a new mix video — this is the current house style |
+| `src/music_channel/cover_art.py` | the cover composer: `--style plain` (the DEFAULT — full girl image, no frame) or a retro box-art **frame** (brand wordmark, tracklist, runtime) wrapping a square still (`--engine flux\|sdxl`) | any mix-video cover; the framed looks only when asked for |
 
 Either script's still goes through the same Real-ESRGAN x4 upscale inside `art.py`
 regardless of engine. Default engine is `flux` (highest quality, slower); pass
@@ -136,7 +136,7 @@ The win98 player's playlist highlights the **currently-playing** track as the "s
 ```bash
 PY=D:/ai-music/.venv/Scripts/python.exe
 
-# Retro framed cover (recommended) — tracks in final play order
+# Retro framed cover (opt-in — NOT the default; the flow ships `--style plain`) — tracks in final play order
 $PY src/music_channel/cover_art.py \
     --art-prompt "a lone figure on a rain-slick rooftop, neon city below" \
     --title "Neon Reflections" --volume 2 --seed 42 --out output/<session>/videos/vol2_cover.png \

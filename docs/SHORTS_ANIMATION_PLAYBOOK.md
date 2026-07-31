@@ -11,8 +11,9 @@
 >
 > **Render-time budget (autonomous runs, user 2026-06-29):** **3 Shorts = 2h TOTAL** of Wan render
 > (~40 min/Short) across ALL takes incl. QC fails — i.e. ~12 clip renders total, ~4/Short at
-> ~9–10 min each. Size takes/steps to fit (steps/frames are the speed lever; draft on FastWan distill
-> + finalize the keeper at full steps). The idle/cover video is a separate **1h** budget —
+> ~9–10 min each. Size takes/steps to fit (frames are the speed lever; **steps stay at the 50-step
+> production bar** — the old "draft on a FastWan distill, finalize at full steps" plan is RETIRED:
+> the distills render worse than base and nothing in the code path uses them). The idle/cover video is a separate **1h** budget —
 > `docs/ANIMATION.md`.
 
 ---

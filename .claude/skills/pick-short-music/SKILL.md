@@ -39,11 +39,13 @@ Reuse the two tools that already exist — **don't reinvent**:
 PY=D:/ai-music/.venv-baker/Scripts/python.exe   # librosa
 TL=output/<session>/tracklist ; DUR=16.0 ; N=2
 PYTHONUTF8=1 "$PY" - "$TL" "$DUR" "$N" <<'PY'
-import sys, glob, os, numpy as np, librosa
-sys.path.insert(0, "src/music_channel"); from clip_to_short import best_section
+import sys, numpy as np, librosa
+sys.path.insert(0, "src"); sys.path.insert(0, "src/music_channel")
+from clip_to_short import best_section
+from music_channel.session import audio_files
 from pathlib import Path
 tl, dur, n = sys.argv[1], float(sys.argv[2]), int(sys.argv[3])
-fs = sorted(glob.glob(os.path.join(tl, "*.wav")) + glob.glob(os.path.join(tl, "*.flac")))
+fs = [str(p) for p in audio_files(tl)]          # flac + legacy wav
 rows=[]
 for f in fs:
     y,sr=librosa.load(f, sr=22050, mono=True, duration=90)

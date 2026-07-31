@@ -47,7 +47,7 @@ orphaned-loop failure modes) into ONE call + one read.
 - [Phase 2 — drive-coupled loudness sweep](BENCH_LOG_phase2.md)
 - [Phase 3 — quality gaps (curve grader, baseline, tilt/width/mono, windowed sharpness)](BENCH_LOG_phase3.md)
 - [Phase 4 — scripted `--optimize` ladder](BENCH_LOG_phase4.md)
-- [Phase 5 — stem speedups + the stems-vs-optimize comparison (5.4 USER DECISION PENDING — stems stay opt-in)](BENCH_LOG_phase5.md)
+- [Phase 5 — stem speedups + the stems-vs-optimize comparison](BENCH_LOG_phase5.md) — **5.4 DECIDED 2026-07-10: stems are the DEFAULT for VOCAL tracks, opt-in for instrumentals**
 
 ## Phase 1 — Evaluator hot-path speed
 

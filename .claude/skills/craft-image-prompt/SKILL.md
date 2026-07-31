@@ -83,7 +83,7 @@ above):
 
 **ALWAYS name every clothing color explicitly** (e.g. "navy blue ribbed top", "dark jeans") —
 never leave a garment color unstated. The `bwtgirl` character LoRA defaults unstated clothes to
-GREEN and at scale 1.0 can even override a weakly-named color (cream/beige/sage all came back
+GREEN and at her locked scale (1.5) can even override a weakly-named color (cream/beige/sage all came back
 green); pick a strong saturated anti-green color and, on character renders, also negate green via
 `gen_image.py --negative "green shirt, green top, green clothes, green nails"`. Name bottoms too —
 a top with no named bottom can render pantless. See `cover/docs/COVER_STILL_FLOW.md`.

@@ -1,4 +1,5 @@
-"""Upscale a finished 9:16 short to 4K vertical (2160x3840) via Real-ESRGAN x4.
+"""Upscale a finished clip to 4K via Real-ESRGAN x4 -- 2160x3840 for a 9:16 Short, 3840x2160
+for a landscape mix loop (target follows the source orientation).
 
 PIPED / in-memory (no PNG round-trip): decode the source mp4 in-process, upscale each frame with the
 Real-ESRGAN model from art.py (default anime6b), and pipe raw frames straight to ffmpeg's stdin ->
@@ -22,12 +23,17 @@ from PIL import Image
 
 PROJ=r"C:/Users/elius/Documents/projects/youtube-music-channel"
 OUT=f"{PROJ}/output/mira_vol1/shorts"
-TW, TH = 2160, 3840            # 4K vertical (9:16); ESRGAN x4 of 720x1280 = 2880x5120 -> resize to this
+# 4K target, picked from the SOURCE orientation: 2160x3840 vertical for a Short, 3840x2160 for a
+# landscape mix loop (compose-video routes the 16:9 idle loop through here too -- a hardcoded 9:16
+# target squashed it). ESRGAN x4 of 720x1280 = 2880x5120 -> resized to the target.
+PORTRAIT_4K, LANDSCAPE_4K = (2160, 3840), (3840, 2160)
 BATCH = 2                      # frames per batched-tile forward (2 = validated optimum; 3 = more system RAM)
 
 def process(model, inp, out):
     cap=cv2.VideoCapture(inp); n=int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    print(f"  {n} frames -> pipe", flush=True)
+    sw, sh = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    TW, TH = LANDSCAPE_4K if sw > sh else PORTRAIT_4K
+    print(f"  {n} frames {sw}x{sh} -> {TW}x{TH} pipe", flush=True)
     # Encode with NVENC (hardware HEVC) -- it does 4K in real-time on the GPU's dedicated encoder block,
     # so it DRAINS the pipe as fast as we fill it. That's the real fix: libx265 (sw) couldn't keep up,
     # so ffmpeg buffered the raw 4K frames in SYSTEM RAM (~9 GB observed) -- that was the spill, not VRAM.
@@ -49,7 +55,7 @@ def process(model, inp, out):
         pils=[Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)) for f in frames]
         ups=art._apply_upscale_group(model, pils) if len(pils)>1 else [art._apply_upscale(model, pils[0])]
         for up in ups:
-            a=cv2.resize(np.asarray(up), (TW,TH), interpolation=cv2.INTER_AREA)   # 2880x5120 -> 2160x3840
+            a=cv2.resize(np.asarray(up), (TW,TH), interpolation=cv2.INTER_AREA)   # ESRGAN x4 -> the 4K target (straight scale, no crop)
             p.stdin.write(np.ascontiguousarray(cv2.cvtColor(a, cv2.COLOR_RGB2BGR)).tobytes())
     buf=[]; done=0
     while True:

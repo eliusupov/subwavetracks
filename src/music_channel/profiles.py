@@ -406,10 +406,16 @@ def instrumental_structure(genre: dict, dur: float, bpm: int, rng: random.Random
     - DnB (research 2026-07-01) OVERRIDES `sections` to open on a MUSICAL [Intro] — a melodic
       piano/pad signpost that IS the liquid appeal, the opposite of techno's dead-air intro.
     - `long_extra`: the sections added past `long_track_sec` (default = one Breakdown→Build→Drop).
+    - `sections_pool` / `long_extra_pool` (PHASE 3, 2026-07-08): a genre may instead carry SEVERAL
+      archetypes of its one lane — this samples ONE per take (index-paired, like
+      `ace_style_pool`/`ace_voice_pools`) for cross-take variety. Every archetype still obeys the
+      2-breakdowns-ever cap; `long_extra_pool[i]` exists so a pool entry that is already at 2 doesn't
+      earn a 3rd. Pool wins over `sections` when present. Live in `liquid_dnb` (4),
+      `progressive_techno` (2), `citypop_mallsoft` (3).
 
     Returns the bare "[Instrumental]" token when the genre has no `structure:` block or duration is
-    unknown (dur<0). ACE reads the tags as HINTS — tune by ear. (`rng`/`bpm` kept for API + future
-    per-song variety; the arc is deterministic by design.)"""
+    unknown (dur<0). ACE reads the tags as HINTS — tune by ear. (`rng` picks the pool archetype;
+    with a plain `sections` list the arc is deterministic. `bpm` kept for API symmetry.)"""
     st = genre.get("structure")
     if not st or dur <= 0:
         return "[Instrumental]"

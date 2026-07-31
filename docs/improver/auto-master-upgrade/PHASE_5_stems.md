@@ -75,8 +75,11 @@ calls recorded (~99 s saved per additional track).
 After 5.1–5.3: master 2 bench tracks BOTH paths end-to-end (optimized 2-buss from Phase 4 vs the
 stem path), record wall-time + final score + gate tables → a small comparison table appended to
 `BENCH_LOG.md` and surfaced to the user. **STOP and ask the user** whether stems become the
-default for release masters (auto-master.md currently says opt-in). Only edit the docs after
-their call.
+default for release masters. Only edit the docs after their call.
+
+> **✅ ANSWERED 2026-07-10 — stems are the DEFAULT for VOCAL tracks**, opt-in for INSTRUMENTAL ones
+> (which stay on the 2-buss `--optimize` loop; the matched-loudness bench found no gain there).
+> Live in `.claude/agents/auto-master.md` + `Mastering/README.md`. This phase doc is history.
 
 ---
 

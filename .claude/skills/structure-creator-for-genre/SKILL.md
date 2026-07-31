@@ -30,7 +30,10 @@ of **`new-genre`** for any instrumental genre.
   the `[Build]`. Weigh that per genre: a listening product wants to reach the hook fast. Other genres
   differ, but the discipline is the same: find the ONE real arc, don't multiply it by length.
 - **Per-song variety comes from the AUDIO** (seedless renders, caption pool, key, BPM, duration) —
-  NOT from reshuffling the skeleton. A fixed, correct arc + varied audio beats a random arc.
+  NOT from reshuffling the skeleton. A fixed, correct arc + varied audio beats a random arc. The ONE
+  exception, added 2026-07-08: a genre may carry 2–4 **researched archetypes of its own lane** in
+  `sections_pool` (one sampled per take). That is not reshuffling — each entry is a real arrangement
+  of that genre, and each still obeys the breakdown cap.
 
 ## Procedure
 
@@ -66,6 +69,11 @@ of **`new-genre`** for any instrumental genre.
      sections: ["[Intro]", "[Build]", "[Drop]", "[Breakdown]", "[Build]", "[Drop]"]  # [Outro] auto-appended; OMIT to use the techno default (no [Intro])
      long_track_sec: 360     # > this ⇒ add ONE extra Breakdown→Build→Drop before the outro (cap 2)
    ```
+   For cross-take variety, replace `sections` with **`sections_pool`** — 2–4 researched archetypes of
+   the SAME lane, one sampled per take — plus an index-paired **`long_extra_pool`** (entry `i` is what
+   archetype `i` earns past `long_track_sec`; an archetype already at 2 breakdowns gets only an extra
+   Build→Drop, never a 3rd). Pool wins over `sections`. See `config/genres/liquid_dnb.yaml` (4
+   archetypes) and `progressive_techno.yaml` (2) for the shape + how each entry is justified.
    The arc is **data-driven** — `profiles.instrumental_structure` reads `sections` straight from the
    block ([Outro] is auto-appended; `long_extra` optionally overrides the added Breakdown→Build→Drop).
    OMIT `sections` to inherit the default techno arc (Build→Drop→Breakdown→Build→Drop, no cold [Intro]).

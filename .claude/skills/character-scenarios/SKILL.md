@@ -35,13 +35,16 @@ the pool and stops for their pick.
 
 Use her locked render recipe. For **Mira** (`characters/mira.md`):
 - Base **WAI-NSFW-Illustrious** (`art.py --engine wai`), LoRA `D:\ai-music\lora\bwtgirl\bwtgirl.safetensors`
-  **loaded UNet-only**, **scale 1.0 (default 2026-06-28; band 1.0–1.5), CFG 7**, 50 steps DPM++ 2M Karras, trigger `bwtgirl, 1girl, solo`,
+  **loaded UNet-only**, **scale 1.5 (her sheet's `lora_scale`, set 2026-06-29; band 1.0–1.5 — green
+  pull is stronger at 1.5, so always green-ban via `--negative`), CFG 7**, 50 steps DPM++ 2M Karras, trigger `bwtgirl, 1girl, solo`,
   always `detailed face`.
 - **Brightness control:** negatives `overexposed, blown out highlights, high key, washed out, bright`
   + positive `soft natural lighting`. **Bust (locked 2026-06-22):** `medium breasts, large breasts` blend in the POSITIVE — put NO breast tag in the negative (it shrinks her below the shipped cover).
   **No hard abs:** `slim stomach, slight tone` + negatives `six pack, defined abs, muscular`.
-- ✅ **Render her with `art.py --character <name> --engine wai`** — that path now reads her sheet's
-  recipe and loads HER LoRA **UNet-only at her scale** (Mira: `bwtgirl` @ 1.0, CFG 7, 50 steps), not
+- ✅ **Render her with `gen_image.py --character <name> --engine wai`** (the detached
+  unload/generate/reload dispatch — CLAUDE.md; it runs `art.py --character` underneath) — that path
+  reads her sheet's recipe and loads HER LoRA **UNet-only at her `lora_scale`** (Mira: `bwtgirl` @
+  1.5, CFG 7, 50 steps), not
   just her text tags. The prompt still supplies her trigger + identity scaffold
   (`bwtgirl, 1girl, solo, black hair, medium breasts, large breasts`, `detailed face`, her negatives);
   `--character` adds her `image_tags` and her LoRA/CFG/steps on top. (Bare `--engine wai` *without*
